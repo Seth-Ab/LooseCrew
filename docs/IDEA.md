@@ -48,7 +48,7 @@ The crew can use personal tanks and race to the depot for full pay, repair its o
 
 ## Proposed development plan
 
-The engine is Godot 4.6 with GDScript and Jolt physics (the default 3D physics engine since 4.6). It was chosen over Unity, Unreal and s&box for its cost, its open source and its plain-text project files. The prototype starts with two online desktop players using mouse and keyboard and tests up to four. The first milestone doubles as the engine go/no-go test. If networked zero-g movement and item passing can't be made to feel good under simulated latency, switch to Unity with Photon, the stack behind PEAK and R.E.P.O. Player count and input devices are open decisions. VR is not supported and is not planned. Shallot remains a candidate if joining from a browser becomes a priority.
+The engine is Godot 4.6 with GDScript and Jolt physics (the default 3D physics engine since 4.6). It was chosen over Unity, Unreal and s&box for its cost, its open source and its plain-text project files. The prototype starts with two online desktop players using mouse and keyboard and tests up to four. The first milestone doubles as the engine go/no-go test. If networked zero-g movement and item passing can't be made to feel good under simulated latency, switch to Unity with Photon, the stack behind PEAK and R.E.P.O. Player count and input devices are open decisions. VR is not supported and is not planned.
 
 Keep the playable interior stationary in its own physics space. Track the ship’s heading, speed, and route separately and use that state to drive the view through the windows. Apply an impact impulse to loose objects when the ship is struck. A player holding a rail then has a stable point of contact even during a turn.
 

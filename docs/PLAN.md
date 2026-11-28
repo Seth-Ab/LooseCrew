@@ -11,7 +11,7 @@ This plan turns the concept in [IDEA.md](./IDEA.md) into a build order. Each mil
 | VR | Not supported | Decided. Not planned. |
 | Players | 2 online, test up to 4 | Working choice. |
 | Networking | Player-hosted, host-authoritative. ENet for local/LAN, GodotSteam for invites and relay. netfox if prediction needs it. | Working choice. |
-| Browser play | Not in scope (Shallot remains a candidate) | Revisit later. |
+| Browser play | Not in scope | Revisit later. |
 
 ## Architecture
 

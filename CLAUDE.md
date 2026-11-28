@@ -44,4 +44,4 @@ These are design commitments that span many files. Follow them in new code:
 
 - No VR, now or later.
 - Desktop with mouse and keyboard, 2 online players, tested up to 4.
-- Browser play is out of scope for now. Shallot is the candidate engine if that changes.
+- Browser play is out of scope for now.
