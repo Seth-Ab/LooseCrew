@@ -6,11 +6,11 @@ This plan turns the concept in [IDEA.md](./IDEA.md) into a build order. Each mil
 
 | Area | Decision for the prototype | Status |
 | --- | --- | --- |
-| Engine | Godot 4, GDScript | Working choice. Revisit only if a milestone exposes a blocker. |
+| Engine | Godot 4.6, GDScript, Jolt physics | Decided, pending the M1 go/no-go test. Fallback: Unity 6 + Photon. |
 | Platform / input | Desktop, mouse and keyboard | Working choice. Gamepad is not planned yet. |
 | VR | Not supported | Decided. Not planned. |
 | Players | 2 online, test up to 4 | Working choice. |
-| Networking | Player-hosted session over Godot ENet, host-authoritative | Working choice. |
+| Networking | Player-hosted, host-authoritative. ENet for local/LAN, GodotSteam for invites and relay. netfox if prediction needs it. | Working choice. |
 | Browser play | Not in scope (Shallot remains a candidate) | Revisit later. |
 
 ## Architecture
@@ -69,6 +69,8 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 
 **Playtest:** two friends on separate machines cross the shaft, recover after a miss and pass the tank into the socket. Both can see who is holding it. Repeat with simulated latency.
 
+**Engine go/no-go:** this playtest also decides the engine. If a few weeks of tuning can't make grabs, catches and the tank hand-off feel good under simulated latency (no visible snapping or rubber-banding of held or drifting items), stop and move to Unity 6 + Photon before starting M2. Only the M1 prototype is lost. The design docs carry over.
+
 **Follow-up:** once the single grip feels good, try independent left and right hands, with one-handed and two-handed items.
 
 ### M2: One emergency
@@ -117,13 +119,13 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - How much control does the pilot have between route choices?
 - Which grips feel natural on a mouse?
 - How much information belongs on the bridge versus at the failing machine?
-- Do internet invites, relay connections and reconnection need a third-party service before wider playtests?
+- Does GodotSteam cover internet invites, relay connections and reconnection before wider playtests, or is another service needed?
 
 ## Risks
 
 | Risk | Mitigation |
 | --- | --- |
-| Zero-g grabs feel bad under network delay | Test with simulated latency from M1 and tune client prediction before adding content. |
+| Zero-g grabs feel bad under network delay | Test with simulated latency from M1 and tune client prediction (try netfox) before adding content. M1 is the engine go/no-go test. |
 | Players lose their bearings or feel motion sick in zero-g | Thruster recovery and level-horizon options early, plus playtest feedback. |
 | Physics desync of loose items | The host owns item physics, and ownership hands off cleanly when an item is held. |
 | Scope creep | Each milestone has to pass its playtest before the next one starts. |
