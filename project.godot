@@ -1,0 +1,8 @@
+; Engine configuration file.
+; Godot will fill in the remaining settings when the project is first opened.
+
+config_version=5
+
+[application]
+
+config/name="LooseCrew"

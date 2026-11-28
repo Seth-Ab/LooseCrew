@@ -1,0 +1,65 @@
+# LooseCrew (Loose Crew)
+
+## The game
+
+You and your friends are the crew of a working spaceship. From the bridge you can accept a delivery, pick up cargo, or answer a distress beacon. A job that looks easy on the chart can get complicated halfway there. The oxygen recycler quits. A friend leaves the bridge to find a tank. Then gravity goes, and the fastest way to engineering is to push off the ceiling and catch a rail beside the hatch.
+
+LooseCrew is a first-person 3D co-op game. Its movement takes inspiration from *PEAK* and *GORN*, especially the feeling of reaching for something and using it to move your body. Part of getting good at the game is getting to know your own ship. You learn where the spare tanks are, which rail you can catch from the bridge, and who to call when a canister rolls out of reach.
+
+## A working voyage
+
+1. **Choose a contract aboard the ship.** A terminal presents several offers. Jobs include deliveries, collections, and distress calls. Some end on arrival. Others require picking something up and bringing it back or taking it to a third location.
+2. **Plot a course.** The crew chooses how to reach the destination. Options could include flying directly, stopping for fuel, jumping between systems, or buying passage through a hyperjump portal. One proposed chart shows fuel cost, known hazards, and available services so the crew can weigh a shortcut against a longer route.
+3. **Prepare and travel.** Load the cargo, secure loose equipment, and check where the tools and tanks are. Quiet stretches give the crew time to move supplies, discuss a detour, or get ready for a hazard. A warning about debris matters more if someone still has time to secure the crate.
+4. **Keep the ship running.** Diagnose faults, move equipment, and make repairs while underway. An incident can change what the contract is worth attempting. Continuing, diverting to a depot, and consuming a valuable spare should each be plausible crew decisions.
+5. **Finish the job and collect the reward.** Deliver the cargo, complete the pickup and any subsequent leg, or fulfill the request received at the beacon. Rewards can include funds, useful items, upgrades, or unlocks.
+6. **Decide where to go next.** Refuel at a depot, fly to an upgrade station, or take another job straight from the ship. Most repairs can be completed aboard. There is no central home station or mandatory trip back to a quest giver. The crew lives with its ship between contracts.
+
+## Life aboard the ship
+
+| Situation | What changes | What the crew does |
+| --- | --- | --- |
+| Oxygen recycler failure | The cabin’s breathable air starts running down. Personal tanks provide a limited air supply. | Put on tanks, tell others where spares are, and get the recycler working before the tanks run out. |
+| Gravity stabilizer failure | Crew and unsecured objects drift. The former floor plan becomes a space players can cross in any direction. | Pull along rails, push across gaps, catch loose equipment, and reach the stabilizer to restore gravity. |
+| Asteroid impact | The hull takes damage. A breach can make an otherwise accessible compartment dangerous. | Locate the damage, carry a patch or tool to the impact site, and repair the hull. |
+| Combat | The ship needs maneuvering, the artillery needs servicing, and ordinary failures can still demand attention. | One crewmate steers or evades while others operate and reload the gun. Ejecting a spent shell and loading the next one should be a physical task. Swappable laser canisters are an alternative under consideration. |
+
+A proposed central control panel gives a crewmate a reason to stay on the bridge during a crisis. It can identify the affected compartment, warn of a system starting to fail, or show how far away the nearest depot is. “Aft still has air and we’re ninety seconds from the depot” gives the engineer something to act on. Anyone can leave the console, lend a hand, or take over another job. The proposed layout puts the bridge, engineering, and cargo bay close enough that two people can run the ship while a larger crew can divide the work.
+
+## Movement, hands, and cargo
+
+With gravity on, players walk through the ship. With gravity off, contact with the ship becomes the basis of movement. Prototype a single grip input first. Reach a surface to catch it, pull along a rail, aim a push, and release to drift until the next catch. A vertical maintenance shaft should offer a shortcut to someone who has learned the crossing. A level camera horizon and a slow suit-thruster pulse are proposed options for comfort and recovery after a missed grab.
+
+Experiment with independent hands once that crossing feels good. A small tank might occupy one hand and leave the other free to climb. A bulky crate might need both hands, giving the crew a reason to send it floating ahead to someone waiting at a hatch. Design handholds and doorways around carrying and catching objects as well as moving people.
+
+Tools, tanks, cargo, spare parts, and ammunition can share a few actions. Pick something up, carry it, pass it, let it drift, or fit it into a matching socket. A cartridge fits the recycler, a crate locks into its rack, and a canister slots into the gun. The crew should be able to see whether an item is loose, held, or secured.
+
+## The ship as progression
+
+Upgrades are bought where the work can be done. A bigger fuel tank lets the crew accept jobs beyond its old range. Better thrusters shorten a voyage. A hyperjump ticket makes a particular portal route affordable for one trip. Fuel depots keep the ship moving, while shipyards give the crew a destination worth saving for.
+
+Two additional upgrade ideas are a cargo winch that lets one person move a bulky crate in zero gravity and an emergency battery that buys time during a repair. Both change what the crew can accomplish with the ship it already knows. A proposed save records the ship’s location, supplies, funds, fitted upgrades, and contract progress so the crew can resume aboard.
+
+## Proposed first contract
+
+**Deliver a replacement oxygen recycler to a fuel depot. Halfway there, your own recycler fails. The customer’s part fits your ship.**
+
+The crew can use personal tanks and race to the depot for full pay, repair its own recycler before the air runs out, or open the customer’s crate and install the replacement. In that last outcome the crew survives, docks with a reduced payout, and can still take another job. The contract should take about 10–15 minutes in a first playtest. Script the failure so different crews encounter the same decision. Later runs can vary failures and routes.
+
+## Proposed development plan
+
+The working recommendation is Godot 4 with GDScript, starting with two online desktop players using mouse and keyboard and testing up to four. Engine choice, player count, input devices, and VR support are open decisions. Shallot remains a candidate if joining from a browser becomes a priority.
+
+Keep the playable interior stationary in its own physics space. Track the ship’s heading, speed, and route separately and use that state to drive the view through the windows. Apply an impact impulse to loose objects when the ship is struck. A player holding a rail then has a stable point of contact even during a turn.
+
+Use a player-hosted session for the prototype. The host resolves gravity changes, air supply, item ownership, and contract outcomes. Let each player look and reach immediately. Test catches with simulated network delay and tune movement prediction if corrections spoil the landing. Godot’s ENet multiplayer support is a starting point. Internet invites, relay connectivity, and reconnection need testing ahead of wider playtests.
+
+| Milestone | Playable test |
+| --- | --- |
+| Two-player movement room | Build a corridor, a shaft, rails, one tank, and a gravity switch. Two friends on separate machines can cross the shaft, recover after a miss, and pass the tank into a socket. Both see who holds it. |
+| One emergency | Connect the bridge, cargo bay, and engineering. A bridge alarm, tanks, and a spare cartridge give two first-time players enough information and equipment to diagnose and fix a recycler failure. |
+| One complete voyage | Offer jobs aboard, provide a route choice, run the recycler contract, dock, pay the crew, and fit an upgrade at a shipyard. Resume the saved ship and choose the next job. |
+| Repeat voyages | Add distress pickups, breaches, gravity failures, and route-dependent incidents. Check that two players can keep up and four can each find useful work. |
+| Combat | Try one encounter with one reloadable gun. Check whether evasion, reloading, and repairs create interesting choices while the crew still cares about its contract. |
+
+The first design decisions to settle in play are how much control a pilot has between route choices, which grips feel natural on a mouse, and how much information belongs on the bridge versus at the failing machine. How crews handle the tank crossing and the recycler delivery should guide those decisions.
