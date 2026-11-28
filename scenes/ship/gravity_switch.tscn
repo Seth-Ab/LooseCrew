@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/gravity_switch.gd" id="1_switch"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_panel"]
+size = Vector3(0.45, 0.55, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_panel"]
+size = Vector3(0.45, 0.55, 0.12)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_panel"]
+albedo_color = Color(0.18, 0.2, 0.24, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lamp"]
+size = Vector3(0.2, 0.12, 0.06)
+
+[node name="GravitySwitch" type="StaticBody3D"]
+script = ExtResource("1_switch")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0, 0.06)
+shape = SubResource("BoxShape3D_panel")
+
+[node name="Panel" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0.06)
+mesh = SubResource("BoxMesh_panel")
+surface_material_override/0 = SubResource("StandardMaterial3D_panel")
+
+[node name="Lamp" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.1, 0.13)
+mesh = SubResource("BoxMesh_lamp")
+
+[node name="Label" type="Label3D" parent="."]
+position = Vector3(0, 0.12, 0.125)
+pixel_size = 0.003
+font_size = 36
+outline_size = 8
+text = "GRAVITY"

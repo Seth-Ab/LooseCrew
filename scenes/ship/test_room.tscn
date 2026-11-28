@@ -1,74 +1,361 @@
 [gd_scene format=3]
 
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_room"]
-
-[sub_resource type="Sky" id="Sky_room"]
-sky_material = SubResource("ProceduralSkyMaterial_room")
+[ext_resource type="PackedScene" path="res://scenes/ship/grip_rail.tscn" id="1_rail"]
+[ext_resource type="PackedScene" path="res://scenes/ship/gravity_switch.tscn" id="2_switch"]
+[ext_resource type="PackedScene" path="res://scenes/ship/tank_socket.tscn" id="3_socket"]
 
 [sub_resource type="Environment" id="Environment_room"]
-background_mode = 2
-sky = SubResource("Sky_room")
-ambient_light_source = 3
+background_mode = 1
+background_color = Color(0.02, 0.02, 0.04, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.55, 0.6, 0.7, 1)
+ambient_light_energy = 0.6
 tonemap_mode = 2
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor"]
-albedo_color = Color(0.42, 0.44, 0.48, 1)
+[sub_resource type="StandardMaterial3D" id="Mat_floor"]
+albedo_color = Color(0.36, 0.38, 0.42, 1)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall"]
+[sub_resource type="StandardMaterial3D" id="Mat_wall"]
 albedo_color = Color(0.62, 0.64, 0.68, 1)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_crate"]
+[sub_resource type="StandardMaterial3D" id="Mat_crate"]
 albedo_color = Color(0.85, 0.55, 0.2, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_hatch"]
+albedo_color = Color(0.9, 0.75, 0.15, 1)
 
 [node name="TestRoom" type="Node3D"]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_room")
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-55, 35, 0)
-shadow_enabled = true
+[node name="Hull" type="Node3D" parent="."]
 
-[node name="Floor" type="CSGBox3D" parent="."]
-position = Vector3(0, -0.5, 0)
-use_collision = true
-size = Vector3(20, 1, 20)
-material = SubResource("StandardMaterial3D_floor")
+[node name="Hatch" type="Node3D" parent="."]
 
-[node name="WallNorth" type="CSGBox3D" parent="."]
-position = Vector3(0, 2, -10.25)
+[node name="BayFloor" type="CSGBox3D" parent="Hull"]
+position = Vector3(0, -0.25, 0)
 use_collision = true
-size = Vector3(21, 4, 0.5)
-material = SubResource("StandardMaterial3D_wall")
+size = Vector3(13, 0.5, 11)
+material = SubResource("Mat_floor")
 
-[node name="WallSouth" type="CSGBox3D" parent="."]
-position = Vector3(0, 2, 10.25)
+[node name="BayCeiling" type="CSGBox3D" parent="Hull"]
+position = Vector3(0, 4.25, 0)
 use_collision = true
-size = Vector3(21, 4, 0.5)
-material = SubResource("StandardMaterial3D_wall")
+size = Vector3(13, 0.5, 11)
+material = SubResource("Mat_wall")
 
-[node name="WallEast" type="CSGBox3D" parent="."]
-position = Vector3(10.25, 2, 0)
+[node name="BayWallWest" type="CSGBox3D" parent="Hull"]
+position = Vector3(-6.25, 2, 0)
 use_collision = true
-size = Vector3(0.5, 4, 20)
-material = SubResource("StandardMaterial3D_wall")
+size = Vector3(0.5, 4, 11)
+material = SubResource("Mat_wall")
 
-[node name="WallWest" type="CSGBox3D" parent="."]
-position = Vector3(-10.25, 2, 0)
+[node name="BayWallNorth" type="CSGBox3D" parent="Hull"]
+position = Vector3(0, 2, -5.25)
 use_collision = true
-size = Vector3(0.5, 4, 20)
-material = SubResource("StandardMaterial3D_wall")
+size = Vector3(13, 4, 0.5)
+material = SubResource("Mat_wall")
 
-[node name="Crate" type="CSGBox3D" parent="."]
-position = Vector3(4, 0.5, -4)
+[node name="BayWallSouth" type="CSGBox3D" parent="Hull"]
+position = Vector3(0, 2, 5.25)
 use_collision = true
-material = SubResource("StandardMaterial3D_crate")
+size = Vector3(13, 4, 0.5)
+material = SubResource("Mat_wall")
 
-[node name="Platform" type="CSGBox3D" parent="."]
-position = Vector3(-5, 0.4, -5)
+[node name="BayWallEastN" type="CSGBox3D" parent="Hull"]
+position = Vector3(6.25, 2, -3.35)
 use_collision = true
-size = Vector3(3, 0.8, 3)
-material = SubResource("StandardMaterial3D_wall")
+size = Vector3(0.5, 4, 4.3)
+material = SubResource("Mat_wall")
+
+[node name="BayWallEastS" type="CSGBox3D" parent="Hull"]
+position = Vector3(6.25, 2, 3.35)
+use_collision = true
+size = Vector3(0.5, 4, 4.3)
+material = SubResource("Mat_wall")
+
+[node name="BayDoorLintel" type="CSGBox3D" parent="Hull"]
+position = Vector3(6.25, 3.3, 0)
+use_collision = true
+size = Vector3(0.5, 1.4, 2.4)
+material = SubResource("Mat_wall")
+
+[node name="BayShelf" type="CSGBox3D" parent="Hull"]
+position = Vector3(-4, 0.45, -4.6)
+use_collision = true
+size = Vector3(2, 0.9, 0.8)
+material = SubResource("Mat_crate")
+
+[node name="BayCrate" type="CSGBox3D" parent="Hull"]
+position = Vector3(3.5, 0.5, 3)
+use_collision = true
+size = Vector3(1, 1, 1)
+material = SubResource("Mat_crate")
+
+[node name="CorridorFloor" type="CSGBox3D" parent="Hull"]
+position = Vector3(11, -0.25, 0)
+use_collision = true
+size = Vector3(10, 0.5, 3.4)
+material = SubResource("Mat_floor")
+
+[node name="CorridorCeiling" type="CSGBox3D" parent="Hull"]
+position = Vector3(11, 2.85, 0)
+use_collision = true
+size = Vector3(10, 0.5, 3.4)
+material = SubResource("Mat_wall")
+
+[node name="CorridorWallN" type="CSGBox3D" parent="Hull"]
+position = Vector3(11, 1.3, -1.45)
+use_collision = true
+size = Vector3(10, 2.6, 0.5)
+material = SubResource("Mat_wall")
+
+[node name="CorridorWallS" type="CSGBox3D" parent="Hull"]
+position = Vector3(11, 1.3, 1.45)
+use_collision = true
+size = Vector3(10, 2.6, 0.5)
+material = SubResource("Mat_wall")
+
+[node name="ShaftFloor" type="CSGBox3D" parent="Hull"]
+position = Vector3(17.5, -0.25, 0)
+use_collision = true
+size = Vector3(4, 0.5, 4)
+material = SubResource("Mat_floor")
+
+[node name="ShaftWallEast" type="CSGBox3D" parent="Hull"]
+position = Vector3(19.25, 6, 0)
+use_collision = true
+size = Vector3(0.5, 12, 4)
+material = SubResource("Mat_wall")
+
+[node name="ShaftWallNorth" type="CSGBox3D" parent="Hull"]
+position = Vector3(17.5, 6, -1.75)
+use_collision = true
+size = Vector3(4, 12, 0.5)
+material = SubResource("Mat_wall")
+
+[node name="ShaftWallSouth" type="CSGBox3D" parent="Hull"]
+position = Vector3(17.5, 6, 1.75)
+use_collision = true
+size = Vector3(4, 12, 0.5)
+material = SubResource("Mat_wall")
+
+[node name="ShaftWallWest" type="CSGBox3D" parent="Hull"]
+position = Vector3(15.75, 7.3, 0)
+use_collision = true
+size = Vector3(0.5, 9.4, 3)
+material = SubResource("Mat_wall")
+
+[node name="UpperFloorWest" type="CSGBox3D" parent="Hull"]
+position = Vector3(13.75, 11.75, 0)
+use_collision = true
+size = Vector3(4.5, 0.5, 11)
+material = SubResource("Mat_floor")
+
+[node name="UpperFloorEast" type="CSGBox3D" parent="Hull"]
+position = Vector3(21.75, 11.75, 0)
+use_collision = true
+size = Vector3(5.5, 0.5, 11)
+material = SubResource("Mat_floor")
+
+[node name="UpperFloorNorth" type="CSGBox3D" parent="Hull"]
+position = Vector3(17.5, 11.75, -3.5)
+use_collision = true
+size = Vector3(3, 0.5, 4)
+material = SubResource("Mat_floor")
+
+[node name="UpperFloorSouth" type="CSGBox3D" parent="Hull"]
+position = Vector3(17.5, 11.75, 3.5)
+use_collision = true
+size = Vector3(3, 0.5, 4)
+material = SubResource("Mat_floor")
+
+[node name="UpperCeiling" type="CSGBox3D" parent="Hull"]
+position = Vector3(18, 16.25, 0)
+use_collision = true
+size = Vector3(13, 0.5, 11)
+material = SubResource("Mat_wall")
+
+[node name="UpperWallWest" type="CSGBox3D" parent="Hull"]
+position = Vector3(11.75, 14, 0)
+use_collision = true
+size = Vector3(0.5, 4, 11)
+material = SubResource("Mat_wall")
+
+[node name="UpperWallEast" type="CSGBox3D" parent="Hull"]
+position = Vector3(24.25, 14, 0)
+use_collision = true
+size = Vector3(0.5, 4, 11)
+material = SubResource("Mat_wall")
+
+[node name="UpperWallNorth" type="CSGBox3D" parent="Hull"]
+position = Vector3(18, 14, -5.25)
+use_collision = true
+size = Vector3(13, 4, 0.5)
+material = SubResource("Mat_wall")
+
+[node name="UpperWallSouth" type="CSGBox3D" parent="Hull"]
+position = Vector3(18, 14, 5.25)
+use_collision = true
+size = Vector3(13, 4, 0.5)
+material = SubResource("Mat_wall")
+
+[node name="HatchRimWest" type="CSGBox3D" parent="Hatch"]
+position = Vector3(15.9, 12.075, 0)
+use_collision = true
+size = Vector3(0.2, 0.15, 3.4)
+material = SubResource("Mat_hatch")
+
+[node name="HatchRimEast" type="CSGBox3D" parent="Hatch"]
+position = Vector3(19.1, 12.075, 0)
+use_collision = true
+size = Vector3(0.2, 0.15, 3.4)
+material = SubResource("Mat_hatch")
+
+[node name="HatchRimNorth" type="CSGBox3D" parent="Hatch"]
+position = Vector3(17.5, 12.075, -1.6)
+use_collision = true
+size = Vector3(3, 0.15, 0.2)
+material = SubResource("Mat_hatch")
+
+[node name="HatchRimSouth" type="CSGBox3D" parent="Hatch"]
+position = Vector3(17.5, 12.075, 1.6)
+use_collision = true
+size = Vector3(3, 0.15, 0.2)
+material = SubResource("Mat_hatch")
+
+[node name="HatchLid" type="CSGBox3D" parent="Hatch"]
+position = Vector3(17.5, 13.55, -1.85)
+use_collision = true
+size = Vector3(3, 2.8, 0.12)
+material = SubResource("Mat_hatch")
+
+[node name="Rails" type="Node3D" parent="."]
+
+[node name="CorridorRailN" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(11, 1.2, -1.08)
+rotation_degrees = Vector3(0, 0, 90)
+length = 9
+
+[node name="CorridorRailS" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(11, 1.2, 1.08)
+rotation_degrees = Vector3(0, 0, 90)
+length = 9
+
+[node name="CorridorRailCeiling" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(11, 2.48, 0)
+rotation_degrees = Vector3(0, 0, 90)
+length = 9
+
+[node name="BayDoorRailN" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(5.88, 1.3, -1.45)
+rotation_degrees = Vector3(0, 0, 0)
+length = 2.2
+
+[node name="BayDoorRailS" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(5.88, 1.3, 1.45)
+rotation_degrees = Vector3(0, 0, 0)
+length = 2.2
+
+[node name="BayRailNorth" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(0, 1.2, -4.88)
+rotation_degrees = Vector3(0, 0, 90)
+length = 10
+
+[node name="LadderLeft" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(18.86, 6.7, -0.3)
+rotation_degrees = Vector3(0, 0, 0)
+length = 13.2
+
+[node name="LadderRight" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(18.86, 6.7, 0.3)
+rotation_degrees = Vector3(0, 0, 0)
+length = 13.2
+
+[node name="ShaftRingNorth4" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(17.5, 4, -1.38)
+rotation_degrees = Vector3(0, 0, 90)
+length = 2.6
+
+[node name="ShaftRingSouth8" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(17.5, 8, 1.38)
+rotation_degrees = Vector3(0, 0, 90)
+length = 2.6
+
+[node name="ShaftRingWest6" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(16.12, 6, 0)
+rotation_degrees = Vector3(90, 0, 0)
+length = 2.6
+
+[node name="ShaftEntryRail" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(16.12, 1.3, -1.38)
+rotation_degrees = Vector3(0, 0, 0)
+length = 2.2
+
+[node name="HatchRailNorth" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(17.5, 12.3, -1.6)
+rotation_degrees = Vector3(0, 0, 90)
+length = 2.8
+
+[node name="HatchRailSouth" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(17.5, 12.3, 1.6)
+rotation_degrees = Vector3(0, 0, 90)
+length = 2.8
+
+[node name="UpperRailEast" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(23.88, 13.2, -2.5)
+rotation_degrees = Vector3(90, 0, 0)
+length = 3
+
+[node name="UpperRailNorth" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(18, 13.2, -4.88)
+rotation_degrees = Vector3(0, 0, 90)
+length = 10
+
+[node name="Lights" type="Node3D" parent="."]
+
+[node name="LightBay" type="OmniLight3D" parent="Lights"]
+position = Vector3(0, 3.5, 0)
+light_energy = 1.4
+omni_range = 11
+
+[node name="LightCorridor" type="OmniLight3D" parent="Lights"]
+position = Vector3(11, 2.2, 0)
+light_energy = 1.4
+omni_range = 7
+
+[node name="LightShaftLow" type="OmniLight3D" parent="Lights"]
+position = Vector3(17.5, 3.5, 0)
+light_energy = 1.4
+omni_range = 6
+
+[node name="LightShaftHigh" type="OmniLight3D" parent="Lights"]
+position = Vector3(17.5, 9, 0)
+light_energy = 1.4
+omni_range = 6
+
+[node name="LightUpper" type="OmniLight3D" parent="Lights"]
+position = Vector3(18, 15.4, 0)
+light_energy = 1.4
+omni_range = 12
+
+[node name="GravitySwitchBay" parent="." instance=ExtResource("2_switch")]
+position = Vector3(3, 1.3, -4.95)
+
+[node name="GravitySwitchUpper" parent="." instance=ExtResource("2_switch")]
+position = Vector3(14, 13.3, -4.95)
+
+[node name="Sockets" type="Node3D" parent="."]
+
+[node name="TankSocket" parent="Sockets" instance=ExtResource("3_socket")]
+position = Vector3(23.9, 13.3, 0)
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="ItemSpawns" type="Node3D" parent="."]
+
+[node name="Tank1" type="Marker3D" parent="ItemSpawns"]
+position = Vector3(-4, 1.25, -4.6)
 
 [node name="SpawnPoints" type="Node3D" parent="."]
 
@@ -79,7 +366,8 @@ position = Vector3(-2, 0.1, 2)
 position = Vector3(2, 0.1, 2)
 
 [node name="Spawn3" type="Marker3D" parent="SpawnPoints"]
-position = Vector3(-2, 0.1, 5)
+position = Vector3(-2, 0.1, 4)
 
 [node name="Spawn4" type="Marker3D" parent="SpawnPoints"]
-position = Vector3(2, 0.1, 5)
+position = Vector3(2, 0.1, 4)
+

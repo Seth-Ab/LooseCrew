@@ -4,17 +4,23 @@ extends Node
 ## flags used by tools/run_two.sh and tools/smoke_test.sh.
 ##
 ## Flags (after `--`): --host, --join[=ADDRESS], --port=N, --latency=MS,
-##                     --bot, --log-players
+##                     --bot, --bot-items, --log-players
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
+const ITEM_SCENES := {
+	"Tank": preload("res://scenes/items/tank.tscn"),
+}
 const LOG_INTERVAL_S := 1.0
 
 var _bot := false
+var _bot_items := false
 var _log_players := false
 var _log_timer := 0.0
 
 @onready var _players: Node3D = $Players
+@onready var _items: Node3D = $Items
 @onready var _spawn_points: Array[Node] = $World/SpawnPoints.get_children()
+@onready var _item_spawns: Array[Node] = $World/ItemSpawns.get_children()
 @onready var _menu_camera: Camera3D = $MenuCamera
 
 
@@ -23,7 +29,7 @@ func _ready() -> void:
 	Network.player_left.connect(_despawn_player)
 	Network.session_started.connect(_on_session_started)
 	Network.session_ended.connect(_on_session_ended)
-	_players.child_entered_tree.connect(func(player: Node) -> void: player.bot = _bot)
+	_players.child_entered_tree.connect(_on_player_added)
 	_apply_command_line()
 
 
@@ -45,6 +51,9 @@ func _apply_command_line() -> void:
 				Network.set_simulated_latency(value.to_int())
 			"--bot":
 				_bot = true
+			"--bot-items":
+				_bot = true
+				_bot_items = true
 			"--log-players":
 				_log_players = true
 			_:
@@ -67,6 +76,25 @@ func _spawn_player(peer_id: int) -> void:
 	print("[main] spawned player %d" % peer_id)
 
 
+func _on_player_added(player: Node) -> void:
+	player.bot = _bot
+	player.bot_items = _bot_items
+
+
+## Host only. Spawns one item per marker under World/ItemSpawns. The marker's
+## name minus its trailing digits picks the scene, so "Tank1" is a tank.
+func _spawn_items() -> void:
+	for marker: Node3D in _item_spawns:
+		var kind := marker.name.rstrip("0123456789")
+		if not ITEM_SCENES.has(kind):
+			push_warning("No item scene for spawn marker %s" % marker.name)
+			continue
+		var item: Item = ITEM_SCENES[kind].instantiate()
+		item.name = marker.name
+		item.transform = marker.global_transform
+		_items.add_child(item, true)
+
+
 func _despawn_player(peer_id: int) -> void:
 	var player := _players.get_node_or_null(str(peer_id))
 	if player:
@@ -75,11 +103,13 @@ func _despawn_player(peer_id: int) -> void:
 
 func _on_session_started() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if multiplayer.is_server():
+		_spawn_items()
 
 
 func _on_session_ended(_reason: String) -> void:
-	for player in _players.get_children():
-		player.queue_free()
+	for node in _players.get_children() + _items.get_children():
+		node.queue_free()
 	_menu_camera.current = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -104,5 +134,8 @@ func _process(delta: float) -> void:
 	_log_timer = 0.0
 	for player: Node3D in _players.get_children():
 		print("[main] player %s at %s" % [player.name, player.position.snappedf(0.01)])
+	for item: Item in _items.get_children():
+		print("[main] item %s at %s (%s) t=%.3f" % [item.name, item.position.snappedf(0.01),
+			item.describe(), Time.get_unix_time_from_system()])
 	for peer_id in Network.pings_ms:
 		print("[main] ping to %d: %d ms" % [peer_id, Network.pings_ms[peer_id]])

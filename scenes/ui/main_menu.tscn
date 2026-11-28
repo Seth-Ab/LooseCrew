@@ -49,5 +49,6 @@ autowrap_mode = 3
 [node name="Hint" type="Label" parent="Center/Panel/Margin/VBox"]
 modulate = Color(1, 1, 1, 0.6)
 theme_override_font_sizes/font_size = 12
-text = "Click to capture the mouse, Esc to release. F3: debug overlay. F4: simulated latency."
+text = "WASD/mouse move. Space jump, push (while gripping) or thruster (while drifting). Hold LMB grip. E pick up / insert / hand over / use. Q release (hold to throw).
+Click to capture the mouse, Esc to release. F3 debug overlay, F4 simulated latency."
 autowrap_mode = 3

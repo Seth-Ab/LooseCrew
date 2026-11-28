@@ -1,7 +1,23 @@
+class_name Player
 extends CharacterBody3D
-## First-person crew member. The owning peer simulates its own movement and
-## look, and MultiplayerSynchronizer replicates the result to everyone else.
-## Zero-g grip movement arrives in M1.
+## First-person crew member. The owning peer simulates its own movement, look
+## and reach, and the Synchronizer replicates the result. Other peers smooth
+## toward the replicated samples.
+##
+## Controls:
+##   Gravity on:  WASD walk, Space jump. Grip (LMB) works on rails only, so
+##                ladders can be climbed.
+##   Gravity off: hold Grip to catch any surface or rail in reach (hold it
+##                before you arrive and it catches as soon as one is in reach).
+##                While gripping, WASD pulls you hand over hand along it.
+##                Hold Space to charge a push in the look direction and
+##                release Space to push off. Let go of Grip to drift.
+##                Drifting free, Space fires a slow suit-thruster pulse that
+##                bleeds off momentum and nudges you toward WASD (or the look
+##                direction).
+##   Items:       E picks up, puts into a socket you're looking at, hands to a
+##                player you're looking at, or uses a switch. Q releases the
+##                held item to drift. Hold Q for a harder throw.
 
 const WALK_SPEED := 5.0
 const ACCELERATION := 40.0
@@ -10,30 +26,133 @@ const MOUSE_SENSITIVITY := 0.0025
 const MAX_PITCH := deg_to_rad(89.0)
 const BOT_TURN_RATE := 1.0
 
+const REACH := 1.8
+const GRIP_ASSIST_RADIUS := 0.3
+const INTERACT_ASSIST_RADIUS := 0.3
+## Rest distance between the eyes and the gripped point.
+const HOLD_DISTANCE := 0.75
+const CLIMB_SPEED := 3.0
+## How fast a catch soaks up momentum (1/s).
+const CATCH_DAMPING := 8.0
+const GRIP_SPRING := 10.0
+const REGRIP_COOLDOWN_S := 0.3
+const PUSH_MIN_SPEED := 1.5
+const PUSH_MAX_SPEED := 6.0
+const THROW_MIN_SPEED := 1.0
+const THROW_MAX_SPEED := 7.0
+const CHARGE_TIME_S := 0.6
+const THRUSTER_SPEED := 1.5
+const THRUSTER_BLEND := 0.6
+const THRUSTER_COOLDOWN_S := 1.2
+## Sliding friction against surfaces in zero-g (1/s).
+const CONTACT_DAMPING := 1.5
+## How far ahead to look for a ledge to climb onto from a rail.
+const MANTLE_REACHES: Array[float] = [0.9, 1.2, 1.5]
+const REMOTE_SMOOTHING := 15.0
+const REMOTE_SNAP_DISTANCE := 3.0
+
+const LAYER_WORLD := 1
+const LAYER_PLAYERS := 2
+const LAYER_ITEMS := 4
+
 ## When true, the local player walks in a circle by itself. Set by the --bot
 ## flag for headless smoke tests.
 var bot := false
+## When true, the local bot also runs the scripted item and gravity sequence
+## used by tools/smoke_test.sh.
+var bot_items := false
+
+# Replicated by the Synchronizer from the owning peer.
+var sync_position := Vector3.ZERO
+var sync_velocity := Vector3.ZERO
+var sync_yaw := 0.0
+var sync_pitch := 0.0
+var sync_gripping := false
+var sync_grip_point := Vector3.ZERO
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var _gripping := false
+var _grip_point := Vector3.ZERO
+var _grip_normal := Vector3.UP
+var _grip_rail: GripRail
+var _regrip_timer := 0.0
+var _push_charge := -1.0
+var _throw_charge := -1.0
+var _thruster_timer := 0.0
+var _bot_time := 0.0
+var _bot_step := 0
+var _bot_grip := false
 
 @onready var _head: Node3D = $Head
 @onready var _camera: Camera3D = $Head/Camera3D
+@onready var _hand: Marker3D = $Head/Hand
+@onready var _grip_marker: MeshInstance3D = $GripMarker
+
+
+static func find(tree: SceneTree, peer_id: int) -> Player:
+	if peer_id == 0:
+		return null
+	for player: Player in tree.get_nodes_in_group("players"):
+		if player.peer_id() == peer_id:
+			return player
+	return null
+
+
+static func crew_color(id: int) -> Color:
+	return Color.from_hsv(fmod(id * 0.618034, 1.0), 0.6, 0.9)
+
+
+static func crew_name(id: int) -> String:
+	return "host" if id == 1 else "crew %d" % (id % 1000)
 
 
 func _enter_tree() -> void:
 	# The host names each player node after its owning peer id.
 	set_multiplayer_authority(name.to_int())
+	add_to_group("players")
 
 
 func _ready() -> void:
 	var is_local := is_multiplayer_authority()
 	_camera.current = is_local
+	if is_local:
+		add_to_group("local_player")
+		_write_sync()
+	else:
+		global_position = sync_position
 	# Hide our own body so it doesn't block the first-person camera.
 	$Body.visible = not is_local
 	$Head/Visor.visible = not is_local
-	_apply_crew_color()
+	collision_layer = LAYER_PLAYERS
+	collision_mask = LAYER_WORLD
+	_grip_marker.top_level = true
+	var material := StandardMaterial3D.new()
+	material.albedo_color = crew_color(peer_id())
+	$Body.material_override = material
+	_grip_marker.material_override = material
 	print("[player] ready %s (local=%s)" % [name, is_local])
 
+
+func peer_id() -> int:
+	return name.to_int()
+
+
+func hand_transform() -> Transform3D:
+	return _hand.global_transform
+
+
+func held_item() -> Item:
+	for item: Item in get_tree().get_nodes_in_group("items"):
+		if item.state() == Item.State.HELD and item.holder() == peer_id():
+			return item
+	return null
+
+
+func is_gripping() -> bool:
+	return _gripping if is_multiplayer_authority() else sync_gripping
+
+
+# --- Input -----------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_multiplayer_authority():
@@ -42,33 +161,393 @@ func _unhandled_input(event: InputEvent) -> void:
 		rotate_y(-event.relative.x * MOUSE_SENSITIVITY)
 		_head.rotation.x = clampf(
 			_head.rotation.x - event.relative.y * MOUSE_SENSITIVITY, -MAX_PITCH, MAX_PITCH)
+	elif event.is_action_pressed("interact"):
+		_interact()
+	elif event.is_action_pressed("drop") and held_item():
+		_throw_charge = 0.0
+	elif event.is_action_released("drop") and _throw_charge >= 0.0:
+		_throw()
 
+
+# --- Simulation (owning peer) ------------------------------------------------
 
 func _physics_process(delta: float) -> void:
 	if not is_multiplayer_authority():
 		return
-
-	var input: Vector2
+	_regrip_timer = maxf(_regrip_timer - delta, 0.0)
+	_thruster_timer = maxf(_thruster_timer - delta, 0.0)
+	if _throw_charge >= 0.0:
+		_throw_charge += delta
 	if bot:
-		rotate_y(BOT_TURN_RATE * delta)
-		input = Vector2(0.0, -1.0)
-	else:
-		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		_bot_tick(delta)
 
+	var grip_held := _bot_grip if bot else Input.is_action_pressed("grip")
+	if _gripping and not grip_held:
+		_release_grip()
+	elif grip_held and not _gripping and _regrip_timer <= 0.0:
+		_try_catch()
+
+	motion_mode = MOTION_MODE_GROUNDED if GameState.gravity_on else MOTION_MODE_FLOATING
+	if _gripping:
+		_grip_move(delta)
+	elif GameState.gravity_on:
+		_walk(delta)
+	else:
+		_drift(delta)
+
+	move_and_slide()
+	if _gripping or not GameState.gravity_on:
+		# Keep only the motion we actually got, so pulling or drifting into a
+		# surface doesn't store up speed that comes out on release.
+		velocity = get_real_velocity()
+	if not GameState.gravity_on and not _gripping and get_slide_collision_count() > 0:
+		velocity *= exp(-CONTACT_DAMPING * delta)
+	_write_sync()
+
+
+func _move_input() -> Vector2:
+	if bot:
+		return Vector2.ZERO if bot_items and _bot_time >= 2.0 else Vector2(0.0, -1.0)
+	return Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+
+
+func _walk(delta: float) -> void:
+	_push_charge = -1.0
+	var input := _move_input()
 	var target := (transform.basis * Vector3(input.x, 0.0, input.y)).normalized() * WALK_SPEED
 	velocity.x = move_toward(velocity.x, target.x, ACCELERATION * delta)
 	velocity.z = move_toward(velocity.z, target.z, ACCELERATION * delta)
-
-	if GameState.gravity_on:
-		if not is_on_floor():
-			velocity.y -= _gravity * delta
-		elif Input.is_action_just_pressed("push"):
-			velocity.y = JUMP_VELOCITY
-
-	move_and_slide()
+	if not is_on_floor():
+		velocity.y -= _gravity * delta
+	elif Input.is_action_just_pressed("push"):
+		velocity.y = JUMP_VELOCITY
 
 
-func _apply_crew_color() -> void:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color.from_hsv(fmod(name.to_int() * 0.618034, 1.0), 0.6, 0.9)
-	$Body.material_override = material
+func _drift(_delta: float) -> void:
+	_push_charge = -1.0
+	if Input.is_action_just_pressed("push") and _thruster_timer <= 0.0:
+		var input := _move_input()
+		var basis := _camera.global_basis
+		var dir := basis * Vector3(input.x, 0.0, input.y)
+		if dir.length_squared() < 0.01:
+			dir = -basis.z
+		velocity = velocity.lerp(dir.normalized() * THRUSTER_SPEED, THRUSTER_BLEND)
+		_thruster_timer = THRUSTER_COOLDOWN_S
+
+
+func _grip_move(delta: float) -> void:
+	var cam := _camera.global_transform
+	var eyes := cam.origin
+	var input := _move_input()
+	var forward := -input.y
+	var dir := cam.basis.x * input.x - cam.basis.z * forward
+	var climb := Vector3.ZERO
+
+	if _grip_rail:
+		var axis := _grip_rail.axis()
+		var along := dir.dot(axis)
+		# Looking straight at a rail across your path, W climbs "up" it.
+		if absf(along) < 0.2 and absf(forward) > 0.0:
+			var up_along := cam.basis.y.dot(axis) * forward
+			if absf(up_along) > absf(along):
+				along = up_along
+		if absf(along) > 0.05:
+			climb = axis * signf(along) * CLIMB_SPEED * minf(input.length(), 1.0)
+		_grip_point = _grip_rail.closest_point(eyes + climb * delta)
+	elif dir.length_squared() > 0.01:
+		var tangent := dir - _grip_normal * dir.dot(_grip_normal)
+		if tangent.length() < 0.2 and absf(forward) > 0.0:
+			var up := cam.basis.y * forward
+			tangent = up - _grip_normal * up.dot(_grip_normal)
+		if tangent.length() > 0.05:
+			climb = tangent.normalized() * CLIMB_SPEED * minf(input.length(), 1.0)
+			# Hand over hand: move the grip and find the surface under it again.
+			var moved := _grip_point + climb * delta
+			var from := moved + _grip_normal * 0.3
+			var hit := _ray(from, moved - _grip_normal * 0.3, LAYER_WORLD)
+			if hit.is_empty():
+				climb = Vector3.ZERO  # Edge of the surface: hold on here.
+			else:
+				_grip_point = hit.position
+				_grip_normal = hit.normal
+
+	if GameState.gravity_on and forward > 0.5 and _try_mantle():
+		return
+
+	var offset := eyes - _grip_point
+	var dist := offset.length()
+	var spring := Vector3.ZERO
+	if dist > HOLD_DISTANCE:
+		spring = -offset / dist * minf((dist - HOLD_DISTANCE) * GRIP_SPRING, CLIMB_SPEED)
+	elif dist < HOLD_DISTANCE * 0.5 and dist > 0.001:
+		spring = offset / dist * minf((HOLD_DISTANCE * 0.5 - dist) * GRIP_SPRING, CLIMB_SPEED)
+	velocity = velocity.lerp(climb + spring, 1.0 - exp(-CATCH_DAMPING * delta))
+
+	# Aimed push: hold to charge, release to launch along the view.
+	if Input.is_action_just_pressed("push"):
+		_push_charge = 0.0
+	elif _push_charge >= 0.0:
+		_push_charge += delta
+		if not Input.is_action_pressed("push"):
+			var t := clampf(_push_charge / CHARGE_TIME_S, 0.0, 1.0)
+			var speed := lerpf(PUSH_MIN_SPEED, PUSH_MAX_SPEED, t)
+			_release_grip()
+			velocity = -cam.basis.z * speed
+			_regrip_timer = REGRIP_COOLDOWN_S
+
+
+## With gravity on, at the top of a ladder: if nothing is under the feet and
+## there's floor just ahead, below the eyes, with room to stand, step onto it
+## and let go.
+func _try_mantle() -> bool:
+	var feet := global_position
+	if not _ray(feet + Vector3.UP * 0.1, feet + Vector3.DOWN * 0.3, LAYER_WORLD).is_empty():
+		return false  # Standing on something already: just walk.
+	var ahead := -global_basis.z
+	ahead.y = 0.0
+	ahead = ahead.normalized()
+	var eyes := _camera.global_position
+	var params := PhysicsShapeQueryParameters3D.new()
+	params.shape = $CollisionShape3D.shape
+	params.collision_mask = LAYER_WORLD
+	for reach: float in MANTLE_REACHES:
+		var probe := eyes + ahead * reach + Vector3.UP * 0.3
+		# The ledge must be on our side of any wall. (CSG collision is a hollow
+		# shell, so a probe inside a wall would find the floor under it.)
+		if not _ray(eyes, probe, LAYER_WORLD).is_empty():
+			return false
+		var hit := _ray(probe, probe + Vector3.DOWN * 2.5, LAYER_WORLD)
+		if hit.is_empty() or hit.normal.y < 0.7 or hit.collider is GripRail:
+			continue
+		var floor_y: float = hit.position.y
+		if floor_y < feet.y - 0.6 or floor_y >= eyes.y:
+			continue
+		var target := Vector3(probe.x, floor_y + 0.05, probe.z)
+		params.transform = Transform3D(Basis.IDENTITY, target + Vector3.UP * 0.9)
+		if not get_world_3d().direct_space_state.intersect_shape(params, 1).is_empty():
+			continue
+		global_position = target
+		velocity = Vector3.ZERO
+		_release_grip()
+		_regrip_timer = REGRIP_COOLDOWN_S
+		return true
+	return false
+
+
+func _try_catch() -> void:
+	var hit := _grip_query()
+	if hit.is_empty():
+		return
+	var rail := hit.collider as GripRail
+	if GameState.gravity_on and rail == null:
+		return
+	_gripping = true
+	_grip_rail = rail
+	_grip_point = rail.closest_point(hit.position) if rail else hit.position
+	_grip_normal = hit.normal
+	if bot:
+		print("[player] %s gripped %s" % [name, "rail" if rail else "surface"])
+
+
+func _release_grip() -> void:
+	_gripping = false
+	_grip_rail = null
+	_push_charge = -1.0
+
+
+func _throw() -> void:
+	var item := held_item()
+	var t := clampf(_throw_charge / CHARGE_TIME_S, 0.0, 1.0)
+	_throw_charge = -1.0
+	if item == null:
+		return
+	var speed := lerpf(THROW_MIN_SPEED, THROW_MAX_SPEED, t)
+	item.request_release(hand_transform(), velocity - _camera.global_basis.z * speed)
+
+
+func _interact() -> void:
+	var target := interact_target()
+	var item := held_item()
+	if target is ItemSocket:
+		if item and target.accepts(item) and target.shown_occupant() == null:
+			item.request_insert(target)
+		elif item == null and target.shown_occupant():
+			target.shown_occupant().request_pickup()
+	elif target is Item:
+		if item == null and target.state() != Item.State.HELD:
+			target.request_pickup()
+	elif target is Player:
+		if item and target.held_item() == null:
+			item.request_pass(target.peer_id())
+	elif target and target.has_method("interact"):
+		target.interact(self)
+
+
+## What E would act on right now, or null.
+func interact_target() -> Object:
+	var from := _camera.global_position
+	var to := from - _camera.global_basis.z * REACH
+	var hit := _ray(from, to, LAYER_WORLD | LAYER_PLAYERS | LAYER_ITEMS)
+	if not hit.is_empty() and _is_interactable(hit.collider):
+		return hit.collider
+	var mask := LAYER_ITEMS | (LAYER_PLAYERS if held_item() else 0)
+	hit = _sphere_cast(from, to, INTERACT_ASSIST_RADIUS, mask)
+	if not hit.is_empty() and _is_interactable(hit.collider):
+		return hit.collider
+	return null
+
+
+func _is_interactable(target: Object) -> bool:
+	if target is Item:
+		return target.state() != Item.State.HELD or target.holder() == peer_id()
+	return target is ItemSocket or target is Player or target.has_method("interact")
+
+
+## Ray first, then a fattened sweep so a near miss on a rail still catches.
+func _grip_query() -> Dictionary:
+	var from := _camera.global_position
+	var to := from - _camera.global_basis.z * REACH
+	var hit := _ray(from, to, LAYER_WORLD)
+	if hit.is_empty() or (GameState.gravity_on and not hit.collider is GripRail):
+		var swept := _sphere_cast(from, to, GRIP_ASSIST_RADIUS, LAYER_WORLD)
+		if not swept.is_empty() and (hit.is_empty() or swept.collider is GripRail):
+			hit = swept
+	return hit
+
+
+func _ray(from: Vector3, to: Vector3, mask: int) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(from, to, mask, [get_rid()])
+	return get_world_3d().direct_space_state.intersect_ray(query)
+
+
+## Sweeps a sphere from `from` to `to` and returns {collider, position, normal}
+## for the first contact, or {}.
+func _sphere_cast(from: Vector3, to: Vector3, radius: float, mask: int) -> Dictionary:
+	var space := get_world_3d().direct_space_state
+	var shape := SphereShape3D.new()
+	shape.radius = radius
+	var params := PhysicsShapeQueryParameters3D.new()
+	params.shape = shape
+	params.collision_mask = mask
+	params.exclude = [get_rid()]
+	params.transform = Transform3D(Basis.IDENTITY, from)
+	params.motion = to - from
+	var fractions := space.cast_motion(params)
+	if fractions.is_empty() or fractions[1] >= 1.0:
+		return {}
+	params.transform.origin = from + (to - from) * fractions[1]
+	params.motion = Vector3.ZERO
+	var info := space.get_rest_info(params)
+	if info.is_empty():
+		return {}
+	var collider := instance_from_id(info.collider_id)
+	return {"collider": collider, "position": info.point, "normal": info.normal}
+
+
+func _write_sync() -> void:
+	sync_position = global_position
+	sync_velocity = velocity
+	sync_yaw = rotation.y
+	sync_pitch = _head.rotation.x
+	sync_gripping = _gripping
+	sync_grip_point = _grip_point
+
+
+# --- Presentation (every peer) ----------------------------------------------
+
+func _process(delta: float) -> void:
+	if not is_multiplayer_authority():
+		var blend := 1.0 - exp(-REMOTE_SMOOTHING * delta)
+		if global_position.distance_to(sync_position) > REMOTE_SNAP_DISTANCE:
+			global_position = sync_position
+		else:
+			global_position = (global_position + sync_velocity * delta).lerp(sync_position, blend)
+		rotation.y = lerp_angle(rotation.y, sync_yaw, blend)
+		_head.rotation.x = lerpf(_head.rotation.x, sync_pitch, blend)
+	_grip_marker.visible = is_gripping()
+	if _grip_marker.visible:
+		_grip_marker.global_position = _grip_point if is_multiplayer_authority() else sync_grip_point
+
+
+## Read by the HUD for the local player.
+func hud_state() -> Dictionary:
+	var hint := ""
+	var target := interact_target()
+	var item := held_item()
+	if target is ItemSocket:
+		hint = target.interact_hint()
+		if item and target.accepts(item) and target.shown_occupant() == null:
+			hint = "E: put %s in socket" % item.display_name
+		elif item == null and target.shown_occupant():
+			hint = "E: take %s out" % target.shown_occupant().display_name
+	elif target is Item and item == null:
+		hint = "E: pick up %s (%s)" % [target.display_name, Item.STATE_NAMES[target.state()]]
+	elif target is Player and item:
+		hint = "E: hand %s to %s" % [item.display_name, crew_name(target.peer_id())]
+	elif target and target.has_method("interact_hint"):
+		hint = "E: %s" % target.interact_hint()
+	elif not _gripping and _grip_hint_available():
+		hint = "LMB: grip"
+
+	var status := PackedStringArray()
+	if _gripping:
+		status.append("Gripping %s · WASD pull · hold Space to push" % (
+			"rail" if _grip_rail else "surface"))
+	elif not GameState.gravity_on:
+		status.append("Drifting %.1f m/s · Thruster %s" % [velocity.length(),
+			"ready (Space)" if _thruster_timer <= 0.0 else "charging"])
+	if item:
+		status.append("Holding %s · E socket/hand over · Q release (hold to throw)" % item.display_name)
+	var charge := -1.0
+	if _push_charge >= 0.0:
+		charge = clampf(_push_charge / CHARGE_TIME_S, 0.0, 1.0)
+	elif _throw_charge >= 0.0:
+		charge = clampf(_throw_charge / CHARGE_TIME_S, 0.0, 1.0)
+	return {"hint": hint, "status": "\n".join(status), "charge": charge}
+
+
+func _grip_hint_available() -> bool:
+	var hit := _grip_query()
+	return not hit.is_empty() and (not GameState.gravity_on or hit.collider is GripRail)
+
+
+# --- Smoke-test bot ------------------------------------------------------------
+
+func _bot_tick(delta: float) -> void:
+	rotate_y(BOT_TURN_RATE * delta)
+	if not bot_items:
+		return
+	_bot_time += delta
+	var steps := [
+		[2.0, func() -> void: _bot_teleport(Vector3(-3.0, 0.1, -2.0))],
+		[2.5, func() -> void: _bot_item().request_pickup()],
+		[3.5, func() -> void: _bot_item().request_release(hand_transform(), Vector3(0, 0, 1.5))],
+		[4.5, func() -> void: _bot_item().request_pickup()],
+		[5.0, func() -> void: _bot_teleport(Vector3(22.8, 12.1, 0.0))],
+		[5.5, func() -> void: _bot_item().request_insert(ItemSocket.find(get_tree(), "TankSocket"))],
+		[6.0, func() -> void: GameState.request_gravity(false)],
+		[7.0, func() -> void: _bot_item().request_pickup()],
+		[7.5, func() -> void: _bot_item().request_release(hand_transform(), Vector3(-1.0, 0, 0))],
+		[8.0, func() -> void: _bot_aim_at_rail()],
+		[9.0, func() -> void: _bot_grip = false],
+	]
+	while _bot_step < steps.size() and _bot_time >= steps[_bot_step][0]:
+		print("[bot] step %d" % _bot_step)
+		steps[_bot_step][1].call()
+		_bot_step += 1
+
+
+func _bot_teleport(at: Vector3) -> void:
+	global_position = at
+	velocity = Vector3.ZERO
+
+
+func _bot_aim_at_rail() -> void:
+	_bot_teleport(Vector3(18.0, 12.1, -3.5))
+	rotation.y = 0.0
+	_head.rotation.x = deg_to_rad(-20.0)
+	_bot_grip = true
+
+
+func _bot_item() -> Item:
+	return get_tree().get_first_node_in_group("items")

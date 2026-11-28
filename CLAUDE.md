@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-LooseCrew is a first-person 3D co-op spaceship game. M0 (project setup) is done. It covers host/join, a walking player that syncs across peers, a debug overlay and simulated latency in a gray-box test room. There is no linter or unit-test framework yet. The only automated check is the headless smoke test below.
+LooseCrew is a first-person 3D co-op spaceship game. M0 (project setup) is done. M1 (two-player movement room) is built, but its playtest, which is also the engine go/no-go, hasn't been run yet. The test room has a bay, a corridor, a 12 m maintenance shaft with a ladder and a hatch, and an upper deck. It also has a host-owned gravity switch, zero-g grip movement, one tank and one socket. There is no linter or unit-test framework yet. The only automated check is the headless smoke test below.
 
 - `docs/IDEA.md` is the game concept. It is the source of truth for design intent.
 - `docs/PLAN.md` is the implementation plan, with milestones M0–M5. Each milestone ends with a playtest that must pass before the next one starts. Keep its checkboxes up to date as work lands.
@@ -18,10 +18,12 @@ godot --path . --editor             # open the editor
 godot --path .                      # run the game (main scene: scenes/main.tscn)
 godot --headless --path . --import  # import assets / surface script errors
 tools/run_two.sh [--latency=120]    # host + client windows side by side
-tools/smoke_test.sh [--latency=120] # headless check: connect, spawn, movement sync
+tools/smoke_test.sh [--latency=120] # headless check: connect, spawn, movement sync, item hand-offs, gravity, rail catch
 ```
 
-Game flags go after `--` (parsed in `scripts/main.gd`): `--host`, `--join[=ADDRESS]`, `--port=N`, `--latency=MS`, `--bot` (the local player walks in a circle), `--log-players` (prints positions and pings each second). In game, F3 toggles the debug overlay and F4 toggles simulated latency.
+Game flags go after `--` (parsed in `scripts/main.gd`): `--host`, `--join[=ADDRESS]`, `--port=N`, `--latency=MS`, `--bot` (the local player walks in a circle), `--bot-items` (the bot runs the scripted item, gravity and rail sequence that the smoke test checks), `--log-players` (prints player and item positions and pings each second). In game, F3 toggles the debug overlay and F4 toggles simulated latency.
+
+Controls: WASD and mouse to move and look. Space jumps (gravity on), charges and releases a push while gripping, or fires a thruster pulse while drifting. Hold LMB to grip. E picks up, inserts, hands over or uses a switch. Q releases the held item (hold Q to throw). The full list is in the header of `scripts/player/player.gd`.
 
 Godot generates the `.godot/` cache, which is gitignored. Commit the settings it writes into `project.godot`.
 
@@ -35,7 +37,8 @@ These are design commitments that span many files. Follow them in new code:
 - **Simulated latency:** every transport is wrapped in `SimulatedLatencyPeer`, which delays incoming packets in order. A peer added later (for example GodotSteam's) must be wrapped the same way so latency tests keep working. Connect its signals with method callables, not lambdas, because a lambda creates a reference cycle that leaks the peer.
 - **Networking stack:** use ENet for local/LAN testing and GodotSteam for internet invites and relay. netfox is an option for client prediction and rollback.
 - **Replication:** use `MultiplayerSpawner` for players and items and `MultiplayerSynchronizer` for replicated state. Test movement features with simulated latency.
-- **Item model:** tools, tanks, cargo, parts and ammo all share the same few actions: pick up, carry, pass, release to drift, and fit into a matching typed socket. Each item's state (loose, held or secured) must be visible to players.
+- **Item model:** tools, tanks, cargo, parts and ammo all share the same few actions: pick up, carry, pass, release to drift, and fit into a matching typed socket. Each item's state (loose, held or secured) must be visible to players. New items extend `Item` (`scripts/systems/item.gd`). The host simulates loose items and owns every state change, which goes out as a reliable RPC. Clients keep items frozen and place them: at the holder's hand, at the socket mount, or at the host's sample extrapolated by its age plus one-way latency. The local player's own actions are predicted and then confirmed or denied. Read that file's header before changing item networking.
+- **Collision layers:** 1 is the ship (walls, rails, sockets, switches), 2 is players and 3 (bit value 4) is items. Players collide only with the ship. CSG collision is a hollow triangle shell, so a shape query inside a wall doesn't report an overlap. Ray-check the line to a point before trusting a query there.
 
 ## Layout conventions
 
@@ -44,7 +47,7 @@ These are design commitments that span many files. Follow them in new code:
 - `scripts/systems/`: items, sockets, contracts and routes, economy, save/load.
 - `scripts/network/`: host/join, spawning, latency simulation.
 - `scripts/ui/`: menus and the debug overlay. `scripts/main.gd` is the root script.
-- `scenes/{ship,player,ui}`: the scenes for each of those areas. `scenes/main.tscn` is the main scene.
+- `scenes/{ship,player,ui,items}`: the scenes for each of those areas. `scenes/main.tscn` is the main scene. Item scenes are registered in `ITEM_SCENES` in `scripts/main.gd` and in `ItemSpawner`, and are spawned by the host from `World/ItemSpawns` markers (`Tank1` spawns a `Tank`).
 - `tools/`: launch and test shell scripts.
 - `assets/`: art and audio.
 

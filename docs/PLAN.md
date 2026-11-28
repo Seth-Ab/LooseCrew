@@ -60,18 +60,27 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 
 ### M1: Two-player movement room
 
-- [ ] Gray-box a test room: corridor, vertical maintenance shaft, rails, hatch.
-- [ ] Walking with gravity on.
-- [ ] A global gravity switch that the host owns and replicates.
-- [ ] Single-input zero-g grip: catch a surface in reach, pull along a rail, aim a push, release to drift.
-- [ ] Missed-grab recovery: a slow suit-thruster pulse. Optional level camera horizon.
-- [ ] One tank item with pick up, carry, pass and release to drift.
-- [ ] One socket that accepts the tank.
-- [ ] Held/loose/secured state visible to both players.
+- [x] Gray-box a test room: corridor, vertical maintenance shaft, rails, hatch.
+- [x] Walking with gravity on.
+- [x] A global gravity switch that the host owns and replicates.
+- [x] Single-input zero-g grip: catch a surface in reach, pull along a rail, aim a push, release to drift.
+- [x] Missed-grab recovery: a slow suit-thruster pulse. Optional level camera horizon.
+- [x] One tank item with pick up, carry, pass and release to drift.
+- [x] One socket that accepts the tank.
+- [x] Held/loose/secured state visible to both players.
 
 **Playtest:** two friends on separate machines cross the shaft, recover after a miss and pass the tank into the socket. Both can see who is holding it. Repeat with simulated latency.
 
 **Engine go/no-go:** this playtest also decides the engine. If a few weeks of tuning can't make grabs, catches and the tank hand-off feel good under simulated latency (no visible snapping or rubber-banding of held or drifting items), stop and move to Unity 6 + Photon before starting M2. Only the M1 prototype is lost. The design docs carry over.
+
+**Status:** built, playtest not yet run. `tools/smoke_test.sh` passes headless with and without `--latency=120`. It covers pick up, release, re-take, socket insert, take out, zero-g drift, a client-requested gravity switch and a rail catch. Under 120 ms simulated latency each way, the client's drifting tank stayed within 2.5 cm of the host's. Notes for the playtest:
+
+- The hatch is an open frame with a fixed lid. It doesn't open or close yet.
+- With gravity on, only rails can be gripped, so the shaft ladder works. At the top, holding W steps onto the deck (a simple mantle).
+- The camera never rolls, so the horizon is always level. There's no free-orientation mode to compare it with yet.
+- Passing works two ways: hand over directly (E while looking at a player in reach), or release or throw (Q, hold to throw harder) and let the other player catch it with E.
+- A loose tank that drifts slowly into the socket snaps in by itself.
+- Players don't collide with each other or with items.
 
 **Follow-up:** once the single grip feels good, try independent left and right hands, with one-handed and two-handed items.
 

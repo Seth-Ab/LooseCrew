@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/item_socket.gd" id="1_socket"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_bracket"]
+size = Vector3(0.6, 0.9, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_bracket"]
+size = Vector3(0.6, 0.9, 0.2)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bracket"]
+albedo_color = Color(0.25, 0.28, 0.33, 1)
+metallic = 0.5
+roughness = 0.5
+
+[sub_resource type="TorusMesh" id="TorusMesh_clamp"]
+inner_radius = 0.15
+outer_radius = 0.2
+
+[sub_resource type="SphereMesh" id="SphereMesh_lamp"]
+radius = 0.05
+height = 0.1
+
+[node name="TankSocket" type="StaticBody3D"]
+script = ExtResource("1_socket")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_bracket")
+
+[node name="Bracket" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_bracket")
+surface_material_override/0 = SubResource("StandardMaterial3D_bracket")
+
+[node name="ClampTop" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.2, 0.25)
+mesh = SubResource("TorusMesh_clamp")
+surface_material_override/0 = SubResource("StandardMaterial3D_bracket")
+
+[node name="ClampBottom" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.2, 0.25)
+mesh = SubResource("TorusMesh_clamp")
+surface_material_override/0 = SubResource("StandardMaterial3D_bracket")
+
+[node name="Mount" type="Marker3D" parent="."]
+position = Vector3(0, 0, 0.25)
+
+[node name="Lamp" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.52, 0.05)
+mesh = SubResource("SphereMesh_lamp")
+
+[node name="Label" type="Label3D" parent="."]
+position = Vector3(0, 0.75, 0.12)
+pixel_size = 0.003
+font_size = 40
+outline_size = 10
+text = "TANK SOCKET"

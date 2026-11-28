@@ -28,7 +28,11 @@ func _process(_delta: float) -> void:
 	else:
 		lines.append("Sim latency (F4): off")
 	lines.append("Gravity: %s" % ("on" if GameState.gravity_on else "off"))
-	lines.append("Held item: none")
+	var items := get_tree().get_nodes_in_group("items")
+	if items.is_empty():
+		lines.append("Items: none")
+	for item: Item in items:
+		lines.append("%s (authority: peer %d)" % [item.describe(), item.get_multiplayer_authority()])
 	_label.text = "\n".join(lines)
 
 
