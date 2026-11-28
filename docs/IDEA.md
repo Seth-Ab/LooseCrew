@@ -48,7 +48,7 @@ The crew can use personal tanks and race to the depot for full pay, repair its o
 
 ## Proposed development plan
 
-The working recommendation is Godot 4 with GDScript, starting with two online desktop players using mouse and keyboard and testing up to four. Engine choice, player count, input devices, and VR support are open decisions. Shallot remains a candidate if joining from a browser becomes a priority.
+The working recommendation is Godot 4 with GDScript, starting with two online desktop players using mouse and keyboard and testing up to four. Engine choice, player count, and input devices are open decisions. VR is not supported and is not planned. Shallot remains a candidate if joining from a browser becomes a priority.
 
 Keep the playable interior stationary in its own physics space. Track the ship’s heading, speed, and route separately and use that state to drive the view through the windows. Apply an impact impulse to loose objects when the ship is struck. A player holding a rail then has a stable point of contact even during a turn.
 
