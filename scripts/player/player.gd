@@ -58,9 +58,16 @@ const LAYER_ITEMS := 4
 ## When true, the local player walks in a circle by itself. Set by the --bot
 ## flag for headless smoke tests.
 var bot := false
-## When true, the local bot also runs the scripted item and gravity sequence
-## used by tools/smoke_test.sh.
-var bot_items := false
+## A scripted sequence for the local bot, picked by a --bot-* flag:
+##   "items":  the item, gravity and rail sequence that tools/smoke_test.sh
+##             checks (client).
+##   "host":   takes the tank through held, secured and drifting with gravity
+##             off while late joiners connect, then quits (host, for
+##             tools/session_test.sh).
+##   "holder": picks up the drifting tank, then quits while holding it
+##             (client, for tools/session_test.sh).
+## Empty means just walk in a circle.
+var bot_script := ""
 
 # Replicated by the Synchronizer from the owning peer.
 var sync_position := Vector3.ZERO
@@ -207,7 +214,8 @@ func _physics_process(delta: float) -> void:
 
 func _move_input() -> Vector2:
 	if bot:
-		return Vector2.ZERO if bot_items and _bot_time >= 2.0 else Vector2(0.0, -1.0)
+		var walking := bot_script == "" or (bot_script == "items" and _bot_time < 2.0)
+		return Vector2(0.0, -1.0) if walking else Vector2.ZERO
 	return Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 
 
@@ -514,11 +522,41 @@ func _grip_hint_available() -> bool:
 # --- Smoke-test bot ------------------------------------------------------------
 
 func _bot_tick(delta: float) -> void:
-	rotate_y(BOT_TURN_RATE * delta)
-	if not bot_items:
+	if bot_script == "" or bot_script == "items":
+		rotate_y(BOT_TURN_RATE * delta)
+	if bot_script == "":
 		return
 	_bot_time += delta
-	var steps := [
+	var steps := _bot_steps()
+	while _bot_step < steps.size() and _bot_time >= steps[_bot_step][0]:
+		print("[bot] step %d" % _bot_step)
+		steps[_bot_step][1].call()
+		_bot_step += 1
+
+
+## [time since spawn, action] pairs for the current bot_script.
+func _bot_steps() -> Array:
+	match bot_script:
+		"host":
+			# Late joiners connect during each state (timed in session_test.sh).
+			return [
+				[0.5, func() -> void: GameState.request_gravity(false)],
+				[1.0, func() -> void: _bot_teleport(Vector3(-3.0, 0.1, -2.0))],
+				[1.5, func() -> void: _bot_item().request_pickup()],               # held
+				[8.0, func() -> void: _bot_teleport(Vector3(22.8, 12.1, 0.0))],
+				[8.5, func() -> void: _bot_item().request_insert(ItemSocket.find(get_tree(), "TankSocket"))],
+				[16.0, func() -> void: _bot_item().request_pickup()],
+				[16.5, func() -> void: _bot_teleport(Vector3(-2.0, 1.0, 0.0))],
+				[17.0, func() -> void: _bot_item().request_release(hand_transform(), Vector3(0.3, 0, 0))],
+				[32.0, func() -> void: get_tree().quit()],                         # host quits
+			]
+		"holder":
+			return [
+				[3.0, func() -> void: _bot_teleport(_bot_item().global_position + Vector3(0, -1.0, 1.0))],
+				[3.5, func() -> void: _bot_item().request_pickup()],
+				[6.0, func() -> void: get_tree().quit()],                          # leave mid-carry
+			]
+	return [
 		[2.0, func() -> void: _bot_teleport(Vector3(-3.0, 0.1, -2.0))],
 		[2.5, func() -> void: _bot_item().request_pickup()],
 		[3.5, func() -> void: _bot_item().request_release(hand_transform(), Vector3(0, 0, 1.5))],
@@ -531,10 +569,6 @@ func _bot_tick(delta: float) -> void:
 		[8.0, func() -> void: _bot_aim_at_rail()],
 		[9.0, func() -> void: _bot_grip = false],
 	]
-	while _bot_step < steps.size() and _bot_time >= steps[_bot_step][0]:
-		print("[bot] step %d" % _bot_step)
-		steps[_bot_step][1].call()
-		_bot_step += 1
 
 
 func _bot_teleport(at: Vector3) -> void:
