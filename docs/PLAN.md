@@ -73,7 +73,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 
 **Engine go/no-go:** this playtest also decides the engine. If a few weeks of tuning can't make grabs, catches and the tank hand-off feel good under simulated latency (no visible snapping or rubber-banding of held or drifting items), stop and move to Unity 6 + Photon before starting M2. Only the M1 prototype is lost. The design docs carry over.
 
-**Status:** built, playtest not yet run. `tools/smoke_test.sh` passes headless with and without `--latency=120`. It covers pick up, release, re-take, socket insert, take out, zero-g drift, a client-requested gravity switch and a rail catch. Under 120 ms simulated latency each way, the client's drifting tank stayed within 2.5 cm of the host's. Notes for the playtest:
+**Status:** built, playtest not yet run. `tools/smoke_test.sh` passes headless with and without `--latency=120`. It covers pick up, release, re-take, socket insert, take out, zero-g drift, a client-requested gravity switch and a rail catch. Under 120 ms simulated latency each way, the client's drifting tank stayed within 2.5 cm of the host's. `tools/movement_test.sh` also passes headless. It checks the ladder climb speed and the mantle onto the deck, a zero-g floor grip that stores no speed, a full push up the shaft that is caught at the top and settles, and the thruster pulse with its cooldown. It also checks every frame that the player stays in the room and never passes through a wall. Notes for the playtest:
 
 - The hatch is an open frame with a fixed lid. It doesn't open or close yet.
 - With gravity on, only rails can be gripped, so the shaft ladder works. At the top, holding W steps onto the deck (a simple mantle).

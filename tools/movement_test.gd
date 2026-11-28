@@ -1,0 +1,404 @@
+extends SceneTree
+## Headless movement regression test. Run it with tools/movement_test.sh, or
+## directly: godot --headless --path . -s res://tools/movement_test.gd
+##
+## Hosts a session, then drives the host's player ("1") with simulated input
+## through scripted phases. Each phase has a timeout and asserts what the player
+## should do. Thresholds come from Player constants. Every frame, the player
+## must stay inside the room and must not pass through a wall between frames
+## (CSG collision is a hollow shell, so a shape query can't see a player that
+## ended up inside one; a ray along the path can).
+##
+## Exits 0 when every phase passes, 1 on the first failure.
+
+const DEFAULT_PORT := 24612
+const OVERALL_TIMEOUT_S := 45.0
+
+# Room regions the player's feet must stay in, from scenes/ship/test_room.tscn.
+const ROOM: Array[AABB] = [
+	AABB(Vector3(-6.0, -0.2, -5.0), Vector3(12.0, 4.2, 10.0)),  # bay
+	AABB(Vector3(6.0, -0.2, -1.2), Vector3(10.0, 2.8, 2.4)),    # corridor
+	AABB(Vector3(16.0, -0.2, -1.5), Vector3(3.0, 12.4, 3.0)),   # shaft
+	AABB(Vector3(12.0, 11.8, -5.0), Vector3(12.0, 4.2, 10.0)),  # upper deck
+]
+const ROOM_MARGIN := 0.05
+# The shaft's east wall spans x 19.0..19.5 up to the deck floor at y 12.
+const SHAFT_EAST_WALL_OUTER_X := 19.5
+const DECK_FLOOR_Y := 12.0
+const DECK_EAST_WALL_INNER_X := 24.0
+const STILL_SPEED := 0.1
+
+var _phases: Array = []
+var _phase := -1
+var _phase_t := 0.0
+var _t := 0.0
+var _done := false
+var _player: CharacterBody3D  # Player; untyped so this script compiles before the autoloads exist
+var P: Object  # the Player script, for its constants
+var _head: Node3D
+var _camera: Camera3D
+var _prev_eyes := Vector3.ZERO
+var _track := false
+# Per-phase scratch values, cleared when a phase starts.
+var _d := {}
+
+
+func _initialize() -> void:
+	_phases = [
+		["ladder climb and mantle (gravity on)", 8.0, _phase_ladder],
+		["floor grip stores no speed (zero-g)", 4.0, _phase_floor_grip],
+		["charged push up the shaft and catch", 8.0, _phase_push],
+		["thruster pulse and cooldown", 5.0, _phase_thruster],
+	]
+	change_scene_to_file("res://scenes/main.tscn")
+
+
+func _physics_process(delta: float) -> bool:
+	if _done:
+		return false
+	_t += delta
+	if _t > OVERALL_TIMEOUT_S:
+		_fail("test ran longer than %.0f s" % OVERALL_TIMEOUT_S)
+		return false
+	if _phase == -1:
+		_start_session()
+		return false
+	if _player == null:
+		return false
+	_check_room()
+	if _done:
+		return false
+	_phase_t += delta
+	var phase: Array = _phases[_phase]
+	if _phase_t > phase[1]:
+		_fail("timed out after %.1f s (%s)" % [phase[1], _d.get("waiting", "?")])
+		return false
+	if phase[2].call(delta):
+		print("PASS: %s" % phase[0])
+		_next_phase()
+	return false
+
+
+func _start_session() -> void:
+	if root.get_node_or_null("Main/Players") == null:
+		return
+	var port := OS.get_environment("PORT").to_int()
+	var err: Error = root.get_node("Network").host(port if port > 0 else DEFAULT_PORT)
+	if err != OK:
+		_fail("couldn't host: %s" % error_string(err))
+		return
+	_player = root.get_node_or_null("Main/Players/1")
+	if _player == null:
+		_fail("host player didn't spawn")
+		return
+	P = _player.get_script()
+	_head = _player.get_node("Head")
+	_camera = _player.get_node("Head/Camera3D")
+	_phase = -1
+	_next_phase()
+
+
+func _next_phase() -> void:
+	_release_all()
+	_phase += 1
+	_phase_t = 0.0
+	_d = {}
+	if _phase >= _phases.size():
+		print("PASS: all %d movement phases" % _phases.size())
+		_done = true
+		quit(0)
+		return
+	print("PHASE %s" % _phases[_phase][0])
+
+
+# --- Phases. Each is called once per physics frame and returns true when done.
+# The first call has _d empty, which is where setup happens.
+
+## Gravity on: grip the shaft ladder with W held, climb at CLIMB_SPEED, then
+## step onto the upper deck at the top.
+func _phase_ladder(_delta: float) -> bool:
+	if _d.is_empty():
+		_set_gravity(true)
+		_teleport(Vector3(18.2, 0.05, 0.1), -PI / 2.0, 0.0)  # facing +x, at the rungs
+		Input.action_press("grip")
+		Input.action_press("move_forward")
+		_d.waiting = "a rail grip"
+		_d.stage = "catch"
+	var pos := _player.global_position
+	match _d.stage:
+		"catch":
+			if _player.is_gripping():
+				if _player._grip_rail == null:
+					return _fail("gripped a surface instead of the ladder rail")
+				_d.stage = "climb"
+				_d.waiting = "the climb to reach y=8"
+		"climb":
+			if not _player.is_gripping():
+				if pos.y < DECK_FLOOR_Y - 1.0:
+					return _fail("let go of the ladder at y=%.2f" % pos.y)
+				return _check_mantle(pos)
+			if pos.y >= 3.0 and not _d.has("t3"):
+				_d.t3 = _phase_t
+			if pos.y >= 8.0 and not _d.has("t8"):
+				var speed: float = 5.0 / (_phase_t - _d.t3)
+				if absf(speed - P.CLIMB_SPEED) > P.CLIMB_SPEED * 0.1:
+					return _fail("climbed at %.2f m/s, expected ~%.1f" % [speed, P.CLIMB_SPEED])
+				print("  climb speed %.2f m/s (CLIMB_SPEED %.1f)" % [speed, P.CLIMB_SPEED])
+				_d.t8 = _phase_t
+				_d.waiting = "the mantle at the top"
+		"standing":
+			if pos.y < DECK_FLOOR_Y - 0.15:
+				return _fail("fell back off the deck to y=%.2f" % pos.y)
+			if _phase_t - _d.mantle_t > 0.5:
+				if not _player.is_on_floor():
+					return _fail("not standing on the deck 0.5 s after the mantle (at %s)" % _fmt(pos))
+				return true
+	return false
+
+
+func _check_mantle(pos: Vector3) -> bool:
+	if not _d.has("t8"):
+		return _fail("mantled at y=%.2f before the climb was measured" % pos.y)
+	if absf(pos.y - DECK_FLOOR_Y) > 0.2:
+		return _fail("mantle put the feet at y=%.2f, expected ~%.0f" % [pos.y, DECK_FLOOR_Y])
+	if pos.x <= SHAFT_EAST_WALL_OUTER_X or pos.x >= DECK_EAST_WALL_INNER_X:
+		return _fail("mantle put the feet at x=%.2f, inside a wall or off the deck" % pos.x)
+	print("  mantled onto the deck at %s" % _fmt(pos))
+	Input.action_release("move_forward")
+	Input.action_release("grip")
+	_d.stage = "standing"
+	_d.mantle_t = _phase_t
+	_d.waiting = "the player to settle on the deck"
+	return false
+
+
+## Gravity off: grip the floor you're pressed against. The spring pulls you
+## into it, and none of that may build up as velocity.
+func _phase_floor_grip(_delta: float) -> bool:
+	if _d.is_empty():
+		_set_gravity(false)
+		_teleport(Vector3(17.5, 0.05, 0.0), -PI / 2.0, deg_to_rad(-80.0))  # look at the floor
+		Input.action_press("grip")
+		_d.stage = "catch"
+		_d.waiting = "a floor grip"
+	var speed := _player.velocity.length()
+	match _d.stage:
+		"catch":
+			if _player.is_gripping():
+				if _player._grip_rail != null:
+					return _fail("gripped a rail instead of the floor")
+				_d.stage = "hold"
+				_d.grip_t = _phase_t
+				_d.waiting = "the floor grip hold"
+		"hold":
+			if not _player.is_gripping():
+				return _fail("lost the floor grip")
+			var held: float = _phase_t - _d.grip_t
+			if held > 0.4 and speed > STILL_SPEED:
+				return _fail("velocity %.2f m/s while gripping the floor (stored-up speed)" % speed)
+			if held > 1.0:
+				Input.action_release("grip")
+				_d.stage = "released"
+				_d.release_t = _phase_t
+				_d.release_pos = _player.global_position
+				_d.waiting = "drift after release"
+		"released":
+			if _phase_t - _d.release_t > 0.1 and speed > STILL_SPEED:
+				return _fail("velocity %.2f m/s after letting go of the floor (stored-up speed)" % speed)
+			if _phase_t - _d.release_t > 0.6:
+				var moved: float = _player.global_position.distance_to(_d.release_pos)
+				if moved > STILL_SPEED:
+					return _fail("drifted %.2f m after letting go of the floor" % moved)
+				return true
+	return false
+
+
+## Gravity off: charge a full push off the shaft floor, looking up. Keep grip
+## held so the player catches on arrival near the top and comes to rest.
+func _phase_push(_delta: float) -> bool:
+	if _d.is_empty():
+		_set_gravity(false)
+		_teleport(Vector3(17.5, 0.05, 0.0), -PI / 2.0, deg_to_rad(-80.0))
+		Input.action_press("grip")
+		_d.stage = "catch"
+		_d.waiting = "a floor grip"
+	var pos := _player.global_position
+	var speed := _player.velocity.length()
+	match _d.stage:
+		"catch":
+			if _player.is_gripping():
+				_head.rotation.x = deg_to_rad(85.0)  # look up the shaft
+				Input.action_press("push")
+				_d.stage = "charge"
+				_d.charge_t = _phase_t
+				_d.waiting = "the push charge"
+		"charge":
+			if _phase_t - _d.charge_t >= P.CHARGE_TIME_S + 0.15:
+				Input.action_release("push")  # grip stays held to catch on arrival
+				_d.stage = "launch"
+				_d.launch_t = _phase_t
+				_d.waiting = "the launch"
+		"launch":
+			if not _player.is_gripping():
+				_d.stage = "flight"
+				_d.peak = 0.0
+				_d.waiting = "the catch near the top"
+			elif _phase_t - _d.launch_t > 0.2:
+				return _fail("push didn't launch within 0.2 s of releasing Space")
+		"flight":
+			_d.peak = maxf(_d.peak, speed)
+			if _player.is_gripping():
+				if absf(_d.peak - P.PUSH_MAX_SPEED) > P.PUSH_MAX_SPEED * 0.05:
+					return _fail("full push peaked at %.2f m/s, expected ~%.1f" % [
+						_d.peak, P.PUSH_MAX_SPEED])
+				# The grip engages on the way through the hatch, then soaks up
+				# the rest of the speed and settles a little higher.
+				if pos.y < DECK_FLOOR_Y or pos.y > 14.5:
+					return _fail("caught at y=%.2f, expected at the hatch or above (12-14.5)" % pos.y)
+				print("  push peaked at %.2f m/s (PUSH_MAX_SPEED %.1f), caught at y=%.2f" % [
+					_d.peak, P.PUSH_MAX_SPEED, pos.y])
+				_d.stage = "settle"
+				_d.still_t = -1.0
+				_d.waiting = "the catch to settle to ~0 velocity"
+		"settle":
+			if not _player.is_gripping():
+				return _fail("lost the grip after the catch")
+			if speed > STILL_SPEED:
+				_d.still_t = -1.0
+			elif _d.still_t < 0.0:
+				_d.still_t = _phase_t
+			elif _phase_t - _d.still_t > 0.3:
+				if pos.y < 13.0 or pos.y > 14.5:
+					return _fail("settled at y=%.2f, expected 13-14" % pos.y)
+				print("  settled at %s" % _fmt(pos))
+				return true
+	return false
+
+
+## Gravity off, drifting free in the bay: a thruster pulse blends velocity
+## toward the look direction, a second press inside the cooldown does nothing,
+## and a press after the cooldown works again.
+func _phase_thruster(_delta: float) -> bool:
+	if _d.is_empty():
+		_set_gravity(false)
+		_teleport(Vector3(-3.0, 1.0, 0.0), 0.0, 0.0)  # facing -z, clear of everything
+		_player.velocity = Vector3(1.0, 0.0, 0.0)
+		_d.stage = "drift"
+		_d.waiting = "free drift"
+	var vel := _player.velocity
+	var look := -_camera.global_basis.z
+	match _d.stage:
+		"drift":
+			if _phase_t > 0.2:
+				if vel.distance_to(Vector3(1.0, 0.0, 0.0)) > 0.01:
+					return _fail("drift changed velocity to %s before any pulse" % _fmt(vel))
+				_d.expected = vel.lerp(look * P.THRUSTER_SPEED, P.THRUSTER_BLEND)
+				_d.before = vel
+				Input.action_press("push")
+				_d.stage = "pulse1"
+				_d.pulse_t = _phase_t
+				_d.waiting = "the first pulse"
+		"pulse1":
+			Input.action_release("push")
+			if vel.distance_to(_d.before) > 0.01:
+				if vel.distance_to(_d.expected) > 0.05:
+					return _fail("pulse gave %s, expected %s" % [_fmt(vel), _fmt(_d.expected)])
+				if vel.dot(look) < _d.before.dot(look) + 0.5:
+					return _fail("pulse didn't push toward the look direction")
+				print("  pulse: %s -> %s toward %s" % [_fmt(_d.before), _fmt(vel), _fmt(look)])
+				_d.after1 = vel
+				_d.stage = "cooldown"
+				_d.waiting = "the cooldown check"
+			elif _phase_t - _d.pulse_t > 0.2:
+				return _fail("thruster pulse didn't change velocity")
+		"cooldown":
+			var since: float = _phase_t - _d.pulse_t
+			if since > 0.4 and not _d.has("pressed2"):
+				Input.action_press("push")  # inside THRUSTER_COOLDOWN_S
+				_d.pressed2 = true
+			elif _d.has("pressed2") and not _d.has("released2"):
+				Input.action_release("push")
+				_d.released2 = true
+			if vel.distance_to(_d.after1) > 0.01:
+				return _fail("a press %.2f s after the pulse fired again (cooldown %.1f s)" % [
+					since, P.THRUSTER_COOLDOWN_S])
+			if since > P.THRUSTER_COOLDOWN_S + 0.1:
+				_d.expected = vel.lerp(look * P.THRUSTER_SPEED, P.THRUSTER_BLEND)
+				Input.action_press("push")
+				_d.stage = "pulse2"
+				_d.pulse2_t = _phase_t
+				_d.waiting = "the pulse after the cooldown"
+		"pulse2":
+			Input.action_release("push")
+			if vel.distance_to(_d.after1) > 0.01:
+				if vel.distance_to(_d.expected) > 0.05:
+					return _fail("second pulse gave %s, expected %s" % [_fmt(vel), _fmt(_d.expected)])
+				print("  cooldown held for %.1f s, then pulsed again to %s" % [
+					P.THRUSTER_COOLDOWN_S, _fmt(vel)])
+				return true
+			if _phase_t - _d.pulse2_t > 0.2:
+				return _fail("no pulse after the cooldown ended")
+	return false
+
+
+# --- Helpers -----------------------------------------------------------------
+
+## Every frame: feet inside the room, and no wall between last frame's eyes and
+## this frame's (catches teleports through walls, like a bad mantle).
+func _check_room() -> void:
+	var feet := _player.global_position
+	var inside := false
+	for region in ROOM:
+		if region.grow(ROOM_MARGIN).has_point(feet):
+			inside = true
+			break
+	if not inside:
+		_fail("left the room: feet at %s" % _fmt(feet))
+		return
+	var eyes := _head.global_position
+	if _track and _prev_eyes.distance_to(eyes) > 0.001:
+		var query := PhysicsRayQueryParameters3D.create(_prev_eyes, eyes, P.LAYER_WORLD,
+			[_player.get_rid()])
+		var hit := _player.get_world_3d().direct_space_state.intersect_ray(query)
+		if not hit.is_empty() and not _is_rail(hit.collider):
+			_fail("moved through %s between %s and %s" % [hit.collider.name, _fmt(_prev_eyes), _fmt(eyes)])
+			return
+	_prev_eyes = eyes
+	_track = true
+
+
+func _is_rail(node: Object) -> bool:
+	var script: Script = node.get_script()
+	return script != null and script.get_global_name() == &"GripRail"
+
+
+func _teleport(at: Vector3, yaw: float, pitch: float) -> void:
+	_player.global_position = at
+	_player.rotation = Vector3(0.0, yaw, 0.0)
+	_head.rotation.x = pitch
+	_player.velocity = Vector3.ZERO
+	_prev_eyes = _head.global_position
+
+
+func _set_gravity(on: bool) -> void:
+	root.get_node("GameState").request_gravity(on)
+
+
+func _release_all() -> void:
+	for action in ["grip", "push", "move_forward", "move_back", "move_left", "move_right"]:
+		Input.action_release(action)
+
+
+func _fail(message: String) -> bool:
+	var name: String = _phases[_phase][0] if _phase >= 0 and _phase < _phases.size() else "setup"
+	printerr("FAIL: %s: %s" % [name, message])
+	if _player:
+		printerr("      player at %s, velocity %s, gripping %s, t=%.2f s into the phase" % [
+			_fmt(_player.global_position), _fmt(_player.velocity), _player.is_gripping(), _phase_t])
+	_done = true
+	quit(1)
+	return false
+
+
+func _fmt(v: Vector3) -> String:
+	return "(%.2f, %.2f, %.2f)" % [v.x, v.y, v.z]

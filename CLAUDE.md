@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-LooseCrew is a first-person 3D co-op spaceship game. M0 (project setup) is done. M1 (two-player movement room) is built, but its playtest, which is also the engine go/no-go, hasn't been run yet. The test room has a bay, a corridor, a 12 m maintenance shaft with a ladder and a hatch, and an upper deck. It also has a host-owned gravity switch, zero-g grip movement, one tank and one socket. There is no linter or unit-test framework yet. The only automated check is the headless smoke test below.
+LooseCrew is a first-person 3D co-op spaceship game. M0 (project setup) is done. M1 (two-player movement room) is built, but its playtest, which is also the engine go/no-go, hasn't been run yet. The test room has a bay, a corridor, a 12 m maintenance shaft with a ladder and a hatch, and an upper deck. It also has a host-owned gravity switch, zero-g grip movement, one tank and one socket. There is no linter or unit-test framework yet. The automated checks are the headless shell tests below.
 
 - `docs/IDEA.md` is the game concept. It is the source of truth for design intent.
 - `docs/PLAN.md` is the implementation plan, with milestones M0–M5. Each milestone ends with a playtest that must pass before the next one starts. Keep its checkboxes up to date as work lands.
@@ -19,11 +19,14 @@ godot --path .                      # run the game (main scene: scenes/main.tscn
 godot --headless --path . --import  # import assets / surface script errors
 tools/run_two.sh [--latency=120]    # host + client windows side by side
 tools/smoke_test.sh [--latency=120] # headless check: connect, spawn, movement sync, item hand-offs, gravity, rail catch
+tools/movement_test.sh              # headless check: ladder climb + mantle, zero-g grip, push + catch, thruster, room bounds
 ```
 
 Game flags go after `--` (parsed in `scripts/main.gd`): `--host`, `--join[=ADDRESS]`, `--port=N`, `--latency=MS`, `--bot` (the local player walks in a circle), `--bot-items` (the bot runs the scripted item, gravity and rail sequence that the smoke test checks), `--log-players` (prints player and item positions and pings each second). In game, F3 toggles the debug overlay and F4 toggles simulated latency.
 
 Controls: WASD and mouse to move and look. Space jumps (gravity on), charges and releases a push while gripping, or fires a thruster pulse while drifting. Hold LMB to grip. E picks up, inserts, hands over or uses a switch. Q releases the held item (hold Q to throw). The full list is in the header of `scripts/player/player.gd`.
+
+`tools/movement_test.sh` runs `tools/movement_test.gd`, a SceneTree script that hosts a session and drives the host's player with `Input.action_press`. It reads its thresholds from `Player` constants, so retuning movement may need its tolerances checked. It doesn't use class names such as `Player` as static types, because a `-s` script compiles before the autoloads exist.
 
 Godot generates the `.godot/` cache, which is gitignored. Commit the settings it writes into `project.godot`.
 
