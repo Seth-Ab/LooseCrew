@@ -6,7 +6,7 @@ This plan turns the concept in [IDEA.md](./IDEA.md) into a build order. Each mil
 
 | Area | Decision for the prototype | Status |
 | --- | --- | --- |
-| Engine | Godot 4.6, GDScript, Jolt physics | Decided, pending the M1 go/no-go test. Fallback: Unity 6 + Photon. |
+| Engine | Godot 4.7, GDScript, Jolt physics | Decided, pending the M1 go/no-go test. Fallback: Unity 6 + Photon. |
 | Platform / input | Desktop, mouse and keyboard | Working choice. Gamepad is not planned yet. |
 | VR | Not supported | Decided. Not planned. |
 | Players | 2 online, test up to 4 | Working choice. |
@@ -48,13 +48,15 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 
 ### M0: Project setup
 
-- [ ] Open the project in Godot 4 and commit the generated settings.
-- [ ] Set up input actions: move, look, grip, push, interact, drop.
-- [ ] Build a host/join screen with a local loopback test and a two-instance launch.
-- [ ] Add a debug overlay: FPS, ping, authority owner of the held item, gravity state.
-- [ ] Add a simulated latency toggle.
+- [x] Open the project in Godot 4 and commit the generated settings.
+- [x] Set up input actions: move, look, grip, push, interact, drop.
+- [x] Build a host/join screen with a local loopback test and a two-instance launch.
+- [x] Add a debug overlay: FPS, ping, authority owner of the held item, gravity state. The held-item line is a placeholder until M1 adds items.
+- [x] Add a simulated latency toggle.
 
 **Done when:** two local instances connect and see each other move.
+
+**Status:** done. `tools/smoke_test.sh` passes headless, with and without `--latency=120`, and the manual two-window check on one machine passed. Not yet tested: two machines on the same network (including Mac ↔ PC).
 
 ### M1: Two-player movement room
 

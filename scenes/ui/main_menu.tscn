@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_menu"]
+
+[node name="MainMenu" type="CanvasLayer"]
+script = ExtResource("1_menu")
+
+[node name="Center" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(380, 0)
+
+[node name="Margin" type="MarginContainer" parent="Center/Panel"]
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="VBox" type="VBoxContainer" parent="Center/Panel/Margin"]
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Center/Panel/Margin/VBox"]
+theme_override_font_sizes/font_size = 32
+text = "LooseCrew"
+horizontal_alignment = 1
+
+[node name="HostButton" type="Button" parent="Center/Panel/Margin/VBox"]
+unique_name_in_owner = true
+text = "Host"
+
+[node name="AddressEdit" type="LineEdit" parent="Center/Panel/Margin/VBox"]
+unique_name_in_owner = true
+text = "127.0.0.1"
+placeholder_text = "Host address"
+
+[node name="JoinButton" type="Button" parent="Center/Panel/Margin/VBox"]
+unique_name_in_owner = true
+text = "Join"
+
+[node name="Status" type="Label" parent="Center/Panel/Margin/VBox"]
+unique_name_in_owner = true
+autowrap_mode = 3
+
+[node name="Hint" type="Label" parent="Center/Panel/Margin/VBox"]
+modulate = Color(1, 1, 1, 0.6)
+theme_override_font_sizes/font_size = 12
+text = "Click to capture the mouse, Esc to release. F3: debug overlay. F4: simulated latency."
+autowrap_mode = 3
