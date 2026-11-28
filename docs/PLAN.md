@@ -1,0 +1,129 @@
+# LooseCrew Implementation Plan
+
+This plan turns the concept in [IDEA.md](./IDEA.md) into a build order. Each milestone ends with a playtest. Don't start the next milestone until that playtest passes.
+
+## Baseline decisions
+
+| Area | Decision for the prototype | Status |
+| --- | --- | --- |
+| Engine | Godot 4, GDScript | Working choice. Revisit only if a milestone exposes a blocker. |
+| Platform / input | Desktop, mouse and keyboard | Working choice. Gamepad is not planned yet. |
+| VR | Not supported | Decided. Not planned. |
+| Players | 2 online, test up to 4 | Working choice. |
+| Networking | Player-hosted session over Godot ENet, host-authoritative | Working choice. |
+| Browser play | Not in scope (Shallot remains a candidate) | Revisit later. |
+
+## Architecture
+
+### Ship interior and ship motion
+
+- The playable interior never moves. It lives in its own physics space, so rails and floors stay put for anyone holding on, even during a turn.
+- A separate `ShipState` (heading, speed, position on the route) drives what players see through the windows: the skybox, the starfield and any nearby objects.
+- An impact sends an impulse to every loose `RigidBody3D` in the interior. Players holding a grip are not affected.
+
+### Authority and networking
+
+- The host is authoritative for gravity state, air supply, system health, item ownership, socket contents and contract outcomes.
+- Clients predict their own look and reach right away. The host confirms grabs and item ownership.
+- Use `MultiplayerSpawner` for players and items and `MultiplayerSynchronizer` for replicated state.
+- Test every movement feature with simulated latency (for example 100–150 ms with jitter) before calling it done.
+
+### Core systems
+
+| System | Responsibility | Folder |
+| --- | --- | --- |
+| Player controller | Walking, grip/pull/push/release in zero-g, missed-grab recovery (thruster pulse), camera comfort | `scripts/player/` |
+| Hands & items | Pick up, carry, pass, release to drift, fit to socket. Shows whether an item is loose, held or secured. | `scripts/player/`, `scripts/systems/` |
+| Sockets | Typed receptacles (recycler cartridge, crate rack, gun canister) | `scripts/systems/` |
+| Ship systems | Oxygen recycler, gravity stabilizer, hull integrity, power. Each one can fail and be repaired. | `scripts/ship/` |
+| Bridge console | Alarms, affected compartment, failing systems, distance to the nearest depot | `scripts/ship/`, `scenes/ui/` |
+| Contracts & routes | Job offers, route chart (fuel, hazards, services), scripted incidents, payouts | `scripts/systems/` |
+| Economy & upgrades | Funds, shipyard and depot purchases, fitted upgrades | `scripts/systems/` |
+| Save/load | Ship location, supplies, funds, upgrades, contract progress | `scripts/systems/` |
+| Networking | Host/join, lobby, player spawning, latency simulation | `scripts/network/` |
+
+Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes/ui/`. Art and audio go in `assets/`.
+
+## Milestones
+
+### M0: Project setup
+
+- [ ] Open the project in Godot 4 and commit the generated settings.
+- [ ] Set up input actions: move, look, grip, push, interact, drop.
+- [ ] Build a host/join screen with a local loopback test and a two-instance launch.
+- [ ] Add a debug overlay: FPS, ping, authority owner of the held item, gravity state.
+- [ ] Add a simulated latency toggle.
+
+**Done when:** two local instances connect and see each other move.
+
+### M1: Two-player movement room
+
+- [ ] Gray-box a test room: corridor, vertical maintenance shaft, rails, hatch.
+- [ ] Walking with gravity on.
+- [ ] A global gravity switch that the host owns and replicates.
+- [ ] Single-input zero-g grip: catch a surface in reach, pull along a rail, aim a push, release to drift.
+- [ ] Missed-grab recovery: a slow suit-thruster pulse. Optional level camera horizon.
+- [ ] One tank item with pick up, carry, pass and release to drift.
+- [ ] One socket that accepts the tank.
+- [ ] Held/loose/secured state visible to both players.
+
+**Playtest:** two friends on separate machines cross the shaft, recover after a miss and pass the tank into the socket. Both can see who is holding it. Repeat with simulated latency.
+
+**Follow-up:** once the single grip feels good, try independent left and right hands, with one-handed and two-handed items.
+
+### M2: One emergency
+
+- [ ] Gray-box layout: bridge, cargo bay, engineering, close enough for two people to run.
+- [ ] Oxygen recycler system: cabin air that runs down, failure and repair states, a socket for a spare cartridge.
+- [ ] Personal air tanks with a limited supply, plus a HUD or in-world readout.
+- [ ] Bridge console that shows the alarm, the affected compartment and the time left on air.
+- [ ] Placed spares: tanks and one cartridge.
+
+**Playtest:** two first-time players diagnose and fix a recycler failure using only the bridge alarm, the tanks and the spare cartridge.
+
+### M3: One complete voyage
+
+- [ ] Contract terminal aboard the ship that offers several jobs.
+- [ ] Route chart with at least two routes that differ in fuel cost, hazards and services.
+- [ ] Travel phase driven by `ShipState`, with the window view moving.
+- [ ] The scripted first contract: deliver the replacement recycler, then have the ship's own recycler fail halfway. The three outcomes are full pay, repair, or using the customer's part for reduced pay.
+- [ ] Docking, payout and funds.
+- [ ] Shipyard with at least one upgrade (for example a bigger fuel tank).
+- [ ] Save and resume aboard the ship, then pick the next job.
+
+**Playtest:** the contract takes about 10–15 minutes, and each of the three outcomes is reachable and makes sense to players.
+
+### M4: Repeat voyages
+
+- [ ] Distress beacon pickups and multi-leg contracts.
+- [ ] Hull breach: a dangerous compartment, plus a patch or tool carried to the damage site.
+- [ ] Gravity stabilizer failure as an incident, not just a debug switch.
+- [ ] Incidents that depend on the route and vary between runs.
+- [ ] More upgrades: cargo winch and emergency battery.
+
+**Playtest:** two players can keep up, and four players can each find useful work.
+
+### M5: Combat
+
+- [ ] One enemy encounter.
+- [ ] Pilot evasion controls.
+- [ ] One gun with physical reloading: eject the spent shell and load the next one. Swappable laser canisters are the alternative to try.
+- [ ] Normal failures can still happen during combat.
+
+**Playtest:** evasion, reloading and repairs make for interesting choices while the crew still cares about its contract.
+
+## Open questions to settle in play
+
+- How much control does the pilot have between route choices?
+- Which grips feel natural on a mouse?
+- How much information belongs on the bridge versus at the failing machine?
+- Do internet invites, relay connections and reconnection need a third-party service before wider playtests?
+
+## Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| Zero-g grabs feel bad under network delay | Test with simulated latency from M1 and tune client prediction before adding content. |
+| Players lose their bearings or feel motion sick in zero-g | Thruster recovery and level-horizon options early, plus playtest feedback. |
+| Physics desync of loose items | The host owns item physics, and ownership hands off cleanly when an item is held. |
+| Scope creep | Each milestone has to pass its playtest before the next one starts. |
