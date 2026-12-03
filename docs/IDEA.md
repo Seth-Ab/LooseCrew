@@ -24,7 +24,27 @@ LooseCrew is a first-person 3D co-op game. Its movement takes inspiration from *
 | Asteroid impact | The hull takes damage. A breach can make an otherwise accessible compartment dangerous. | Locate the damage, carry a patch or tool to the impact site, and repair the hull. |
 | Combat | The ship needs maneuvering, the artillery needs servicing, and ordinary failures can still demand attention. | One crewmate steers or evades while others operate and reload the gun. Ejecting a spent shell and loading the next one should be a physical task. Swappable laser canisters are an alternative under consideration. |
 
-A proposed central control panel gives a crewmate a reason to stay on the bridge during a crisis. It can identify the affected compartment, warn of a system starting to fail, or show how far away the nearest depot is. “Aft still has air and we’re ninety seconds from the depot” gives the engineer something to act on. Anyone can leave the console, lend a hand, or take over another job. The proposed layout puts the bridge, engineering, and cargo bay close enough that two people can run the ship while a larger crew can divide the work.
+A central control panel in the navigation room (the bridge) gives a crewmate a reason to stay there during a crisis. It can identify the affected compartment, warn of a system starting to fail, or show how far away the nearest depot is. “Aft still has air and we’re ninety seconds from the depot” gives the engineer something to act on. Anyone can leave the console, lend a hand, or take over another job. The rooms sit close enough that two people can run the ship while a larger crew can divide the work.
+
+## The ship and its rooms
+
+The game starts with a single ship, and every crew gets the same one: a small ship for two or three people. Once the game works well with that ship, more ships can be added.
+
+The ship has a fixed set of rooms:
+
+- **Engine room:** engines and the core ship systems.
+- **Two artillery rooms:** one for each gun, possibly one gun on each side of the ship.
+- **Navigation room:** the bridge, with the navigation chart and the system management screens.
+- **Utility rooms:** storage, spares and cargo.
+- **Crew rooms:** one for each crew member (see below).
+
+Within each room the crew can move and place items that belong to that room. This lets a crew arrange the ship the way it likes to work.
+
+## Crew and their rooms
+
+When a crew starts a new game, it says how many crew members it has, and each member gets their own room. As the crew completes missions, each member unlocks new cosmetics for their room. Members usually get different cosmetics from each other, so the rooms grow apart over time.
+
+At first the cosmetics come as mission rewards. Later, a personal money system will let each member buy the cosmetics they want. For now the only money is the crew's shared funds, which buy ship parts and upgrades.
 
 ## Movement, hands, and cargo
 
@@ -36,9 +56,9 @@ Tools, tanks, cargo, spare parts, and ammunition can share a few actions. Pick s
 
 ## The ship as progression
 
-Upgrades are bought where the work can be done. A bigger fuel tank lets the crew accept jobs beyond its old range. Better thrusters shorten a voyage. A hyperjump ticket makes a particular portal route affordable for one trip. Fuel depots keep the ship moving, while shipyards give the crew a destination worth saving for.
+The crew's shared funds pay for ship parts, upgrades, fuel and passage. Upgrades are bought where the work can be done. A bigger fuel tank lets the crew accept jobs beyond its old range. Better thrusters shorten a voyage. A hyperjump ticket makes a particular portal route affordable for one trip. Fuel depots keep the ship moving, while shipyards give the crew a destination worth saving for.
 
-Two additional upgrade ideas are a cargo winch that lets one person move a bulky crate in zero gravity and an emergency battery that buys time during a repair. Both change what the crew can accomplish with the ship it already knows. A proposed save records the ship’s location, supplies, funds, fitted upgrades, and contract progress so the crew can resume aboard.
+Two additional upgrade ideas are a cargo winch that lets one person move a bulky crate in zero gravity and an emergency battery that buys time during a repair. Both change what the crew can accomplish with the ship it already knows. A proposed save records the crew size, the ship’s location, supplies, funds, fitted upgrades, contract progress, the cosmetics each member has unlocked, and where items are placed in each room, so the crew can resume aboard.
 
 ## Proposed first contract
 
@@ -57,9 +77,9 @@ Use a player-hosted session for the prototype. The host resolves gravity changes
 | Milestone | Playable test |
 | --- | --- |
 | Two-player movement room | Build a corridor, a shaft, rails, one tank, and a gravity switch. Two friends on separate machines can cross the shaft, recover after a miss, and pass the tank into a socket. Both see who holds it. |
-| One emergency | Connect the bridge, cargo bay, and engineering. A bridge alarm, tanks, and a spare cartridge give two first-time players enough information and equipment to diagnose and fix a recycler failure. |
+| One emergency | Connect the navigation room, a utility room, and the engine room. A bridge alarm, tanks, and a spare cartridge give two first-time players enough information and equipment to diagnose and fix a recycler failure. |
 | One complete voyage | Offer jobs aboard, provide a route choice, run the recycler contract, dock, pay the crew, and fit an upgrade at a shipyard. Resume the saved ship and choose the next job. |
 | Repeat voyages | Add distress pickups, breaches, gravity failures, and route-dependent incidents. Check that two players can keep up and four can each find useful work. |
-| Combat | Try one encounter with one reloadable gun. Check whether evasion, reloading, and repairs create interesting choices while the crew still cares about its contract. |
+| Combat | Try one encounter with one reloadable gun in its artillery room, then add the second gun. Check whether evasion, reloading, and repairs create interesting choices while the crew still cares about its contract. |
 
 The first design decisions to settle in play are how much control a pilot has between route choices, which grips feel natural on a mouse, and how much information belongs on the bridge versus at the failing machine. How crews handle the tank crossing and the recycler delivery should guide those decisions.
