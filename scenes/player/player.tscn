@@ -70,6 +70,9 @@ near = 0.05
 [node name="Hand" type="Marker3D" parent="Head"]
 position = Vector3(0.28, -0.32, -0.55)
 
+[node name="Back" type="Marker3D" parent="."]
+position = Vector3(0, 1.2, 0.42)
+
 [node name="GripMarker" type="MeshInstance3D" parent="."]
 visible = false
 mesh = SubResource("SphereMesh_grip")

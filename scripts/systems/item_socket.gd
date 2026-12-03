@@ -78,6 +78,6 @@ func _process(_delta: float) -> void:
 	var color := Color(0.2, 0.95, 0.35) if full else Color(1.0, 0.6, 0.1)
 	_lamp_material.albedo_color = color
 	_lamp_material.emission = color
-	_label.text = "%s SOCKET\n%s" % [String(accepted_type).to_upper(),
+	_label.text = "%s SOCKET\n%s" % [String(accepted_type).capitalize().to_upper(),
 		"SECURED" if full else "EMPTY"]
 	_label.modulate = color

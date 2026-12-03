@@ -18,6 +18,9 @@ extends CharacterBody3D
 ##   Items:       E picks up, puts into a socket you're looking at, hands to a
 ##                player you're looking at, or uses a switch. Q releases the
 ##                held item to drift. Hold Q for a harder throw.
+##   Air tanks:   E with a tank in hand (and nothing targeted) puts it on your
+##                back, dropping the one you wore. E with empty hands (and
+##                nothing targeted) takes the worn tank back into your hand.
 
 const WALK_SPEED := 5.0
 const ACCELERATION := 40.0
@@ -93,6 +96,7 @@ var _bot_grip := false
 @onready var _head: Node3D = $Head
 @onready var _camera: Camera3D = $Head/Camera3D
 @onready var _hand: Marker3D = $Head/Hand
+@onready var _back: Marker3D = $Back
 @onready var _grip_marker: MeshInstance3D = $GripMarker
 
 
@@ -148,9 +152,22 @@ func hand_transform() -> Transform3D:
 	return _hand.global_transform
 
 
+## Where a worn item (an air tank) sits.
+func back_transform() -> Transform3D:
+	return _back.global_transform
+
+
 func held_item() -> Item:
+	return _item_in(Item.State.HELD)
+
+
+func worn_item() -> Item:
+	return _item_in(Item.State.WORN)
+
+
+func _item_in(p_state: Item.State) -> Item:
 	for item: Item in get_tree().get_nodes_in_group("items"):
-		if item.state() == Item.State.HELD and item.holder() == peer_id():
+		if item.state() == p_state and item.holder() == peer_id():
 			return item
 	return null
 
@@ -389,6 +406,11 @@ func _interact() -> void:
 			item.request_pass(target.peer_id())
 	elif target and target.has_method("interact"):
 		target.interact(self)
+	elif target == null:
+		if item and item.wearable:
+			item.request_wear()
+		elif item == null and worn_item():
+			worn_item().request_pickup()
 
 
 ## What E would act on right now, or null.
@@ -407,7 +429,8 @@ func interact_target() -> Object:
 
 func _is_interactable(target: Object) -> bool:
 	if target is Item:
-		return target.state() != Item.State.HELD or target.holder() == peer_id()
+		var carried: bool = target.state() == Item.State.HELD or target.state() == Item.State.WORN
+		return not carried or target.holder() == peer_id()
 	return target is ItemSocket or target is Player or target.has_method("interact")
 
 
@@ -494,6 +517,8 @@ func hud_state() -> Dictionary:
 		hint = "E: hand %s to %s" % [item.display_name, crew_name(target.peer_id())]
 	elif target and target.has_method("interact_hint"):
 		hint = "E: %s" % target.interact_hint()
+	elif target == null and item and item.wearable:
+		hint = "E: put on %s" % item.display_name
 	elif not _gripping and _grip_hint_available():
 		hint = "LMB: grip"
 
@@ -506,6 +531,10 @@ func hud_state() -> Dictionary:
 			"ready (Space)" if _thruster_timer <= 0.0 else "charging"])
 	if item:
 		status.append("Holding %s · E socket/hand over · Q release (hold to throw)" % item.display_name)
+	var worn := worn_item()
+	if worn:
+		status.append("Wearing %s (%s)%s" % [worn.display_name, worn.detail(),
+			"" if item else " · E with empty hands to take it off"])
 	var charge := -1.0
 	if _push_charge >= 0.0:
 		charge = clampf(_push_charge / CHARGE_TIME_S, 0.0, 1.0)

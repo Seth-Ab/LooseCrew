@@ -2,11 +2,14 @@ class_name Item
 extends RigidBody3D
 ## A carryable item (tank, cargo, part, ammo). Every item has three states:
 ## loose (drifting or resting), held by a player, or secured in a socket.
+## A wearable item (an air tank) has a fourth: worn on a player's back, which
+## leaves that player's hand free.
 ##
 ## Authority: the host owns the state and simulates loose items. Clients never
 ## simulate physics for items. They freeze them and place them by hand:
 ##   - held: at the holder's hand, as this peer sees that player, so a held
 ##     item never lags behind its holder.
+##   - worn: on the wearer's back, as this peer sees that player.
 ##   - secured: at the socket mount.
 ##   - loose: at the host's last sample, extrapolated forward by its age plus
 ##     the one-way latency, then smoothed, so drifting items don't stutter or
@@ -19,7 +22,7 @@ extends RigidBody3D
 ## through the MultiplayerSynchronizer, tagged with the state epoch so samples
 ## from before a change are ignored.
 
-enum State { LOOSE, HELD, SECURED }
+enum State { LOOSE, HELD, SECURED, WORN }
 
 const SMOOTHING := 14.0
 const MAX_LEAD_S := 0.5
@@ -27,10 +30,12 @@ const MAX_FAST_FORWARD_S := 0.25
 const PREDICTION_TIMEOUT_MS := 2000
 ## Host-side sanity check on reach, generous to allow for latency.
 const HOST_REACH := 4.5
-const STATE_NAMES := ["loose", "held", "secured"]
+const STATE_NAMES := ["loose", "held", "secured", "worn"]
 
 @export var item_type: StringName = &"tank"
 @export var display_name := "Tank"
+## Whether a player can put this on their back (E with it in hand).
+@export var wearable := false
 
 # Authoritative state. Spawn-synced for late joiners and kept current by
 # `_apply_state` on every peer.
@@ -112,12 +117,22 @@ func socket_name() -> String:
 
 
 func describe() -> String:
+	var text := "%s: loose" % display_name
 	match state():
 		State.HELD:
-			return "%s: held by %s" % [display_name, Player.crew_name(holder())]
+			text = "%s: held by %s" % [display_name, Player.crew_name(holder())]
+		State.WORN:
+			text = "%s: worn by %s" % [display_name, Player.crew_name(holder())]
 		State.SECURED:
-			return "%s: secured in %s" % [display_name, socket_name()]
-	return "%s: loose" % display_name
+			text = "%s: secured in %s" % [display_name, socket_name()]
+	var extra := detail()
+	return text if extra == "" else "%s, %s" % [text, extra]
+
+
+## Item-specific state for logs and labels, such as an air tank's level.
+## Subclasses override it.
+func detail() -> String:
+	return ""
 
 
 # --- Requests from the local player ----------------------------------------
@@ -143,6 +158,11 @@ func request_pass(to_peer: int) -> void:
 
 func request_insert(socket: ItemSocket) -> void:
 	_send(&"_rpc_insert", [socket.name], State.SECURED, 0, socket.name)
+
+
+## Put the held item on. A tank already worn drops off (the host does that).
+func request_wear() -> void:
+	_send(&"_rpc_wear", [], State.WORN, multiplayer.get_unique_id(), "")
 
 
 func _send(method: StringName, args: Array, p_state: State, p_holder: int, p_socket: String) -> void:
@@ -172,7 +192,9 @@ func _rpc_pickup() -> void:
 		return
 	var peer := _sender()
 	var player := Player.find(get_tree(), peer)
+	# A worn item can only be taken off by its wearer.
 	var ok := player != null and net_state != State.HELD \
+		and (net_state != State.WORN or net_holder == peer) \
 		and player.global_position.distance_to(global_position) <= HOST_REACH \
 		and _holding_count(peer) == 0
 	if not ok:
@@ -231,6 +253,25 @@ func _rpc_insert(socket_name_: String) -> void:
 	host_secure(socket, peer)
 
 
+@rpc("any_peer", "reliable")
+func _rpc_wear() -> void:
+	if not multiplayer.is_server():
+		return
+	var peer := _sender()
+	if not wearable or net_state != State.HELD or net_holder != peer:
+		_deny(peer)
+		return
+	for item: Item in get_tree().get_nodes_in_group("items"):
+		if item != self and item.net_state == State.WORN and item.net_holder == peer:
+			item.host_drop()
+	_host_change(State.WORN, peer, "", global_position, net_rotation, Vector3.ZERO, peer)
+
+
+## Host only. Turn the item loose where it is now, at rest.
+func host_drop() -> void:
+	_host_change(State.LOOSE, 0, "", global_position, net_rotation, Vector3.ZERO, 0)
+
+
 ## Host only. Lock this item into `socket`.
 func host_secure(socket: ItemSocket, requester := 0) -> void:
 	var mount := socket.mount_transform()
@@ -249,6 +290,7 @@ func _deny(peer: int) -> void:
 	_rpc_denied.rpc_id(peer)
 
 
+## Items in `peer`'s hand. A worn item doesn't count.
 func _holding_count(peer: int) -> int:
 	var count := 0
 	for item: Item in get_tree().get_nodes_in_group("items"):
@@ -258,8 +300,8 @@ func _holding_count(peer: int) -> int:
 
 
 func _on_player_left(peer_id: int) -> void:
-	if net_state == State.HELD and net_holder == peer_id:
-		_host_change(State.LOOSE, 0, "", global_position, net_rotation, Vector3.ZERO, 0)
+	if (net_state == State.HELD or net_state == State.WORN) and net_holder == peer_id:
+		host_drop()
 
 
 # --- Applied on every peer -------------------------------------------------
@@ -309,7 +351,7 @@ func _answered() -> void:
 
 func _state_suffix() -> String:
 	match net_state:
-		State.HELD:
+		State.HELD, State.WORN:
 			return " by %d" % net_holder
 		State.SECURED:
 			return " in %s" % net_socket
@@ -358,12 +400,13 @@ func _process(delta: float) -> void:
 
 	var placed := false
 	match state():
-		State.HELD:
+		State.HELD, State.WORN:
 			var player := Player.find(get_tree(), holder())
 			if player:
-				var hand := player.hand_transform()
-				_vis_position = hand.origin
-				_vis_rotation = hand.basis.get_rotation_quaternion()
+				var at := player.hand_transform() if state() == State.HELD \
+					else player.back_transform()
+				_vis_position = at.origin
+				_vis_rotation = at.basis.get_rotation_quaternion()
 				placed = true
 		State.SECURED:
 			var socket := ItemSocket.find(get_tree(), socket_name())
@@ -418,19 +461,24 @@ func _update_visuals() -> void:
 	var text: String
 	var local_id := multiplayer.get_unique_id()
 	match state():
-		State.HELD:
+		State.HELD, State.WORN:
 			color = Player.crew_color(holder())
-			text = "HELD · %s" % ("you" if holder() == local_id else Player.crew_name(holder()))
+			text = "%s · %s" % ["HELD" if state() == State.HELD else "WORN",
+				"you" if holder() == local_id else Player.crew_name(holder())]
 		State.SECURED:
 			color = Color(0.2, 0.95, 0.35)
 			text = "SECURED"
 		_:
 			color = Color(1.0, 0.6, 0.1)
 			text = "LOOSE"
+	var extra := detail()
+	if extra != "":
+		text += "\n" + extra.to_upper()
 	_band_material.albedo_color = color
 	_band_material.emission = color
 	_label.text = text
 	_label.modulate = color
 	_label.global_position = global_position + Vector3.UP * 0.5
 	# Don't float a label in the holder's own face.
-	_label.visible = not (state() == State.HELD and holder() == local_id)
+	_label.visible = not ((state() == State.HELD or state() == State.WORN) \
+		and holder() == local_id)
