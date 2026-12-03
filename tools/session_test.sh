@@ -49,6 +49,12 @@ fail() { echo "FAIL: $1 (logs in $LOG_DIR)"; exit 1; }
 [ ! -e "$LOG_DIR/watchdog" ] || fail "an instance was still running after ${WATCHDOG_S} s"
 H="$LOG_DIR/host.log"
 
+# after LINE FILE TEXT: does TEXT appear on or after line LINE of FILE? (Not
+# `tail | grep -q`: with pipefail, grep quitting early can fail the pipe, and
+# turn a match into a miss.)
+after() {
+	awk -v n="$1" -v text="$3" 'NR >= n && index($0, text) { found = 1 } END { exit !found }' "$2"
+}
 peer_id() {  # peer_id NAME: the peer id a client connected as
 	sed -n 's/.*connected as peer \([0-9]*\).*/\1/p' "$LOG_DIR/$1.log" | head -1
 }
@@ -109,7 +115,7 @@ HOLDER="$(peer_id drifting)"
 grep -q "\[item\] Tank1 -> held by $HOLDER" "$H" || fail "host never gave the tank to the holder $HOLDER"
 LEFT_LINE="$(grep -n "peer disconnected: $HOLDER" "$H" | head -1 | cut -d: -f1)"
 [ -n "$LEFT_LINE" ] || fail "host never saw the holder $HOLDER disconnect"
-tail -n +"$LEFT_LINE" "$H" | grep -q "\[item\] Tank1 -> loose" || fail "host didn't turn the tank loose when its holder left"
+after "$LEFT_LINE" "$H" "[item] Tank1 -> loose" || fail "host didn't turn the tank loose when its holder left"
 HOLDER_NAME="crew $((HOLDER % 1000))"
 for name in held secured; do
 	log="$LOG_DIR/$name.log"
@@ -123,7 +129,7 @@ for name in held secured; do
 	dist="$(near "$HOST_ITEMS" "$last" 0.1)" \
 		|| fail "$name client shows the dropped tank $dist from the host's position"
 	LAST_BLOCK="$(grep -n "player 1 at" "$log" | tail -1 | cut -d: -f1)"
-	if tail -n +"$LAST_BLOCK" "$log" | grep -q "player $HOLDER at"; then
+	if after "$LAST_BLOCK" "$log" "player $HOLDER at"; then
 		fail "$name client still has the holder's player after it left"
 	fi
 	REPORT+=("$name client: tank loose $dist from host after holder left, holder's player gone")
