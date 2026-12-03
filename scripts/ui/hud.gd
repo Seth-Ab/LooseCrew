@@ -1,10 +1,18 @@
 extends CanvasLayer
 ## In-game HUD for the local player: crosshair, what E or the grip would do,
-## grip/drift/thruster status and a charge bar for pushes and throws.
+## grip/drift/thruster status, a charge bar for pushes and throws, what the
+## player is breathing and how long it lasts, and the blackout fade.
+
+const OK_COLOR := Color(0.75, 0.95, 1.0)
+const WARN_COLOR := Color(1.0, 0.75, 0.2)
+const DANGER_COLOR := Color(1.0, 0.3, 0.25)
 
 @onready var _hint: Label = %Hint
 @onready var _status: Label = %Status
 @onready var _charge: ProgressBar = %Charge
+@onready var _air: Label = %Air
+@onready var _fade: ColorRect = %Fade
+@onready var _fade_text: Label = %FadeText
 
 
 func _process(_delta: float) -> void:
@@ -17,3 +25,41 @@ func _process(_delta: float) -> void:
 	_status.text = state.status
 	_charge.visible = state.charge >= 0.0
 	_charge.value = maxf(state.charge, 0.0)
+	_fade.color.a = state.blackout
+	_fade.visible = state.blackout > 0.0
+	_fade_text.visible = state.blackout > 0.5
+	_show_air(player)
+
+
+func _show_air(player: Player) -> void:
+	var air := LifeSupport.find(get_tree())
+	_air.visible = air != null
+	if air == null:
+		return
+	var status := air.breathing_of(player.peer_id())
+	var cabin := air.cabin_air_now()
+	var worn := player.worn_item() as AirTank
+	var text := ""
+	var color := OK_COLOR
+	match status[0]:
+		LifeSupport.Source.TANK:
+			text = "AIR: TANK %d%%  %s" % [roundi(worn.air * 100.0) if worn else 0, _clock(status[1])]
+			color = WARN_COLOR
+		LifeSupport.Source.HOLDING:
+			text = "NO AIR: HOLDING BREATH %ds\nPut on an air tank" % ceili(status[1])
+			color = DANGER_COLOR
+		LifeSupport.Source.BLACKOUT:
+			text = ""
+		_:
+			text = "AIR: CABIN %d%%" % floori(cabin * 100.0)
+			if cabin < 0.5:
+				color = WARN_COLOR
+			if worn:
+				text += "\nTank on back: %d%%" % roundi(worn.air * 100.0)
+	_air.text = text
+	_air.modulate = color
+
+
+static func _clock(seconds: float) -> String:
+	var s := ceili(maxf(seconds, 0.0))
+	return "%d:%02d" % [floori(s / 60.0), s % 60]

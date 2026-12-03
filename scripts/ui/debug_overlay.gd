@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Debug readout, toggled with F3. F4 toggles simulated latency on packets this
-## instance receives.
+## instance receives. F6 (handled in scripts/main.gd) fails the oxygen recycler
+## on the host.
 
 @onready var _label: Label = $Label
 
@@ -28,6 +29,10 @@ func _process(_delta: float) -> void:
 	else:
 		lines.append("Sim latency (F4): off")
 	lines.append("Gravity: %s" % ("on" if GameState.gravity_on else "off"))
+	var air := LifeSupport.find(get_tree())
+	if air and Network.is_in_session():
+		lines.append("Air: %s" % air.describe())
+		lines.append("F6: fail the recycler (host only)")
 	var items := get_tree().get_nodes_in_group("items")
 	if items.is_empty():
 		lines.append("Items: none")

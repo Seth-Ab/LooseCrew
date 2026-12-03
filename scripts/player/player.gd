@@ -21,6 +21,10 @@ extends CharacterBody3D
 ##   Air tanks:   E with a tank in hand (and nothing targeted) puts it on your
 ##                back, dropping the one you wore. E with empty hands (and
 ##                nothing targeted) takes the worn tank back into your hand.
+##   Debug:       F6 (host only) fails the oxygen recycler.
+##
+## Running out of air (see LifeSupport) blacks the player out: the owning peer
+## fades the screen, moves the player to the bridge and fades back in.
 
 const WALK_SPEED := 5.0
 const ACCELERATION := 40.0
@@ -51,6 +55,9 @@ const THRUSTER_COOLDOWN_S := 1.2
 const CONTACT_DAMPING := 1.5
 ## How far ahead to look for a ledge to climb onto from a rail.
 const MANTLE_REACHES: Array[float] = [0.9, 1.2, 1.5]
+## Fade out and back in around a blackout. The move to the bridge happens
+## while the screen is black.
+const BLACKOUT_FADE_S := 1.0
 const REMOTE_SMOOTHING := 15.0
 const REMOTE_SNAP_DISTANCE := 3.0
 
@@ -69,6 +76,13 @@ var bot := false
 ##             tools/session_test.sh).
 ##   "holder": picks up the drifting tank, then quits while holding it
 ##             (client, for tools/session_test.sh).
+##   "repair": puts on the bridge air tank, then takes the spent cartridge
+##             out of the recycler, fetches the spare from the utility room
+##             and fits it (client, for tools/emergency_test.sh).
+##   "late":   goes to the engine room and waits there with no tank (late
+##             joiner, for tools/emergency_test.sh).
+##   "bridge": stays on the bridge, then quits (host, for
+##             tools/emergency_test.sh).
 ## Empty means just walk in a circle.
 var bot_script := ""
 
@@ -92,6 +106,9 @@ var _thruster_timer := 0.0
 var _bot_time := 0.0
 var _bot_step := 0
 var _bot_grip := false
+# Blackout (owning peer): seconds since it began, or -1.
+var _blackout_t := -1.0
+var _wake_at := Vector3.ZERO
 
 @onready var _head: Node3D = $Head
 @onready var _camera: Camera3D = $Head/Camera3D
@@ -172,6 +189,28 @@ func _item_in(p_state: Item.State) -> Item:
 	return null
 
 
+func is_blacked_out() -> bool:
+	return _blackout_t >= 0.0
+
+
+## Owning peer only (LifeSupport calls it). Fade out, wake up at `wake_at`
+## (on the bridge), fade back in. The host already dropped what was in hand.
+func black_out(wake_at: Vector3) -> void:
+	_blackout_t = 0.0
+	_wake_at = wake_at
+	_release_grip()
+	_throw_charge = -1.0
+
+
+## 0 (clear) to 1 (black), for the HUD.
+func blackout_alpha() -> float:
+	if _blackout_t < 0.0:
+		return 0.0
+	var fade := BLACKOUT_FADE_S
+	var total := LifeSupport.BLACKOUT_S
+	return clampf(minf(_blackout_t / fade, (total - _blackout_t) / fade), 0.0, 1.0)
+
+
 func is_gripping() -> bool:
 	return _gripping if is_multiplayer_authority() else sync_gripping
 
@@ -179,7 +218,7 @@ func is_gripping() -> bool:
 # --- Input -----------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_multiplayer_authority():
+	if not is_multiplayer_authority() or is_blacked_out():
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-event.relative.x * MOUSE_SENSITIVITY)
@@ -204,6 +243,10 @@ func _physics_process(delta: float) -> void:
 		_throw_charge += delta
 	if bot:
 		_bot_tick(delta)
+	if is_blacked_out():
+		_blackout_tick(delta)
+		_write_sync()
+		return
 
 	var grip_held := _bot_grip if bot else Input.is_action_pressed("grip")
 	if _gripping and not grip_held:
@@ -227,6 +270,17 @@ func _physics_process(delta: float) -> void:
 	if not GameState.gravity_on and not _gripping and get_slide_collision_count() > 0:
 		velocity *= exp(-CONTACT_DAMPING * delta)
 	_write_sync()
+
+
+func _blackout_tick(delta: float) -> void:
+	var was := _blackout_t
+	_blackout_t += delta
+	velocity = Vector3.ZERO
+	if was < BLACKOUT_FADE_S and _blackout_t >= BLACKOUT_FADE_S:
+		global_position = _wake_at
+		print("[player] %s woke up at %s" % [name, _wake_at.snappedf(0.01)])
+	if _blackout_t >= LifeSupport.BLACKOUT_S:
+		_blackout_t = -1.0
 
 
 func _move_input() -> Vector2:
@@ -540,7 +594,8 @@ func hud_state() -> Dictionary:
 		charge = clampf(_push_charge / CHARGE_TIME_S, 0.0, 1.0)
 	elif _throw_charge >= 0.0:
 		charge = clampf(_throw_charge / CHARGE_TIME_S, 0.0, 1.0)
-	return {"hint": hint, "status": "\n".join(status), "charge": charge}
+	return {"hint": hint, "status": "\n".join(status), "charge": charge,
+		"blackout": blackout_alpha()}
 
 
 func _grip_hint_available() -> bool:
@@ -585,6 +640,31 @@ func _bot_steps() -> Array:
 				[3.5, func() -> void: _bot_item().request_pickup()],
 				[6.0, func() -> void: get_tree().quit()],                          # leave mid-carry
 			]
+		# Jerry-Rig sequences for tools/emergency_test.sh, whose host fails the
+		# recycler 4 s in, with --air-scale=0.1 (cabin air lasts 12 s).
+		"repair":
+			var socket := func() -> ItemSocket: return ItemSocket.find(get_tree(), "RecyclerSocket")
+			return [
+				[1.0, func() -> void: _bot_teleport(Vector3(-3.2, 0.1, -8.2))],     # bridge tank shelf
+				[1.5, func() -> void: _bot_named("AirTank1").request_pickup()],
+				[2.5, func() -> void: _bot_named("AirTank1").request_wear()],
+				[6.0, func() -> void: _bot_teleport(Vector3(-4.6, 0.1, 8.0))],      # at the recycler
+				[6.5, func() -> void: _bot_named("Cartridge1").request_pickup()],  # the spent one
+				[7.5, func() -> void: _bot_named("Cartridge1").request_release(hand_transform(), Vector3.ZERO)],
+				[8.5, func() -> void: _bot_teleport(Vector3(-5.0, 0.1, 1.6))],      # utility spares shelf
+				[9.0, func() -> void: _bot_named("Cartridge2").request_pickup()],
+				# Hold the spare until the cabin air is gone and the worn tank is in use.
+				[20.0, func() -> void: _bot_teleport(Vector3(-4.6, 0.1, 8.0))],
+				[20.5, func() -> void: _bot_named("Cartridge2").request_insert(socket.call())],
+			]
+		"late":
+			return [
+				[1.0, func() -> void: _bot_teleport(Vector3(4.0, 0.1, 5.5))],       # engine room
+			]
+		"bridge":
+			return [
+				[30.0, func() -> void: get_tree().quit()],
+			]
 	return [
 		[2.0, func() -> void: _bot_teleport(Vector3(-3.0, 0.1, -2.0))],
 		[2.5, func() -> void: _bot_item().request_pickup()],
@@ -614,3 +694,11 @@ func _bot_aim_at_rail() -> void:
 
 func _bot_item() -> Item:
 	return get_tree().get_first_node_in_group("items")
+
+
+func _bot_named(item_name: String) -> Item:
+	for item: Item in get_tree().get_nodes_in_group("items"):
+		if item.name == item_name:
+			return item
+	push_error("bot: no item %s" % item_name)
+	return null
