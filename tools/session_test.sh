@@ -7,7 +7,8 @@
 # The host must turn the tank loose and the other clients must see that.
 # Then the host quits, and both remaining clients must end their sessions
 # cleanly: back to the menu, players and items freed, no script errors.
-# Pass --latency=MS to run it with simulated delay.
+# It runs in the M1 test room (--world=test_room). Pass --latency=MS to run it
+# with simulated delay.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
@@ -23,7 +24,7 @@ WATCHDOG_S=60
 
 run() {  # run NAME ARGS...: start one headless instance logging to NAME.log
 	local name="$1"; shift
-	"$GODOT" --headless --path . -- --port="$PORT" --log-players "$@" ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} \
+	"$GODOT" --headless --path . -- --port="$PORT" --world=test_room --log-players "$@" ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} \
 		>"$LOG_DIR/$name.log" 2>&1 &
 	PIDS+=($!)
 }
