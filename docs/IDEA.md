@@ -70,7 +70,23 @@ Tools, tanks, cargo, spare parts, and ammunition can share a few actions. Pick s
 
 The crew's shared funds pay for ship parts, upgrades, fuel and passage. Upgrades are bought where the work can be done. A bigger fuel tank lets the crew accept jobs beyond its old range. Better thrusters shorten a voyage. A hyperjump ticket makes a particular portal route affordable for one trip. Fuel depots keep the ship moving, while shipyards give the crew a destination worth saving for.
 
-Two additional upgrade ideas are a cargo winch that lets one person move a bulky crate in zero gravity and an emergency battery that buys time during a repair. Both change what the crew can accomplish with the ship it already knows. A proposed save records the crew size, the ship’s location, supplies, funds, fitted upgrades, contract progress, the cosmetics each member has unlocked, and where items are placed in each room, so the crew can resume aboard.
+Two additional upgrade ideas are a cargo winch that lets one person move a bulky crate in zero gravity and an emergency battery that buys time during a repair. Both change what the crew can accomplish with the ship it already knows.
+
+### Communications
+
+Players talk with proximity voice chat, so at first you only hear crewmates who are near you. Unlocks extend how far the crew can talk, one step at a time:
+
+1. **Communication centers:** the bridge can call specific rooms. The crew places call boxes in rooms, and when the bridge calls a box, the bridge's voice comes out of that box. At this stage crew members can only listen.
+2. **Two-way bridge communication:** crew members can answer the bridge through the boxes.
+3. **Shipwide walkie-talkies:** they work like real ones. You press and hold a key to talk, and only one person can talk on a channel at a time. More channels are unlocked later.
+
+### Bridge management systems
+
+The bridge's management systems can also be upgraded. Communications is the first of these. Others are thermal sensors, oxygen readers and, eventually, cameras. The crew can install cameras wherever it wants and cycle through their views from the bridge.
+
+### Saves
+
+A proposed save records the crew size, the ship’s location, supplies, funds, fitted upgrades, contract progress, the cosmetics each member has unlocked, unlocked communications and bridge systems, where items, call boxes and cameras are placed in each room, so the crew can resume aboard.
 
 ## Proposed first contract
 

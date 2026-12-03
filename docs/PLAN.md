@@ -43,12 +43,13 @@ This plan turns the concept in [IDEA.md](./IDEA.md) into a build order. Each mil
 | Hands & items | Pick up, carry, pass, release to drift, fit to socket. Shows whether an item is loose, held or secured. | `scripts/player/`, `scripts/systems/` |
 | Sockets | Typed receptacles (recycler cartridge, crate rack, gun canister) | `scripts/systems/` |
 | Ship systems | Oxygen recycler, gravity stabilizer, hull integrity, power. Each one can fail and be repaired. | `scripts/ship/` |
-| Bridge console | In the navigation room: alarms, affected compartment, failing systems, distance to the nearest depot | `scripts/ship/`, `scenes/ui/` |
+| Bridge console | In the navigation room: alarms, affected compartment, failing systems, distance to the nearest depot. Upgradable management systems: communications, thermal sensors, oxygen readers, cameras. | `scripts/ship/`, `scenes/ui/` |
+| Voice & comms | Proximity voice chat. Unlockable tiers: bridge-to-room call boxes (listen only), two-way boxes, then push-to-talk walkie-talkies with one speaker per channel and more channels later. | `scripts/network/`, `scripts/ship/` |
 | Ship layout & rooms | The fixed rooms of each preset ship (the Jerry-Rig first), and moving and placing room-specific items within a room | `scripts/ship/`, `scenes/ship/` |
 | Crew & quarters | The crew locked to a save, the Captain, one room per member, per-member cosmetic unlocks from missions | `scripts/systems/`, `scenes/ship/` |
 | Contracts & routes | Job offers, route chart (fuel, hazards, services), scripted incidents, payouts | `scripts/systems/` |
 | Economy & upgrades | Shared crew funds, shipyard and depot purchases of parts and upgrades, fitted upgrades | `scripts/systems/` |
-| Save/load | Crew size, ship location, supplies, funds, upgrades, contract progress, unlocked cosmetics, placed room items | `scripts/systems/` |
+| Save/load | Crew size, ship location, supplies, funds, upgrades, contract progress, unlocked cosmetics, unlocked comms and bridge systems, placed room items, call boxes and cameras | `scripts/systems/` |
 | Networking | Host/join, lobby, player spawning, latency simulation | `scripts/network/` |
 | Menus | Start screen (Make a Crew, Join a Crew, Settings), new or resume save, crew lobby with ship select, settings tabs | `scripts/ui/`, `scenes/ui/` |
 
@@ -118,6 +119,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - [ ] Starting the game locks the save to the crew in the lobby and gives each member a crew room.
 - [ ] Resuming a save checks that exactly the locked crew is present.
 - [ ] Settings screen with tabs (user, graphics, audio). Add options as features need them.
+- [ ] Proximity voice chat, positioned at each player's head. Test it under simulated latency.
 - [ ] Save and resume aboard the ship, then pick the next job.
 
 **Playtest:** the contract takes about 10–15 minutes, and each of the three outcomes is reachable and makes sense to players.
@@ -131,6 +133,8 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - [ ] More upgrades: cargo winch and emergency battery.
 - [ ] Per-member cosmetic unlocks for crew rooms as contract rewards. Members usually get different cosmetics.
 - [ ] Move and place room-specific items within each room, saved with the ship.
+- [ ] Communications unlocks, in order: communication centers with placeable call boxes (the bridge calls a box and its voice plays from the box, crew can only listen), then two-way box communication, then shipwide push-to-talk walkie-talkies (one speaker per channel, starting with one channel). The host decides who holds a channel.
+- [ ] Bridge management upgrades: thermal sensors and oxygen readers.
 
 **Playtest:** two players can keep up, and three players can each find useful work.
 
@@ -148,6 +152,8 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 
 - Larger preset ships for bigger crews in the ship menu, once the game works well with the Jerry-Rig.
 - Personal money for each crew member, to buy the room cosmetics they want instead of only getting them from missions.
+- Bridge cameras the crew installs anywhere, with views to cycle through on the bridge.
+- More walkie-talkie channels.
 
 ## Open questions to settle in play
 
@@ -155,6 +161,8 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - Which grips feel natural on a mouse?
 - How much information belongs on the bridge versus at the failing machine?
 - How is a player recognized as the same crew member across sessions? A Steam ID works once GodotSteam is in, but LAN/ENet testing needs a stand-in such as a local profile.
+- Which voice transport: Steam voice through GodotSteam, or Godot's own microphone capture with Opus over the game's connection? It has to work over LAN/ENet for testing.
+- What does the base bridge console show before the sensor upgrades? The M2 console shows the recycler alarm, the affected compartment and the time left on air. Some of that may move behind the oxygen reader upgrade.
 - What happens to a locked save if a crew member stops playing? Is it stuck, or can the crew retire or replace them?
 - Does GodotSteam cover internet invites, relay connections and reconnection before wider playtests, or is another service needed?
 
