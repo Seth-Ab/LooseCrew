@@ -37,6 +37,7 @@ Delete any section that doesn't apply. Docs-only PRs need only Summary, Changes 
 | `tools/smoke_test.sh` | | |
 | `tools/movement_test.sh` | | n/a |
 | `tools/session_test.sh` | | |
+| `tools/emergency_test.sh` | | |
 | New tests (name them) | | |
 
 Manual checks done (for example `tools/run_two.sh`, two machines):
