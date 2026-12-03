@@ -371,3 +371,6 @@ position = Vector3(-2, 0.1, 4)
 [node name="Spawn4" type="Marker3D" parent="SpawnPoints"]
 position = Vector3(2, 0.1, 4)
 
+[node name="MenuView" type="Marker3D" parent="."]
+position = Vector3(-5.5, 3.2, 4.5)
+rotation_degrees = Vector3(-18, -50, 0)

@@ -97,13 +97,30 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 
 ### M2: One emergency
 
-- [ ] Gray-box the Jerry-Rig with all its fixed rooms: navigation room (bridge), engine room, utility rooms, two artillery rooms (empty until M5) and three crew rooms. The navigation room, engine room and a utility room are close enough for two people to run.
-- [ ] Oxygen recycler system: cabin air that runs down, failure and repair states, a socket for a spare cartridge.
-- [ ] Personal air tanks with a limited supply, plus a HUD or in-world readout.
-- [ ] Bridge console that shows the alarm, the affected compartment and the time left on air.
-- [ ] Placed spares: tanks and one cartridge.
+- [x] Gray-box the Jerry-Rig with all its fixed rooms: navigation room (bridge), engine room, utility rooms, two artillery rooms (empty until M5) and three crew rooms. The navigation room, engine room and a utility room are close enough for two people to run.
+- [x] Oxygen recycler system: cabin air that runs down, failure and repair states, a socket for a spare cartridge.
+- [x] Personal air tanks with a limited supply, plus a HUD or in-world readout.
+- [x] Bridge console that shows the alarm, the affected compartment and the time left on air.
+- [x] Placed spares: tanks and one cartridge.
 
 **Playtest:** two first-time players diagnose and fix a recycler failure using only the bridge alarm, the tanks and the spare cartridge.
+
+**Decisions:**
+
+- **Layout** (`scenes/ship/jerry_rig.tscn`). The main deck runs from the bridge at the bow, down an 11 m corridor, to the engine room at the stern. Off the corridor are the two artillery rooms (port and starboard, empty), the utility room with the spares shelf (port), and the cargo room (starboard), where a 3.5 m ladder shaft goes up through a hatch to the crew deck. The crew deck holds the three crew rooms (empty). The engine room is two decks tall, with rails for zero-g. From the bridge to the recycler is about a 4 s walk, and the utility room's door is next to the engine room's. Signs over the doors name each room, and red alarm lights pulse in the main rooms while a system is down. The M1 test room stays available as `--world=test_room`, and the M1 tests still run there.
+- **Air model: one cabin pool.** The whole ship shares one air level. It runs down while the recycler is failed (full to empty in 120 s) and recovers while it works (empty to full in 30 s). The bridge still names the compartment, because the failed system reports where it is (the engine room). Per-compartment air can come with hull breaches in M4.
+- **Failure and repair.** The recycler works while a fresh cartridge sits in its socket. A failure spends the fitted cartridge, so the repair is to take the spent one out (it stays visibly "spent") and fit the spare from the utility room. Pulling a fresh cartridge out stops the recycler too. Until M3's scripted incidents, the host triggers the failure with F6 or `--fail-recycler[=SECONDS]`.
+- **Air tanks are worn.** E with a tank in hand puts it on your back, so your hand stays free to carry the cartridge. Once the cabin air is gone you breathe from the worn tank (90 s each). Four tanks are placed: one on the bridge, two on the spares shelf and one in the engine room. Held tanks don't supply air. The HUD shows what you're breathing, and each tank's label shows its level.
+- **Running out of air.** With no cabin air and no tank (or an empty one), you hold your breath for 15 s, then black out. The screen fades, whatever was in your hand drops where you were, and you wake on the bridge a few seconds later with a fresh breath. The worn tank stays on. Nothing else is lost.
+- **Bridge console.** It shows the alarm, the failed system, its compartment and fault, and the cabin air with the time left at the current rate ("EMPTY: USE AIR TANKS" at zero). It shows nothing about personal tanks or individual crew. That could belong to the oxygen reader upgrade.
+- **Replication.** The recycler status and every item change (including "spent") go out as reliable RPCs, and late joiners get them on connect. The cabin level and each player's breathing are sent reliably whenever the rate or a breathing source changes, plus once a second, and clients extrapolate in between. They are not sent unreliably because ENet's throttle dropped unreliable packets for up to 3 s after a connection in testing, which froze the client's air readout.
+
+**Status:** built, playtest not yet run. `tools/emergency_test.sh` passes headless with and without `--latency=120`. It runs a host and two bot clients aboard the Jerry-Rig with air durations at 0.1x. The host fails the recycler, and the client sees the failure, the alarm naming the engine room and the cabin air draining. Its samples stay within 0.3 points of the host's (1.2 for a late joiner's first second, before its ping is known). The client's bridge console shows the alarm, the engine room and the time left. One bot puts on an air tank, takes the spent cartridge out, fetches the spare and holds it until the cabin air is gone and its tank is draining (on both peers), then fits it. The recycler works again on every peer and the cabin air recovers from 0% to 100%. The bot then puts on a spare tank, which drops the one it wore, and takes it off again into its hand, and all three peers end with the same tank states. A late joiner who connects while the recycler is down sees it failed, the alarm, the host's air level and every item's state (the worn tank, the spent cartridge, the spare in hand). Having no tank, the late joiner blacks out and wakes on a bridge spawn point. The tank wearer never blacks out. `tools/movement_test.sh` now also runs its four phases aboard the Jerry-Rig: the ladder climb and mantle through the hatch onto the crew deck, a zero-g floor grip, a full push up the shaft that is caught on the crew deck, and the thruster in the engine room. `tools/smoke_test.sh` and `tools/session_test.sh` still pass in the M1 test room. Not covered yet: two players on separate machines, whether first-time players can read the alarm and find the spare without help, the tuning of the 120 s / 90 s / 15 s air timings, the HUD and the blackout fade (headless has no screen), and the E-key paths for tanks (the bots call the put-on and take-off requests directly, without aiming or pressing E). Notes for the playtest:
+
+- Start the emergency with F6 on the host, ideally while the players are somewhere other than the bridge or the engine room. Don't tell them what failed or where the spare is.
+- Watch whether they go to the bridge when the red lights start pulsing, whether "ENGINE ROOM" and "CARTRIDGE SPENT" are enough to act on, and whether they find the spares shelf.
+- Check that one player can stay on the bridge and call out the time left while the other does the repair.
+- Watch how they use the tanks: do they put them on before the cabin air runs out, and does anyone black out?
 
 ### M3: One complete voyage
 
@@ -162,7 +179,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - How much information belongs on the bridge versus at the failing machine?
 - How is a player recognized as the same crew member across sessions? A Steam ID works once GodotSteam is in, but LAN/ENet testing needs a stand-in such as a local profile.
 - Which voice transport: Steam voice through GodotSteam, or Godot's own microphone capture with Opus over the game's connection? It has to work over LAN/ENet for testing.
-- What does the base bridge console show before the sensor upgrades? The M2 console shows the recycler alarm, the affected compartment and the time left on air. Some of that may move behind the oxygen reader upgrade.
+- What does the base bridge console show before the sensor upgrades? The M2 console shows the recycler alarm, the affected compartment, the fault and the cabin air with the time left. Some of that may move behind the oxygen reader upgrade, and per-crew air could be what the upgrade adds.
 - What happens to a locked save if a crew member stops playing? Is it stuck, or can the crew retire or replace them?
 - Does GodotSteam cover internet invites, relay connections and reconnection before wider playtests, or is another service needed?
 

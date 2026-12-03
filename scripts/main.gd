@@ -1,20 +1,33 @@
 extends Node
-## Root of the running game. It owns the test world, spawns players on the host
-## (PlayerSpawner builds them on every peer from the host's spawn data) and
-## reads the command-line flags used by tools/run_two.sh, tools/smoke_test.sh
-## and tools/session_test.sh.
+## Root of the running game. It owns the world (the Jerry-Rig, or the M1 test
+## room), spawns players on the host (PlayerSpawner builds them on every peer
+## from the host's spawn data) and reads the command-line flags used by
+## tools/run_two.sh and the headless tests in tools/.
 ##
 ## Flags (after `--`): --host, --join[=ADDRESS], --port=N, --latency=MS,
-##                     --bot, --bot-items, --bot-host, --bot-holder,
-##                     --log-players, --quit-on-end
-## The --bot-* flags pick a scripted sequence for the local player (see the
-## end of scripts/player/player.gd). --quit-on-end exits shortly after the
-## session ends, once the end-of-session cleanup has been logged.
+##                     --world=NAME, --bot, --bot-NAME, --log-players,
+##                     --quit-on-end, --fail-recycler[=SECONDS], --air-scale=X
+## --world picks a scene from WORLDS (default jerry_rig). Every peer in a
+## session must use the same one. The --bot-* flags pick a scripted sequence
+## for the local player (see the end of scripts/player/player.gd).
+## --quit-on-end exits shortly after the session ends, once the end-of-session
+## cleanup has been logged. --fail-recycler (host) fails the oxygen recycler
+## SECONDS after the session starts (default 0), like the F6 debug key.
+## --air-scale (host) scales LifeSupport's air durations, for tests.
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
+## Item scenes by spawn-marker name minus its trailing digits. Each one must
+## also be listed in ItemSpawner's spawnable scenes in scenes/main.tscn.
 const ITEM_SCENES := {
 	"Tank": preload("res://scenes/items/tank.tscn"),
+	"AirTank": preload("res://scenes/items/air_tank.tscn"),
+	"Cartridge": preload("res://scenes/items/recycler_cartridge.tscn"),
 }
+const WORLDS := {
+	"jerry_rig": "res://scenes/ship/jerry_rig.tscn",
+	"test_room": "res://scenes/ship/test_room.tscn",
+}
+const DEFAULT_WORLD := "jerry_rig"
 const LOG_INTERVAL_S := 1.0
 const SESSION_END_CHECK_DELAY_S := 0.5
 
@@ -23,12 +36,13 @@ var _bot_script := ""
 var _log_players := false
 var _quit_on_end := false
 var _log_timer := 0.0
+var _fail_recycler_after := -1.0
+## scenes/main.tscn starts with the default world loaded.
+var _world_name := DEFAULT_WORLD
 
 @onready var _players: Node3D = $Players
 @onready var _player_spawner: MultiplayerSpawner = $PlayerSpawner
 @onready var _items: Node3D = $Items
-@onready var _spawn_points: Array[Node] = $World/SpawnPoints.get_children()
-@onready var _item_spawns: Array[Node] = $World/ItemSpawns.get_children()
 @onready var _menu_camera: Camera3D = $MenuCamera
 
 
@@ -39,6 +53,7 @@ func _ready() -> void:
 	Network.session_started.connect(_on_session_started)
 	Network.session_ended.connect(_on_session_ended)
 	_players.child_entered_tree.connect(_on_player_added)
+	_use_menu_view()
 	_apply_command_line()
 
 
@@ -46,6 +61,7 @@ func _apply_command_line() -> void:
 	var port := Network.DEFAULT_PORT
 	var should_host := false
 	var join_address := ""
+	var world := DEFAULT_WORLD
 	for arg in OS.get_cmdline_user_args():
 		var parts := arg.split("=", true, 1)
 		var value := parts[1] if parts.size() > 1 else ""
@@ -58,17 +74,26 @@ func _apply_command_line() -> void:
 				port = value.to_int()
 			"--latency":
 				Network.set_simulated_latency(value.to_int())
+			"--world":
+				world = value
 			"--bot":
 				_bot = true
-			"--bot-items", "--bot-host", "--bot-holder":
-				_bot = true
-				_bot_script = parts[0].trim_prefix("--bot-")
 			"--log-players":
 				_log_players = true
 			"--quit-on-end":
 				_quit_on_end = true
+			"--fail-recycler":
+				_fail_recycler_after = maxf(value.to_float(), 0.0)
+			"--air-scale":
+				LifeSupport.time_scale = maxf(value.to_float(), 0.01)
 			_:
-				push_warning("Unknown argument: %s" % arg)
+				if parts[0].begins_with("--bot-"):
+					_bot = true
+					_bot_script = parts[0].trim_prefix("--bot-")
+				else:
+					push_warning("Unknown argument: %s" % arg)
+	if not load_world(world):
+		return
 	var err := OK
 	if should_host:
 		err = Network.host(port)
@@ -78,8 +103,38 @@ func _apply_command_line() -> void:
 		push_error("Couldn't start session: %s" % error_string(err))
 
 
+## Replaces the world with WORLDS[name]. Call it before hosting or joining:
+## every peer has to have the same world loaded before it connects.
+func load_world(name: String) -> bool:
+	if not WORLDS.has(name):
+		push_error("Unknown world '%s'. Known: %s" % [name, ", ".join(WORLDS.keys())])
+		return false
+	if name == _world_name:
+		return true
+	var old := get_node_or_null("World")
+	var world: Node = load(WORLDS[name]).instantiate()
+	if old:
+		remove_child(old)
+		old.queue_free()
+	world.name = "World"
+	add_child(world)
+	move_child(world, 0)
+	_world_name = name
+	_use_menu_view()
+	print("[main] world %s" % name)
+	return true
+
+
+## Points the menu camera through the world's MenuView marker, if it has one.
+func _use_menu_view() -> void:
+	var view := get_node_or_null("World/MenuView") as Node3D
+	if view:
+		_menu_camera.global_transform = view.global_transform
+
+
 func _spawn_player(peer_id: int) -> void:
-	var spawn: Node3D = _spawn_points[_players.get_child_count() % _spawn_points.size()]
+	var spawn_points := $World/SpawnPoints.get_children()
+	var spawn: Node3D = spawn_points[_players.get_child_count() % spawn_points.size()]
 	_player_spawner.spawn([peer_id, spawn.global_position])
 	print("[main] spawned player %d" % peer_id)
 
@@ -102,9 +157,11 @@ func _on_player_added(player: Node) -> void:
 
 
 ## Host only. Spawns one item per marker under World/ItemSpawns. The marker's
-## name minus its trailing digits picks the scene, so "Tank1" is a tank.
+## name minus its trailing digits picks the scene, so "Tank1" is a tank. A
+## marker with a "socket" metadata entry starts its item secured in the socket
+## of that name (the recycler's fitted cartridge).
 func _spawn_items() -> void:
-	for marker: Node3D in _item_spawns:
+	for marker: Node3D in $World/ItemSpawns.get_children():
 		var kind := marker.name.rstrip("0123456789")
 		if not ITEM_SCENES.has(kind):
 			push_warning("No item scene for spawn marker %s" % marker.name)
@@ -113,6 +170,12 @@ func _spawn_items() -> void:
 		item.name = marker.name
 		item.transform = marker.global_transform
 		_items.add_child(item, true)
+		if marker.has_meta("socket"):
+			var socket := ItemSocket.find(get_tree(), marker.get_meta("socket"))
+			if socket:
+				item.host_secure(socket)
+			else:
+				push_warning("No socket %s for spawn marker %s" % [marker.get_meta("socket"), marker.name])
 
 
 func _despawn_player(peer_id: int) -> void:
@@ -125,6 +188,19 @@ func _on_session_started() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if multiplayer.is_server():
 		_spawn_items()
+		if _fail_recycler_after >= 0.0:
+			get_tree().create_timer(_fail_recycler_after).timeout.connect(_fail_recyclers)
+
+
+## Host only: the M2 debug trigger for a recycler failure (F6 or
+## --fail-recycler). Contracts and scripted incidents replace it in M3.
+func _fail_recyclers() -> void:
+	if not multiplayer.is_server() or not Network.is_in_session():
+		return
+	for system in get_tree().get_nodes_in_group("ship_systems"):
+		if system is OxygenRecycler:
+			print("[main] debug: failing %s" % system.system_name)
+			system.host_fail()
 
 
 func _on_session_ended(_reason: String) -> void:
@@ -149,7 +225,9 @@ func _after_session_end() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not Network.is_in_session():
 		return
-	if event.is_action_pressed("ui_cancel"):
+	if event.is_action_pressed("debug_fail_recycler"):
+		_fail_recyclers()
+	elif event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed \
 			and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
@@ -166,8 +244,19 @@ func _process(delta: float) -> void:
 	_log_timer = 0.0
 	for player: Node3D in _players.get_children():
 		print("[main] player %s at %s" % [player.name, player.position.snappedf(0.01)])
+	var now := Time.get_unix_time_from_system()
 	for item: Item in _items.get_children():
 		print("[main] item %s at %s (%s) t=%.3f" % [item.name, item.position.snappedf(0.01),
-			item.describe(), Time.get_unix_time_from_system()])
+			item.describe(), now])
+	var air := LifeSupport.find(get_tree())
+	if air and Network.is_in_session():
+		print("[main] air %s t=%.3f" % [air.describe(), now])
+		for player: Player in _players.get_children():
+			var status := air.breathing_of(player.peer_id())
+			print("[main] breath %s: %s %.1f s t=%.3f" % [player.name,
+				LifeSupport.SOURCE_NAMES[status[0]], status[1], now])
+	var screen := get_node_or_null("World/BridgeConsole/Screen") as Label3D
+	if screen and Network.is_in_session():
+		print("[main] console %s t=%.3f" % [screen.text.replace("\n", " | "), now])
 	for peer_id in Network.pings_ms:
 		print("[main] ping to %d: %d ms" % [peer_id, Network.pings_ms[peer_id]])

@@ -9,26 +9,69 @@ extends SceneTree
 ## (CSG collision is a hollow shell, so a shape query can't see a player that
 ## ended up inside one; a ray along the path can).
 ##
+## The world comes from --world=NAME after `--` (main.gd loads it), default
+## test_room. tools/movement_test.sh runs it for the M1 test room and for the
+## Jerry-Rig. Each world's places and limits are in WORLDS.
+##
 ## Exits 0 when every phase passes, 1 on the first failure.
 
 const DEFAULT_PORT := 24612
 const OVERALL_TIMEOUT_S := 45.0
-
-# Room regions the player's feet must stay in, from scenes/ship/test_room.tscn.
-const ROOM: Array[AABB] = [
-	AABB(Vector3(-6.0, -0.2, -5.0), Vector3(12.0, 4.2, 10.0)),  # bay
-	AABB(Vector3(6.0, -0.2, -1.2), Vector3(10.0, 2.8, 2.4)),    # corridor
-	AABB(Vector3(16.0, -0.2, -1.5), Vector3(3.0, 12.4, 3.0)),   # shaft
-	AABB(Vector3(12.0, 11.8, -5.0), Vector3(12.0, 4.2, 10.0)),  # upper deck
-]
 const ROOM_MARGIN := 0.05
-# The shaft's east wall spans x 19.0..19.5 up to the deck floor at y 12.
-const SHAFT_EAST_WALL_OUTER_X := 19.5
-const DECK_FLOOR_Y := 12.0
-const DECK_EAST_WALL_INNER_X := 24.0
 const STILL_SPEED := 0.1
 
+## Per world: the regions the player's feet must stay in, where each phase
+## starts ([feet position, yaw]), the stretch of the ladder climb that's timed
+## (feet y), where the mantle must put the feet, the deck floor height, and the
+## feet heights where the push up the shaft must be caught and settle.
+const WORLDS := {
+	# scenes/ship/test_room.tscn: a 12 m shaft, ladder on its east wall.
+	"test_room": {
+		"rooms": [
+			AABB(Vector3(-6.0, -0.2, -5.0), Vector3(12.0, 4.2, 10.0)),  # bay
+			AABB(Vector3(6.0, -0.2, -1.2), Vector3(10.0, 2.8, 2.4)),    # corridor
+			AABB(Vector3(16.0, -0.2, -1.5), Vector3(3.0, 12.4, 3.0)),   # shaft
+			AABB(Vector3(12.0, 11.8, -5.0), Vector3(12.0, 4.2, 10.0)),  # upper deck
+		],
+		"ladder": [Vector3(18.2, 0.05, 0.1), -PI / 2.0],  # facing +x, at the rungs
+		"climb_timed": Vector2(3.0, 8.0),
+		"deck_floor_y": 12.0,
+		# Past the shaft's east wall (x 19.0..19.5), short of the deck's east
+		# wall (x 24), on the deck floor.
+		"mantle_area": AABB(Vector3(19.5, 11.8, -5.0), Vector3(4.5, 0.4, 10.0)),
+		"shaft_floor": [Vector3(17.5, 0.05, 0.0), -PI / 2.0],
+		"catch_y": Vector2(12.0, 14.5),
+		"settle_y": Vector2(13.0, 14.5),
+		"open_space": [Vector3(-3.0, 1.0, 0.0), 0.0],  # bay, facing -z
+	},
+	# scenes/ship/jerry_rig.tscn: a 3.5 m shaft from the shaft room up through
+	# the hatch to the crew deck, ladder on the corridor wall (x 1.65).
+	# Regions run to the wall center lines, so they cover the doorways.
+	"jerry_rig": {
+		"rooms": [
+			AABB(Vector3(-5.0, -0.2, -14.0), Vector3(10.0, 3.2, 7.0)),  # bridge
+			AABB(Vector3(-7.0, -0.2, -7.0), Vector3(14.0, 3.2, 11.0)),  # main deck mid
+			AABB(Vector3(1.65, -0.2, 0.8), Vector3(2.4, 3.8, 2.4)),     # shaft
+			AABB(Vector3(-7.0, 3.3, -7.0), Vector3(14.0, 3.2, 10.5)),   # crew deck
+			AABB(Vector3(-7.0, -0.2, 4.0), Vector3(14.0, 6.7, 8.0)),    # engine room
+		],
+		"ladder": [Vector3(2.6, 0.05, 2.0), PI / 2.0],  # facing -x, at the rungs
+		"climb_timed": Vector2(0.8, 1.7),
+		"deck_floor_y": 3.5,
+		# West of the hatch rim (x 1.45), over the corridor, on the crew deck.
+		"mantle_area": AABB(Vector3(-1.5, 3.3, 0.8), Vector3(2.95, 0.4, 2.4)),
+		"shaft_floor": [Vector3(2.85, 0.05, 2.0), -PI / 2.0],
+		# Caught on the crew deck ceiling (y 6.5) once the head is through the
+		# hatch, then held HOLD_DISTANCE below it.
+		"catch_y": Vector2(2.5, 4.5),
+		"settle_y": Vector2(3.6, 4.6),
+		"open_space": [Vector3(-3.0, 3.0, 6.5), PI],  # engine room, facing +z
+	},
+}
+
 var _phases: Array = []
+var _world := "test_room"
+var W: Dictionary  # WORLDS[_world]
 var _phase := -1
 var _phase_t := 0.0
 var _t := 0.0
@@ -44,6 +87,15 @@ var _d := {}
 
 
 func _initialize() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--world="):
+			_world = arg.trim_prefix("--world=")
+	if not WORLDS.has(_world):
+		printerr("FAIL: no movement config for world '%s'" % _world)
+		quit(1)
+		return
+	W = WORLDS[_world]
+	print("WORLD %s" % _world)
 	_phases = [
 		["ladder climb and mantle (gravity on)", 8.0, _phase_ladder],
 		["floor grip stores no speed (zero-g)", 4.0, _phase_floor_grip],
@@ -104,7 +156,7 @@ func _next_phase() -> void:
 	_phase_t = 0.0
 	_d = {}
 	if _phase >= _phases.size():
-		print("PASS: all %d movement phases" % _phases.size())
+		print("PASS: all %d movement phases (%s)" % [_phases.size(), _world])
 		_done = true
 		quit(0)
 		return
@@ -119,7 +171,7 @@ func _next_phase() -> void:
 func _phase_ladder(_delta: float) -> bool:
 	if _d.is_empty():
 		_set_gravity(true)
-		_teleport(Vector3(18.2, 0.05, 0.1), -PI / 2.0, 0.0)  # facing +x, at the rungs
+		_teleport(W.ladder[0], W.ladder[1], 0.0)
 		Input.action_press("grip")
 		Input.action_press("move_forward")
 		_d.waiting = "a rail grip"
@@ -131,23 +183,23 @@ func _phase_ladder(_delta: float) -> bool:
 				if _player._grip_rail == null:
 					return _fail("gripped a surface instead of the ladder rail")
 				_d.stage = "climb"
-				_d.waiting = "the climb to reach y=8"
+				_d.waiting = "the climb to reach y=%.1f" % W.climb_timed.y
 		"climb":
 			if not _player.is_gripping():
-				if pos.y < DECK_FLOOR_Y - 1.0:
+				if pos.y < W.deck_floor_y - 1.0:
 					return _fail("let go of the ladder at y=%.2f" % pos.y)
 				return _check_mantle(pos)
-			if pos.y >= 3.0 and not _d.has("t3"):
+			if pos.y >= W.climb_timed.x and not _d.has("t3"):
 				_d.t3 = _phase_t
-			if pos.y >= 8.0 and not _d.has("t8"):
-				var speed: float = 5.0 / (_phase_t - _d.t3)
+			if pos.y >= W.climb_timed.y and not _d.has("t8"):
+				var speed: float = (W.climb_timed.y - W.climb_timed.x) / (_phase_t - _d.t3)
 				if absf(speed - P.CLIMB_SPEED) > P.CLIMB_SPEED * 0.1:
 					return _fail("climbed at %.2f m/s, expected ~%.1f" % [speed, P.CLIMB_SPEED])
 				print("  climb speed %.2f m/s (CLIMB_SPEED %.1f)" % [speed, P.CLIMB_SPEED])
 				_d.t8 = _phase_t
 				_d.waiting = "the mantle at the top"
 		"standing":
-			if pos.y < DECK_FLOOR_Y - 0.15:
+			if pos.y < W.deck_floor_y - 0.15:
 				return _fail("fell back off the deck to y=%.2f" % pos.y)
 			if _phase_t - _d.mantle_t > 0.5:
 				if not _player.is_on_floor():
@@ -159,10 +211,11 @@ func _phase_ladder(_delta: float) -> bool:
 func _check_mantle(pos: Vector3) -> bool:
 	if not _d.has("t8"):
 		return _fail("mantled at y=%.2f before the climb was measured" % pos.y)
-	if absf(pos.y - DECK_FLOOR_Y) > 0.2:
-		return _fail("mantle put the feet at y=%.2f, expected ~%.0f" % [pos.y, DECK_FLOOR_Y])
-	if pos.x <= SHAFT_EAST_WALL_OUTER_X or pos.x >= DECK_EAST_WALL_INNER_X:
-		return _fail("mantle put the feet at x=%.2f, inside a wall or off the deck" % pos.x)
+	if absf(pos.y - W.deck_floor_y) > 0.2:
+		return _fail("mantle put the feet at y=%.2f, expected ~%.1f" % [pos.y, W.deck_floor_y])
+	if not W.mantle_area.has_point(pos):
+		return _fail("mantle put the feet at %s, inside a wall or off the deck (expected in %s)" % [
+			_fmt(pos), W.mantle_area])
 	print("  mantled onto the deck at %s" % _fmt(pos))
 	Input.action_release("move_forward")
 	Input.action_release("grip")
@@ -177,7 +230,7 @@ func _check_mantle(pos: Vector3) -> bool:
 func _phase_floor_grip(_delta: float) -> bool:
 	if _d.is_empty():
 		_set_gravity(false)
-		_teleport(Vector3(17.5, 0.05, 0.0), -PI / 2.0, deg_to_rad(-80.0))  # look at the floor
+		_teleport(W.shaft_floor[0], W.shaft_floor[1], deg_to_rad(-80.0))  # look at the floor
 		Input.action_press("grip")
 		_d.stage = "catch"
 		_d.waiting = "a floor grip"
@@ -218,7 +271,7 @@ func _phase_floor_grip(_delta: float) -> bool:
 func _phase_push(_delta: float) -> bool:
 	if _d.is_empty():
 		_set_gravity(false)
-		_teleport(Vector3(17.5, 0.05, 0.0), -PI / 2.0, deg_to_rad(-80.0))
+		_teleport(W.shaft_floor[0], W.shaft_floor[1], deg_to_rad(-80.0))
 		Input.action_press("grip")
 		_d.stage = "catch"
 		_d.waiting = "a floor grip"
@@ -253,8 +306,9 @@ func _phase_push(_delta: float) -> bool:
 						_d.peak, P.PUSH_MAX_SPEED])
 				# The grip engages on the way through the hatch, then soaks up
 				# the rest of the speed and settles a little higher.
-				if pos.y < DECK_FLOOR_Y or pos.y > 14.5:
-					return _fail("caught at y=%.2f, expected at the hatch or above (12-14.5)" % pos.y)
+				if pos.y < W.catch_y.x or pos.y > W.catch_y.y:
+					return _fail("caught at y=%.2f, expected at the hatch or above (%.1f-%.1f)" % [
+						pos.y, W.catch_y.x, W.catch_y.y])
 				print("  push peaked at %.2f m/s (PUSH_MAX_SPEED %.1f), caught at y=%.2f" % [
 					_d.peak, P.PUSH_MAX_SPEED, pos.y])
 				_d.stage = "settle"
@@ -268,20 +322,20 @@ func _phase_push(_delta: float) -> bool:
 			elif _d.still_t < 0.0:
 				_d.still_t = _phase_t
 			elif _phase_t - _d.still_t > 0.3:
-				if pos.y < 13.0 or pos.y > 14.5:
-					return _fail("settled at y=%.2f, expected 13-14" % pos.y)
+				if pos.y < W.settle_y.x or pos.y > W.settle_y.y:
+					return _fail("settled at y=%.2f, expected %.1f-%.1f" % [pos.y, W.settle_y.x, W.settle_y.y])
 				print("  settled at %s" % _fmt(pos))
 				return true
 	return false
 
 
-## Gravity off, drifting free in the bay: a thruster pulse blends velocity
+## Gravity off, drifting free in open space: a thruster pulse blends velocity
 ## toward the look direction, a second press inside the cooldown does nothing,
 ## and a press after the cooldown works again.
 func _phase_thruster(_delta: float) -> bool:
 	if _d.is_empty():
 		_set_gravity(false)
-		_teleport(Vector3(-3.0, 1.0, 0.0), 0.0, 0.0)  # facing -z, clear of everything
+		_teleport(W.open_space[0], W.open_space[1], 0.0)  # clear of everything
 		_player.velocity = Vector3(1.0, 0.0, 0.0)
 		_d.stage = "drift"
 		_d.waiting = "free drift"
@@ -348,7 +402,7 @@ func _phase_thruster(_delta: float) -> bool:
 func _check_room() -> void:
 	var feet := _player.global_position
 	var inside := false
-	for region in ROOM:
+	for region: AABB in W.rooms:
 		if region.grow(ROOM_MARGIN).has_point(feet):
 			inside = true
 			break

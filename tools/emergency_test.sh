@@ -1,0 +1,244 @@
+#!/usr/bin/env bash
+# Headless M2 check: one oxygen recycler emergency aboard the Jerry-Rig, with
+# a host and two bot clients. Air durations run at 0.1x (--air-scale=0.1), so
+# the cabin air lasts 12 s after the failure and an air tank 9 s.
+#
+#   host (--bot-bridge)    stays on the bridge, fails the recycler 4 s in
+#                          (--fail-recycler=4) and quits after 30 s.
+#   repair (--bot-repair)  joins at 1 s, puts on the bridge air tank, takes
+#                          the spent cartridge out of the recycler, fetches
+#                          the spare from the utility room, holds it until the
+#                          cabin air is gone and its tank is in use, then fits
+#                          it. Then it puts on a spare tank (which drops the
+#                          one it wore) and takes that one off again.
+#   late (--bot-late)      joins at 10 s, while the recycler is down, and
+#                          waits in the engine room with no tank.
+#
+# Checks: the failure, alarm and air drain replicate to the clients and match
+# the host. The late joiner sees the failed recycler, the alarm, the host's
+# air level and every item's state. The worn tank drains once the cabin air
+# is gone. Fitting the spare repairs the recycler on every peer and the air
+# recovers. The late joiner (no tank) blacks out and wakes on the bridge;
+# the bot with the tank never does. When the host quits, both clients clean
+# up. Pass --latency=MS to run it with simulated delay.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+GODOT="${GODOT:-godot}"
+PORT="${PORT:-24620}"
+LOG_DIR="$(mktemp -d)"
+# Seconds after the host starts. See the "bridge", "repair" and "late" bot
+# steps in scripts/player/player.gd.
+JOIN_REPAIR_AT=1
+JOIN_LATE_AT=10
+WATCHDOG_S=60
+AIR_TOLERANCE=3.0   # percentage points
+
+run() {  # run NAME ARGS...: start one headless instance logging to NAME.log
+	local name="$1"; shift
+	"$GODOT" --headless --path . -- --port="$PORT" --world=jerry_rig --log-players "$@" \
+		${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} >"$LOG_DIR/$name.log" 2>&1 &
+	PIDS+=($!)
+}
+EXTRA_ARGS=("$@")
+PIDS=()
+START=$(date +%s)
+run host --host --bot-bridge --fail-recycler=4 --air-scale=0.1
+sleep "$JOIN_REPAIR_AT"
+run repair --join=127.0.0.1 --bot-repair --quit-on-end
+sleep "$((JOIN_LATE_AT - JOIN_REPAIR_AT))"
+run late --join=127.0.0.1 --bot-late --quit-on-end
+
+( sleep "$WATCHDOG_S"; touch "$LOG_DIR/watchdog"; kill "${PIDS[@]}" 2>/dev/null ) &
+WATCHDOG_PID=$!
+for pid in "${PIDS[@]}"; do wait "$pid" || true; done
+kill "$WATCHDOG_PID" 2>/dev/null || true
+wait "$WATCHDOG_PID" 2>/dev/null || true
+
+fail() { echo "FAIL: $1 (logs in $LOG_DIR)"; exit 1; }
+[ ! -e "$LOG_DIR/watchdog" ] || fail "an instance was still running after ${WATCHDOG_S} s"
+H="$LOG_DIR/host.log"
+R="$LOG_DIR/repair.log"
+L="$LOG_DIR/late.log"
+for name in repair late; do
+	grep -q "connected as peer" "$LOG_DIR/$name.log" || fail "$name client never connected"
+done
+# after LINE FILE TEXT: does TEXT appear on or after line LINE of FILE? (Not
+# `tail | grep -q`: with pipefail, grep quitting early can fail the pipe.)
+after() {
+	awk -v n="$1" -v text="$3" 'NR >= n && index($0, text) { found = 1 } END { exit !found }' "$2"
+}
+peer_id() {  # peer_id LOG: the peer id a client connected as
+	sed -n 's/.*connected as peer \([0-9]*\).*/\1/p' "$1" | sed -n 1p
+}
+REPAIR_ID="$(peer_id "$R")"
+LATE_ID="$(peer_id "$L")"
+REPAIR_NAME="crew $((REPAIR_ID % 1000))"
+
+# Air samples as "t cabin rate alarm", from lines like
+#   [main] air cabin 42.1% rate -8.33%/s alarm on, Oxygen recycler ... t=1764000000.123
+air() {
+	sed -n 's/.*\[main\] air cabin \([0-9.]*\)% rate \([-+0-9.]*\)%\/s alarm \([a-z]*\).* t=\([0-9.]*\)$/\4 \1 \2 \3/p' "$1"
+}
+# Item samples for one item as "t state...", from lines like
+#   [main] item AirTank1 at (x, y, z) (Air tank: worn by crew 12, air 63%) t=...
+item() {  # item LOG NAME
+	sed -n "s/.*\[main\] item $2 at ([^)]*) ([^:]*: \(.*\)) t=\([0-9.]*\)$/\2 \1/p" "$1"
+}
+# compare_air HOST_AIR CLIENT_AIR: for every client sample taken while the
+# host's air was running down (both neighbouring host samples alarmed and
+# above 0), print the largest gap to the host's interpolated level. Exit 1 if
+# it's above AIR_TOLERANCE or there are fewer than 3 such samples.
+compare_air() {
+	awk -v tol="$AIR_TOLERANCE" '
+		NR == FNR { t[NR] = $1; c[NR] = $2; a[NR] = $4; n = NR; next }
+		{
+			for (i = 1; i < n; i++) if (t[i] <= $1 && $1 <= t[i + 1]) break
+			if (i >= n || a[i] != "on" || a[i + 1] != "on" || c[i + 1] <= 0 || c[i] >= 100) next
+			if ($4 != "on") { printf "client shows alarm %s at t=%s while the host has it on", $4, $1; exit 1 }
+			h = c[i] + (c[i + 1] - c[i]) * ($1 - t[i]) / (t[i + 1] - t[i])
+			d = h - $2; if (d < 0) d = -d
+			if (d > worst) worst = d
+			count++
+		}
+		END {
+			if (count < 3) { printf "only %d comparable samples", count; exit 1 }
+			printf "%d samples, worst %.1f points", count, worst
+			exit (worst <= tol ? 0 : 1)
+		}' <(echo "$1") <(echo "$2")
+}
+
+HOST_AIR="$(air "$H")"
+REPAIR_AIR="$(air "$R")"
+LATE_AIR="$(air "$L")"
+REPORT=()
+
+# 1. Failure, alarm and drain on the host and the client.
+grep -q "\[recycler\] failed: cartridge spent" "$H" || fail "host never failed the recycler"
+grep -q "\[item\] Cartridge1 -> spent" "$R" || fail "repair client never saw the fitted cartridge spent"
+grep -q "\[recycler\] failed: cartridge spent" "$R" || fail "repair client never saw the recycler fail"
+grep -q "alarm on, Oxygen recycler failed in Engine room" "$R" || fail "repair client never saw the alarm name the engine room"
+gap="$(compare_air "$HOST_AIR" "$REPAIR_AIR")" || fail "repair client's cabin air doesn't match the host's: $gap"
+REPORT+=("failure, alarm (Engine room) and air drain replicated to the client: $gap from the host")
+# The bridge console, as the client renders it: alarm, compartment, time left.
+console="$(grep "\[main\] console .*ALARM: OXYGEN RECYCLER FAILED | LOCATION: ENGINE ROOM .*:[0-9][0-9] LEFT" "$R" | sed -n 1p)"
+[ -n "$console" ] || fail "repair client's bridge console never showed the alarm, the engine room and the time left"
+console="$(sed 's/.*\[main\] console \(.*\) t=.*/\1/' <<<"$console")"
+REPORT+=("client's bridge console: $console")
+
+# 2. The worn tank drains once the cabin air is gone.
+grep -q "\[item\] AirTank1 -> worn by $REPAIR_ID" "$H" || fail "host never put AirTank1 on the repair bot"
+grep -q "\[air\] cabin air ran out" "$H" || fail "the cabin air never ran out on the host"
+grep -q "breath $REPAIR_ID: tank" "$R" || fail "repair client never breathed from its tank"
+low_host="$(item "$H" AirTank1 | sed -n "s/.*worn by $REPAIR_NAME, air \([0-9]*\)%.*/\1/p" | sort -n | sed -n 1p)"
+low_repair="$(item "$R" AirTank1 | sed -n "s/.*worn by $REPAIR_NAME, air \([0-9]*\)%.*/\1/p" | sort -n | sed -n 1p)"
+[ -n "$low_host" ] && [ "$low_host" -lt 100 ] || fail "host never drained the worn tank (lowest ${low_host:-none}%)"
+[ -n "$low_repair" ] && [ "$low_repair" -lt 100 ] || fail "repair client never saw its worn tank drain (lowest ${low_repair:-none}%)"
+[ "$low_host" -gt 0 ] || fail "the worn tank ran empty before the repair"
+REPORT+=("worn tank drained after the cabin air ran out: lowest ${low_host}% on host, ${low_repair}% on client")
+
+# 3. The repair: spent cartridge out, spare in, recycler working, air back.
+grep -q "\[item\] Cartridge1 -> held by $REPAIR_ID" "$H" || fail "host never gave the spent cartridge to the repair bot"
+grep -q "\[item\] Cartridge2 -> held by $REPAIR_ID" "$H" || fail "host never gave the spare cartridge to the repair bot"
+FIT_LINE="$(grep -n "\[item\] Cartridge2 -> secured in RecyclerSocket" "$H" | sed -n 1p | cut -d: -f1)"
+[ -n "$FIT_LINE" ] || fail "host never secured the spare in the recycler"
+after "$FIT_LINE" "$H" "[recycler] working" || fail "host didn't repair the recycler when the spare went in"
+after "$FIT_LINE" "$H" "[air] cabin air full" || fail "host's cabin air didn't recover to full after the repair"
+for log in "$R" "$L"; do
+	FAILED_LINE="$(grep -n "\[recycler\] failed" "$log" | sed -n 1p | cut -d: -f1)"
+	after "${FAILED_LINE:-1}" "$log" "[recycler] working" \
+		|| fail "$(basename "$log" .log) client never saw the recycler repaired"
+done
+recovered() {  # recovered AIR_SAMPLES: lowest cabin level, then the last one
+	awk 'BEGIN { low = 101 } $2 < low { low = $2 } { last = $2 } END { print low, last }' <<<"$1"
+}
+read -r h_low h_last <<<"$(recovered "$HOST_AIR")"
+read -r r_low r_last <<<"$(recovered "$REPAIR_AIR")"
+awk -v l="$h_low" -v e="$h_last" 'BEGIN { exit !(l == 0 && e == 100) }' \
+	|| fail "host's cabin air went ${h_low}% -> ${h_last}%, expected 0% -> 100%"
+awk -v l="$r_low" -v e="$r_last" 'BEGIN { exit !(l <= 5 && e == 100) }' \
+	|| fail "repair client's cabin air went ${r_low}% -> ${r_last}%, expected ~0% -> 100%"
+[ "$(tail -1 <<<"$REPAIR_AIR" | cut -d' ' -f4)" = "off" ] || fail "repair client still shows the alarm at the end"
+REPORT+=("spare fitted: recycler working on all three peers, cabin air ${h_low}% -> ${h_last}% on host, ${r_low}% -> ${r_last}% on client")
+
+# 3b. Swapping tanks: wearing a second tank drops the first, and taking it off
+# puts it in the hand. The client must see the same.
+SWAP_LINE="$(grep -n "\[item\] AirTank2 -> worn by $REPAIR_ID" "$H" | sed -n 1p | cut -d: -f1)"
+[ -n "$SWAP_LINE" ] || fail "host never put AirTank2 on the repair bot"
+DROP_LINE="$(grep -n "\[item\] AirTank1 -> loose" "$H" | sed -n 1p | cut -d: -f1)"
+[ -n "$DROP_LINE" ] && [ "$DROP_LINE" -lt "$SWAP_LINE" ] \
+	|| fail "host didn't drop AirTank1 when the repair bot put on AirTank2"
+after "$SWAP_LINE" "$H" "[item] AirTank2 -> held by $REPAIR_ID" || fail "host never let the repair bot take AirTank2 off"
+last_view() {  # last_view LOG ITEM: the item's state in the last sample
+	item "$1" "$2" | tail -1 | cut -d' ' -f2- | sed 's/, air [0-9]*%//'
+}
+for log in "$H" "$R" "$L"; do
+	[ "$(last_view "$log" AirTank1)" = "loose" ] \
+		|| fail "$(basename "$log" .log) ends with AirTank1 '$(last_view "$log" AirTank1)', expected loose"
+	[ "$(last_view "$log" AirTank2)" = "held by $REPAIR_NAME" ] \
+		|| fail "$(basename "$log" .log) ends with AirTank2 '$(last_view "$log" AirTank2)', expected held by $REPAIR_NAME"
+done
+REPORT+=("tank swap: wearing AirTank2 dropped AirTank1, taking it off put it in hand, on all three peers")
+
+# 4. The late joiner's first view: failed recycler, alarm, air level, items.
+first_recycler="$(grep "\[recycler\]" "$L" | sed -n 1p)"
+grep -q "failed" <<<"$first_recycler" || fail "late joiner first saw the recycler as '$first_recycler'"
+first_air="$(sed -n 1p <<<"$LATE_AIR")"
+[ "$(cut -d' ' -f4 <<<"$first_air")" = "on" ] || fail "late joiner's first air sample has no alarm: $first_air"
+gap="$(compare_air "$HOST_AIR" "$LATE_AIR")" || fail "late joiner's cabin air doesn't match the host's: $gap"
+first_t="$(cut -d' ' -f1 <<<"$first_air")"
+# Each item's first state on the late joiner must be what the host had at the
+# nearest host sample before or after it.
+items_seen=()
+for name in AirTank1 AirTank2 AirTank3 AirTank4 Cartridge1 Cartridge2; do
+	mine="$(item "$L" "$name" | sed -n 1p)"
+	[ -n "$mine" ] || fail "late joiner never saw $name"
+	t="$(cut -d' ' -f1 <<<"$mine")"
+	state="$(cut -d' ' -f2- <<<"$mine")"
+	# Air levels change continuously; compare states without them.
+	strip() { sed 's/, air [0-9]*%//'; }
+	host_states="$(item "$H" "$name" | awk -v t="$t" '
+		$1 <= t { before = $0 } $1 > t && after == "" { after = $0 }
+		END { print before; print after }' | cut -d' ' -f2- | strip)"
+	grep -qxF "$(strip <<<"$state")" <<<"$host_states" \
+		|| fail "late joiner first saw $name as '$state'; host had: $(tr '\n' '|' <<<"$host_states")"
+	items_seen+=("$name $state")
+done
+grep -q "spent$" <<<"$(item "$L" Cartridge1 | sed -n 1p)" || fail "late joiner didn't see Cartridge1 as spent"
+grep -q "worn by $REPAIR_NAME" <<<"$(item "$L" AirTank1 | sed -n 1p)" || fail "late joiner didn't see AirTank1 worn by $REPAIR_NAME"
+REPORT+=("late joiner: recycler '${first_recycler#\[recycler\] }', alarm on, cabin air $gap from the host")
+REPORT+=("late joiner's items match the host: $(printf '%s; ' "${items_seen[@]}")")
+
+# 5. Running out of air: the late joiner blacks out and wakes on the bridge.
+grep -q "\[air\] blackout $LATE_ID" "$H" || fail "host never blacked out the late joiner (no tank)"
+grep -q "\[air\] blackout $LATE_ID" "$L" || fail "late joiner never got its blackout"
+wake="$(sed -n "s/.*\[player\] $LATE_ID woke up at (\([^)]*\)).*/\1/p" "$L" | sed -n 1p | tr -d ',')"
+[ -n "$wake" ] || fail "late joiner never woke up after its blackout"
+# The World/SpawnPoints markers on the Jerry-Rig's bridge.
+SPAWN_POINTS="-1.5 0.1 -9  1.5 0.1 -9  -1.5 0.1 -10.5  1.5 0.1 -10.5"
+awk -v p="$wake" -v s="$SPAWN_POINTS" 'BEGIN {
+	split(p, a, " "); n = split(s, b, " ")
+	for (i = 1; i <= n; i += 3)
+		if ((a[1]-b[i])^2 + (a[2]-b[i+1])^2 + (a[3]-b[i+2])^2 <= 0.05^2) exit 0
+	exit 1 }' || fail "late joiner woke at ($wake), not at a bridge spawn point"
+# The host saw the late joiner's player on the bridge after that.
+grep "player $LATE_ID at" "$H" | tail -1 | grep -q "at (-*1.5, 0.0, -" \
+	|| fail "host's last view of the late joiner isn't on the bridge: $(grep "player $LATE_ID at" "$H" | tail -1)"
+if grep -q "\[air\] blackout $REPAIR_ID" "$H"; then
+	fail "the repair bot blacked out although it wore a tank"
+fi
+REPORT+=("late joiner (no tank) blacked out $(grep -c "\[air\] blackout $LATE_ID" "$H")x and woke on the bridge at ($wake); the tank wearer never did")
+
+# 6. The host quits; the clients go back to the menu with nothing left over.
+for log in "$R" "$L"; do
+	grep -q "session ended: The host ended the session." "$log" || fail "$(basename "$log" .log) client's session didn't end when the host quit"
+	grep -q "after session end: 0 players, 0 items, menu shown" "$log" \
+		|| fail "$(basename "$log" .log) client didn't clean up: $(grep "after session end" "$log" || echo "no cleanup line")"
+done
+if grep -E "SCRIPT ERROR|ERROR:" "$LOG_DIR"/*.log; then
+	fail "errors in logs"
+fi
+
+echo "PASS: recycler emergency on the Jerry-Rig (repair client $REPAIR_ID, late joiner $LATE_ID):"
+for line in "${REPORT[@]}"; do echo "      $line"; done
+echo "      host quit; both clients back at the menu with 0 players and 0 items ($(( $(date +%s) - START )) s)."
+rm -rf "$LOG_DIR"

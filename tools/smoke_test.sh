@@ -4,19 +4,19 @@
 # up the tank, releases it, picks it up again, puts it in the socket, asks
 # the host to turn gravity off, then takes the tank out, lets it drift and catches a rail. The
 # host must confirm each step and the client must see the result (M1 network
-# paths). Pass --latency=MS to run it with
-# simulated delay.
+# paths). It runs in the M1 test room (--world=test_room). Pass --latency=MS
+# to run it with simulated delay.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
 PORT="${PORT:-24599}"
 LOG_DIR="$(mktemp -d)"
 
-"$GODOT" --headless --path . --quit-after 2600 -- --host --port="$PORT" --log-players "$@" \
+"$GODOT" --headless --path . --quit-after 2600 -- --host --port="$PORT" --world=test_room --log-players "$@" \
 	>"$LOG_DIR/host.log" 2>&1 &
 HOST_PID=$!
 sleep 1
-"$GODOT" --headless --path . --quit-after 2000 -- --join=127.0.0.1 --port="$PORT" --bot-items --log-players "$@" \
+"$GODOT" --headless --path . --quit-after 2000 -- --join=127.0.0.1 --port="$PORT" --world=test_room --bot-items --log-players "$@" \
 	>"$LOG_DIR/client.log" 2>&1 &
 CLIENT_PID=$!
 wait "$CLIENT_PID" "$HOST_PID" || true
