@@ -58,5 +58,6 @@ These are design commitments that span many files. Follow them in new code:
 ## Scope decisions
 
 - No VR, now or later.
-- Desktop with mouse and keyboard, 2 online players, tested up to 4.
+- Desktop with mouse and keyboard. 2–3 online players per crew (the Jerry-Rig holds 3), networking tested up to 4.
+- A save is locked to the crew that started it: only the same players can resume it.
 - Browser play is out of scope for now.

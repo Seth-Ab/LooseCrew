@@ -9,12 +9,14 @@ This plan turns the concept in [IDEA.md](./IDEA.md) into a build order. Each mil
 | Engine | Godot 4.7, GDScript, Jolt physics | Decided, pending the M1 go/no-go test. Fallback: Unity 6 + Photon. |
 | Platform / input | Desktop, mouse and keyboard | Working choice. Gamepad is not planned yet. |
 | VR | Not supported | Decided. Not planned. |
-| Players | 2 online, test up to 4 | Working choice. |
+| Players | 2–3 online per crew (the Jerry-Rig holds 3). Networking is tested with up to 4. | Working choice. |
 | Networking | Player-hosted, host-authoritative. ENet for local/LAN, GodotSteam for invites and relay. netfox if prediction needs it. | Working choice. |
 | Browser play | Not in scope | Revisit later. |
 | Ships | Preset ships of different sizes, picked when starting a new save. The first and only one for now is the Jerry-Rig, a small ship for 2–3 people. | Decided. Larger presets come after the game works with the Jerry-Rig. |
 | Start screen | Make a Crew (new save or resume), Join a Crew, Settings | Decided. |
-| Saves | Resuming a save needs the same number of players it was started with | Decided. |
+| Crew lobby | The lobby is also the ship select. The Captain (who made the crew) picks the ship while the crew watches. | Decided. |
+| Saves | When the game starts, a save is locked to its crew: the same players and number of players. Only that crew can resume it. A player can have many saves. | Decided. |
+| Settings | Tabs (user, graphics, audio and so on), filled in as features need them | Decided. |
 | Ship rooms | Fixed rooms: engine room, two artillery rooms (one gun each, possibly one per side), navigation room (bridge), utility rooms, and one crew room per member | Working choice. |
 | Money | One shared crew fund for ship parts and upgrades | Decided for now. Personal money for cosmetics comes later. |
 
@@ -43,12 +45,12 @@ This plan turns the concept in [IDEA.md](./IDEA.md) into a build order. Each mil
 | Ship systems | Oxygen recycler, gravity stabilizer, hull integrity, power. Each one can fail and be repaired. | `scripts/ship/` |
 | Bridge console | In the navigation room: alarms, affected compartment, failing systems, distance to the nearest depot | `scripts/ship/`, `scenes/ui/` |
 | Ship layout & rooms | The fixed rooms of each preset ship (the Jerry-Rig first), and moving and placing room-specific items within a room | `scripts/ship/`, `scenes/ship/` |
-| Crew & quarters | Crew size chosen at new game, one room per member, per-member cosmetic unlocks from missions | `scripts/systems/`, `scenes/ship/` |
+| Crew & quarters | The crew locked to a save, the Captain, one room per member, per-member cosmetic unlocks from missions | `scripts/systems/`, `scenes/ship/` |
 | Contracts & routes | Job offers, route chart (fuel, hazards, services), scripted incidents, payouts | `scripts/systems/` |
 | Economy & upgrades | Shared crew funds, shipyard and depot purchases of parts and upgrades, fitted upgrades | `scripts/systems/` |
 | Save/load | Crew size, ship location, supplies, funds, upgrades, contract progress, unlocked cosmetics, placed room items | `scripts/systems/` |
 | Networking | Host/join, lobby, player spawning, latency simulation | `scripts/network/` |
-| Menus | Start screen (Make a Crew, Join a Crew, Settings), new or resume save, ship menu | `scripts/ui/`, `scenes/ui/` |
+| Menus | Start screen (Make a Crew, Join a Crew, Settings), new or resume save, crew lobby with ship select, settings tabs | `scripts/ui/`, `scenes/ui/` |
 
 Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes/ui/`. Art and audio go in `assets/`.
 
@@ -94,7 +96,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 
 ### M2: One emergency
 
-- [ ] Gray-box the Jerry-Rig with all its fixed rooms: navigation room (bridge), engine room, utility rooms, two artillery rooms (empty until M5) and crew rooms. The navigation room, engine room and a utility room are close enough for two people to run.
+- [ ] Gray-box the Jerry-Rig with all its fixed rooms: navigation room (bridge), engine room, utility rooms, two artillery rooms (empty until M5) and three crew rooms. The navigation room, engine room and a utility room are close enough for two people to run.
 - [ ] Oxygen recycler system: cabin air that runs down, failure and repair states, a socket for a spare cartridge.
 - [ ] Personal air tanks with a limited supply, plus a HUD or in-world readout.
 - [ ] Bridge console that shows the alarm, the affected compartment and the time left on air.
@@ -111,9 +113,11 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - [ ] Docking, payout and funds.
 - [ ] Shipyard with at least one upgrade (for example a bigger fuel tank).
 - [ ] Start screen with Make a Crew, Join a Crew and Settings. It replaces the M0 host/join screen: Make a Crew hosts and Join a Crew joins.
-- [ ] Make a Crew offers a new save or resuming an old one. A save can only be resumed with the same number of players it was started with.
-- [ ] New save opens the ship menu of preset ships. Only the Jerry-Rig is offered for now.
-- [ ] New game asks how many crew members there are and gives each one a crew room.
+- [ ] Make a Crew offers a new save or resuming an old one. The player who makes the crew is the Captain.
+- [ ] New save opens the crew lobby, which is also the ship select. Crewmates join, and the Captain picks a preset ship while the crew watches. Only the Jerry-Rig is offered for now, for 2–3 players.
+- [ ] Starting the game locks the save to the crew in the lobby and gives each member a crew room.
+- [ ] Resuming a save checks that exactly the locked crew is present.
+- [ ] Settings screen with tabs (user, graphics, audio). Add options as features need them.
 - [ ] Save and resume aboard the ship, then pick the next job.
 
 **Playtest:** the contract takes about 10–15 minutes, and each of the three outcomes is reachable and makes sense to players.
@@ -128,7 +132,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - [ ] Per-member cosmetic unlocks for crew rooms as contract rewards. Members usually get different cosmetics.
 - [ ] Move and place room-specific items within each room, saved with the ship.
 
-**Playtest:** two players can keep up, and four players can each find useful work.
+**Playtest:** two players can keep up, and three players can each find useful work.
 
 ### M5: Combat
 
@@ -150,9 +154,8 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - How much control does the pilot have between route choices?
 - Which grips feel natural on a mouse?
 - How much information belongs on the bridge versus at the failing machine?
-- The Jerry-Rig is built for 2–3 people, but we test up to 4. Should it have three crew rooms, and does a crew of four have to wait for a larger preset?
-- Does resuming a save need the same people, or just the same number of players? Does each member's room and cosmetics follow the person?
-- What goes in Settings (controls, mouse sensitivity, audio, video, comfort options such as the level horizon)?
+- How is a player recognized as the same crew member across sessions? A Steam ID works once GodotSteam is in, but LAN/ENet testing needs a stand-in such as a local profile.
+- What happens to a locked save if a crew member stops playing? Is it stuck, or can the crew retire or replace them?
 - Does GodotSteam cover internet invites, relay connections and reconnection before wider playtests, or is another service needed?
 
 ## Risks

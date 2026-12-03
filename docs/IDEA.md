@@ -30,15 +30,17 @@ A central control panel in the navigation room (the bridge) gives a crewmate a r
 
 Launching the game opens a start screen with three choices:
 
-- **Make a Crew:** host a game. Start a new save or resume an old one. A save can only be resumed with the same number of players it was started with.
-- **Join a Crew:** join a game someone else is hosting.
-- **Settings.**
+- **Make a Crew:** host a game. Start a new save or resume an old one. The player who makes the crew is its **Captain**.
+- **Join a Crew:** join a crew someone else is hosting.
+- **Settings:** split into tabs such as user, graphics and audio. Options are added as the game needs them.
 
-Starting a new save opens a ship menu with preset ships. The ships come in different sizes for different crew sizes.
+Starting a new save opens the crew lobby, which is also the ship select screen. Crewmates join the lobby, and the Captain picks from the preset ships while the crew watches and gives input. The ships come in different sizes for different crew sizes.
+
+When the game starts, the save is locked to that crew: the same players, and so the same number of players. A locked save can only be resumed with exactly those players. A player can have many save files, but each one belongs to one specific crew on its ship. Because a save always has the same crew, each member's room and cosmetics are stored on the ship in that save.
 
 ## The ship and its rooms
 
-The first ship is **the Jerry-Rig**, a small ship for two or three people. For now it is the only ship in the ship menu, and the game is built and tuned around it. Larger presets for bigger crews come once the game works well with the Jerry-Rig.
+The first ship is **the Jerry-Rig**, a small ship for two or three people. It has three crew rooms, so it takes at most three players, and a crew of four waits for a larger ship. For now it is the only ship in the ship select, and the game is built and tuned around it. Larger presets for bigger crews come once the game works well with the Jerry-Rig.
 
 The Jerry-Rig has a fixed set of rooms:
 
@@ -46,13 +48,13 @@ The Jerry-Rig has a fixed set of rooms:
 - **Two artillery rooms:** one for each gun, possibly one gun on each side of the ship.
 - **Navigation room:** the bridge, with the navigation chart and the system management screens.
 - **Utility rooms:** storage, spares and cargo.
-- **Crew rooms:** one for each crew member (see below).
+- **Crew rooms:** three, one for each crew member (see below).
 
 Within each room the crew can move and place items that belong to that room. This lets a crew arrange the ship the way it likes to work.
 
 ## Crew and their rooms
 
-When a crew starts a new game, it says how many crew members it has, and each member gets their own room. The crew size is part of the save, which is why a save needs the same number of players to resume. As the crew completes missions, each member unlocks new cosmetics for their room. Members usually get different cosmetics from each other, so the rooms grow apart over time.
+The players in the lobby when a new game starts are the crew, and each member gets their own room. The crew is locked into the save, so each room stays with its owner. As the crew completes missions, each member unlocks new cosmetics for their room. Members usually get different cosmetics from each other, so the rooms grow apart over time.
 
 At first the cosmetics come as mission rewards. Later, a personal money system will let each member buy the cosmetics they want. For now the only money is the crew's shared funds, which buy ship parts and upgrades.
 
@@ -78,7 +80,7 @@ The crew can use personal tanks and race to the depot for full pay, repair its o
 
 ## Proposed development plan
 
-The engine is Godot 4.7 with GDScript and Jolt physics (the default 3D physics engine since 4.6). It was chosen over Unity, Unreal and s&box for its cost, its open source and its plain-text project files. The prototype starts with two online desktop players using mouse and keyboard and tests up to four. The first milestone doubles as the engine go/no-go test. If networked zero-g movement and item passing can't be made to feel good under simulated latency, switch to Unity with Photon, the stack behind PEAK and R.E.P.O. Player count and input devices are open decisions. VR is not supported and is not planned.
+The engine is Godot 4.7 with GDScript and Jolt physics (the default 3D physics engine since 4.6). It was chosen over Unity, Unreal and s&box for its cost, its open source and its plain-text project files. The prototype starts with two online desktop players using mouse and keyboard. The Jerry-Rig takes up to three, and networking is tested with up to four. The first milestone doubles as the engine go/no-go test. If networked zero-g movement and item passing can't be made to feel good under simulated latency, switch to Unity with Photon, the stack behind PEAK and R.E.P.O. Player count and input devices are open decisions. VR is not supported and is not planned.
 
 Keep the playable interior stationary in its own physics space. Track the ship’s heading, speed, and route separately and use that state to drive the view through the windows. Apply an impact impulse to loose objects when the ship is struck. A player holding a rail then has a stable point of contact even during a turn.
 
@@ -89,7 +91,7 @@ Use a player-hosted session for the prototype. The host resolves gravity changes
 | Two-player movement room | Build a corridor, a shaft, rails, one tank, and a gravity switch. Two friends on separate machines can cross the shaft, recover after a miss, and pass the tank into a socket. Both see who holds it. |
 | One emergency | Connect the navigation room, a utility room, and the engine room. A bridge alarm, tanks, and a spare cartridge give two first-time players enough information and equipment to diagnose and fix a recycler failure. |
 | One complete voyage | Offer jobs aboard, provide a route choice, run the recycler contract, dock, pay the crew, and fit an upgrade at a shipyard. Resume the saved ship and choose the next job. |
-| Repeat voyages | Add distress pickups, breaches, gravity failures, and route-dependent incidents. Check that two players can keep up and four can each find useful work. |
+| Repeat voyages | Add distress pickups, breaches, gravity failures, and route-dependent incidents. Check that two players can keep up and three can each find useful work. |
 | Combat | Try one encounter with one reloadable gun in its artillery room, then add the second gun. Check whether evasion, reloading, and repairs create interesting choices while the crew still cares about its contract. |
 
 The first design decisions to settle in play are how much control a pilot has between route choices, which grips feel natural on a mouse, and how much information belongs on the bridge versus at the failing machine. How crews handle the tank crossing and the recycler delivery should guide those decisions.
