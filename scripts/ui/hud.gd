@@ -46,7 +46,8 @@ func _show_air(player: Player) -> void:
 			text = "AIR: TANK %d%%  %s" % [roundi(worn.air * 100.0) if worn else 0, _clock(status[1])]
 			color = WARN_COLOR
 		LifeSupport.Source.HOLDING:
-			text = "NO AIR: HOLDING BREATH %ds\nPut on an air tank" % ceili(status[1])
+			text = "NO AIR: HOLDING BREATH %ds\n%s" % [ceili(status[1]),
+				"Your tank is empty: swap it for a full one" if worn else "Put on an air tank"]
 			color = DANGER_COLOR
 		LifeSupport.Source.BLACKOUT:
 			text = ""
