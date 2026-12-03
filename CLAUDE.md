@@ -55,6 +55,13 @@ These are design commitments that span many files. Follow them in new code:
 - `tools/`: launch and test shell scripts.
 - `assets/`: art and audio.
 
+## Branches and pull requests
+
+- Work on a branch, not `main`. Name it after the work, for example `m2-emergency` or `docs-pr-format`.
+- Commit messages and PR titles use `<Area>: <what changed>`. Area is a milestone (`M2`) or one of `Docs`, `Tools`, `Fix`, `Net`, `Refactor`.
+- Every PR body follows `.github/pull_request_template.md`: summary, milestone and checkboxes, changes, design decisions, a test table (each headless test with and without `--latency=120`), what's not covered, and a docs checklist. Delete sections that don't apply. Docs-only PRs need only the summary, changes and docs sections.
+- Report test results as they are. Mark a test as failed or not run rather than leaving it out.
+
 ## Scope decisions
 
 - No VR, now or later.
