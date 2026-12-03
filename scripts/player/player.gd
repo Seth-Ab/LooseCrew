@@ -78,7 +78,8 @@ var bot := false
 ##             (client, for tools/session_test.sh).
 ##   "repair": puts on the bridge air tank, then takes the spent cartridge
 ##             out of the recycler, fetches the spare from the utility room
-##             and fits it (client, for tools/emergency_test.sh).
+##             and fits it. Then swaps its tank for a spare and takes that
+##             off (client, for tools/emergency_test.sh).
 ##   "late":   goes to the engine room and waits there with no tank (late
 ##             joiner, for tools/emergency_test.sh).
 ##   "bridge": stays on the bridge, then quits (host, for
@@ -656,6 +657,11 @@ func _bot_steps() -> Array:
 				# Hold the spare until the cabin air is gone and the worn tank is in use.
 				[20.0, func() -> void: _bot_teleport(Vector3(-4.6, 0.1, 8.0))],
 				[20.5, func() -> void: _bot_named("Cartridge2").request_insert(socket.call())],
+				# Swap tanks: wearing AirTank2 drops AirTank1, then take AirTank2 off.
+				[22.0, func() -> void: _bot_teleport(Vector3(-5.0, 0.1, -0.1))],     # spares shelf
+				[22.5, func() -> void: _bot_named("AirTank2").request_pickup()],
+				[23.5, func() -> void: _bot_named("AirTank2").request_wear()],
+				[24.5, func() -> void: _bot_named("AirTank2").request_pickup()],
 			]
 		"late":
 			return [

@@ -9,7 +9,8 @@
 #                          the spent cartridge out of the recycler, fetches
 #                          the spare from the utility room, holds it until the
 #                          cabin air is gone and its tank is in use, then fits
-#                          it.
+#                          it. Then it puts on a spare tank (which drops the
+#                          one it wore) and takes that one off again.
 #   late (--bot-late)      joins at 10 s, while the recycler is down, and
 #                          waits in the engine room with no tank.
 #
@@ -158,6 +159,25 @@ awk -v l="$r_low" -v e="$r_last" 'BEGIN { exit !(l <= 5 && e == 100) }' \
 	|| fail "repair client's cabin air went ${r_low}% -> ${r_last}%, expected ~0% -> 100%"
 [ "$(tail -1 <<<"$REPAIR_AIR" | cut -d' ' -f4)" = "off" ] || fail "repair client still shows the alarm at the end"
 REPORT+=("spare fitted: recycler working on all three peers, cabin air ${h_low}% -> ${h_last}% on host, ${r_low}% -> ${r_last}% on client")
+
+# 3b. Swapping tanks: wearing a second tank drops the first, and taking it off
+# puts it in the hand. The client must see the same.
+SWAP_LINE="$(grep -n "\[item\] AirTank2 -> worn by $REPAIR_ID" "$H" | sed -n 1p | cut -d: -f1)"
+[ -n "$SWAP_LINE" ] || fail "host never put AirTank2 on the repair bot"
+DROP_LINE="$(grep -n "\[item\] AirTank1 -> loose" "$H" | sed -n 1p | cut -d: -f1)"
+[ -n "$DROP_LINE" ] && [ "$DROP_LINE" -lt "$SWAP_LINE" ] \
+	|| fail "host didn't drop AirTank1 when the repair bot put on AirTank2"
+after "$SWAP_LINE" "$H" "[item] AirTank2 -> held by $REPAIR_ID" || fail "host never let the repair bot take AirTank2 off"
+last_view() {  # last_view LOG ITEM: the item's state in the last sample
+	item "$1" "$2" | tail -1 | cut -d' ' -f2- | sed 's/, air [0-9]*%//'
+}
+for log in "$H" "$R" "$L"; do
+	[ "$(last_view "$log" AirTank1)" = "loose" ] \
+		|| fail "$(basename "$log" .log) ends with AirTank1 '$(last_view "$log" AirTank1)', expected loose"
+	[ "$(last_view "$log" AirTank2)" = "held by $REPAIR_NAME" ] \
+		|| fail "$(basename "$log" .log) ends with AirTank2 '$(last_view "$log" AirTank2)', expected held by $REPAIR_NAME"
+done
+REPORT+=("tank swap: wearing AirTank2 dropped AirTank1, taking it off put it in hand, on all three peers")
 
 # 4. The late joiner's first view: failed recycler, alarm, air level, items.
 first_recycler="$(grep "\[recycler\]" "$L" | sed -n 1p)"
