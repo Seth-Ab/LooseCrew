@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-LooseCrew is a first-person 3D co-op spaceship game. M0 (project setup) is done. M1 (two-player movement room) is built, but its playtest, which is also the engine go/no-go, hasn't been run yet. The test room has a bay, a corridor, a 12 m maintenance shaft with a ladder and a hatch, and an upper deck. It also has a host-owned gravity switch, zero-g grip movement, one tank and one socket. There is no linter or unit-test framework yet. The automated checks are the headless shell tests below.
+LooseCrew is a first-person 3D co-op spaceship game. M0 (project setup) is done. M1 (two-player movement room) is built, but its playtest, which is also the engine go/no-go, hasn't been run yet. The test room has a bay, a corridor, a 12 m maintenance shaft with a ladder and a hatch, and an upper deck. It also has a host-owned gravity switch, zero-g grip movement, one tank and one socket. The first ship to build is the Jerry-Rig, a small ship for 2–3 players (see `docs/IDEA.md`). There is no linter or unit-test framework yet. The automated checks are the headless shell tests below.
 
 - `docs/IDEA.md` is the game concept. It is the source of truth for design intent.
 - `docs/PLAN.md` is the implementation plan, with milestones M0–M5. Each milestone ends with a playtest that must pass before the next one starts. Keep its checkboxes up to date as work lands.

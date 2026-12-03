@@ -12,7 +12,9 @@ This plan turns the concept in [IDEA.md](./IDEA.md) into a build order. Each mil
 | Players | 2 online, test up to 4 | Working choice. |
 | Networking | Player-hosted, host-authoritative. ENet for local/LAN, GodotSteam for invites and relay. netfox if prediction needs it. | Working choice. |
 | Browser play | Not in scope | Revisit later. |
-| Ships | One starting ship for every crew: a small ship for 2–3 people | Decided. More ships come after the game works with this one. |
+| Ships | Preset ships of different sizes, picked when starting a new save. The first and only one for now is the Jerry-Rig, a small ship for 2–3 people. | Decided. Larger presets come after the game works with the Jerry-Rig. |
+| Start screen | Make a Crew (new save or resume), Join a Crew, Settings | Decided. |
+| Saves | Resuming a save needs the same number of players it was started with | Decided. |
 | Ship rooms | Fixed rooms: engine room, two artillery rooms (one gun each, possibly one per side), navigation room (bridge), utility rooms, and one crew room per member | Working choice. |
 | Money | One shared crew fund for ship parts and upgrades | Decided for now. Personal money for cosmetics comes later. |
 
@@ -40,12 +42,13 @@ This plan turns the concept in [IDEA.md](./IDEA.md) into a build order. Each mil
 | Sockets | Typed receptacles (recycler cartridge, crate rack, gun canister) | `scripts/systems/` |
 | Ship systems | Oxygen recycler, gravity stabilizer, hull integrity, power. Each one can fail and be repaired. | `scripts/ship/` |
 | Bridge console | In the navigation room: alarms, affected compartment, failing systems, distance to the nearest depot | `scripts/ship/`, `scenes/ui/` |
-| Ship layout & rooms | The fixed rooms of the starting ship, and moving and placing room-specific items within a room | `scripts/ship/`, `scenes/ship/` |
+| Ship layout & rooms | The fixed rooms of each preset ship (the Jerry-Rig first), and moving and placing room-specific items within a room | `scripts/ship/`, `scenes/ship/` |
 | Crew & quarters | Crew size chosen at new game, one room per member, per-member cosmetic unlocks from missions | `scripts/systems/`, `scenes/ship/` |
 | Contracts & routes | Job offers, route chart (fuel, hazards, services), scripted incidents, payouts | `scripts/systems/` |
 | Economy & upgrades | Shared crew funds, shipyard and depot purchases of parts and upgrades, fitted upgrades | `scripts/systems/` |
 | Save/load | Crew size, ship location, supplies, funds, upgrades, contract progress, unlocked cosmetics, placed room items | `scripts/systems/` |
 | Networking | Host/join, lobby, player spawning, latency simulation | `scripts/network/` |
+| Menus | Start screen (Make a Crew, Join a Crew, Settings), new or resume save, ship menu | `scripts/ui/`, `scenes/ui/` |
 
 Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes/ui/`. Art and audio go in `assets/`.
 
@@ -91,7 +94,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 
 ### M2: One emergency
 
-- [ ] Gray-box the starting ship's layout with all its fixed rooms: navigation room (bridge), engine room, utility rooms, two artillery rooms (empty until M5) and crew rooms. The navigation room, engine room and a utility room are close enough for two people to run.
+- [ ] Gray-box the Jerry-Rig with all its fixed rooms: navigation room (bridge), engine room, utility rooms, two artillery rooms (empty until M5) and crew rooms. The navigation room, engine room and a utility room are close enough for two people to run.
 - [ ] Oxygen recycler system: cabin air that runs down, failure and repair states, a socket for a spare cartridge.
 - [ ] Personal air tanks with a limited supply, plus a HUD or in-world readout.
 - [ ] Bridge console that shows the alarm, the affected compartment and the time left on air.
@@ -107,6 +110,9 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - [ ] The scripted first contract: deliver the replacement recycler, then have the ship's own recycler fail halfway. The three outcomes are full pay, repair, or using the customer's part for reduced pay.
 - [ ] Docking, payout and funds.
 - [ ] Shipyard with at least one upgrade (for example a bigger fuel tank).
+- [ ] Start screen with Make a Crew, Join a Crew and Settings. It replaces the M0 host/join screen: Make a Crew hosts and Join a Crew joins.
+- [ ] Make a Crew offers a new save or resuming an old one. A save can only be resumed with the same number of players it was started with.
+- [ ] New save opens the ship menu of preset ships. Only the Jerry-Rig is offered for now.
 - [ ] New game asks how many crew members there are and gives each one a crew room.
 - [ ] Save and resume aboard the ship, then pick the next job.
 
@@ -136,7 +142,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 
 ## Later
 
-- More ships, once the game works well with the starting ship.
+- Larger preset ships for bigger crews in the ship menu, once the game works well with the Jerry-Rig.
 - Personal money for each crew member, to buy the room cosmetics they want instead of only getting them from missions.
 
 ## Open questions to settle in play
@@ -144,8 +150,9 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - How much control does the pilot have between route choices?
 - Which grips feel natural on a mouse?
 - How much information belongs on the bridge versus at the failing machine?
-- The starting ship is built for 2–3 people, but we test up to 4. How many crew rooms does it have, and what happens with a fourth member?
-- Can a crew size chosen at new game change later, for example when a friend joins an existing save?
+- The Jerry-Rig is built for 2–3 people, but we test up to 4. Should it have three crew rooms, and does a crew of four have to wait for a larger preset?
+- Does resuming a save need the same people, or just the same number of players? Does each member's room and cosmetics follow the person?
+- What goes in Settings (controls, mouse sensitivity, audio, video, comfort options such as the level horizon)?
 - Does GodotSteam cover internet invites, relay connections and reconnection before wider playtests, or is another service needed?
 
 ## Risks

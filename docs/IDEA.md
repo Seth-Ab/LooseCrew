@@ -26,11 +26,21 @@ LooseCrew is a first-person 3D co-op game. Its movement takes inspiration from *
 
 A central control panel in the navigation room (the bridge) gives a crewmate a reason to stay there during a crisis. It can identify the affected compartment, warn of a system starting to fail, or show how far away the nearest depot is. “Aft still has air and we’re ninety seconds from the depot” gives the engineer something to act on. Anyone can leave the console, lend a hand, or take over another job. The rooms sit close enough that two people can run the ship while a larger crew can divide the work.
 
+## Starting a game
+
+Launching the game opens a start screen with three choices:
+
+- **Make a Crew:** host a game. Start a new save or resume an old one. A save can only be resumed with the same number of players it was started with.
+- **Join a Crew:** join a game someone else is hosting.
+- **Settings.**
+
+Starting a new save opens a ship menu with preset ships. The ships come in different sizes for different crew sizes.
+
 ## The ship and its rooms
 
-The game starts with a single ship, and every crew gets the same one: a small ship for two or three people. Once the game works well with that ship, more ships can be added.
+The first ship is **the Jerry-Rig**, a small ship for two or three people. For now it is the only ship in the ship menu, and the game is built and tuned around it. Larger presets for bigger crews come once the game works well with the Jerry-Rig.
 
-The ship has a fixed set of rooms:
+The Jerry-Rig has a fixed set of rooms:
 
 - **Engine room:** engines and the core ship systems.
 - **Two artillery rooms:** one for each gun, possibly one gun on each side of the ship.
@@ -42,7 +52,7 @@ Within each room the crew can move and place items that belong to that room. Thi
 
 ## Crew and their rooms
 
-When a crew starts a new game, it says how many crew members it has, and each member gets their own room. As the crew completes missions, each member unlocks new cosmetics for their room. Members usually get different cosmetics from each other, so the rooms grow apart over time.
+When a crew starts a new game, it says how many crew members it has, and each member gets their own room. The crew size is part of the save, which is why a save needs the same number of players to resume. As the crew completes missions, each member unlocks new cosmetics for their room. Members usually get different cosmetics from each other, so the rooms grow apart over time.
 
 At first the cosmetics come as mission rewards. Later, a personal money system will let each member buy the cosmetics they want. For now the only money is the crew's shared funds, which buy ship parts and upgrades.
 
