@@ -7,3 +7,5 @@ Your ship is home. Fuel depots, shipyards, and distress beacons give you reasons
 See [IDEA.md](./docs/IDEA.md) for the full game concept and proposed prototype.
 
 The implementation plan and milestones are in [PLAN.md](./docs/PLAN.md).
+
+Pull requests follow the template in [.github/pull_request_template.md](./.github/pull_request_template.md). The rules are in the "Branches and pull requests" section of [CLAUDE.md](./CLAUDE.md).
