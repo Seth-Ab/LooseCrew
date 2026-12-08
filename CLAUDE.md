@@ -24,6 +24,7 @@ tools/smoke_test.sh [--latency=120] # headless, test room: connect, spawn, movem
 tools/movement_test.sh              # headless, test room then Jerry-Rig: ladder climb + mantle, zero-g grip, push + catch, thruster, room bounds
 tools/session_test.sh [--latency=120] # headless, test room: late joins (tank held/secured/drifting, gravity off), holder quits mid-carry, host quits
 tools/emergency_test.sh [--latency=120] # headless, Jerry-Rig: recycler failure, alarm and air replicate, worn tank, repair, tank swap, late joiner, blackout
+tools/prune_worktrees.sh [--dry-run]  # remove worktrees whose ticket PR has merged and that have no uncommitted changes
 ```
 
 Game flags go after `--` (parsed in `scripts/main.gd`): `--host`, `--join[=ADDRESS]`, `--port=N`, `--latency=MS`, `--world=NAME` (`jerry_rig`, the default, or `test_room`; every peer must use the same one), `--bot` (the local player walks in a circle), `--bot-NAME` (a scripted bot sequence: `items` for the smoke test, `host` and `holder` for the session test, `bridge`, `repair` and `late` for the emergency test), `--log-players` (prints player and item positions, pings, the air state and the bridge console each second, and what's left after a session ends), `--quit-on-end` (exit shortly after the session ends), `--fail-recycler[=SECONDS]` (host: fail the oxygen recycler that long after the session starts), `--air-scale=X` (host: multiply the air durations, for tests). The bot sequences are at the end of `scripts/player/player.gd`, keyed by `bot_script`. In game, F3 toggles the debug overlay, F4 toggles simulated latency and F6 (host only) fails the oxygen recycler.
@@ -64,10 +65,22 @@ These are design commitments that span many files. Follow them in new code:
 
 ## Branches and pull requests
 
-- Work on a branch, not `main`. Name it after the work, for example `m2-emergency` or `docs-pr-format`.
+- Work on a branch, not `main`. Name it after the work, for example `m2-emergency` or `docs-pr-format`. A branch for a ticket is `issue-<n>-<short-slug>`.
 - Commit messages and PR titles use `<Area>: <what changed>`. Area is a milestone (`M2`) or one of `Docs`, `Tools`, `Fix`, `Net`, `Refactor`.
 - Every PR body follows `.github/pull_request_template.md`: summary, milestone and checkboxes, changes, design decisions, a test table (each headless test with and without `--latency=120`), what's not covered, and a docs checklist. Delete sections that don't apply. Docs-only PRs need only the summary, changes and docs sections.
 - Report test results as they are. Mark a test as failed or not run rather than leaving it out.
+
+## Tickets
+
+Work is tracked as GitHub issues on `Seth-Ab/LooseCrew`, through three skills in `.claude/skills/`:
+
+- `/make-ticket <description>` files a ticket in the house format (classification, roadmap link into `docs/PLAN.md`, evidence, scope, acceptance criteria, dependencies, out of scope), after checking for duplicates.
+- `/do-ticket <n>` takes one ticket to a review-ready PR: validate, branch, implement, run the headless tests, commit, push, open the PR with `Closes #<n>`. It never merges.
+- `/do-next-ticket` picks the next ready ticket that won't conflict with work in flight (open PRs, `issue-*` branches and worktrees, Herdr agents) and runs `/do-ticket` on it.
+
+Labels: one type (`bug`, `enhancement`, `documentation`, `accessibility`, `question`), one or more areas (`area:player`, `area:items`, `area:ship`, `area:networking`, `area:ui`, `area:voyage`, `area:voice`, `area:tooling`, `area:documentation`), and the status labels `agent-ready` (can be done without asking), `needs-owner-decision` (needs a design call first, never with `agent-ready`) and `needs-playtest` (acceptance needs a human playtest). Planned work for a milestone isn't ready until the previous milestone's playtest has passed in `docs/PLAN.md`; fixes, test gaps, tooling and docs aren't gated.
+
+Tickets done in parallel use separate worktrees (`../LooseCrew-issue-<n>`). A new worktree needs `godot --headless --path . --import` before its first run, and parallel test runs need their own port: every `tools/*_test.sh` reads `PORT`.
 
 ## Scope decisions
 
