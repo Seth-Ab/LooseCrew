@@ -34,9 +34,9 @@ START=$(date +%s)
 run host --host --bot-host
 sleep "$JOIN_HELD_AT"
 run held --join=127.0.0.1 --quit-on-end
-sleep "$(echo "$JOIN_SECURED_AT - $JOIN_HELD_AT" | bc)"
+sleep "$(awk "BEGIN { print $JOIN_SECURED_AT - $JOIN_HELD_AT }")"
 run secured --join=127.0.0.1 --quit-on-end
-sleep "$(echo "$JOIN_DRIFTING_AT - $JOIN_SECURED_AT" | bc)"
+sleep "$(awk "BEGIN { print $JOIN_DRIFTING_AT - $JOIN_SECURED_AT }")"
 run drifting --join=127.0.0.1 --bot-holder
 
 ( sleep "$WATCHDOG_S"; touch "$LOG_DIR/watchdog"; kill "${PIDS[@]}" 2>/dev/null ) &
