@@ -7,7 +7,9 @@ Delete any section that doesn't apply. Docs-only PRs need only Summary, Changes 
 
 ## Summary
 
-<!-- One to three sentences: what this PR does and why. -->
+<!-- One to three sentences: what this PR does and why. For a ticket, keep the Closes line so the issue closes on merge; delete it otherwise. -->
+
+Closes #
 
 ## Milestone
 
