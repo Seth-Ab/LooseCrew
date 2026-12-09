@@ -3,8 +3,9 @@ extends SceneTree
 ## directly: godot --headless --path . -s res://tools/movement_test.gd
 ##
 ## Hosts a session, then drives the host's player ("1") with simulated input
-## through scripted phases. Each phase has a timeout and asserts what the player
-## should do. Thresholds come from Player constants. Every frame, the player
+## through scripted phases. A world with "doorways" also walks through each of
+## them and back with gravity on. Each phase has a timeout and asserts what the
+## player should do. Thresholds come from Player constants. Every frame, the player
 ## must stay inside the room and must not pass through a wall between frames
 ## (CSG collision is a hollow shell, so a shape query can't see a player that
 ## ended up inside one; a ray along the path can).
@@ -16,7 +17,7 @@ extends SceneTree
 ## Exits 0 when every phase passes, 1 on the first failure.
 
 const DEFAULT_PORT := 24612
-const OVERALL_TIMEOUT_S := 45.0
+const OVERALL_TIMEOUT_S := 75.0
 const ROOM_MARGIN := 0.05
 const STILL_SPEED := 0.1
 
@@ -24,6 +25,8 @@ const STILL_SPEED := 0.1
 ## starts ([feet position, yaw]), the stretch of the ladder climb that's timed
 ## (feet y), where the mantle must put the feet, the deck floor height, and the
 ## feet heights where the push up the shaft must be caught and settle.
+## "doorways" (optional): [name, feet position in the hall, yaw toward the
+## doorway, how far to walk through it] for each doorway to walk through and back.
 const WORLDS := {
 	# scenes/ship/test_room.tscn: a 12 m shaft, ladder on its east wall.
 	"test_room": {
@@ -66,6 +69,19 @@ const WORLDS := {
 		"catch_y": Vector2(2.5, 4.5),
 		"settle_y": Vector2(3.6, 4.6),
 		"open_space": [Vector3(-3.0, 3.0, 6.5), PI],  # engine room, facing +z
+		# From the middle of each octagonal hall, 2.6 m: through the side wall
+		# and the lower corner panel into the room.
+		"doorways": [
+			["bridge", Vector3(0.0, 0.05, -5.5), 0.0, 2.6],
+			["engine room", Vector3(0.0, 0.05, 2.5), PI, 2.6],
+			["artillery (port)", Vector3(0.0, 0.05, -4.5), PI / 2.0, 2.6],
+			["utility", Vector3(0.0, 0.05, 1.5), PI / 2.0, 2.6],
+			["artillery (starboard)", Vector3(0.0, 0.05, -4.5), -PI / 2.0, 2.6],
+			["cargo", Vector3(0.0, 0.05, -0.6), -PI / 2.0, 2.6],
+			["crew 1", Vector3(0.0, 3.55, -4.5), PI / 2.0, 2.6],
+			["crew 2", Vector3(0.0, 3.55, -0.3), PI / 2.0, 2.6],
+			["crew 3", Vector3(0.0, 3.55, -4.5), -PI / 2.0, 2.6],
+		],
 	},
 }
 
@@ -102,6 +118,8 @@ func _initialize() -> void:
 		["charged push up the shaft and catch", 8.0, _phase_push],
 		["thruster pulse and cooldown", 5.0, _phase_thruster],
 	]
+	if W.has("doorways"):
+		_phases.append(["walk through every doorway and back (gravity on)", 30.0, _phase_doorways])
 	change_scene_to_file("res://scenes/main.tscn")
 
 
@@ -392,6 +410,61 @@ func _phase_thruster(_delta: float) -> bool:
 				return true
 			if _phase_t - _d.pulse2_t > 0.2:
 				return _fail("no pulse after the cooldown ended")
+	return false
+
+
+## Gravity on: for each doorway, stand in the hall, walk through it into the
+## room and back again. The player must never get stuck or step up onto
+## anything (a lip left by a corner panel), and the room check runs throughout.
+func _phase_doorways(_delta: float) -> bool:
+	if _d.is_empty():
+		_set_gravity(true)
+		_d.door = -1
+		_d.stage = "next"
+	var pos := _player.global_position
+	if _d.stage != "next":
+		var door: Array = W.doorways[_d.door]
+		var start: Vector3 = door[1]
+		if _phase_t - _d.stage_t > 0.4:
+			if Vector2(_player.velocity.x, _player.velocity.z).length() < P.WALK_SPEED * 0.5:
+				return _fail("stuck in the %s doorway at %s (%s)" % [door[0], _fmt(pos), _d.stage])
+			if absf(pos.y - _d.floor_y) > 0.1:
+				return _fail("feet at y=%.2f in the %s doorway, floor at %.2f (stepped onto a lip?)" % [
+					pos.y, door[0], _d.floor_y])
+		var along: float = (pos - start).dot(_d.forward)
+		match _d.stage:
+			"settle":
+				if _phase_t - _d.settle_t > 0.3 and absf(_player.velocity.y) < 0.01:
+					_d.floor_y = pos.y
+					Input.action_press("move_forward")
+					_d.stage = "through"
+					_d.stage_t = _phase_t
+					_d.waiting = "the walk through the %s doorway" % door[0]
+				else:
+					_d.stage_t = _phase_t  # the stuck check starts once walking
+			"through":
+				if along >= door[3]:
+					Input.action_release("move_forward")
+					Input.action_press("move_back")
+					_d.stage = "back"
+					_d.stage_t = _phase_t
+					_d.waiting = "the walk back through the %s doorway" % door[0]
+			"back":
+				if along <= 0.0:
+					Input.action_release("move_back")
+					print("  walked through the %s doorway and back" % door[0])
+					_d.stage = "next"
+	if _d.stage == "next":
+		_d.door += 1
+		if _d.door >= W.doorways.size():
+			return true
+		var door: Array = W.doorways[_d.door]
+		_teleport(door[1], door[2], 0.0)
+		_d.forward = Vector3(0.0, 0.0, -1.0).rotated(Vector3.UP, door[2])
+		_d.stage = "settle"
+		_d.stage_t = _phase_t
+		_d.settle_t = _phase_t
+		_d.waiting = "the player to land in the hall by the %s doorway" % door[0]
 	return false
 
 
