@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/oxygen_recycler.tscn" id="4_recycler"]
 [ext_resource type="Script" path="res://scripts/ship/alarm_light.gd" id="5_alarm"]
 [ext_resource type="Script" path="res://scripts/ship/life_support.gd" id="6_life"]
+[ext_resource type="PackedScene" path="res://scenes/ship/jerry_rig_exterior.tscn" id="7_exterior"]
 
 [sub_resource type="Environment" id="Environment_ship"]
 background_mode = 1
@@ -40,6 +41,8 @@ emission = Color(0.04, 0.06, 0.16, 1)
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_ship")
+
+[node name="Exterior" parent="." instance=ExtResource("7_exterior")]
 
 [node name="Hull" type="Node3D" parent="."]
 
@@ -765,6 +768,6 @@ position = Vector3(-1.5, 0.1, -10.5)
 [node name="Spawn4" type="Marker3D" parent="SpawnPoints"]
 position = Vector3(1.5, 0.1, -10.5)
 
-[node name="MenuView" type="Marker3D" parent="."]
-position = Vector3(3.8, 2.4, -7.9)
-rotation_degrees = Vector3(-12, 38, 0)
+[node name="ExteriorView" type="Marker3D" parent="."]
+position = Vector3(-25, 10, -5)
+rotation_degrees = Vector3(-16.2, -104.6, 0)

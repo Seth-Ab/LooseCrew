@@ -125,9 +125,12 @@ func load_world(name: String) -> bool:
 	return true
 
 
-## Points the menu camera through the world's MenuView marker, if it has one.
+## Points the menu camera through the world's ExteriorView marker (the ship
+## seen from outside), or else its MenuView marker, if it has either.
 func _use_menu_view() -> void:
-	var view := get_node_or_null("World/MenuView") as Node3D
+	var view := get_node_or_null("World/ExteriorView") as Node3D
+	if view == null:
+		view = get_node_or_null("World/MenuView") as Node3D
 	if view:
 		_menu_camera.global_transform = view.global_transform
 

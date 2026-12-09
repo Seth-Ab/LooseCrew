@@ -4,7 +4,8 @@
 # with gravity on, a zero-g floor grip that must not store up speed, a full
 # charged push up the shaft with a catch at the top, and a thruster pulse with
 # its cooldown. Aboard the Jerry-Rig it also walks through every doorway off the
-# halls and back. The player must stay in the room and never pass through a wall.
+# halls and back, after checking that its exterior hull reaches into no room.
+# The player must stay in the room and never pass through a wall.
 # It runs once in the M1 test room (12 m shaft) and once aboard the Jerry-Rig
 # (the shaft from the main deck up through the hatch to the crew deck).
 set -euo pipefail
