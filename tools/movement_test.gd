@@ -5,7 +5,7 @@ extends SceneTree
 ## Hosts a session, then drives the host's player ("1") with simulated input
 ## through scripted phases. A world with "doorways" also walks through each of
 ## them and back with gravity on. Each phase has a timeout and asserts what the
-## player should do. Thresholds come from Player constants. Every frame, the player
+## player should do. Thresholds come from Player and GrapplingHook constants. Every frame, the player
 ## must stay inside the room and must not pass through a wall between frames
 ## (CSG collision is a hollow shell, so a shape query can't see a player that
 ## ended up inside one; a ray along the path can).
@@ -31,6 +31,9 @@ const STILL_SPEED := 0.1
 ## horizontal rail across the view, about a meter ahead, to slide along.
 ## "doorways" (optional): [name, feet position in the hall, yaw toward the
 ## doorway, how far to walk through it] for each doorway to walk through and back.
+## "hook_reel": [feet position, yaw] facing a wall about 7-9 m away, level, to
+## fire the grappling hook at and reel in to. "hook_miss": [feet position, yaw]
+## facing open space with nothing within the hook's range.
 ## "exterior" (optional): the exterior hull's path under Main, and
 ## "exterior_probe": [from, to] for a ray from outside that must hit it.
 const WORLDS := {
@@ -53,6 +56,9 @@ const WORLDS := {
 		"settle_y": Vector2(13.0, 14.5),
 		"open_space": [Vector3(-3.0, 1.0, 0.0), 0.0],  # bay, facing -z
 		"rail_slide": [Vector3(0.0, 0.05, -4.0), 0.0, "BayRailNorth"],  # facing -z
+		"hook_reel": [Vector3(2.0, 0.5, 0.0), PI / 2.0],  # bay, facing the west wall
+		# Bay's west side, facing +x through the corridor to the shaft's far wall.
+		"hook_miss": [Vector3(-5.0, 0.05, 0.0), -PI / 2.0],
 	},
 	# scenes/ship/jerry_rig.tscn: a 3.5 m shaft from the shaft room up through
 	# the hatch to the crew deck, ladder on the corridor wall (x 1.65).
@@ -77,6 +83,10 @@ const WORLDS := {
 		"settle_y": Vector2(3.6, 4.6),
 		"open_space": [Vector3(-3.0, 3.0, 6.5), PI],  # engine room, facing +z
 		"rail_slide": [Vector3(0.0, 0.05, 10.9), PI, "EngineRailStern"],  # facing +z
+		# Engine room, upper half, facing the stern wall across the room.
+		"hook_reel": [Vector3(-3.0, 3.0, 4.6), PI],
+		# Engine room stern, facing the bow down the hall to the bridge.
+		"hook_miss": [Vector3(0.0, 0.05, 11.0), 0.0],
 		# From the middle of each octagonal hall, 2.6 m: through the side wall
 		# and the lower corner panel into the room.
 		"doorways": [
@@ -106,6 +116,7 @@ var _t := 0.0
 var _done := false
 var _player: CharacterBody3D  # Player; untyped so this script compiles before the autoloads exist
 var P: Object  # the Player script, for its constants
+var H: Object  # the GrapplingHook script, for its constants
 var _head: Node3D
 var _camera: Camera3D
 var _prev_eyes := Vector3.ZERO
@@ -138,6 +149,10 @@ func _initialize() -> void:
 		_phases.push_front(["exterior hull stays outside every room", 1.0, _phase_exterior])
 	if W.has("doorways"):
 		_phases.append(["walk through every doorway and back (gravity on)", 30.0, _phase_doorways])
+	_phases.append(["grappling hook: fire at a wall, coast, fire again and reel in (zero-g)", 10.0,
+		_phase_hook_reel])
+	_phases.append(["grappling hook: a miss doesn't pull, and Use does nothing with gravity on", 3.0,
+		_phase_hook_miss])
 	change_scene_to_file("res://scenes/main.tscn")
 
 
@@ -508,6 +523,160 @@ func _phase_rail_slide(_delta: float, gravity: bool) -> bool:
 	return false
 
 
+## Gravity off, the hook in hand, facing a wall: Use fires the line, which
+## attaches. Holding Use reels in at about REEL_SPEED. Letting go detaches the
+## line and the player coasts on at the same velocity. Firing again reattaches,
+## and the reel eases the player to a stop about REEL_STOP from the anchor.
+func _phase_hook_reel(_delta: float) -> bool:
+	if _d.is_empty():
+		_set_gravity(false)
+		_teleport(W.hook_reel[0], W.hook_reel[1], 0.0)
+		_d.hook = _take_hook()
+		if _d.hook == null:
+			return false
+		var wall := _look_ray(H.RANGE)
+		if wall.is_empty():
+			return _fail("nothing to hook within %.0f m of %s" % [H.RANGE, _fmt(W.hook_reel[0])])
+		var dist: float = wall.position.distance_to(_camera.global_position)
+		if dist < 6.5 or dist > 9.0:
+			return _fail("the wall is %.2f m away, expected about 8 m (check hook_reel)" % dist)
+		print("  wall %.2f m ahead at %s" % [dist, _fmt(wall.position)])
+		Input.action_press("use_item")
+		_d.stage = "fire"
+		_d.stage_t = 0.0
+		_d.peak = 0.0
+		_d.waiting = "the line to attach"
+	var hook: Node = _d.hook
+	var vel := _player.velocity
+	var speed := vel.length()
+	var t: float = _phase_t - _d.stage_t
+	var dist: float = _camera.global_position.distance_to(hook.anchor())
+	match _d.stage:
+		"fire", "refire":
+			if hook.is_attached():
+				if not hook.line_attached:
+					return _fail("the host's copy of the line isn't attached")
+				_d.stage = "reel" if _d.stage == "fire" else "reel2"
+				_d.stage_t = _phase_t
+				_d.waiting = "the reel"
+			elif t > 0.1:
+				return _fail("the line didn't attach within 0.1 s of pressing Use")
+		"reel":
+			_d.peak = maxf(_d.peak, speed)
+			if speed > H.REEL_SPEED * 1.1:
+				return _fail("reeled at %.2f m/s, more than REEL_SPEED %.1f" % [speed, H.REEL_SPEED])
+			if speed >= H.REEL_SPEED * 0.9 and vel.dot(hook.anchor() - _camera.global_position) > 0.0:
+				if dist < 3.0:
+					return _fail("only reached %.2f m/s with %.2f m left" % [speed, dist])
+				print("  reeled in at %.2f m/s, %.2f m from the anchor" % [speed, dist])
+				Input.action_release("use_item")
+				_d.coast_vel = vel
+				_d.stage = "coast"
+				_d.stage_t = _phase_t
+				_d.waiting = "the detach"
+		"coast":
+			if hook.is_attached() or hook.line_attached:
+				return _fail("the line stayed attached after letting go of Use")
+			if vel.distance_to(_d.coast_vel) > 0.05:
+				return _fail("velocity changed from %s to %s after letting go of Use" % [
+					_fmt(_d.coast_vel), _fmt(vel)])
+			if t > 0.2:
+				print("  detached and coasted at %s" % _fmt(vel))
+				Input.action_press("use_item")
+				_d.stage = "refire"
+				_d.stage_t = _phase_t
+				_d.waiting = "the line to attach again"
+		"reel2":
+			if speed > H.REEL_SPEED * 1.1:
+				return _fail("reeled at %.2f m/s, more than REEL_SPEED %.1f" % [speed, H.REEL_SPEED])
+			if speed > STILL_SPEED:
+				_d.erase("still_t")
+			elif not _d.has("still_t"):
+				_d.still_t = _phase_t
+			elif _phase_t - _d.still_t > 0.3:
+				if absf(dist - H.REEL_STOP) > 0.25:
+					return _fail("stopped %.2f m from the anchor, expected ~%.1f" % [dist, H.REEL_STOP])
+				print("  stopped %.2f m from the anchor (REEL_STOP %.1f)" % [dist, H.REEL_STOP])
+				Input.action_release("use_item")
+				_d.stage = "release"
+				_d.stage_t = _phase_t
+				_d.waiting = "the detach"
+		"release":
+			if t > 0.1:
+				if hook.is_attached() or hook.line_attached:
+					return _fail("the line stayed attached after letting go of Use")
+				return true
+	return false
+
+
+## Gravity off, the hook in hand, facing open space: Use misses, nothing
+## attaches and the player doesn't move. Then with gravity on, facing the wall
+## from the reel phase, Use does nothing.
+func _phase_hook_miss(_delta: float) -> bool:
+	if _d.is_empty():
+		_set_gravity(false)
+		_teleport(W.hook_miss[0], W.hook_miss[1], 0.0)
+		_d.hook = _take_hook()
+		if _d.hook == null:
+			return false
+		var hit := _look_ray(H.RANGE)
+		if not hit.is_empty():
+			return _fail("%s is %.2f m ahead, inside the hook's range (check hook_miss)" % [
+				hit.collider.name, hit.position.distance_to(_camera.global_position)])
+		_d.from = _player.global_position
+		Input.action_press("use_item")
+		_d.stage = "miss"
+		_d.waiting = "the miss"
+	var hook: Node = _d.hook
+	if hook.is_attached() or hook.line_attached:
+		return _fail("the line attached (%s)" % _d.stage)
+	match _d.stage:
+		"miss":
+			var moved: float = _player.global_position.distance_to(_d.from)
+			if moved > 0.01 or _player.velocity.length() > 0.01:
+				return _fail("moved %.2f m after a miss" % moved)
+			if _phase_t > 0.5:
+				Input.action_release("use_item")
+				print("  missed with nothing within %.0f m, didn't move" % H.RANGE)
+				_set_gravity(true)
+				_teleport(W.hook_reel[0], W.hook_reel[1], 0.0)
+				_d.stage = "gravity"
+				_d.stage_t = _phase_t
+				_d.waiting = "Use with gravity on"
+		"gravity":
+			var t: float = _phase_t - _d.stage_t
+			if t > 0.1 and not Input.is_action_pressed("use_item"):
+				Input.action_press("use_item")
+			if t > 0.6:
+				print("  Use with gravity on, facing a wall in range: nothing attached")
+				return true
+	return false
+
+
+## Hands the world's GrapplingHook1 to the player, if it isn't in hand already.
+func _take_hook() -> Node:
+	var hook: Node = root.get_node_or_null("Main/Items/GrapplingHook1")
+	if hook == null:
+		_fail("no GrapplingHook1 under Main/Items")
+		return null
+	H = hook.get_script()
+	if _player.held_item() != hook:
+		hook.global_position = _camera.global_position - _camera.global_basis.z * 0.5
+		hook.request_pickup()
+		if _player.held_item() != hook:
+			_fail("the host didn't hand the hook to the player")
+			return null
+	return hook
+
+
+## The ship geometry the look ray hits within `length`, or {}.
+func _look_ray(length: float) -> Dictionary:
+	var from := _camera.global_position
+	var query := PhysicsRayQueryParameters3D.create(from, from - _camera.global_basis.z * length,
+		P.LAYER_WORLD)
+	return _player.get_world_3d().direct_space_state.intersect_ray(query)
+
+
 ## The exterior hull never reaches into a room region: a box query over each
 ## region finds none of the hull's colliders. CSG collision is a hollow shell, so
 ## this catches any hull surface inside a room, which is what would show or block.
@@ -637,7 +806,7 @@ func _set_gravity(on: bool) -> void:
 
 
 func _release_all() -> void:
-	for action in ["grip", "push", "move_forward", "move_back", "move_left", "move_right"]:
+	for action in ["grip", "push", "use_item", "move_forward", "move_back", "move_left", "move_right"]:
 		Input.action_release(action)
 
 

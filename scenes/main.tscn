@@ -19,7 +19,7 @@ spawn_path = NodePath("../Players")
 [node name="Items" type="Node3D" parent="."]
 
 [node name="ItemSpawner" type="MultiplayerSpawner" parent="."]
-_spawnable_scenes = PackedStringArray("res://scenes/items/tank.tscn", "res://scenes/items/air_tank.tscn", "res://scenes/items/recycler_cartridge.tscn")
+_spawnable_scenes = PackedStringArray("res://scenes/items/tank.tscn", "res://scenes/items/air_tank.tscn", "res://scenes/items/recycler_cartridge.tscn", "res://scenes/items/grappling_hook.tscn")
 spawn_path = NodePath("../Items")
 
 [node name="MenuCamera" type="Camera3D" parent="."]

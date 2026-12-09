@@ -1,0 +1,136 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/grappling_hook.gd" id="1_hook"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_hook"]
+friction = 0.7
+bounce = 0.2
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hook"]
+size = Vector3(0.12, 0.16, 0.5)
+
+[sub_resource type="BoxMesh" id="BoxMesh_grip"]
+size = Vector3(0.08, 0.14, 0.32)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hook"]
+albedo_color = Color(0.85, 0.75, 0.2, 1)
+metallic = 0.5
+roughness = 0.4
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_barrel"]
+top_radius = 0.045
+bottom_radius = 0.045
+height = 0.2
+radial_segments = 12
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_metal"]
+albedo_color = Color(0.3, 0.32, 0.35, 1)
+metallic = 0.8
+roughness = 0.3
+
+[sub_resource type="BoxMesh" id="BoxMesh_band"]
+size = Vector3(0.09, 0.15, 0.06)
+
+[sub_resource type="BoxMesh" id="BoxMesh_line"]
+size = Vector3(0.015, 0.015, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_line"]
+shading_mode = 0
+albedo_color = Color(0.95, 0.9, 0.7, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_anchor"]
+radius = 0.06
+height = 0.12
+radial_segments = 12
+rings = 6
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_item"]
+properties/0/path = NodePath(".:net_state")
+properties/0/spawn = true
+properties/0/replication_mode = 0
+properties/1/path = NodePath(".:net_holder")
+properties/1/spawn = true
+properties/1/replication_mode = 0
+properties/2/path = NodePath(".:net_socket")
+properties/2/spawn = true
+properties/2/replication_mode = 0
+properties/3/path = NodePath(".:net_epoch")
+properties/3/spawn = true
+properties/3/replication_mode = 0
+properties/4/path = NodePath(".:net_sample_epoch")
+properties/4/spawn = true
+properties/4/replication_mode = 1
+properties/5/path = NodePath(".:net_position")
+properties/5/spawn = true
+properties/5/replication_mode = 1
+properties/6/path = NodePath(".:net_rotation")
+properties/6/spawn = true
+properties/6/replication_mode = 1
+properties/7/path = NodePath(".:net_velocity")
+properties/7/spawn = true
+properties/7/replication_mode = 1
+properties/8/path = NodePath(".:line_attached")
+properties/8/spawn = true
+properties/8/replication_mode = 0
+properties/9/path = NodePath(".:line_anchor")
+properties/9/spawn = true
+properties/9/replication_mode = 0
+
+[node name="GrapplingHook" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 5
+mass = 3.0
+physics_material_override = SubResource("PhysicsMaterial_hook")
+continuous_cd = true
+linear_damp_mode = 1
+linear_damp = 0.05
+angular_damp_mode = 1
+angular_damp = 0.3
+script = ExtResource("1_hook")
+item_type = &"grappling_hook"
+display_name = "Grappling hook"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_hook")
+
+[node name="Grip" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0.09)
+mesh = SubResource("BoxMesh_grip")
+surface_material_override/0 = SubResource("StandardMaterial3D_hook")
+
+[node name="Barrel" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0.02, -0.15)
+mesh = SubResource("CylinderMesh_barrel")
+surface_material_override/0 = SubResource("StandardMaterial3D_metal")
+
+[node name="Band" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, 0.2)
+mesh = SubResource("BoxMesh_band")
+
+[node name="StateLabel" type="Label3D" parent="."]
+top_level = true
+pixel_size = 0.003
+billboard = 1
+no_depth_test = true
+fixed_size = false
+font_size = 40
+outline_size = 10
+text = "LOOSE"
+
+[node name="Line" type="MeshInstance3D" parent="."]
+top_level = true
+visible = false
+cast_shadow = 0
+mesh = SubResource("BoxMesh_line")
+surface_material_override/0 = SubResource("StandardMaterial3D_line")
+
+[node name="AnchorMark" type="MeshInstance3D" parent="."]
+top_level = true
+visible = false
+cast_shadow = 0
+mesh = SubResource("SphereMesh_anchor")
+surface_material_override/0 = SubResource("StandardMaterial3D_metal")
+
+[node name="Synchronizer" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.033
+replication_config = SubResource("SceneReplicationConfig_item")

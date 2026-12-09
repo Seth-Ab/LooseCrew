@@ -37,6 +37,14 @@ extends CharacterBody3D
 ##                back or in someone's hand can't be grabbed. After the hand
 ##                empties while Grip is down (a throw, a socket, a denied
 ##                grab), let go of Grip before grabbing another item.
+##   Hook:        with the grappling hook in hand and gravity off, press Use
+##                (RMB) to fire its line up to 15 m along the look direction.
+##                It attaches to the ship or misses. Hold Use to reel in toward
+##                the anchor, easing to a stop about 1 m short. Let go of Use to
+##                detach and keep your velocity. Gripping a rail or surface
+##                holds you in place: the reel pulls only while you drift.
+##                Use does nothing with gravity on. Dropping, throwing or
+##                handing over the hook detaches it.
 ##   Air tanks:   E with a tank in hand (and nothing targeted) puts it on your
 ##                back, dropping the one you wore. E with empty hands (and
 ##                nothing targeted) takes the worn tank back into your hand.
@@ -90,8 +98,10 @@ var bot := false
 ## A scripted sequence for the local bot, picked by a --bot-* flag:
 ##   "items":  the item, gravity, rail and LMB grab sequence that
 ##             tools/smoke_test.sh checks (client).
-##   "items-host": takes the tank out of the socket and holds it, so the
-##             "items" client's grab is denied (host, for tools/smoke_test.sh).
+##   "items-host": picks up the grappling hook, fires it at a wall and reels
+##             in, then lets go of it. Then takes the tank out of the socket
+##             and holds it, so the "items" client's grab is denied (host, for
+##             tools/smoke_test.sh).
 ##   "host":   takes the tank through held, secured and drifting with gravity
 ##             off while late joiners connect, then quits (host, for
 ##             tools/session_test.sh).
@@ -134,6 +144,10 @@ var _thruster_timer := 0.0
 var _bot_time := 0.0
 var _bot_step := 0
 var _bot_grip := false
+var _bot_use := false
+var _use_was_held := false
+# Seconds the HUD still shows a hook miss, or 0.
+var _hook_miss_t := 0.0
 # Blackout (owning peer): seconds since it began, or -1.
 var _blackout_t := -1.0
 var _wake_at := Vector3.ZERO
@@ -267,6 +281,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_regrip_timer = maxf(_regrip_timer - delta, 0.0)
 	_thruster_timer = maxf(_thruster_timer - delta, 0.0)
+	_hook_miss_t = maxf(_hook_miss_t - delta, 0.0)
 	if _throw_charge >= 0.0:
 		_throw_charge += delta
 	if bot:
@@ -282,12 +297,15 @@ func _physics_process(delta: float) -> void:
 		_release_grip()
 	elif grip_held and not _gripping and _grab_item == null and _regrip_timer <= 0.0:
 		_try_catch()
+	var reel_hook := _update_hook(_bot_use if bot else Input.is_action_pressed("use_item"))
 
 	motion_mode = MOTION_MODE_GROUNDED if GameState.gravity_on else MOTION_MODE_FLOATING
 	if _gripping:
 		_grip_move(delta)
 	elif GameState.gravity_on:
 		_walk(delta)
+	elif reel_hook:
+		_reel(delta, reel_hook)
 	else:
 		_drift(delta)
 
@@ -404,6 +422,37 @@ func _grip_move(delta: float) -> void:
 			_release_grip()
 			velocity = -cam.basis.z * speed
 			_regrip_timer = REGRIP_COOLDOWN_S
+
+
+## Fires, holds and detaches the grappling hook in hand from the Use input.
+## Returns the hook when its line should reel the player in this frame.
+func _update_hook(use_held: bool) -> GrapplingHook:
+	var pressed := use_held and not _use_was_held
+	_use_was_held = use_held
+	var hook := held_item() as GrapplingHook
+	if hook == null:
+		return null
+	if GameState.gravity_on or not use_held:
+		hook.release_line()
+		return null
+	if pressed and not hook.is_attached():
+		if not hook.fire(_camera.global_position, -_camera.global_basis.z):
+			_hook_miss_t = 1.0
+	return hook if hook.is_attached() else null
+
+
+## Zero-g, drifting with the hook's line attached and Use held: steer toward
+## the anchor at up to REEL_SPEED, easing to a stop REEL_STOP short of it.
+func _reel(delta: float, hook: GrapplingHook) -> void:
+	_push_charge = -1.0
+	var to := hook.anchor() - _camera.global_position
+	var dist := to.length()
+	var target := Vector3.ZERO
+	if dist > 0.001:
+		var speed := clampf((dist - GrapplingHook.REEL_STOP) * GrapplingHook.REEL_EASE,
+			0.0, GrapplingHook.REEL_SPEED)
+		target = to / dist * speed
+	velocity = velocity.lerp(target, 1.0 - exp(-GrapplingHook.REEL_RESPONSE * delta))
 
 
 ## With gravity on, at the top of a ladder: if nothing is under the feet and
@@ -682,6 +731,17 @@ func hud_state() -> Dictionary:
 	elif not GameState.gravity_on:
 		status.append("Drifting %.1f m/s · Thruster %s" % [velocity.length(),
 			"ready (Space)" if _thruster_timer <= 0.0 else "charging"])
+	var hook := item as GrapplingHook
+	if hook:
+		if GameState.gravity_on:
+			status.append("Grappling hook: works in zero-g only")
+		elif hook.is_attached():
+			status.append("Line attached %.1f m · hold RMB to reel in · let go to detach" % (
+				hook.anchor().distance_to(_camera.global_position)))
+		elif _hook_miss_t > 0.0:
+			status.append("Hook missed (range %.0f m)" % GrapplingHook.RANGE)
+		else:
+			status.append("Grappling hook ready · RMB to fire (%.0f m)" % GrapplingHook.RANGE)
 	if item and item == _grab_item:
 		status.append("Grabbing %s · let go of LMB to release · E to keep holding" % item.display_name)
 	elif item:
@@ -772,9 +832,19 @@ func _bot_steps() -> Array:
 				[30.0, func() -> void: get_tree().quit()],
 			]
 		"items-host":
-			# Takes the tank the "items" client secured, so that client's later
-			# grab is denied (client times run about 2 s behind the host's).
+			# Gravity is off from about 8 s (the "items" client turns it off).
+			# Fire the hook at the bay's west wall, about 6 m away, and reel in
+			# until 15 s, then let go of the hook. Then take the tank the "items"
+			# client secured, so that client's later grab is denied (client
+			# times run about 2 s behind the host's).
+			var hook := func() -> Item: return _bot_named("GrapplingHook1")
 			return [
+				[10.0, func() -> void: _bot_teleport(hook.call().global_position + Vector3(0, -1.0, 1.0))],
+				[10.5, func() -> void: hook.call().request_pickup()],
+				[11.0, func() -> void: _bot_aim(Vector3(0.0, 0.5, 0.0), PI / 2.0)],
+				[11.5, func() -> void: _bot_use = true],
+				[15.0, func() -> void: _bot_use = false],
+				[16.0, func() -> void: hook.call().request_release(hand_transform(), Vector3.ZERO)],
 				[18.5, func() -> void: _bot_teleport(Vector3(22.8, 12.1, 0.0))],
 				[19.0, func() -> void: _bot_item().request_pickup()],
 			]
@@ -817,6 +887,13 @@ func _bot_steps() -> Array:
 func _bot_teleport(at: Vector3) -> void:
 	global_position = at
 	velocity = Vector3.ZERO
+
+
+## Puts the feet at `at`, looking level along `yaw`.
+func _bot_aim(at: Vector3, yaw: float) -> void:
+	_bot_teleport(at)
+	rotation.y = yaw
+	_head.rotation.x = 0.0
 
 
 func _bot_aim_at_rail() -> void:
