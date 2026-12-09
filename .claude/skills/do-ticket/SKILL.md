@@ -160,20 +160,45 @@ every section that applies:
 
 ### Publishing screenshots
 
-`gh` can't upload attachments, so host images on a separate branch that holds only images and is
-never merged. Do this before `gh pr create` so the body can link them:
+Upload screenshots as GitHub attachments with `gh pr create --attach` or `gh pr edit --attach`
+(gh 2.99 or later; check that `gh pr edit --help` lists `--attach`). Keep the captures and the PR
+body file together in one scratchpad folder, outside the repository, and reference each image in
+a `## Screenshots` section of the body by a relative path with alt text that says what it shows:
 
-```sh
-git worktree add --orphan -b assets/issue-<n>-screenshots ../LooseCrew-assets-<n>
-cp <captures> ../LooseCrew-assets-<n>/
-git -C ../LooseCrew-assets-<n> add . && git -C ../LooseCrew-assets-<n> commit -m "Assets: screenshots for #<n>"
-git -C ../LooseCrew-assets-<n> push -u origin assets/issue-<n>-screenshots
-git worktree remove ../LooseCrew-assets-<n>
+```markdown
+![The hook on the spares shelf, next to the spare cartridge](./hook-on-shelf.png)
 ```
 
-Embed them with raw URLs (the repository is public):
-`![caption](https://raw.githubusercontent.com/Seth-Ab/LooseCrew/assets/issue-<n>-screenshots/<file>.png)`.
-After the PR is open, check that each URL returns 200 (`curl -sI <url>`).
+Then pass every file with `--attach`, from that folder:
+
+```sh
+gh pr create --base main --title "<Area>: <what changed>" --body-file body.md \
+  --attach ./hook-on-shelf.png --attach ./line-attached.png
+```
+
+`gh` uploads each file and rewrites its `./<file>.png` reference to the uploaded asset. To add
+screenshots to a PR that is already open, read its body
+(`gh pr view <pr> --json body --jq .body > body.md`), append the section, and run
+`gh pr edit <pr> --body-file body.md --attach ...`.
+
+To check the images, read the rendered body and fetch each `<img>` source; every one should
+return `200 image/png`. A plain `curl` of a `github.com/user-attachments/...` link returns 403
+without a login, so it proves nothing:
+
+```sh
+gh api repos/Seth-Ab/LooseCrew/pulls/<pr> -H "Accept: application/vnd.github.html+json" \
+  --jq .body_html | grep -o '<img[^>]*src="[^"]*"' | sed 's/.*src="//;s/"$//' \
+  | while read -r u; do curl -sL -o /dev/null -w '%{http_code} %{content_type}\n' "$u"; done
+```
+
+Capturing: a SceneTree script run with a window (`godot --path . --resolution 1600x900 -s <script>`)
+can host a session, set the scene up, and save `root.get_texture().get_image()` as PNG. Set
+`Input.mouse_mode = Input.MOUSE_MODE_VISIBLE` every frame, so the real mouse doesn't turn the
+player's camera. Look at each capture before uploading it. Keep the capture script and images out
+of the ticket branch, and delete them once the PR shows the images.
+
+If the installed `gh` has no `--attach`, say so in the report and ask the user to upgrade it
+(`brew upgrade gh`) rather than committing images anywhere.
 
 Read the PR back (`gh pr view --json url,baseRefName,headRefName,body`) to check its base, head,
 body and issue link. If the repository has checks (`gh pr checks`), watch them; when one fails
