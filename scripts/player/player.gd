@@ -9,12 +9,18 @@ extends CharacterBody3D
 ##                ladders can be climbed.
 ##   Gravity off: hold Grip to catch any surface or rail in reach (hold it
 ##                before you arrive and it catches as soon as one is in reach).
-##                While gripping, WASD pulls you hand over hand along it.
+##                While gripping a surface, WASD pulls you hand over hand
+##                along it.
 ##                Hold Space to charge a push in the look direction and
 ##                release Space to push off. Let go of Grip to drift.
 ##                Drifting free, Space fires a slow suit-thruster pulse that
 ##                bleeds off momentum and nudges you toward WASD (or the look
 ##                direction).
+##   Rails:       hold Grip on a rail (gravity on or off) to slide along it.
+##                A/D slide you left and right along a rail across your view.
+##                W/S move you along a ladder or a rail that runs away from
+##                you (W toward where you look, or up a ladder in front of
+##                you).
 ##   Items:       E picks up, puts into a socket you're looking at, hands to a
 ##                player you're looking at, or uses a switch. Q releases the
 ##                held item to drift. Hold Q for a harder throw.
@@ -325,8 +331,10 @@ func _grip_move(delta: float) -> void:
 
 	if _grip_rail:
 		var axis := _grip_rail.axis()
+		# A/D drive the part of the axis along the camera's right, W/S the
+		# part along its forward. A ladder runs straight up across your view,
+		# so there W/S use the camera's up instead.
 		var along := dir.dot(axis)
-		# Looking straight at a rail across your path, W climbs "up" it.
 		if absf(along) < 0.2 and absf(forward) > 0.0:
 			var up_along := cam.basis.y.dot(axis) * forward
 			if absf(up_along) > absf(along):

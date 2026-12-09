@@ -19,7 +19,7 @@ extends SceneTree
 ## Exits 0 when every phase passes, 1 on the first failure.
 
 const DEFAULT_PORT := 24612
-const OVERALL_TIMEOUT_S := 75.0
+const OVERALL_TIMEOUT_S := 90.0
 const ROOM_MARGIN := 0.05
 const STILL_SPEED := 0.1
 
@@ -27,6 +27,8 @@ const STILL_SPEED := 0.1
 ## starts ([feet position, yaw]), the stretch of the ladder climb that's timed
 ## (feet y), where the mantle must put the feet, the deck floor height, and the
 ## feet heights where the push up the shaft must be caught and settle.
+## "rail_slide": [feet position, yaw, rail name under World/Rails] for a
+## horizontal rail across the view, about a meter ahead, to slide along.
 ## "doorways" (optional): [name, feet position in the hall, yaw toward the
 ## doorway, how far to walk through it] for each doorway to walk through and back.
 ## "exterior" (optional): the exterior hull's path under Main, and
@@ -50,6 +52,7 @@ const WORLDS := {
 		"catch_y": Vector2(12.0, 14.5),
 		"settle_y": Vector2(13.0, 14.5),
 		"open_space": [Vector3(-3.0, 1.0, 0.0), 0.0],  # bay, facing -z
+		"rail_slide": [Vector3(0.0, 0.05, -4.0), 0.0, "BayRailNorth"],  # facing -z
 	},
 	# scenes/ship/jerry_rig.tscn: a 3.5 m shaft from the shaft room up through
 	# the hatch to the crew deck, ladder on the corridor wall (x 1.65).
@@ -73,6 +76,7 @@ const WORLDS := {
 		"catch_y": Vector2(2.5, 4.5),
 		"settle_y": Vector2(3.6, 4.6),
 		"open_space": [Vector3(-3.0, 3.0, 6.5), PI],  # engine room, facing +z
+		"rail_slide": [Vector3(0.0, 0.05, 10.9), PI, "EngineRailStern"],  # facing +z
 		# From the middle of each octagonal hall, 2.6 m: through the side wall
 		# and the lower corner panel into the room.
 		"doorways": [
@@ -125,6 +129,10 @@ func _initialize() -> void:
 		["floor grip stores no speed (zero-g)", 4.0, _phase_floor_grip],
 		["charged push up the shaft and catch", 8.0, _phase_push],
 		["thruster pulse and cooldown", 5.0, _phase_thruster],
+		["slide along a rail across the view with D and A (gravity on)", 6.0,
+			_phase_rail_slide.bind(true)],
+		["slide along a rail across the view with D and A (zero-g)", 6.0,
+			_phase_rail_slide.bind(false)],
 	]
 	if W.has("exterior"):
 		_phases.push_front(["exterior hull stays outside every room", 1.0, _phase_exterior])
@@ -420,6 +428,83 @@ func _phase_thruster(_delta: float) -> bool:
 				return true
 			if _phase_t - _d.pulse2_t > 0.2:
 				return _fail("no pulse after the cooldown ended")
+	return false
+
+
+## Grip a horizontal rail across the view. W must not move the player along it.
+## D must slide them right along it at about CLIMB_SPEED, and A left, without
+## losing the rail.
+func _phase_rail_slide(_delta: float, gravity: bool) -> bool:
+	var slide: Array = W.rail_slide
+	if _d.is_empty():
+		_set_gravity(gravity)
+		_teleport(slide[0], slide[1], 0.0)
+		var rail: Node3D = root.get_node("Main/World/Rails/" + slide[2])
+		var eyes := _camera.global_position
+		var to_rail: Vector3 = rail.closest_point(eyes) - eyes
+		_head.rotation.x = atan2(to_rail.y, Vector2(to_rail.x, to_rail.z).length())
+		_d.right = _camera.global_basis.x
+		Input.action_press("grip")
+		_d.stage = "catch"
+		_d.waiting = "a grip on %s" % slide[2]
+	var pos := _player.global_position
+	if _d.stage != "catch":
+		if not _player.is_gripping():
+			return _fail("let go of %s while %s" % [slide[2], _d.stage])
+		if _player._grip_rail == null or _player._grip_rail.name != slide[2]:
+			return _fail("moved off %s onto %s" % [slide[2], _player._grip_rail])
+		var reach: float = _camera.global_position.distance_to(_player._grip_point)
+		if reach > P.HOLD_DISTANCE + 0.3:
+			return _fail("%.2f m from the gripped point while %s, hold distance %.2f" % [
+				reach, _d.stage, P.HOLD_DISTANCE])
+	var t: float = _phase_t - _d.get("stage_t", 0.0)
+	match _d.stage:
+		"catch":
+			if _player.is_gripping():
+				if _player._grip_rail == null or _player._grip_rail.name != slide[2]:
+					return _fail("gripped %s instead of %s" % [
+						_player._grip_rail.name if _player._grip_rail else "a surface", slide[2]])
+				_d.stage = "settle"
+				_d.stage_t = _phase_t
+				_d.waiting = "the grip to settle"
+		"settle":
+			if t > 0.5:
+				_d.from = pos
+				Input.action_press("move_forward")
+				_d.stage = "forward"
+				_d.stage_t = _phase_t
+				_d.waiting = "W held on a rail across the view"
+		"forward":
+			if t > 0.6:
+				Input.action_release("move_forward")
+				var moved: float = (pos - _d.from).dot(_d.right)
+				if absf(moved) > 0.15:
+					return _fail("W moved %.2f m along a rail across the view" % moved)
+				_d.stage = "right"
+				_d.stage_t = _phase_t
+				Input.action_press("move_right")
+				_d.waiting = "D held"
+		"right", "left":
+			# The speed is measured once the catch damping has caught up.
+			var dir_sign := 1.0 if _d.stage == "right" else -1.0
+			if t > 0.4 and not _d.has("from_t"):
+				_d.from = pos
+				_d.from_t = _phase_t
+			elif _d.has("from_t") and _phase_t - _d.from_t >= 0.5:
+				var speed: float = (pos - _d.from).dot(_d.right) / (_phase_t - _d.from_t) * dir_sign
+				if absf(speed - P.CLIMB_SPEED) > P.CLIMB_SPEED * 0.1:
+					return _fail("%s slid %.2f m/s to the %s, expected ~%.1f" % [
+						"D" if dir_sign > 0.0 else "A", speed, _d.stage, P.CLIMB_SPEED])
+				print("  %s slid %s along %s at %.2f m/s" % [
+					"D" if dir_sign > 0.0 else "A", _d.stage, slide[2], speed])
+				_d.erase("from_t")
+				if _d.stage == "left":
+					return true
+				Input.action_release("move_right")
+				Input.action_press("move_left")
+				_d.stage = "left"
+				_d.stage_t = _phase_t
+				_d.waiting = "A held"
 	return false
 
 
