@@ -15,15 +15,27 @@ extends CharacterBody3D
 ##                release Space to push off. Let go of Grip to drift.
 ##                Drifting free, Space fires a slow suit-thruster pulse that
 ##                bleeds off momentum and nudges you toward WASD (or the look
-##                direction).
+##                direction). With a jetpack you fly instead (below).
+##   Jetpack:     a suit upgrade (has_jetpack, decided by the host). With
+##                gravity off and not gripping: WASD thrust forward, back and
+##                sideways along the body's own axes, Space (jet_up) thrusts up
+##                and Ctrl (jet_down) down. Q (roll_left) and E (roll_right)
+##                roll. The mouse turns the body freely, with no pitch limit
+##                and no level horizon. E still interacts when it's pressed
+##                while aiming at something in reach (or with an LMB grab in
+##                hand). Otherwise it rolls while held, so it doesn't put on
+##                or take off a tank while flying. Letting go of the keys slows
+##                you. Gripping, or gravity coming back on, eases the body back
+##                upright over UPRIGHT_S. Without a jetpack the pulse above is
+##                unchanged and Q/E don't roll.
 ##   Rails:       hold Grip on a rail (gravity on or off) to slide along it.
 ##                A/D slide you left and right along a rail across your view.
 ##                W/S move you along a ladder or a rail that runs away from
 ##                you (W toward where you look, or up a ladder in front of
 ##                you).
 ##   Items:       E picks up, puts into a socket you're looking at, hands to a
-##                player you're looking at, or uses a switch. Q releases the
-##                held item to drift. Hold Q for a harder throw.
+##                player you're looking at, or uses a switch. G releases the
+##                held item to drift. Hold G for a harder throw.
 ##   Grab:        with an empty hand, hold Grip on a loose item (gravity on or
 ##                off) to grab it. Holding Grip before it arrives catches it
 ##                as soon as it's in reach. Whichever the grip ray reaches
@@ -80,6 +92,14 @@ const THRUSTER_BLEND := 0.6
 const THRUSTER_COOLDOWN_S := 1.2
 ## Sliding friction against surfaces in zero-g (1/s).
 const CONTACT_DAMPING := 1.5
+## Jetpack thrust (m/s²), the speed it adds up to along the thrust direction
+## (m/s), and the damping that slows you once you let go (1/s).
+const JET_ACCEL := 3.0
+const JET_MAX_SPEED := 5.0
+const JET_DAMPING := 0.4
+const ROLL_SPEED := deg_to_rad(90.0)
+## How long the body takes to ease back upright after jetpacking.
+const UPRIGHT_S := 0.5
 ## How far ahead to look for a ledge to climb onto from a rail.
 const MANTLE_REACHES: Array[float] = [0.9, 1.2, 1.5]
 ## Fade out and back in around a blackout. The move to the bridge happens
@@ -98,9 +118,10 @@ var bot := false
 ## A scripted sequence for the local bot, picked by a --bot-* flag:
 ##   "items":  the item, gravity, rail and LMB grab sequence that
 ##             tools/smoke_test.sh checks (client).
-##   "items-host": picks up the grappling hook, fires it at a wall and reels
-##             in, then lets go of it. Then takes the tank out of the socket
-##             and holds it, so the "items" client's grab is denied (host, for
+##   "items-host": gives itself a jetpack, picks up the grappling hook, fires
+##             it at a wall and reels in, then lets go of it and rolls 90° to
+##             the right. Then takes the tank out of the socket and holds it,
+##             so the "items" client's grab is denied (host, for
 ##             tools/smoke_test.sh).
 ##   "host":   takes the tank through held, secured and drifting with gravity
 ##             off while late joiners connect, then quits (host, for
@@ -117,12 +138,20 @@ var bot := false
 ##             tools/emergency_test.sh).
 ## Empty means just walk in a circle.
 var bot_script := ""
+## Whether this player has a jetpack, a suit upgrade (see the header). The host
+## decides: it travels in the spawn data, and changes go out as a reliable RPC.
+## Until the shipyard exists, the host's --jetpack flag gives everyone one.
+var has_jetpack := false
 
 # Replicated by the Synchronizer from the owning peer.
 var sync_position := Vector3.ZERO
 var sync_velocity := Vector3.ZERO
 var sync_yaw := 0.0
-var sync_pitch := 0.0
+## The head's rotation relative to the body: the look pitch, or with a jetpack
+## the full free orientation, roll included.
+var sync_head := Quaternion.IDENTITY
+## Whether the head's orientation is free (jetpacking), which the body follows.
+var sync_free := false
 var sync_gripping := false
 var sync_grip_point := Vector3.ZERO
 
@@ -151,11 +180,27 @@ var _hook_miss_t := 0.0
 # Blackout (owning peer): seconds since it began, or -1.
 var _blackout_t := -1.0
 var _wake_at := Vector3.ZERO
+# The jetpack the spawn data gave, so a late joiner is told only of changes.
+var _spawn_jetpack := false
+# Free orientation (jetpacking): the head holds the whole orientation.
+var _free := false
+# Easing back upright: seconds since it began, or -1. It slerps the head from
+# _upright_from to the level look at _upright_pitch.
+var _upright_t := -1.0
+var _upright_from := Quaternion.IDENTITY
+var _upright_pitch := 0.0
+# Set when an E press interacted, so E doesn't also roll until it's let go.
+var _roll_right_blocked := false
+var _bot_roll := 0.0
+# How far the body follows the head's orientation: 0 upright, 1 free.
+var _body_follow := 0.0
+var _body_rest := Vector3.ZERO
 
 @onready var _head: Node3D = $Head
 @onready var _camera: Camera3D = $Head/Camera3D
 @onready var _hand: Marker3D = $Head/Hand
-@onready var _back: Marker3D = $Back
+@onready var _back: Marker3D = $Body/Back
+@onready var _body: MeshInstance3D = $Body
 @onready var _grip_marker: MeshInstance3D = $GripMarker
 
 
@@ -200,7 +245,13 @@ func _ready() -> void:
 	material.albedo_color = crew_color(peer_id())
 	$Body.material_override = material
 	_grip_marker.material_override = material
+	_body_rest = _body.position
+	_spawn_jetpack = has_jetpack
+	if multiplayer.is_server():
+		multiplayer.peer_connected.connect(_on_peer_connected)
 	print("[player] ready %s (local=%s)" % [name, is_local])
+	if has_jetpack:
+		print("[player] %s has a jetpack" % name)
 
 
 func peer_id() -> int:
@@ -257,17 +308,56 @@ func is_gripping() -> bool:
 	return _gripping if is_multiplayer_authority() else sync_gripping
 
 
+## The view's roll in degrees: 0 upright, positive rolled left (counterclockwise).
+func roll_degrees() -> float:
+	return rad_to_deg(_camera.global_basis.get_euler().z)
+
+
+## Faces `yaw`, upright, looking `pitch` up or down, and drops any ease back
+## upright. For bots and tests.
+func reset_look(yaw: float, pitch: float) -> void:
+	rotation = Vector3(0.0, yaw, 0.0)
+	_head.rotation = Vector3(pitch, 0.0, 0.0)
+	_upright_t = -1.0
+	_free = has_jetpack and not GameState.gravity_on and not _gripping
+
+
+## Host only. Gives or takes this player's jetpack, on every peer.
+func host_set_jetpack(on: bool) -> void:
+	if multiplayer.is_server():
+		_apply_jetpack.rpc(on)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _apply_jetpack(on: bool) -> void:
+	if multiplayer.get_remote_sender_id() != 1:
+		return
+	has_jetpack = on
+	print("[player] %s jetpack %s" % [name, "on" if on else "off"])
+
+
+## Host: a late joiner got this player's spawn data, so tell it if the jetpack
+## changed since.
+func _on_peer_connected(peer: int) -> void:
+	if has_jetpack != _spawn_jetpack:
+		_apply_jetpack.rpc_id(peer, has_jetpack)
+
+
 # --- Input -----------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_multiplayer_authority() or is_blacked_out():
 		return
+	if event.is_action_released("roll_right"):
+		_roll_right_blocked = false
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-event.relative.x * MOUSE_SENSITIVITY)
-		_head.rotation.x = clampf(
-			_head.rotation.x - event.relative.y * MOUSE_SENSITIVITY, -MAX_PITCH, MAX_PITCH)
+		_turn(event.relative * MOUSE_SENSITIVITY)
 	elif event.is_action_pressed("interact"):
-		_interact()
+		# Jetpacking, E with nothing to act on rolls (roll_right) instead.
+		if not _free or _grab_item or interact_target():
+			_interact()
+			if event.is_action_pressed("roll_right"):
+				_roll_right_blocked = true
 	elif event.is_action_pressed("drop") and held_item():
 		_throw_charge = 0.0
 	elif event.is_action_released("drop") and _throw_charge >= 0.0:
@@ -298,6 +388,7 @@ func _physics_process(delta: float) -> void:
 	elif grip_held and not _gripping and _grab_item == null and _regrip_timer <= 0.0:
 		_try_catch()
 	var reel_hook := _update_hook(_bot_use if bot else Input.is_action_pressed("use_item"))
+	_update_orientation(delta)
 
 	motion_mode = MOTION_MODE_GROUNDED if GameState.gravity_on else MOTION_MODE_FLOATING
 	if _gripping:
@@ -306,6 +397,8 @@ func _physics_process(delta: float) -> void:
 		_walk(delta)
 	elif reel_hook:
 		_reel(delta, reel_hook)
+	elif has_jetpack:
+		_fly(delta)
 	else:
 		_drift(delta)
 
@@ -337,6 +430,78 @@ func _move_input() -> Vector2:
 	return Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 
 
+## Mouse look by `d` radians (x right, y down). Upright, it yaws the body and
+## pitches the head within MAX_PITCH. Jetpacking, it turns the head about its
+## own axes with no limit.
+func _turn(d: Vector2) -> void:
+	if _free:
+		_head.basis = (_head.basis * Basis(Vector3.UP, -d.x) * Basis(Vector3.RIGHT, -d.y)).orthonormalized()
+		return
+	rotate_y(-d.x)
+	if _upright_t >= 0.0:
+		_upright_pitch = clampf(_upright_pitch - d.y, -MAX_PITCH, MAX_PITCH)
+	else:
+		_head.rotation.x = clampf(_head.rotation.x - d.y, -MAX_PITCH, MAX_PITCH)
+
+
+## Free orientation while jetpacking (gravity off, not gripping): Q/E roll.
+## Leaving it starts the ease back upright, and entering it stops that ease
+## where it is.
+func _update_orientation(delta: float) -> void:
+	var free := has_jetpack and not GameState.gravity_on and not _gripping
+	if free and not _free:
+		_upright_t = -1.0
+	elif _free and not free:
+		_start_upright()
+	_free = free
+	if _free:
+		var roll := _roll_input()
+		if roll != 0.0:
+			# Positive rolls left: about the view axis, toward the camera.
+			_head.basis = (_head.basis * Basis(Vector3.BACK, roll * ROLL_SPEED * delta)).orthonormalized()
+	elif _upright_t >= 0.0:
+		_upright_t += delta
+		if _upright_t >= UPRIGHT_S:
+			_head.rotation = Vector3(_upright_pitch, 0.0, 0.0)
+			_upright_t = -1.0
+		else:
+			var w := smoothstep(0.0, 1.0, _upright_t / UPRIGHT_S)
+			_head.quaternion = _upright_from.slerp(Quaternion(Vector3.RIGHT, _upright_pitch), w)
+
+
+## Begins easing back upright from the free orientation: the body turns to
+## face where the view points (the top of the head decides when looking
+## straight up or down), and the head eases to a level look at the same pitch.
+func _start_upright() -> void:
+	var look := _head.global_basis.orthonormalized()
+	var fwd := -look.z
+	var flat := Vector2(fwd.x, fwd.z)
+	if flat.length() < 0.1:
+		var ahead := -look.y * signf(fwd.y)
+		flat = Vector2(ahead.x, ahead.z)
+	rotation = Vector3(0.0, atan2(-flat.x, -flat.y), 0.0)
+	_head.global_basis = look
+	_upright_from = _head.quaternion
+	_upright_pitch = clampf(asin(clampf(fwd.y, -1.0, 1.0)), -MAX_PITCH, MAX_PITCH)
+	_upright_t = 0.0
+
+
+## Roll input, positive to the left. E (roll_right) doesn't roll after a press
+## that interacted, until it's let go.
+func _roll_input() -> float:
+	if bot:
+		return _bot_roll
+	var right := 0.0 if _roll_right_blocked else Input.get_action_strength("roll_right")
+	return Input.get_action_strength("roll_left") - right
+
+
+## Thrust input in the body's frame: x right, y up, z back.
+func _jet_input() -> Vector3:
+	var input := _move_input()
+	var vertical := 0.0 if bot else Input.get_axis("jet_down", "jet_up")
+	return Vector3(input.x, vertical, input.y)
+
+
 func _walk(delta: float) -> void:
 	_push_charge = -1.0
 	var input := _move_input()
@@ -359,6 +524,20 @@ func _drift(_delta: float) -> void:
 			dir = -basis.z
 		velocity = velocity.lerp(dir.normalized() * THRUSTER_SPEED, THRUSTER_BLEND)
 		_thruster_timer = THRUSTER_COOLDOWN_S
+
+
+## Jetpack flight: thrust along the body's own axes at JET_ACCEL, adding speed
+## up to JET_MAX_SPEED in that direction. Light damping slows you all the time,
+## so letting go of the keys brings you to a stop.
+func _fly(delta: float) -> void:
+	_push_charge = -1.0
+	velocity *= exp(-JET_DAMPING * delta)
+	var dir := _camera.global_basis * _jet_input()
+	var amount := minf(dir.length(), 1.0)
+	if amount > 0.01:
+		dir = dir.normalized()
+		var room := JET_MAX_SPEED - velocity.dot(dir)
+		velocity += dir * clampf(room, 0.0, JET_ACCEL * amount * delta)
 
 
 func _grip_move(delta: float) -> void:
@@ -679,7 +858,8 @@ func _write_sync() -> void:
 	sync_position = global_position
 	sync_velocity = velocity
 	sync_yaw = rotation.y
-	sync_pitch = _head.rotation.x
+	sync_head = _head.quaternion
+	sync_free = _free
 	sync_gripping = _gripping
 	sync_grip_point = _grip_point
 
@@ -694,10 +874,21 @@ func _process(delta: float) -> void:
 		else:
 			global_position = (global_position + sync_velocity * delta).lerp(sync_position, blend)
 		rotation.y = lerp_angle(rotation.y, sync_yaw, blend)
-		_head.rotation.x = lerpf(_head.rotation.x, sync_pitch, blend)
+		_head.quaternion = _head.quaternion.slerp(sync_head, blend)
+	var free := _free if is_multiplayer_authority() else sync_free
+	_body_follow = move_toward(_body_follow, 1.0 if free else 0.0, delta / UPRIGHT_S)
+	_pose_body()
 	_grip_marker.visible = is_gripping()
 	if _grip_marker.visible:
 		_grip_marker.global_position = _grip_point if is_multiplayer_authority() else sync_grip_point
+
+
+## Turns the body, and the tank on its back, about the eyes to follow the head
+## as far as _body_follow says: upright at 0, the head's whole orientation at
+## 1. Only the look is turned: the collision capsule stays upright.
+func _pose_body() -> void:
+	var tilt := Basis(Quaternion.IDENTITY.slerp(_head.quaternion, _body_follow))
+	_body.transform = Transform3D(tilt, _head.position + tilt * (_body_rest - _head.position))
 
 
 ## Read by the HUD for the local player.
@@ -719,7 +910,7 @@ func hud_state() -> Dictionary:
 		hint = "E: hand %s to %s" % [item.display_name, crew_name(target.peer_id())]
 	elif target and target.has_method("interact_hint"):
 		hint = "E: %s" % target.interact_hint()
-	elif target == null and item and item.wearable:
+	elif target == null and item and item.wearable and not _free:
 		hint = "E: put on %s" % item.display_name
 	elif not _gripping and _grip_hint_available():
 		hint = "LMB: grip"
@@ -728,6 +919,8 @@ func hud_state() -> Dictionary:
 	if _gripping:
 		status.append("Gripping %s · WASD pull · hold Space to push" % (
 			"rail" if _grip_rail else "surface"))
+	elif not GameState.gravity_on and has_jetpack:
+		status.append("Jetpack %.1f m/s · WASD Space Ctrl thrust · Q/E roll" % velocity.length())
 	elif not GameState.gravity_on:
 		status.append("Drifting %.1f m/s · Thruster %s" % [velocity.length(),
 			"ready (Space)" if _thruster_timer <= 0.0 else "charging"])
@@ -745,11 +938,11 @@ func hud_state() -> Dictionary:
 	if item and item == _grab_item:
 		status.append("Grabbing %s · let go of LMB to release · E to keep holding" % item.display_name)
 	elif item:
-		status.append("Holding %s · E socket/hand over · Q release (hold to throw)" % item.display_name)
+		status.append("Holding %s · E socket/hand over · G release (hold to throw)" % item.display_name)
 	var worn := worn_item()
 	if worn:
 		status.append("Wearing %s (%s)%s" % [worn.display_name, worn.detail(),
-			"" if item else " · E with empty hands to take it off"])
+			"" if item or _free else " · E with empty hands to take it off"])
 	var charge := -1.0
 	if _push_charge >= 0.0:
 		charge = clampf(_push_charge / CHARGE_TIME_S, 0.0, 1.0)
@@ -833,18 +1026,23 @@ func _bot_steps() -> Array:
 			]
 		"items-host":
 			# Gravity is off from about 8 s (the "items" client turns it off).
-			# Fire the hook at the bay's west wall, about 6 m away, and reel in
-			# until 15 s, then let go of the hook. Then take the tank the "items"
-			# client secured, so that client's later grab is denied (client
-			# times run about 2 s behind the host's).
+			# Get a jetpack after spawning, so the peer that joins at about
+			# 11.5 s gets spawn data without it and hears of it by RPC. Fire the hook at the bay's west wall,
+			# about 6 m away, and reel in until 15 s, then let go of the hook
+			# and roll right 90° (ROLL_SPEED for 1 s). Then take the tank the
+			# "items" client secured, so that client's later grab is denied
+			# (client times run about 2 s behind the host's).
 			var hook := func() -> Item: return _bot_named("GrapplingHook1")
 			return [
+				[9.0, func() -> void: host_set_jetpack(true)],
 				[10.0, func() -> void: _bot_teleport(hook.call().global_position + Vector3(0, -1.0, 1.0))],
 				[10.5, func() -> void: hook.call().request_pickup()],
 				[11.0, func() -> void: _bot_aim(Vector3(0.0, 0.5, 0.0), PI / 2.0)],
 				[11.5, func() -> void: _bot_use = true],
 				[15.0, func() -> void: _bot_use = false],
 				[16.0, func() -> void: hook.call().request_release(hand_transform(), Vector3.ZERO)],
+				[16.5, func() -> void: _bot_roll = -1.0],
+				[17.5, func() -> void: _bot_roll = 0.0],
 				[18.5, func() -> void: _bot_teleport(Vector3(22.8, 12.1, 0.0))],
 				[19.0, func() -> void: _bot_item().request_pickup()],
 			]
@@ -892,21 +1090,18 @@ func _bot_teleport(at: Vector3) -> void:
 ## Puts the feet at `at`, looking level along `yaw`.
 func _bot_aim(at: Vector3, yaw: float) -> void:
 	_bot_teleport(at)
-	rotation.y = yaw
-	_head.rotation.x = 0.0
+	reset_look(yaw, 0.0)
 
 
 func _bot_aim_at_rail() -> void:
 	_bot_teleport(Vector3(18.0, 12.1, -3.5))
-	rotation.y = 0.0
-	_head.rotation.x = deg_to_rad(-20.0)
+	reset_look(0.0, deg_to_rad(-20.0))
 	_bot_grip = true
 
 
 ## Puts the eyes `offset` from `item`, looking at it, and holds Grip if `grip`.
 func _bot_reach_for(item: Item, offset: Vector3, grip := true) -> void:
-	rotation.y = atan2(offset.x, offset.z)
-	_head.rotation.x = 0.0
+	reset_look(atan2(offset.x, offset.z), 0.0)
 	var eyes := _camera.global_position - global_position
 	_bot_teleport(item.global_position + offset - eyes)
 	_bot_grip = grip

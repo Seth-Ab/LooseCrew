@@ -6,7 +6,8 @@ extends Node
 ##
 ## Flags (after `--`): --host, --join[=ADDRESS], --port=N, --latency=MS,
 ##                     --world=NAME, --bot, --bot-NAME, --log-players,
-##                     --quit-on-end, --fail-recycler[=SECONDS], --air-scale=X
+##                     --quit-on-end, --fail-recycler[=SECONDS], --air-scale=X,
+##                     --jetpack
 ## --world picks a scene from WORLDS (default jerry_rig). Every peer in a
 ## session must use the same one. The --bot-* flags pick a scripted sequence
 ## for the local player (see the end of scripts/player/player.gd).
@@ -14,6 +15,7 @@ extends Node
 ## cleanup has been logged. --fail-recycler (host) fails the oxygen recycler
 ## SECONDS after the session starts (default 0), like the F6 debug key.
 ## --air-scale (host) scales LifeSupport's air durations, for tests.
+## --jetpack (host) gives every player a jetpack, until the shipyard sells it.
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 ## Item scenes by spawn-marker name minus its trailing digits. Each one must
@@ -38,6 +40,7 @@ var _log_players := false
 var _quit_on_end := false
 var _log_timer := 0.0
 var _fail_recycler_after := -1.0
+var _jetpack := false
 ## scenes/main.tscn starts with the default world loaded.
 var _world_name := DEFAULT_WORLD
 
@@ -87,6 +90,8 @@ func _apply_command_line() -> void:
 				_fail_recycler_after = maxf(value.to_float(), 0.0)
 			"--air-scale":
 				LifeSupport.time_scale = maxf(value.to_float(), 0.01)
+			"--jetpack":
+				_jetpack = true
 			_:
 				if parts[0].begins_with("--bot-"):
 					_bot = true
@@ -139,19 +144,20 @@ func _use_menu_view() -> void:
 func _spawn_player(peer_id: int) -> void:
 	var spawn_points := $World/SpawnPoints.get_children()
 	var spawn: Node3D = spawn_points[_players.get_child_count() % spawn_points.size()]
-	_player_spawner.spawn([peer_id, spawn.global_position])
+	_player_spawner.spawn([peer_id, spawn.global_position, _jetpack])
 	print("[main] spawned player %d" % peer_id)
 
 
 ## PlayerSpawner's spawn function. It runs on every peer, late joiners included,
-## with the host's [peer_id, spawn position]. The spawn point has to travel as
-## spawn data: a client's player owns its own Synchronizer, so the host has no
-## spawn state of its own to send for it.
+## with the host's [peer_id, spawn position, has a jetpack]. These have to
+## travel as spawn data: a client's player owns its own Synchronizer, so the
+## host has no spawn state of its own to send for it.
 func _create_player(data: Array) -> Node:
 	var player := PLAYER_SCENE.instantiate()
 	player.name = str(data[0])
 	player.position = data[1]
 	player.sync_position = data[1]
+	player.has_jetpack = data[2]
 	return player
 
 
@@ -246,8 +252,9 @@ func _process(delta: float) -> void:
 	if _log_timer < LOG_INTERVAL_S:
 		return
 	_log_timer = 0.0
-	for player: Node3D in _players.get_children():
-		print("[main] player %s at %s" % [player.name, player.position.snappedf(0.01)])
+	for player: Player in _players.get_children():
+		print("[main] player %s at %s roll %+.0f" % [player.name, player.position.snappedf(0.01),
+			player.roll_degrees()])
 	var now := Time.get_unix_time_from_system()
 	for item: Item in _items.get_children():
 		print("[main] item %s at %s (%s) t=%.3f" % [item.name, item.position.snappedf(0.01),

@@ -7,6 +7,8 @@
 # The host must turn the tank loose and the other clients must see that.
 # Then the host quits, and both remaining clients must end their sessions
 # cleanly: back to the menu, players and items freed, no script errors.
+# The host runs with --jetpack, so every joiner's spawn data must give the
+# host's player and its own a jetpack.
 # It runs in the M1 test room (--world=test_room). Pass --latency=MS to run it
 # with simulated delay.
 set -euo pipefail
@@ -31,7 +33,7 @@ run() {  # run NAME ARGS...: start one headless instance logging to NAME.log
 EXTRA_ARGS=("$@")
 PIDS=()
 START=$(date +%s)
-run host --host --bot-host
+run host --host --bot-host --jetpack
 sleep "$JOIN_HELD_AT"
 run held --join=127.0.0.1 --quit-on-end
 sleep "$(awk "BEGIN { print $JOIN_SECURED_AT - $JOIN_HELD_AT }")"
@@ -104,7 +106,9 @@ check_join() {  # check_join NAME EXPECTED_STATE TOLERANCE
 	state="$(cut -d' ' -f5- <<<"$first")"
 	[ "$state" = "$2" ] || fail "$1 joiner first saw the tank as '$state', expected '$2'"
 	dist="$(near "$HOST_ITEMS" "$first" "$3")" || fail "$1 joiner saw the tank $dist from the host's position"
-	REPORT+=("$1 joiner: spawned at ($own), tank '$state' $dist from host, gravity off")
+	grep -q "\[player\] 1 has a jetpack" "$log" || fail "$1 joiner's spawn data didn't give the host a jetpack"
+	grep -q "\[player\] $id has a jetpack" "$log" || fail "$1 joiner's spawn data didn't give it a jetpack"
+	REPORT+=("$1 joiner: spawned at ($own) with a jetpack, tank '$state' $dist from host, gravity off")
 }
 check_join held "held by host" 0.1
 check_join secured "secured in TankSocket" 0.05
