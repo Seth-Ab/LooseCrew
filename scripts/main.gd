@@ -22,6 +22,7 @@ const ITEM_SCENES := {
 	"Tank": preload("res://scenes/items/tank.tscn"),
 	"AirTank": preload("res://scenes/items/air_tank.tscn"),
 	"Cartridge": preload("res://scenes/items/recycler_cartridge.tscn"),
+	"GrapplingHook": preload("res://scenes/items/grappling_hook.tscn"),
 }
 const WORLDS := {
 	"jerry_rig": "res://scenes/ship/jerry_rig.tscn",

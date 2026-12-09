@@ -285,7 +285,14 @@ func host_secure(socket: ItemSocket, requester := 0) -> void:
 
 func _host_change(p_state: State, p_holder: int, p_socket: String, pos: Vector3,
 		rot: Quaternion, velocity: Vector3, requester: int) -> void:
+	_host_before_change(p_state, p_holder)
 	_apply_state.rpc(p_state, p_holder, p_socket, net_epoch + 1, pos, rot, velocity, requester)
+
+
+## Host only. Called just before every state change goes out, for subclasses
+## with state tied to the holder (the grappling hook's line).
+func _host_before_change(_p_state: State, _p_holder: int) -> void:
+	pass
 
 
 func _deny(peer: int) -> void:

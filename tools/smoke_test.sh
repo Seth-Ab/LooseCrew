@@ -7,8 +7,11 @@
 # again, presses E to carry it, lets go of LMB and puts it in the socket. It
 # can't grab it there, nor from the host's hand once the host bot takes it,
 # and a grab sent anyway is denied. The host must confirm each step and the
-# client must see the result (M1 network paths). It runs in the M1 test room (--world=test_room). Pass --latency=MS
-# to run it with simulated delay.
+# client must see the result (M1 network paths). Meanwhile the host bot fires
+# the grappling hook at a wall and reels in: the client must see the line
+# attach and detach, and a third peer that joins while it's attached must see
+# it attached from the start. It runs in the M1 test room (--world=test_room).
+# Pass --latency=MS to run it with simulated delay.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
@@ -22,7 +25,12 @@ sleep 1
 "$GODOT" --headless --path . --quit-after 3600 -- --join=127.0.0.1 --port="$PORT" --world=test_room --bot-items --log-players "$@" \
 	>"$LOG_DIR/client.log" 2>&1 &
 CLIENT_PID=$!
-wait "$CLIENT_PID" "$HOST_PID" || true
+# The host's line is attached from about 12 s to 15.5 s after it starts.
+sleep 11.5
+"$GODOT" --headless --path . --quit-after 1200 -- --join=127.0.0.1 --port="$PORT" --world=test_room --log-players "$@" \
+	>"$LOG_DIR/late.log" 2>&1 &
+LATE_PID=$!
+wait "$CLIENT_PID" "$HOST_PID" "$LATE_PID" || true
 
 fail() { echo "FAIL: $1 (logs in $LOG_DIR)"; exit 1; }
 
@@ -52,13 +60,32 @@ grep -q "\[player\] $CLIENT_ID let go of Tank1" "$LOG_DIR/client.log" || fail "c
 grep -q "\[player\] $CLIENT_ID carries Tank1" "$LOG_DIR/client.log" || fail "E never turned the grab into a carry"
 grep -q "\[item\] Tank1 denied a request from $CLIENT_ID (held by 1)" "$LOG_DIR/host.log" \
 	|| fail "host never denied the client's grab of the tank in its hand"
+
+# Grappling hook: the host's line attaches and detaches on every peer.
+line_order() {  # line_order LOG: "attached detached" if both appear in that order
+	awk '/\[hook\] GrapplingHook1 line attached/ && !a { a = NR }
+		/\[hook\] GrapplingHook1 line detached/ && a && !d { d = NR }
+		END { if (a && d) print "attached detached" }' "$1"
+}
+grep -q "\[item\] GrapplingHook1 -> held by 1" "$LOG_DIR/host.log" || fail "host never picked up the grappling hook"
+[ "$(line_order "$LOG_DIR/host.log")" = "attached detached" ] || fail "host never attached and then detached the hook's line"
+[ "$(line_order "$LOG_DIR/client.log")" = "attached detached" ] || fail "client never saw the hook's line attach and then detach"
+grep -q "item GrapplingHook1 at .*held by host, line attached" "$LOG_DIR/client.log" \
+	|| fail "client never sampled the hook held by the host with its line attached"
+grep -q "\[hook\] GrapplingHook1 line attached at .* (on join)" "$LOG_DIR/late.log" \
+	|| fail "late joiner didn't see the hook's line attached when it joined"
+grep -q "\[hook\] GrapplingHook1 line detached" "$LOG_DIR/late.log" \
+	|| fail "late joiner never saw the hook's line detach"
+grep -q "\[item\] GrapplingHook1 -> loose" "$LOG_DIR/host.log" || fail "host never let go of the grappling hook"
+
 LAST="$(grep "item Tank1 at" "$LOG_DIR/client.log" | tail -1)"
 case "$LAST" in *"held by host"*) ;; *) fail "client's last view of the tank isn't with the host: $LAST" ;; esac
-if grep -E "SCRIPT ERROR|ERROR:" "$LOG_DIR/host.log" "$LOG_DIR/client.log"; then
+if grep -E "SCRIPT ERROR|ERROR:" "$LOG_DIR/host.log" "$LOG_DIR/client.log" "$LOG_DIR/late.log"; then
 	fail "errors in logs"
 fi
 
 echo "PASS: client $CLIENT_ID connected, both players spawned on both sides, host saw $POSITIONS positions,"
 echo "      tank picked up, released, secured and drifting, gravity off on both, rail caught,"
-echo "      tank grabbed, let go, grabbed and carried with LMB and E, denied grab left it with the host."
+echo "      tank grabbed, let go, grabbed and carried with LMB and E, denied grab left it with the host,"
+echo "      host's hook line attached and detached on the client, late joiner saw it attached on join."
 rm -rf "$LOG_DIR"

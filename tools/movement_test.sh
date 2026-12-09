@@ -4,7 +4,9 @@
 # with gravity on, a zero-g floor grip that must not store up speed, a full
 # charged push up the shaft with a catch at the top, a thruster pulse with
 # its cooldown, and a slide along a rail across the view with D and then A
-# (gravity on and off). Aboard the Jerry-Rig it also walks through every doorway off the
+# (gravity on and off). Then it fires the grappling hook at a wall and reels
+# in (letting go mid-reel must keep the velocity), and checks that a shot at
+# nothing within range misses and that the hook does nothing with gravity on. Aboard the Jerry-Rig it also walks through every doorway off the
 # halls and back, after checking that its exterior hull reaches into no room.
 # The player must stay in the room and never pass through a wall.
 # It runs once in the M1 test room (12 m shaft) and once aboard the Jerry-Rig

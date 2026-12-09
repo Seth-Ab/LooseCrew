@@ -357,6 +357,9 @@ rotation_degrees = Vector3(0, -90, 0)
 [node name="Tank1" type="Marker3D" parent="ItemSpawns"]
 position = Vector3(-4, 1.25, -4.6)
 
+[node name="GrapplingHook1" type="Marker3D" parent="ItemSpawns"]
+position = Vector3(-3.4, 1.0, -4.6)
+
 [node name="SpawnPoints" type="Node3D" parent="."]
 
 [node name="Spawn1" type="Marker3D" parent="SpawnPoints"]
