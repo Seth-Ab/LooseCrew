@@ -21,7 +21,7 @@ godot --path .                      # run the game (main scene: scenes/main.tscn
 godot --headless --path . --import  # import assets / surface script errors
 tools/run_two.sh [--latency=120] [--world=test_room] # host + client windows side by side
 tools/smoke_test.sh [--latency=120] # headless, test room: connect, spawn, movement sync, item hand-offs, gravity, rail catch
-tools/movement_test.sh              # headless, test room then Jerry-Rig: ladder climb + mantle, zero-g grip, push + catch, thruster, room bounds
+tools/movement_test.sh              # headless, test room then Jerry-Rig: ladder climb + mantle, zero-g grip, push + catch, thruster, room bounds; Jerry-Rig doorways
 tools/session_test.sh [--latency=120] # headless, test room: late joins (tank held/secured/drifting, gravity off), holder quits mid-carry, host quits
 tools/emergency_test.sh [--latency=120] # headless, Jerry-Rig: recycler failure, alarm and air replicate, worn tank, repair, tank swap, late joiner, blackout
 tools/prune_worktrees.sh [--dry-run]  # remove worktrees whose ticket PR has merged and that have no uncommitted changes
@@ -31,7 +31,7 @@ Game flags go after `--` (parsed in `scripts/main.gd`): `--host`, `--join[=ADDRE
 
 Controls: WASD and mouse to move and look. Space jumps (gravity on), charges and releases a push while gripping, or fires a thruster pulse while drifting. Hold LMB to grip. E picks up, inserts, hands over or uses a switch. Q releases the held item (hold Q to throw). With an air tank in hand and nothing targeted, E puts it on your back (dropping the tank you wore). With empty hands and nothing targeted, E takes the worn tank back into your hand. The full list is in the header of `scripts/player/player.gd`.
 
-`tools/movement_test.sh` runs `tools/movement_test.gd`, a SceneTree script that hosts a session and drives the host's player with `Input.action_press`, once per world (`WORLDS` in the script holds each world's start points and limits). It reads its thresholds from `Player` constants, so retuning movement may need its tolerances checked. It doesn't use class names such as `Player` as static types, because a `-s` script compiles before the autoloads exist. Changing the Jerry-Rig's shaft, ladder or hatch may need its `jerry_rig` entry updated.
+`tools/movement_test.sh` runs `tools/movement_test.gd`, a SceneTree script that hosts a session and drives the host's player with `Input.action_press`, once per world (`WORLDS` in the script holds each world's start points and limits). It reads its thresholds from `Player` constants, so retuning movement may need its tolerances checked. It doesn't use class names such as `Player` as static types, because a `-s` script compiles before the autoloads exist. Changing the Jerry-Rig's shaft, ladder, hatch or doorways may need its `jerry_rig` entry updated.
 
 In the headless tests, use `awk` rather than `tail | grep -q` to search part of a log. With `pipefail`, `grep -q` exits early and the pipe fails.
 
@@ -59,7 +59,7 @@ These are design commitments that span many files. Follow them in new code:
 - `scripts/network/`: host/join, spawning, latency simulation.
 - `scripts/ui/`: menus and the debug overlay. `scripts/main.gd` is the root script.
 - `scenes/{ship,player,ui,items}`: the scenes for each of those areas. `scenes/main.tscn` is the main scene. Its `World` is the Jerry-Rig. `load_world()` in `scripts/main.gd` swaps in another scene from `WORLDS` before a session starts. A world needs `SpawnPoints` and `ItemSpawns`, and can have a `MenuView` marker for the menu camera. Item scenes are registered in `ITEM_SCENES` in `scripts/main.gd` and in `ItemSpawner`, and are spawned by the host from `World/ItemSpawns` markers (`Tank1` spawns a `Tank`, `AirTank2` an `AirTank`, `Cartridge1` a `RecyclerCartridge`). A marker with `socket` metadata starts its item secured in that socket.
-- `scenes/ship/jerry_rig.tscn` is gray-boxed from CSG boxes. Walls are 0.3 m thick and centered on room boundaries, the main deck is y 0–3, and the crew deck is y 3.5–6.5. Bow is −z and port is −x.
+- `scenes/ship/jerry_rig.tscn` is gray-boxed from CSG. Walls are 0.3 m thick and centered on room boundaries, the main deck is y 0–3, and the crew deck is y 3.5–6.5. Bow is −z and port is −x. The rooms are boxes. The main corridor and the crew-deck hall are octagonal: each is a `CSGCombiner3D` (`Hull/Corridor`, `Hull/CrewHall`) made of a shell box minus a `CSGPolygon3D` bore and one box per doorway. Subtracting shapes need the wall material, because CSG gives cut faces the material of the shape that cut them. The hatch opening, rim and lid under `Hatch` are octagonal `CSGPolygon3D`s.
 - `tools/`: launch and test shell scripts.
 - `assets/`: art and audio.
 
