@@ -34,7 +34,7 @@ properties/1/replication_mode = 1
 properties/2/path = NodePath(".:sync_yaw")
 properties/2/spawn = true
 properties/2/replication_mode = 1
-properties/3/path = NodePath(".:sync_pitch")
+properties/3/path = NodePath(".:sync_head")
 properties/3/spawn = true
 properties/3/replication_mode = 1
 properties/4/path = NodePath(".:sync_gripping")
@@ -43,6 +43,9 @@ properties/4/replication_mode = 1
 properties/5/path = NodePath(".:sync_grip_point")
 properties/5/spawn = true
 properties/5/replication_mode = 1
+properties/6/path = NodePath(".:sync_free")
+properties/6/spawn = true
+properties/6/replication_mode = 1
 
 [node name="Player" type="CharacterBody3D"]
 script = ExtResource("1_player")
@@ -70,8 +73,8 @@ near = 0.05
 [node name="Hand" type="Marker3D" parent="Head"]
 position = Vector3(0.28, -0.32, -0.55)
 
-[node name="Back" type="Marker3D" parent="."]
-position = Vector3(0, 1.2, 0.42)
+[node name="Back" type="Marker3D" parent="Body"]
+position = Vector3(0, 0.3, 0.42)
 
 [node name="GripMarker" type="MeshInstance3D" parent="."]
 visible = false

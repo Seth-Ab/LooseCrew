@@ -5,7 +5,9 @@ extends SceneTree
 ## Hosts a session, then drives the host's player ("1") with simulated input
 ## through scripted phases. A world with "doorways" also walks through each of
 ## them and back with gravity on. Each phase has a timeout and asserts what the
-## player should do. Thresholds come from Player and GrapplingHook constants. Every frame, the player
+## player should do. Thresholds come from Player and GrapplingHook constants.
+## The jetpack phases turn the player's jetpack on with host_set_jetpack, and
+## every phase starts with it off. Every frame, the player
 ## must stay inside the room and must not pass through a wall between frames
 ## (CSG collision is a hollow shell, so a shape query can't see a player that
 ## ended up inside one; a ray along the path can).
@@ -144,6 +146,16 @@ func _initialize() -> void:
 			_phase_rail_slide.bind(true)],
 		["slide along a rail across the view with D and A (zero-g)", 6.0,
 			_phase_rail_slide.bind(false)],
+		["jetpack: thrust along the body's six axes, capped, slowing once let go (zero-g)", 6.0,
+			_phase_jet_thrust],
+		["jetpack: roll 90° with Q, then W, D and Space follow the rolled body, E rolls back", 5.0,
+			_phase_jet_roll],
+		["jetpack: E still picks up a targeted item, G drops it and Q doesn't (zero-g)", 4.0,
+			_phase_jet_interact],
+		["jetpack: a grip eases the body back upright", 4.0, _phase_jet_grip_upright],
+		["jetpack: gravity coming on eases the body back upright", 3.0, _phase_jet_gravity_upright],
+		["no jetpack: WASD, Ctrl and Q do nothing while drifting, Space still pulses", 3.0,
+			_phase_no_jetpack],
 	]
 	if W.has("exterior"):
 		_phases.push_front(["exterior hull stays outside every room", 1.0, _phase_exterior])
@@ -203,6 +215,8 @@ func _start_session() -> void:
 
 func _next_phase() -> void:
 	_release_all()
+	if _player and _player.has_jetpack:
+		_player.host_set_jetpack(false)
 	_phase += 1
 	_phase_t = 0.0
 	_d = {}
@@ -523,6 +537,345 @@ func _phase_rail_slide(_delta: float, gravity: bool) -> bool:
 	return false
 
 
+## Gravity off, with a jetpack, in open space with the body turned and rolled
+## so its axes aren't the world's: each thrust key, held from rest, moves the
+## player along the matching body axis at the speed JET_ACCEL and JET_DAMPING
+## give. Then, from JET_MAX_SPEED, W adds nothing more, and letting go slows
+## the player down at JET_DAMPING.
+func _phase_jet_thrust(_delta: float) -> bool:
+	if _d.is_empty():
+		_jet_start()
+		_head.basis = Basis.from_euler(Vector3(deg_to_rad(-25.0), deg_to_rad(30.0), deg_to_rad(35.0)))
+		_d.keys = [["move_forward", Vector3.FORWARD], ["move_back", Vector3.BACK],
+			["move_left", Vector3.LEFT], ["move_right", Vector3.RIGHT],
+			["jet_up", Vector3.UP], ["jet_down", Vector3.DOWN]]
+		_d.i = -1
+		_d.stage = "next"
+	var vel := _player.velocity
+	var t: float = _phase_t - _d.get("stage_t", 0.0)
+	match _d.stage:
+		"next":
+			_d.i += 1
+			if _d.i < _d.keys.size():
+				_move_to(W.open_space[0])
+				Input.action_press(_d.keys[_d.i][0])
+				_d.stage = "thrust"
+				_d.stage_t = _phase_t
+				_d.waiting = "thrust on %s" % _d.keys[_d.i][0]
+			else:
+				# From top speed along a level look, W adds nothing more.
+				_player.reset_look(W.open_space[1], 0.0)
+				_move_to(W.open_space[0])
+				_player.velocity = -_camera.global_basis.z * P.JET_MAX_SPEED
+				Input.action_press("move_forward")
+				_d.stage = "cap"
+				_d.stage_t = _phase_t
+				_d.waiting = "W at top speed"
+		"thrust":
+			if t >= 0.4:
+				var key: Array = _d.keys[_d.i]
+				Input.action_release(key[0])
+				var axis: Vector3 = _camera.global_basis * key[1]
+				var expected: float = P.JET_ACCEL / P.JET_DAMPING * (1.0 - exp(-P.JET_DAMPING * t))
+				if vel.length() < 0.01 or vel.normalized().dot(axis) < 0.98:
+					return _fail("%s thrust %s, expected along the body's %s %s" % [
+						key[0], _fmt(vel), _fmt(key[1]), _fmt(axis)])
+				if absf(vel.length() - expected) > expected * 0.15:
+					return _fail("%s reached %.2f m/s in %.2f s, expected ~%.2f" % [
+						key[0], vel.length(), t, expected])
+				print("  %s: %.2f m/s along the body's %s (world %s)" % [
+					key[0], vel.length(), _fmt(key[1]), _fmt(axis)])
+				_d.stage = "next"
+		"cap":
+			if vel.length() > P.JET_MAX_SPEED + 0.01:
+				return _fail("W pushed the speed to %.2f m/s, over JET_MAX_SPEED %.1f" % [
+					vel.length(), P.JET_MAX_SPEED])
+			if t >= 0.2:
+				if vel.length() < P.JET_MAX_SPEED - 0.1:
+					return _fail("W held at top speed fell to %.2f m/s" % vel.length())
+				Input.action_release("move_forward")
+				_d.coast_from = vel.length()
+				_d.stage = "coast"
+				_d.stage_t = _phase_t
+				_d.waiting = "the slowdown after letting go"
+		"coast":
+			if t >= 0.4:
+				var expected: float = _d.coast_from * exp(-P.JET_DAMPING * t)
+				if absf(vel.length() - expected) > 0.15:
+					return _fail("let go at %.2f m/s, %.2f m/s %.2f s later, expected ~%.2f" % [
+						_d.coast_from, vel.length(), t, expected])
+				print("  held at %.2f m/s (JET_MAX_SPEED %.1f), let go: %.2f m/s after %.1f s" % [
+					_d.coast_from, P.JET_MAX_SPEED, vel.length(), t])
+				return true
+	return false
+
+
+## Gravity off, with a jetpack, level: Q rolls left at ROLL_SPEED. After 90°,
+## W thrusts along the view, D along the body's right (now pointing at the
+## floor) and Space along the body's up. Then E, with nothing targeted, rolls
+## back to level.
+func _phase_jet_roll(_delta: float) -> bool:
+	if _d.is_empty():
+		_jet_start()
+		Input.action_press("roll_left")
+		_d.stage = "roll"
+		_d.stage_t = 0.0
+		_d.keys = [["move_forward", Vector3.FORWARD], ["move_right", Vector3.RIGHT], ["jet_up", Vector3.UP]]
+		_d.i = -1
+		_d.waiting = "the roll left"
+	var t: float = _phase_t - _d.stage_t
+	var vel := _player.velocity
+	match _d.stage:
+		"roll":
+			if t >= 1.0:
+				Input.action_release("roll_left")
+				var roll: float = _player.roll_degrees()
+				var expected := rad_to_deg(P.ROLL_SPEED) * t
+				if absf(roll - expected) > 5.0:
+					return _fail("Q rolled %.1f° in %.2f s, expected ~%.0f°" % [roll, t, expected])
+				if _player.velocity.length() > 0.01:
+					return _fail("rolling moved the player at %s" % _fmt(_player.velocity))
+				print("  Q rolled %.1f° left (camera right is now %s)" % [roll, _fmt(_camera.global_basis.x)])
+				_d.stage = "next"
+		"next":
+			_d.i += 1
+			if _d.i >= _d.keys.size():
+				_d.from_roll = _player.roll_degrees()
+				Input.action_press("roll_right")
+				_d.stage = "unroll"
+				_d.stage_t = _phase_t
+				_d.waiting = "E to roll back"
+			else:
+				_move_to(W.open_space[0])
+				Input.action_press(_d.keys[_d.i][0])
+				_d.stage = "thrust"
+				_d.stage_t = _phase_t
+				_d.waiting = "%s after the roll" % _d.keys[_d.i][0]
+		"thrust":
+			if t >= 0.3:
+				var key: Array = _d.keys[_d.i]
+				Input.action_release(key[0])
+				var axis: Vector3 = _camera.global_basis * key[1]
+				if vel.length() < 0.3 or vel.normalized().dot(axis) < 0.98:
+					return _fail("%s after the roll thrust %s, expected along %s" % [key[0], _fmt(vel), _fmt(axis)])
+				print("  %s after the roll: %s along the body's %s" % [key[0], _fmt(vel), _fmt(key[1])])
+				_player.velocity = Vector3.ZERO
+				_d.stage = "next"
+		"unroll":
+			if t >= 1.0:
+				Input.action_release("roll_right")
+				var roll: float = _player.roll_degrees()
+				if absf(roll) > 5.0:
+					return _fail("E rolled from %.1f° to %.1f° in %.2f s, expected ~0°" % [_d.from_roll, roll, t])
+				print("  E (nothing targeted) rolled back to %.1f°" % roll)
+				return true
+	return false
+
+
+## Gravity off, with a jetpack: with GrapplingHook1 floating in reach ahead, an
+## E key press picks it up and doesn't roll. With it in hand and nothing
+## targeted, E rolls. Q rolls and keeps it in hand, and G drops it.
+func _phase_jet_interact(_delta: float) -> bool:
+	if _d.is_empty():
+		_jet_start()
+		_d.hook = root.get_node_or_null("Main/Items/GrapplingHook1")
+		if _d.hook == null:
+			return _fail("no GrapplingHook1 under Main/Items")
+		if _d.hook.state() != 0:
+			return _fail("GrapplingHook1 isn't loose (%s)" % _d.hook.describe())
+		_d.hook.global_position = _camera.global_position - _camera.global_basis.z * 1.0
+		_d.hook.linear_velocity = Vector3.ZERO
+		_d.stage = "aim"
+		_d.stage_t = 0.0
+		_d.waiting = "the hook to be targeted"
+	var t: float = _phase_t - _d.stage_t
+	var hook: Node = _d.hook
+	var roll: float = _player.roll_degrees()
+	match _d.stage:
+		"aim":
+			if _player.interact_target() == hook:
+				_key(KEY_E, true)
+				_d.stage = "pick up"
+				_d.stage_t = _phase_t
+				_d.waiting = "E to pick up the hook"
+			elif t > 0.5:
+				return _fail("the hook 1 m ahead isn't targeted (%s)" % _player.interact_target())
+		"pick up":
+			if absf(roll) > 0.5:
+				return _fail("E rolled %.1f° while picking up the hook" % roll)
+			if t >= 0.5:
+				_key(KEY_E, false)
+				if _player.held_item() != hook:
+					return _fail("E didn't pick up the targeted hook (%s)" % hook.describe())
+				print("  E picked up the targeted hook and didn't roll")
+				_head.rotation = Vector3.ZERO  # level, looking away from anything
+				_key(KEY_E, true)
+				_d.stage = "e roll"
+				_d.stage_t = _phase_t
+				_d.waiting = "E with nothing targeted to roll"
+		"e roll":
+			if t >= 0.5:
+				_key(KEY_E, false)
+				if roll > -40.0 or roll < -50.0:
+					return _fail("E with nothing targeted rolled to %.1f°, expected ~-45° (target %s)" % [
+						roll, _player.interact_target()])
+				if _player.held_item() != hook:
+					return _fail("E with nothing targeted let go of the hook")
+				_key(KEY_Q, true)
+				_d.from_roll = roll
+				_d.stage = "q"
+				_d.stage_t = _phase_t
+				_d.waiting = "Q to roll and keep the hook"
+		"q":
+			if t >= 0.5:
+				_key(KEY_Q, false)
+				if _player.held_item() != hook:
+					return _fail("Q dropped the hook")
+				if absf(roll - _d.from_roll - 45.0) > 5.0:
+					return _fail("Q rolled from %.1f° to %.1f°, expected +45°" % [_d.from_roll, roll])
+				print("  E with nothing targeted rolled right to %.1f°, Q back to %.1f°, hook still in hand" % [
+					_d.from_roll, roll])
+				_key(KEY_G, true)
+				_d.stage = "g"
+				_d.stage_t = _phase_t
+				_d.waiting = "G to drop the hook"
+		"g":
+			if t >= 0.1 and not _d.has("released"):
+				_key(KEY_G, false)
+				_d.released = true
+			elif _d.has("released") and t >= 0.2:
+				if _player.held_item() != null or hook.state() != 0:
+					return _fail("G didn't drop the hook (%s)" % hook.describe())
+				print("  G dropped the hook")
+				return true
+	return false
+
+
+## Gravity off, with a jetpack, looking down at the shaft floor and rolled
+## 50° left: gripping the floor eases the body back upright over UPRIGHT_S
+## (not at once), keeping the view direction, and the body follows.
+func _phase_jet_grip_upright(_delta: float) -> bool:
+	if _d.is_empty():
+		_set_gravity(false)
+		_player.host_set_jetpack(true)
+		_teleport(W.shaft_floor[0], W.shaft_floor[1], deg_to_rad(-80.0))
+		_head.basis = _head.basis * Basis(Vector3.BACK, deg_to_rad(50.0))
+		Input.action_press("grip")
+		_d.stage = "catch"
+		_d.waiting = "a floor grip"
+	return _check_upright(_player.is_gripping(), "a grip")
+
+
+## Gravity off, with a jetpack, in open space, turned and rolled past upside
+## down: gravity coming on eases the body back upright, facing the same way.
+func _phase_jet_gravity_upright(_delta: float) -> bool:
+	if _d.is_empty():
+		_jet_start()
+		_head.basis = Basis.from_euler(Vector3(deg_to_rad(-40.0), deg_to_rad(70.0), deg_to_rad(130.0)))
+		_d.stage = "catch"
+		_d.waiting = "gravity on"
+	if _d.stage == "catch" and _phase_t >= 0.2:
+		_set_gravity(true)
+		return _check_upright(true, "gravity")
+	return _check_upright(false, "gravity")
+
+
+## Shared by the two upright phases. `started` is true once the grip or the
+## gravity that should bring the body upright has happened.
+func _check_upright(started: bool, cause: String) -> bool:
+	var cam := _camera.global_basis
+	var roll: float = _player.roll_degrees()
+	match _d.stage:
+		"catch":
+			if started:
+				_d.fwd = -cam.z
+				_d.from_roll = roll
+				_d.stage = "ease"
+				_d.stage_t = _phase_t
+				_d.waiting = "the ease back upright after %s" % cause
+		"ease":
+			var t: float = _phase_t - _d.stage_t
+			if t >= 0.1 and t < 0.2 and not _d.has("mid"):
+				_d.mid = roll
+				if absf(cam.x.y) < 0.05:
+					return _fail("upright %.2f s after %s, expected an ease over %.1f s" % [t, cause, P.UPRIGHT_S])
+			if t >= P.UPRIGHT_S + 0.15:
+				var body: Node3D = _player.get_node("Body")
+				var flat := Vector2(-cam.z.x, -cam.z.z).normalized()
+				var flat_before := Vector2(_d.fwd.x, _d.fwd.z).normalized()
+				if absf(cam.x.y) > 0.01 or absf(_head.rotation.y) > 0.01 or absf(_head.rotation.z) > 0.01:
+					return _fail("not upright %.2f s after %s: roll %.1f°, head %s" % [
+						t, cause, roll, _fmt(_head.rotation)])
+				if absf(_head.rotation.x) > P.MAX_PITCH + 0.001:
+					return _fail("pitch %.1f° past MAX_PITCH after %s" % [rad_to_deg(_head.rotation.x), cause])
+				if flat.dot(flat_before) < 0.99:
+					return _fail("faced %s after %s, was facing %s" % [flat, cause, flat_before])
+				if body.global_basis.y.dot(Vector3.UP) < 0.999:
+					return _fail("the body didn't follow upright (its up is %s)" % _fmt(body.global_basis.y))
+				print("  %s: roll %.1f°, %.1f° after 0.1 s, upright after %.1f s, facing the same way" % [
+					cause, _d.from_roll, _d.mid, P.UPRIGHT_S])
+				return true
+	return false
+
+
+## Gravity off, no jetpack, drifting at rest: W, Ctrl and Q do nothing, and
+## Space still fires the thruster pulse.
+func _phase_no_jetpack(_delta: float) -> bool:
+	if _d.is_empty():
+		_set_gravity(false)
+		_teleport(W.open_space[0], W.open_space[1], 0.0)
+		for action in ["move_forward", "jet_down", "roll_left"]:
+			Input.action_press(action)
+		_d.stage = "keys"
+		_d.waiting = "W, Ctrl and Q held"
+	var vel := _player.velocity
+	match _d.stage:
+		"keys":
+			if vel.length() > 0.01 or absf(_player.roll_degrees()) > 0.1:
+				return _fail("without a jetpack, W/Ctrl/Q moved or rolled the player (%s, roll %.1f°)" % [
+					_fmt(vel), _player.roll_degrees()])
+			if _phase_t >= 0.5:
+				_release_all()
+				_d.expected = (-_camera.global_basis.z) * P.THRUSTER_SPEED * P.THRUSTER_BLEND
+				Input.action_press("push")
+				_d.stage = "pulse"
+				_d.stage_t = _phase_t
+				_d.waiting = "the thruster pulse"
+		"pulse":
+			Input.action_release("push")
+			if vel.length() > 0.01:
+				if vel.distance_to(_d.expected) > 0.05:
+					return _fail("pulse gave %s, expected %s" % [_fmt(vel), _fmt(_d.expected)])
+				print("  W/Ctrl/Q did nothing, Space pulsed to %s" % _fmt(vel))
+				return true
+			if _phase_t - _d.stage_t > 0.2:
+				return _fail("no thruster pulse without a jetpack")
+	return false
+
+
+## Gravity off, a jetpack on, at the open-space start, level and still.
+func _jet_start() -> void:
+	_set_gravity(false)
+	_player.host_set_jetpack(true)
+	_teleport(W.open_space[0], W.open_space[1], 0.0)
+
+
+## Puts the feet at `at`, at rest, keeping the orientation.
+func _move_to(at: Vector3) -> void:
+	_player.global_position = at
+	_player.velocity = Vector3.ZERO
+	_prev_eyes = _head.global_position
+
+
+## Presses or releases a key through the input pipeline, as a player would, so
+## every action bound to it (E is interact and roll_right) sees it.
+func _key(code: Key, pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.pressed = pressed
+	Input.parse_input_event(event)
+
+
 ## Gravity off, the hook in hand, facing a wall: Use fires the line, which
 ## attaches. Holding Use reels in at about REEL_SPEED. Letting go detaches the
 ## line and the player coasts on at the same velocity. Firing again reattaches,
@@ -795,8 +1148,7 @@ func _is_rail(node: Object) -> bool:
 
 func _teleport(at: Vector3, yaw: float, pitch: float) -> void:
 	_player.global_position = at
-	_player.rotation = Vector3(0.0, yaw, 0.0)
-	_head.rotation.x = pitch
+	_player.reset_look(yaw, pitch)
 	_player.velocity = Vector3.ZERO
 	_prev_eyes = _head.global_position
 
@@ -806,7 +1158,8 @@ func _set_gravity(on: bool) -> void:
 
 
 func _release_all() -> void:
-	for action in ["grip", "push", "use_item", "move_forward", "move_back", "move_left", "move_right"]:
+	for action in ["grip", "push", "use_item", "move_forward", "move_back", "move_left", "move_right",
+			"jet_up", "jet_down", "roll_left", "roll_right", "interact", "drop"]:
 		Input.action_release(action)
 
 

@@ -10,7 +10,11 @@
 # client must see the result (M1 network paths). Meanwhile the host bot fires
 # the grappling hook at a wall and reels in: the client must see the line
 # attach and detach, and a third peer that joins while it's attached must see
-# it attached from the start. It runs in the M1 test room (--world=test_room).
+# it attached from the start. The host bot also gives itself a jetpack before
+# that peer joins (the joiner must hear of it by RPC, since its spawn data
+# predates it) and then rolls 90° to the right: the client and the late joiner
+# must see the host's player rolled. It runs in the M1 test room
+# (--world=test_room).
 # Pass --latency=MS to run it with simulated delay.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -78,6 +82,25 @@ grep -q "\[hook\] GrapplingHook1 line detached" "$LOG_DIR/late.log" \
 	|| fail "late joiner never saw the hook's line detach"
 grep -q "\[item\] GrapplingHook1 -> loose" "$LOG_DIR/host.log" || fail "host never let go of the grappling hook"
 
+# Jetpack: the host gives itself one by RPC, and every peer hears of it. The
+# late joiner's spawn data predates it, so it hears on connect.
+for name in host client late; do
+	grep -q "\[player\] 1 jetpack on" "$LOG_DIR/$name.log" || fail "$name never heard the host got a jetpack"
+done
+# Then the host rolls 90° right: each peer's view of the host's player must
+# reach -90° (+-6) and hold it.
+host_roll() {  # host_roll LOG: the host player's last logged roll
+	awk '/\[main\] player 1 at .* roll / { r = $NF } END { print r }' "$1"
+}
+saw_roll() {  # saw_roll LOG: did any logged roll of the host's player reach -90 +-6?
+	awk '/\[main\] player 1 at .* roll / { r = $NF + 0; if (r <= -84 && r >= -96) found = 1 }
+		END { exit !found }' "$1"
+}
+for name in host client late; do
+	saw_roll "$LOG_DIR/$name.log" || fail "$name never saw the host's player rolled ~-90° (last roll $(host_roll "$LOG_DIR/$name.log"))"
+done
+CLIENT_ROLL="$(host_roll "$LOG_DIR/client.log")"
+
 LAST="$(grep "item Tank1 at" "$LOG_DIR/client.log" | tail -1)"
 case "$LAST" in *"held by host"*) ;; *) fail "client's last view of the tank isn't with the host: $LAST" ;; esac
 if grep -E "SCRIPT ERROR|ERROR:" "$LOG_DIR/host.log" "$LOG_DIR/client.log" "$LOG_DIR/late.log"; then
@@ -87,5 +110,6 @@ fi
 echo "PASS: client $CLIENT_ID connected, both players spawned on both sides, host saw $POSITIONS positions,"
 echo "      tank picked up, released, secured and drifting, gravity off on both, rail caught,"
 echo "      tank grabbed, let go, grabbed and carried with LMB and E, denied grab left it with the host,"
-echo "      host's hook line attached and detached on the client, late joiner saw it attached on join."
+echo "      host's hook line attached and detached on the client, late joiner saw it attached on join,"
+echo "      host's jetpack heard by every peer, host's 90° roll seen by the client (last ${CLIENT_ROLL}°) and the late joiner."
 rm -rf "$LOG_DIR"

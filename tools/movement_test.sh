@@ -4,7 +4,13 @@
 # with gravity on, a zero-g floor grip that must not store up speed, a full
 # charged push up the shaft with a catch at the top, a thruster pulse with
 # its cooldown, and a slide along a rail across the view with D and then A
-# (gravity on and off). Then it fires the grappling hook at a wall and reels
+# (gravity on and off). With a jetpack, it thrusts along each of the body's
+# six axes (turned and rolled), checks the top speed and the slowdown, rolls
+# 90° with Q and thrusts along the rolled body, picks up a targeted item with
+# E without rolling, rolls with E when nothing is targeted, drops with G (not
+# Q), and eases back upright on a grip and when gravity comes on. Without a
+# jetpack, WASD, Ctrl and Q do nothing while drifting and Space still pulses.
+# Then it fires the grappling hook at a wall and reels
 # in (letting go mid-reel must keep the velocity), and checks that a shot at
 # nothing within range misses and that the hook does nothing with gravity on. Aboard the Jerry-Rig it also walks through every doorway off the
 # halls and back, after checking that its exterior hull reaches into no room.
