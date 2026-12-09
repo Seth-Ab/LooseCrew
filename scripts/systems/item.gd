@@ -14,9 +14,10 @@ extends RigidBody3D
 ##   - loose: at the host's last sample, extrapolated forward by its age plus
 ##     the one-way latency, then smoothed, so drifting items don't stutter or
 ##     snap back.
-## The local player's own pick up, release, pass and insert are predicted and
-## shown at once. The host confirms or denies, and a release is fast-forwarded
-## on the host by the sender's one-way latency so both timelines line up.
+## The local player's own pick up (by E or an LMB grab), release, pass and
+## insert are predicted and shown at once. The host confirms or denies, and a
+## release is fast-forwarded on the host by the sender's one-way latency so
+## both timelines line up.
 ##
 ## State changes travel as reliable RPCs. The continuous transform travels
 ## through the MultiplayerSynchronizer, tagged with the state epoch so samples
@@ -137,8 +138,10 @@ func detail() -> String:
 
 # --- Requests from the local player ----------------------------------------
 
-func request_pickup() -> void:
-	_send(&"_rpc_pickup", [], State.HELD, multiplayer.get_unique_id(), "")
+## Take the item into the hand. `grab` (an LMB grab) takes only a loose item:
+## the host denies it for one in a socket or on a player's back.
+func request_pickup(grab := false) -> void:
+	_send(&"_rpc_pickup", [grab], State.HELD, multiplayer.get_unique_id(), "")
 
 
 ## Let go. `at` is where the local player sees the item now, `velocity` the
@@ -187,13 +190,14 @@ func _sender() -> int:
 
 
 @rpc("any_peer", "reliable")
-func _rpc_pickup() -> void:
+func _rpc_pickup(grab: bool) -> void:
 	if not multiplayer.is_server():
 		return
 	var peer := _sender()
 	var player := Player.find(get_tree(), peer)
 	# A worn item can only be taken off by its wearer.
 	var ok := player != null and net_state != State.HELD \
+		and (not grab or net_state == State.LOOSE) \
 		and (net_state != State.WORN or net_holder == peer) \
 		and player.global_position.distance_to(global_position) <= HOST_REACH \
 		and _holding_count(peer) == 0
@@ -285,6 +289,8 @@ func _host_change(p_state: State, p_holder: int, p_socket: String, pos: Vector3,
 
 
 func _deny(peer: int) -> void:
+	print("[item] %s denied a request from %d (%s%s)" % [name, peer, STATE_NAMES[net_state],
+		_state_suffix()])
 	if peer == multiplayer.get_unique_id():
 		return
 	_rpc_denied.rpc_id(peer)
