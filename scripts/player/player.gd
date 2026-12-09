@@ -24,6 +24,19 @@ extends CharacterBody3D
 ##   Items:       E picks up, puts into a socket you're looking at, hands to a
 ##                player you're looking at, or uses a switch. Q releases the
 ##                held item to drift. Hold Q for a harder throw.
+##   Grab:        with an empty hand, hold Grip on a loose item (gravity on or
+##                off) to grab it. Holding Grip before it arrives catches it
+##                as soon as it's in reach. Whichever the grip ray reaches
+##                first, a rail or surface or an item, is what you grab. Let
+##                go of Grip and the item leaves your hand with your velocity
+##                (it drifts in zero-g and falls with gravity on). E while
+##                grabbing turns the grab into a normal carry and does nothing
+##                else: the item stays in hand after Grip is let go, and the
+##                E actions above work from there. With an item in hand, Grip
+##                only catches rails and surfaces. Items in a socket, on a
+##                back or in someone's hand can't be grabbed. After the hand
+##                empties while Grip is down (a throw, a socket, a denied
+##                grab), let go of Grip before grabbing another item.
 ##   Air tanks:   E with a tank in hand (and nothing targeted) puts it on your
 ##                back, dropping the one you wore. E with empty hands (and
 ##                nothing targeted) takes the worn tank back into your hand.
@@ -75,8 +88,10 @@ const LAYER_ITEMS := 4
 ## flag for headless smoke tests.
 var bot := false
 ## A scripted sequence for the local bot, picked by a --bot-* flag:
-##   "items":  the item, gravity and rail sequence that tools/smoke_test.sh
-##             checks (client).
+##   "items":  the item, gravity, rail and LMB grab sequence that
+##             tools/smoke_test.sh checks (client).
+##   "items-host": takes the tank out of the socket and holds it, so the
+##             "items" client's grab is denied (host, for tools/smoke_test.sh).
 ##   "host":   takes the tank through held, secured and drifting with gravity
 ##             off while late joiners connect, then quits (host, for
 ##             tools/session_test.sh).
@@ -106,6 +121,12 @@ var _gripping := false
 var _grip_point := Vector3.ZERO
 var _grip_normal := Vector3.UP
 var _grip_rail: GripRail
+# The item held by an LMB grab: it leaves the hand when Grip is let go.
+var _grab_item: Item
+# Whether Grip may grab an item. False from when the hand empties with Grip
+# down until Grip is let go, so a throw isn't caught again at once.
+var _grab_armed := true
+var _hand_was_full := false
 var _regrip_timer := 0.0
 var _push_charge := -1.0
 var _throw_charge := -1.0
@@ -256,9 +277,10 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var grip_held := _bot_grip if bot else Input.is_action_pressed("grip")
+	_update_grab(grip_held)
 	if _gripping and not grip_held:
 		_release_grip()
-	elif grip_held and not _gripping and _regrip_timer <= 0.0:
+	elif grip_held and not _gripping and _grab_item == null and _regrip_timer <= 0.0:
 		_try_catch()
 
 	motion_mode = MOTION_MODE_GROUNDED if GameState.gravity_on else MOTION_MODE_FLOATING
@@ -424,17 +446,79 @@ func _try_mantle() -> bool:
 
 func _try_catch() -> void:
 	var hit := _grip_query()
+	if not hit.is_empty() and GameState.gravity_on and not hit.collider is GripRail:
+		hit = {}  # With gravity on, only rails can be gripped.
+	if _grab_armed and held_item() == null:
+		var item := _grab_target(hit)
+		if item:
+			_grab(item)
+			return
 	if hit.is_empty():
 		return
 	var rail := hit.collider as GripRail
-	if GameState.gravity_on and rail == null:
-		return
 	_gripping = true
 	_grip_rail = rail
 	_grip_point = rail.closest_point(hit.position) if rail else hit.position
 	_grip_normal = hit.normal
 	if bot:
 		print("[player] %s gripped %s" % [name, "rail" if rail else "surface"])
+
+
+## The loose item the grip ray reaches before `grip_hit` (the rail or surface
+## Grip would catch, or {}), or null.
+func _grab_target(grip_hit: Dictionary) -> Item:
+	var from := _camera.global_position
+	var to := from - _camera.global_basis.z * REACH
+	var item: Item = null
+	var at := Vector3.ZERO
+	var hit := _ray(from, to, LAYER_WORLD | LAYER_ITEMS)
+	if not hit.is_empty() and hit.collider is Item and _is_grabbable(hit.collider):
+		item = hit.collider
+		at = hit.position
+	else:
+		# A near miss still grabs, unless a wall is between us and the item.
+		var swept := _sphere_cast(from, to, INTERACT_ASSIST_RADIUS, LAYER_ITEMS)
+		if not swept.is_empty() and _is_grabbable(swept.collider) \
+				and _ray(from, swept.position, LAYER_WORLD).is_empty():
+			item = swept.collider
+			at = swept.position
+	if item == null:
+		return null
+	if not grip_hit.is_empty() and from.distance_to(grip_hit.position) < from.distance_to(at):
+		return null
+	return item
+
+
+func _is_grabbable(target: Object) -> bool:
+	return target is Item and target.state() == Item.State.LOOSE
+
+
+## Predicts the pickup; the host confirms or denies it (see Item).
+func _grab(item: Item) -> void:
+	_grab_item = item
+	_hand_was_full = true  # A denial can land before the next check.
+	item.request_pickup(true)
+	print("[player] %s grabbed %s" % [name, item.name])
+
+
+## Lets go of a grabbed item when Grip is let go, and forgets it when it left
+## the hand some other way (denied, socketed, thrown, handed over).
+func _update_grab(grip_held: bool) -> void:
+	if not grip_held:
+		_grab_armed = true
+	if _grab_item:
+		if not is_instance_valid(_grab_item) or _grab_item.state() != Item.State.HELD \
+				or _grab_item.holder() != peer_id():
+			_grab_item = null
+		elif not grip_held:
+			var item := _grab_item
+			_grab_item = null
+			item.request_release(hand_transform(), velocity)
+			print("[player] %s let go of %s" % [name, item.name])
+	var full := held_item() != null
+	if _hand_was_full and not full and grip_held:
+		_grab_armed = false
+	_hand_was_full = full
 
 
 func _release_grip() -> void:
@@ -454,6 +538,10 @@ func _throw() -> void:
 
 
 func _interact() -> void:
+	if _grab_item:
+		print("[player] %s carries %s" % [name, _grab_item.name])
+		_grab_item = null
+		return
 	var target := interact_target()
 	var item := held_item()
 	if target is ItemSocket:
@@ -576,6 +664,8 @@ func hud_state() -> Dictionary:
 			hint = "E: take %s out" % target.shown_occupant().display_name
 	elif target is Item and item == null:
 		hint = "E: pick up %s (%s)" % [target.display_name, Item.STATE_NAMES[target.state()]]
+		if _is_grabbable(target):
+			hint += " · LMB: grab"
 	elif target is Player and item:
 		hint = "E: hand %s to %s" % [item.display_name, crew_name(target.peer_id())]
 	elif target and target.has_method("interact_hint"):
@@ -592,7 +682,9 @@ func hud_state() -> Dictionary:
 	elif not GameState.gravity_on:
 		status.append("Drifting %.1f m/s · Thruster %s" % [velocity.length(),
 			"ready (Space)" if _thruster_timer <= 0.0 else "charging"])
-	if item:
+	if item and item == _grab_item:
+		status.append("Grabbing %s · let go of LMB to release · E to keep holding" % item.display_name)
+	elif item:
 		status.append("Holding %s · E socket/hand over · Q release (hold to throw)" % item.display_name)
 	var worn := worn_item()
 	if worn:
@@ -615,7 +707,7 @@ func _grip_hint_available() -> bool:
 # --- Smoke-test bot ------------------------------------------------------------
 
 func _bot_tick(delta: float) -> void:
-	if bot_script == "" or bot_script == "items":
+	if bot_script == "" or (bot_script == "items" and _bot_time < 10.0):
 		rotate_y(BOT_TURN_RATE * delta)
 	if bot_script == "":
 		return
@@ -679,6 +771,13 @@ func _bot_steps() -> Array:
 			return [
 				[30.0, func() -> void: get_tree().quit()],
 			]
+		"items-host":
+			# Takes the tank the "items" client secured, so that client's later
+			# grab is denied (client times run about 2 s behind the host's).
+			return [
+				[18.5, func() -> void: _bot_teleport(Vector3(22.8, 12.1, 0.0))],
+				[19.0, func() -> void: _bot_item().request_pickup()],
+			]
 	return [
 		[2.0, func() -> void: _bot_teleport(Vector3(-3.0, 0.1, -2.0))],
 		[2.5, func() -> void: _bot_item().request_pickup()],
@@ -691,6 +790,27 @@ func _bot_steps() -> Array:
 		[7.5, func() -> void: _bot_item().request_release(hand_transform(), Vector3(-1.0, 0, 0))],
 		[8.0, func() -> void: _bot_aim_at_rail()],
 		[9.0, func() -> void: _bot_grip = false],
+		# LMB grab: grab the drifting tank, let go, grab it again, E to carry,
+		# let go of LMB (it stays in hand), then socket it. Each reach moves
+		# the bot next to the tank first, so the host sees it in reach.
+		[10.0, func() -> void: _bot_reach_for(_bot_item(), Vector3(0, 0, 1.0), false)],
+		[10.5, func() -> void: _bot_reach_for(_bot_item(), Vector3(0, 0, 1.0))],
+		[11.0, func() -> void: _bot_grip = false],
+		[11.5, func() -> void: _bot_reach_for(_bot_item(), Vector3(0, 0, 1.0), false)],
+		[12.0, func() -> void: _bot_reach_for(_bot_item(), Vector3(0, 0, 1.0))],
+		[12.5, func() -> void: _interact()],
+		[13.0, func() -> void: _bot_grip = false],
+		[13.5, func() -> void: _bot_teleport(Vector3(22.8, 12.1, 0.0))],
+		[14.0, func() -> void: _bot_item().request_insert(ItemSocket.find(get_tree(), "TankSocket"))],
+		# A secured tank can't be grabbed.
+		[14.5, func() -> void: _bot_reach_for(_bot_item(), Vector3(-1.0, 0, 0))],
+		[15.0, func() -> void: _bot_grip = false],
+		# The "items-host" host takes the tank at host 19 s (about client 17 s).
+		# Grip can't grab it from the host's hand, and a grab sent anyway (as
+		# from a stale view) is denied: the host keeps it.
+		[20.0, func() -> void: _bot_reach_for(_bot_item(), Vector3(-1.0, 0, 0))],
+		[20.5, func() -> void: _bot_grip = false],
+		[21.0, func() -> void: _bot_item().request_pickup(true)],
 	]
 
 
@@ -704,6 +824,15 @@ func _bot_aim_at_rail() -> void:
 	rotation.y = 0.0
 	_head.rotation.x = deg_to_rad(-20.0)
 	_bot_grip = true
+
+
+## Puts the eyes `offset` from `item`, looking at it, and holds Grip if `grip`.
+func _bot_reach_for(item: Item, offset: Vector3, grip := true) -> void:
+	rotation.y = atan2(offset.x, offset.z)
+	_head.rotation.x = 0.0
+	var eyes := _camera.global_position - global_position
+	_bot_teleport(item.global_position + offset - eyes)
+	_bot_grip = grip
 
 
 func _bot_item() -> Item:

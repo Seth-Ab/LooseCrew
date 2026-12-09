@@ -2,9 +2,12 @@
 # Headless check: a host and a bot client connect, each sees both players,
 # and the host sees the client's player move (M0). The client bot then picks
 # up the tank, releases it, picks it up again, puts it in the socket, asks
-# the host to turn gravity off, then takes the tank out, lets it drift and catches a rail. The
-# host must confirm each step and the client must see the result (M1 network
-# paths). It runs in the M1 test room (--world=test_room). Pass --latency=MS
+# the host to turn gravity off, then takes the tank out, lets it drift and
+# catches a rail. Then it grabs the drifting tank with LMB, lets go, grabs it
+# again, presses E to carry it, lets go of LMB and puts it in the socket. It
+# can't grab it there, nor from the host's hand once the host bot takes it,
+# and a grab sent anyway is denied. The host must confirm each step and the
+# client must see the result (M1 network paths). It runs in the M1 test room (--world=test_room). Pass --latency=MS
 # to run it with simulated delay.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -12,11 +15,11 @@ GODOT="${GODOT:-godot}"
 PORT="${PORT:-24599}"
 LOG_DIR="$(mktemp -d)"
 
-"$GODOT" --headless --path . --quit-after 2600 -- --host --port="$PORT" --world=test_room --log-players "$@" \
+"$GODOT" --headless --path . --quit-after 4400 -- --host --port="$PORT" --world=test_room --bot-items-host --log-players "$@" \
 	>"$LOG_DIR/host.log" 2>&1 &
 HOST_PID=$!
 sleep 1
-"$GODOT" --headless --path . --quit-after 2000 -- --join=127.0.0.1 --port="$PORT" --world=test_room --bot-items --log-players "$@" \
+"$GODOT" --headless --path . --quit-after 3600 -- --join=127.0.0.1 --port="$PORT" --world=test_room --bot-items --log-players "$@" \
 	>"$LOG_DIR/client.log" 2>&1 &
 CLIENT_PID=$!
 wait "$CLIENT_PID" "$HOST_PID" || true
@@ -37,10 +40,25 @@ grep -q "item Tank1 at .*secured in TankSocket" "$LOG_DIR/client.log" || fail "c
 grep -q "\[game\] gravity off" "$LOG_DIR/host.log" || fail "host never turned gravity off"
 grep -q "\[game\] gravity off" "$LOG_DIR/client.log" || fail "client never saw gravity turn off"
 grep -q "\[player\] $CLIENT_ID gripped rail" "$LOG_DIR/client.log" || fail "client bot never caught the rail"
+
+# LMB grab. Every state change of the tank, in order, on the host.
+EXPECTED="held by $CLIENT_ID|loose|held by $CLIENT_ID|secured in TankSocket|held by $CLIENT_ID|loose|\
+held by $CLIENT_ID|loose|held by $CLIENT_ID|secured in TankSocket|held by 1"
+SEEN="$(sed -n 's/.*\[item\] Tank1 -> //p' "$LOG_DIR/host.log" | paste -sd'|' -)"
+[ "$SEEN" = "$EXPECTED" ] || fail "host saw the tank go: $SEEN (expected $EXPECTED)"
+GRABS="$(grep -c "\[player\] $CLIENT_ID grabbed Tank1" "$LOG_DIR/client.log" || true)"
+[ "$GRABS" -eq 2 ] || fail "client grabbed the tank $GRABS times with LMB (expected 2: never secured or held)"
+grep -q "\[player\] $CLIENT_ID let go of Tank1" "$LOG_DIR/client.log" || fail "client never let go of a grab"
+grep -q "\[player\] $CLIENT_ID carries Tank1" "$LOG_DIR/client.log" || fail "E never turned the grab into a carry"
+grep -q "\[item\] Tank1 denied a request from $CLIENT_ID (held by 1)" "$LOG_DIR/host.log" \
+	|| fail "host never denied the client's grab of the tank in its hand"
+LAST="$(grep "item Tank1 at" "$LOG_DIR/client.log" | tail -1)"
+case "$LAST" in *"held by host"*) ;; *) fail "client's last view of the tank isn't with the host: $LAST" ;; esac
 if grep -E "SCRIPT ERROR|ERROR:" "$LOG_DIR/host.log" "$LOG_DIR/client.log"; then
 	fail "errors in logs"
 fi
 
 echo "PASS: client $CLIENT_ID connected, both players spawned on both sides, host saw $POSITIONS positions,"
-echo "      tank picked up, released, secured and drifting, gravity off on both, rail caught."
+echo "      tank picked up, released, secured and drifting, gravity off on both, rail caught,"
+echo "      tank grabbed, let go, grabbed and carried with LMB and E, denied grab left it with the host."
 rm -rf "$LOG_DIR"
