@@ -1,0 +1,249 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Mat_hull"]
+albedo_color = Color(0.46, 0.5, 0.56, 1)
+roughness = 0.75
+
+[sub_resource type="StandardMaterial3D" id="Mat_trim"]
+albedo_color = Color(0.32, 0.35, 0.4, 1)
+metallic = 0.3
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="Mat_nozzle"]
+albedo_color = Color(0.2, 0.21, 0.24, 1)
+metallic = 0.6
+roughness = 0.45
+
+[sub_resource type="StandardMaterial3D" id="Mat_glow"]
+albedo_color = Color(0.45, 0.75, 1, 1)
+emission_enabled = true
+emission = Color(0.35, 0.65, 1, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_window"]
+albedo_color = Color(0.05, 0.08, 0.18, 1)
+emission_enabled = true
+emission = Color(0.04, 0.06, 0.16, 1)
+
+[node name="JerryRigExterior" type="Node3D"]
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-45, -120, 0)
+light_energy = 1.0
+light_cull_mask = 2
+
+[node name="Hull" type="CSGCombiner3D" parent="."]
+layers = 2
+use_collision = true
+
+[node name="Body" type="CSGPolygon3D" parent="Hull"]
+position = Vector3(0, 0, 12.45)
+polygon = PackedVector2Array(-6.8, -1.3, 6.8, -1.3, 8.6, 0, 8.6, 3, 7.7, 3.9, 7.7, 6.9, 6.7, 7.9, -6.7, 7.9, -7.7, 6.9, -7.7, 3.9, -8.6, 3, -8.6, 0)
+depth = 19.9
+material = SubResource("Mat_hull")
+
+[node name="Bow" type="CSGPolygon3D" parent="Hull"]
+position = Vector3(0, -1, 0)
+rotation_degrees = Vector3(90, 0, 0)
+polygon = PackedVector2Array(-7.6, -7.25, 7.6, -7.25, 5.7, -14.5, -5.7, -14.5)
+depth = 4.9
+material = SubResource("Mat_hull")
+
+[node name="Fairing" type="CSGPolygon3D" parent="Hull"]
+position = Vector3(4.6, 0, 0)
+rotation_degrees = Vector3(0, 90, 0)
+polygon = PackedVector2Array(7.3, 3.85, 7.3, 7.85, 12.8, 3.85)
+depth = 9.2
+material = SubResource("Mat_hull")
+
+[node name="Spine" type="CSGPolygon3D" parent="Hull"]
+position = Vector3(0, 0, 10.5)
+polygon = PackedVector2Array(-2.2, 7.8, 2.2, 7.8, 2.2, 8.4, 1.6, 9, -1.6, 9, -2.2, 8.4)
+depth = 15.5
+material = SubResource("Mat_trim")
+
+[node name="SponsonPort" type="CSGCylinder3D" parent="Hull"]
+position = Vector3(-9, 1.5, -4.5)
+rotation_degrees = Vector3(0, 0, 90)
+radius = 1.9
+height = 2.8
+sides = 8
+material = SubResource("Mat_trim")
+
+[node name="SponsonStarboard" type="CSGCylinder3D" parent="Hull"]
+position = Vector3(9, 1.5, -4.5)
+rotation_degrees = Vector3(0, 0, 90)
+radius = 1.9
+height = 2.8
+sides = 8
+material = SubResource("Mat_trim")
+
+[node name="GunMountPort" type="CSGCylinder3D" parent="Hull"]
+position = Vector3(-9.6, 3.4, -4.5)
+radius = 0.9
+height = 0.6
+sides = 12
+material = SubResource("Mat_nozzle")
+
+[node name="GunMountStarboard" type="CSGCylinder3D" parent="Hull"]
+position = Vector3(9.6, 3.4, -4.5)
+radius = 0.9
+height = 0.6
+sides = 12
+material = SubResource("Mat_nozzle")
+
+[node name="EngineBlock" type="CSGPolygon3D" parent="Hull"]
+position = Vector3(0, 0, 13.6)
+polygon = PackedVector2Array(-6.2, -0.9, 6.2, -0.9, 7.6, 0.3, 7.6, 6.6, 6.4, 7.5, -6.4, 7.5, -7.6, 6.6, -7.6, 0.3)
+depth = 1.3
+material = SubResource("Mat_trim")
+
+[node name="NozzlePortLower" type="CSGPolygon3D" parent="Hull"]
+position = Vector3(-3.6, 1.7, 13.55)
+rotation_degrees = Vector3(90, 0, 0)
+polygon = PackedVector2Array(0.8, 0, 1.05, 0, 1.45, 1.7, 1.25, 1.7)
+mode = 1
+spin_degrees = 360.0
+spin_sides = 12
+material = SubResource("Mat_nozzle")
+
+[node name="NozzleStarboardLower" type="CSGPolygon3D" parent="Hull"]
+position = Vector3(3.6, 1.7, 13.55)
+rotation_degrees = Vector3(90, 0, 0)
+polygon = PackedVector2Array(0.8, 0, 1.05, 0, 1.45, 1.7, 1.25, 1.7)
+mode = 1
+spin_degrees = 360.0
+spin_sides = 12
+material = SubResource("Mat_nozzle")
+
+[node name="NozzlePortUpper" type="CSGPolygon3D" parent="Hull"]
+position = Vector3(-3.6, 5.3, 13.55)
+rotation_degrees = Vector3(90, 0, 0)
+polygon = PackedVector2Array(0.8, 0, 1.05, 0, 1.45, 1.7, 1.25, 1.7)
+mode = 1
+spin_degrees = 360.0
+spin_sides = 12
+material = SubResource("Mat_nozzle")
+
+[node name="NozzleStarboardUpper" type="CSGPolygon3D" parent="Hull"]
+position = Vector3(3.6, 5.3, 13.55)
+rotation_degrees = Vector3(90, 0, 0)
+polygon = PackedVector2Array(0.8, 0, 1.05, 0, 1.45, 1.7, 1.25, 1.7)
+mode = 1
+spin_degrees = 360.0
+spin_sides = 12
+material = SubResource("Mat_nozzle")
+
+[node name="EnginePodPort" type="CSGCylinder3D" parent="Hull"]
+position = Vector3(-9.6, 1.2, 8.5)
+rotation_degrees = Vector3(90, 0, 0)
+radius = 1.3
+height = 10.0
+sides = 8
+material = SubResource("Mat_trim")
+
+[node name="PodNozzlePort" type="CSGPolygon3D" parent="Hull"]
+position = Vector3(-9.6, 1.2, 13.45)
+rotation_degrees = Vector3(90, 0, 0)
+polygon = PackedVector2Array(0.55, 0, 0.75, 0, 1.05, 1.2, 0.85, 1.2)
+mode = 1
+spin_degrees = 360.0
+spin_sides = 12
+material = SubResource("Mat_nozzle")
+
+[node name="EnginePodStarboard" type="CSGCylinder3D" parent="Hull"]
+position = Vector3(9.6, 1.2, 8.5)
+rotation_degrees = Vector3(90, 0, 0)
+radius = 1.3
+height = 10.0
+sides = 8
+material = SubResource("Mat_trim")
+
+[node name="PodNozzleStarboard" type="CSGPolygon3D" parent="Hull"]
+position = Vector3(9.6, 1.2, 13.45)
+rotation_degrees = Vector3(90, 0, 0)
+polygon = PackedVector2Array(0.55, 0, 0.75, 0, 1.05, 1.2, 0.85, 1.2)
+mode = 1
+spin_degrees = 360.0
+spin_sides = 12
+material = SubResource("Mat_nozzle")
+
+[node name="InteriorCavity" type="CSGBox3D" parent="Hull"]
+operation = 2
+position = Vector3(0, 3.25, 2.5)
+size = Vector3(14.4, 7.6, 19.4)
+material = SubResource("Mat_hull")
+
+[node name="BridgeCavity" type="CSGBox3D" parent="Hull"]
+operation = 2
+position = Vector3(0, 1.5, -10.7)
+size = Vector3(10.4, 4.1, 7.4)
+material = SubResource("Mat_hull")
+
+[node name="WindowOpening" type="CSGBox3D" parent="Hull"]
+operation = 2
+position = Vector3(0, 1.9, -14.45)
+size = Vector3(6.3, 1.3, 0.7)
+material = SubResource("Mat_trim")
+
+[node name="BridgeWindowPane" type="CSGBox3D" parent="."]
+layers = 2
+position = Vector3(0, 1.9, -14.17)
+size = Vector3(6, 1.1, 0.02)
+material = SubResource("Mat_window")
+
+[node name="ThrusterGlow" type="Node3D" parent="."]
+
+[node name="PortLower" type="CSGCylinder3D" parent="ThrusterGlow"]
+layers = 2
+position = Vector3(-3.6, 1.7, 13.65)
+rotation_degrees = Vector3(90, 0, 0)
+radius = 0.85
+height = 0.1
+sides = 12
+material = SubResource("Mat_glow")
+
+[node name="StarboardLower" type="CSGCylinder3D" parent="ThrusterGlow"]
+layers = 2
+position = Vector3(3.6, 1.7, 13.65)
+rotation_degrees = Vector3(90, 0, 0)
+radius = 0.85
+height = 0.1
+sides = 12
+material = SubResource("Mat_glow")
+
+[node name="PortUpper" type="CSGCylinder3D" parent="ThrusterGlow"]
+layers = 2
+position = Vector3(-3.6, 5.3, 13.65)
+rotation_degrees = Vector3(90, 0, 0)
+radius = 0.85
+height = 0.1
+sides = 12
+material = SubResource("Mat_glow")
+
+[node name="StarboardUpper" type="CSGCylinder3D" parent="ThrusterGlow"]
+layers = 2
+position = Vector3(3.6, 5.3, 13.65)
+rotation_degrees = Vector3(90, 0, 0)
+radius = 0.85
+height = 0.1
+sides = 12
+material = SubResource("Mat_glow")
+
+[node name="PodPort" type="CSGCylinder3D" parent="ThrusterGlow"]
+layers = 2
+position = Vector3(-9.6, 1.2, 13.55)
+rotation_degrees = Vector3(90, 0, 0)
+radius = 0.6
+height = 0.1
+sides = 12
+material = SubResource("Mat_glow")
+
+[node name="PodStarboard" type="CSGCylinder3D" parent="ThrusterGlow"]
+layers = 2
+position = Vector3(9.6, 1.2, 13.55)
+rotation_degrees = Vector3(90, 0, 0)
+radius = 0.6
+height = 0.1
+sides = 12
+material = SubResource("Mat_glow")

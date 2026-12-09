@@ -12,7 +12,9 @@ extends SceneTree
 ##
 ## The world comes from --world=NAME after `--` (main.gd loads it), default
 ## test_room. tools/movement_test.sh runs it for the M1 test room and for the
-## Jerry-Rig. Each world's places and limits are in WORLDS.
+## Jerry-Rig. Each world's places and limits are in WORLDS. A world with an
+## exterior hull also checks, before moving, that the hull stays out of every
+## room and has collision on the ship layer.
 ##
 ## Exits 0 when every phase passes, 1 on the first failure.
 
@@ -27,6 +29,8 @@ const STILL_SPEED := 0.1
 ## feet heights where the push up the shaft must be caught and settle.
 ## "doorways" (optional): [name, feet position in the hall, yaw toward the
 ## doorway, how far to walk through it] for each doorway to walk through and back.
+## "exterior" (optional): the exterior hull's path under Main, and
+## "exterior_probe": [from, to] for a ray from outside that must hit it.
 const WORLDS := {
 	# scenes/ship/test_room.tscn: a 12 m shaft, ladder on its east wall.
 	"test_room": {
@@ -82,6 +86,10 @@ const WORLDS := {
 			["crew 2", Vector3(0.0, 3.55, -0.3), PI / 2.0, 2.6],
 			["crew 3", Vector3(0.0, 3.55, -4.5), -PI / 2.0, 2.6],
 		],
+		# scenes/ship/jerry_rig_exterior.tscn. The probe comes down onto the
+		# spine over the crew deck.
+		"exterior": "World/Exterior",
+		"exterior_probe": [Vector3(0.0, 20.0, 0.0), Vector3(0.0, 7.1, 0.0)],
 	},
 }
 
@@ -118,6 +126,8 @@ func _initialize() -> void:
 		["charged push up the shaft and catch", 8.0, _phase_push],
 		["thruster pulse and cooldown", 5.0, _phase_thruster],
 	]
+	if W.has("exterior"):
+		_phases.push_front(["exterior hull stays outside every room", 1.0, _phase_exterior])
 	if W.has("doorways"):
 		_phases.append(["walk through every doorway and back (gravity on)", 30.0, _phase_doorways])
 	change_scene_to_file("res://scenes/main.tscn")
@@ -411,6 +421,36 @@ func _phase_thruster(_delta: float) -> bool:
 			if _phase_t - _d.pulse2_t > 0.2:
 				return _fail("no pulse after the cooldown ended")
 	return false
+
+
+## The exterior hull never reaches into a room region: a box query over each
+## region finds none of the hull's colliders. CSG collision is a hollow shell, so
+## this catches any hull surface inside a room, which is what would show or block.
+## The hull also has collision on the ship layer: a ray from outside hits it.
+func _phase_exterior(_delta: float) -> bool:
+	var shell: Node = root.get_node_or_null("Main/" + W.exterior)
+	if shell == null:
+		return _fail("no exterior hull at Main/%s" % W.exterior)
+	var space := _player.get_world_3d().direct_space_state
+	var box := BoxShape3D.new()
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = box
+	query.collision_mask = P.LAYER_WORLD
+	for region: AABB in W.rooms:
+		box.size = region.size
+		query.transform = Transform3D(Basis.IDENTITY, region.get_center())
+		for hit: Dictionary in space.intersect_shape(query, 64):
+			if shell.is_ancestor_of(hit.collider):
+				return _fail("exterior %s reaches into the room region %s" % [hit.collider.name, region])
+	var probe: Array = W.exterior_probe
+	var ray := PhysicsRayQueryParameters3D.create(probe[0], probe[1], P.LAYER_WORLD)
+	var hit := space.intersect_ray(ray)
+	if hit.is_empty() or not shell.is_ancestor_of(hit.collider):
+		return _fail("a ray from %s to %s didn't hit the exterior hull on layer %d" % [
+			_fmt(probe[0]), _fmt(probe[1]), P.LAYER_WORLD])
+	print("  exterior hull is outside all %d room regions, hit from outside at %s" % [
+		W.rooms.size(), _fmt(hit.position)])
+	return true
 
 
 ## Gravity on: for each doorway, stand in the hall, walk through it into the
