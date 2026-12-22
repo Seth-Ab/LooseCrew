@@ -6,6 +6,7 @@ extends Control
 ## back is where its two edges meet.
 
 const SIZE := Vector2i(1024, 768)
+const _RUBIK := preload("res://assets/fonts/rubik/Rubik.ttf")
 const _SEGMENTS := 48
 const _ROWS := 40
 ## The torso's outline, [radius, height] from the hips to the collar.
@@ -15,7 +16,7 @@ const _SHADE := Color(0, 0, 0, 0.18)
 const _LEGS := Color("#3f434c")
 
 static var _outline_cache := PackedVector2Array()
-static var _font: Font
+static var _fonts := {}
 
 var _look: Dictionary
 
@@ -30,14 +31,15 @@ static func key(look: Dictionary) -> String:
 	return "%s/%s/%s/%d/%s" % [look.suit, look.suit_color, look.trim_color, look.number, look.name]
 
 
-## The heavy rounded lettering used on suits and in the locker.
-static func font() -> Font:
-	if _font == null:
-		var heavy := FontVariation.new()
-		heavy.base_font = ThemeDB.fallback_font
-		heavy.variation_embolden = 0.9
-		_font = heavy
-	return _font
+## Rubik, the lettering on suits and in the locker, from 300 (light) to 900
+## (black).
+static func font(weight := 900) -> Font:
+	if not _fonts.has(weight):
+		var cut := FontVariation.new()
+		cut.base_font = _RUBIK
+		cut.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
+		_fonts[weight] = cut
+	return _fonts[weight]
 
 
 ## Dark or white, whichever reads on `color`.

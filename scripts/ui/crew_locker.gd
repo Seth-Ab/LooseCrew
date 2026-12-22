@@ -336,7 +336,7 @@ func _build() -> void:
 		"line": Color("#40434c") if dark else Color("#cfd3da"),
 	}
 	var theme := Theme.new()
-	theme.default_font = CrewSuit.font()
+	theme.default_font = CrewSuit.font(500)
 	theme.default_font_size = 15
 	theme.set_color("font_color", "Label", _colors.ink)
 	theme.set_stylebox("focus", "Button", _box(Color.TRANSPARENT, 10, _colors.ink, 3))
@@ -346,6 +346,7 @@ func _build() -> void:
 		theme.set_color("font_color", type, _colors.ink)
 		theme.set_color("caret_color", type, _colors.ink)
 	_root.theme = theme
+	_title.add_theme_font_override("font", CrewSuit.font(900))
 	_title.add_theme_font_size_override("font_size", 30)
 	_panel.add_theme_stylebox_override("panel", _box(_colors.panel, 0))
 	%DistanceBox.add_theme_stylebox_override("panel", _box(_GLASS, 10, Color.TRANSPARENT, 0, 12))
@@ -388,6 +389,7 @@ func _add_button(parent: Node, text: String, action: Callable) -> Button:
 func _add_heading(text: String) -> void:
 	var label := Label.new()
 	label.text = text
+	label.add_theme_font_override("font", CrewSuit.font(700))
 	label.add_theme_font_size_override("font_size", 16)
 	_options.add_child(label)
 
@@ -425,6 +427,7 @@ func _add_section(slot: String) -> void:
 		hint.text = "Struck-out colors are worn by a crewmate. No two suits match."
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hint.add_theme_color_override("font_color", _colors.mute)
+		hint.add_theme_font_override("font", CrewSuit.font(400))
 		hint.add_theme_font_size_override("font_size", 14)
 		_options.add_child(hint)
 

@@ -18,6 +18,8 @@ Status: built, not yet playtested. This is how [CHARACTER.md](./CHARACTER.md) wo
 
 **All the geometry is made in code, ported from the prototype**, so the game matches it and there are no model files to keep in step. Modelled `.glb` parts can replace pieces later without changing look data.
 
+The lettering on suits and in the locker is Rubik, as in the prototype. It's in `assets/fonts/rubik/` with its SIL Open Font License, which has to stay next to it.
+
 ## Posing
 
 **The body adds no per-frame network state.** Each peer works out arms, legs and wobble from what the player already replicates, so limbs don't match exactly between screens. Hands on a grip point or an item do.
@@ -92,7 +94,6 @@ That's well over the 8,000 triangles and 8 draw calls first aimed for. One crewm
 - **Mouth moving with voice**, which waits for proximity voice (M3).
 - **Secondary springs** on braids, the ponytail and the beanie bobble.
 - **The locker in the M3 lobby**, and looks kept in the crew's save.
-- **The Rubik font** from the prototype. The locker and suits use Godot's own font, made heavier.
 
 ## Risks
 
