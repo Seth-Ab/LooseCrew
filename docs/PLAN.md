@@ -81,6 +81,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - [x] Held/loose/secured state visible to both players.
 - [x] Grappling hook (added in the movement overhaul, #11): a handheld tool. In zero-g, RMB fires a line up to 15 m that attaches to the ship, holding RMB reels in to about 1 m from the anchor, and letting go detaches.
 - [x] Jetpack (added in the movement overhaul, #12): a suit upgrade, given to every player by the host's `--jetpack` flag until the shipyard sells it (M4). In zero-g, while not gripping, it thrusts in six directions and rolls on Q/E, with no level horizon. Drop and throw moved from Q to G for everyone.
+- [x] Crew characters and the crew locker (added ahead of M3): crewmates are full characters with a look the player picks, instead of capsules. The design is in [CHARACTER.md](./CHARACTER.md) and the build in [CHARACTER_TECH.md](./CHARACTER_TECH.md).
 
 **Playtest:** two friends on separate machines cross the shaft, recover after a miss and pass the tank into the socket. Both can see who is holding it. Repeat with simulated latency.
 
@@ -97,6 +98,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - The grappling hook sits on the test room's bay shelf and on the Jerry-Rig's spares shelf. With it in hand and gravity off, RMB fires the line (15 m) along the look direction. It attaches to the ship or misses, and the HUD says which. Hold RMB to reel in at up to 4 m/s, easing to a stop about 1 m short of the anchor. Let go to detach and coast. Gripping holds you in place: the reel pulls only while you drift, so hold LMB on arrival to catch the wall. Dropping, throwing or handing over the hook detaches it, and gravity coming on detaches it too. Check crossing the engine room with it, that the reel speed and the stop feel right, and that the line looks right from the other window with F4 latency on.
 - A loose tank that drifts slowly into the socket snaps in by itself.
 - Players don't collide with each other or with items.
+- Crewmates have bodies now. Check that you can tell who is who and what they hold from across the room and upside down, that a gripping hand reads as holding on, and that loose limbs are funny rather than distracting. `tools/look_test.sh` covers the look sync and the hand placement, headless.
 
 - **Jetpack** (decided in #12). A suit upgrade the host decides per player: `has_jetpack` travels in the spawn data, and a change goes out as a reliable RPC (and to a later joiner on connect). Until the shipyard sells it (M4's upgrades), the host's `--jetpack` flag gives everyone one. With it, gravity off and not gripping, the player flies: WASD thrust forward, back and sideways along the body's own axes, Space up and Ctrl down, at 3 m/s², adding speed up to 5 m/s in the thrust direction, with light damping (0.4/s) that slows you once you let go. There's no fuel yet. Q and E roll at 90°/s, and the mouse turns the body about its own axes with no pitch limit. Space no longer pulses while flying, and players without a jetpack keep the pulse. E still interacts when aimed at something in reach (or turns an LMB grab into a carry), and otherwise rolls while held. So E doesn't put on or take off a tank while flying: grip something first. A grip, or gravity coming back on, eases the body back upright over 0.5 s, facing where the view pointed, so walking and rail gripping keep the level horizon. The free orientation lives on the head: the collision capsule stays upright, and the visible body (with the tank on its back) turns about the eyes to follow it. The head's full rotation replicates, so other players see a rolled crewmate.
 
@@ -142,6 +144,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - [ ] Start screen with Make a Crew, Join a Crew and Settings. It replaces the M0 host/join screen: Make a Crew hosts and Join a Crew joins.
 - [ ] Make a Crew offers a new save or resuming an old one. The player who makes the crew is the Captain.
 - [ ] New save opens the crew lobby, which is also the ship select. Crewmates join, and the Captain picks a preset ship while the crew watches. Only the Jerry-Rig is offered for now, for 2–3 players.
+- [ ] Move the crew locker (built early, on the main menu and C) into the lobby, and keep each member's look in the save.
 - [ ] Starting the game locks the save to the crew in the lobby and gives each member a crew room.
 - [ ] Resuming a save checks that exactly the locked crew is present.
 - [ ] Settings screen with tabs (user, graphics, audio). Add options as features need them.

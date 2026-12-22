@@ -89,6 +89,7 @@ angular_damp = 0.3
 script = ExtResource("1_hook")
 item_type = &"grappling_hook"
 display_name = "Grappling hook"
+grip_radius = 0.06
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 shape = SubResource("BoxShape3D_hook")

@@ -60,10 +60,20 @@ extends CharacterBody3D
 ##   Air tanks:   E with a tank in hand (and nothing targeted) puts it on your
 ##                back, dropping the one you wore. E with empty hands (and
 ##                nothing targeted) takes the worn tank back into your hand.
+##   Locker:      C opens the crew locker (CrewLocker) to change how you look.
+##                Your player stands still or keeps its grip meanwhile
+##                (input_locked).
 ##   Debug:       F6 (host only) fails the oxygen recycler.
+##
+## Look: the owning peer sends its look (CrewLook) to the host, which cleans it
+## up, gives it a free suit color if a crewmate already wears that one, and
+## sends the result to every peer. Every peer then builds and poses the visible
+## body (CrewBody) itself, from the replicated state below.
 ##
 ## Running out of air (see LifeSupport) blacks the player out: the owning peer
 ## fades the screen, moves the player to the bridge and fades back in.
+
+signal look_changed
 
 const WALK_SPEED := 5.0
 const ACCELERATION := 40.0
@@ -107,6 +117,12 @@ const MANTLE_REACHES: Array[float] = [0.9, 1.2, 1.5]
 const BLACKOUT_FADE_S := 1.0
 const REMOTE_SMOOTHING := 15.0
 const REMOTE_SNAP_DISTANCE := 3.0
+## Hide a crewmate whose head is closer to the camera than this, so it doesn't
+## fill the view (players don't collide).
+const HIDE_DISTANCE := 0.4
+## The visible body walks when moving faster than this, with a stride this long.
+const WALK_POSE_SPEED := 0.5
+const STRIDE_LENGTH := 1.9
 
 const LAYER_WORLD := 1
 const LAYER_PLAYERS := 2
@@ -134,6 +150,8 @@ var bot := false
 ##             off (client, for tools/emergency_test.sh).
 ##   "late":   goes to the engine room and waits there with no tank (late
 ##             joiner, for tools/emergency_test.sh).
+##   "look":   changes its suit color, then asks for a look for the host's
+##             player, which must be ignored (client, for tools/look_test.sh).
 ##   "bridge": stays on the bridge, then quits (host, for
 ##             tools/emergency_test.sh).
 ## Empty means just walk in a circle.
@@ -142,6 +160,15 @@ var bot_script := ""
 ## decides: it travels in the spawn data, and changes go out as a reliable RPC.
 ## Until the shipyard exists, the host's --jetpack flag gives everyone one.
 var has_jetpack := false
+## What this player looks like, as the host decided it (see CrewLook). It
+## travels like has_jetpack: in the spawn data, then by reliable RPC.
+var look := CrewLook.DEFAULT.duplicate()
+## Owning peer: ignore movement and actions while the crew locker is open.
+var input_locked := false:
+	set(value):
+		input_locked = value
+		_push_charge = -1.0
+		_throw_charge = -1.0
 
 # Replicated by the Synchronizer from the owning peer.
 var sync_position := Vector3.ZERO
@@ -182,6 +209,11 @@ var _blackout_t := -1.0
 var _wake_at := Vector3.ZERO
 # The jetpack the spawn data gave, so a late joiner is told only of changes.
 var _spawn_jetpack := false
+var _spawn_look := {}
+# The visible body's hand on the grip, picked when the grip starts, or "".
+var _grip_hand := &""
+var _shown_velocity := Vector3.ZERO
+var _grip_was_held := false
 # Free orientation (jetpacking): the head holds the whole orientation.
 var _free := false
 # Easing back upright: seconds since it began, or -1. It slerps the head from
@@ -195,12 +227,15 @@ var _bot_roll := 0.0
 # How far the body follows the head's orientation: 0 upright, 1 free.
 var _body_follow := 0.0
 var _body_rest := Vector3.ZERO
+# $Body/Back relative to the visible body, which faces the other way.
+var _back_rest := Transform3D.IDENTITY
 
 @onready var _head: Node3D = $Head
 @onready var _camera: Camera3D = $Head/Camera3D
 @onready var _hand: Marker3D = $Head/Hand
 @onready var _back: Marker3D = $Body/Back
-@onready var _body: MeshInstance3D = $Body
+@onready var _body: Node3D = $Body
+@onready var _crew: CrewBody = $Body/CrewBody
 @onready var _grip_marker: MeshInstance3D = $GripMarker
 
 
@@ -213,11 +248,20 @@ static func find(tree: SceneTree, peer_id: int) -> Player:
 	return null
 
 
+## The color of a player's suit.
 static func crew_color(id: int) -> Color:
-	return Color.from_hsv(fmod(id * 0.618034, 1.0), 0.6, 0.9)
+	var player := find(Engine.get_main_loop() as SceneTree, id)
+	return CrewLook.color("suit_color", player.look.suit_color) if player else Color.GRAY
 
 
+## The name on a player's suit, or peer_label() if they didn't pick one.
 static func crew_name(id: int) -> String:
+	var player := find(Engine.get_main_loop() as SceneTree, id)
+	return player.look.name if player and player.look.name != "" else peer_label(id)
+
+
+## Names a player by its peer id, for logs.
+static func peer_label(id: int) -> String:
 	return "host" if id == 1 else "crew %d" % (id % 1000)
 
 
@@ -236,22 +280,25 @@ func _ready() -> void:
 	else:
 		global_position = sync_position
 	# Hide our own body so it doesn't block the first-person camera.
-	$Body.visible = not is_local
-	$Head/Visor.visible = not is_local
+	_body.visible = not is_local
 	collision_layer = LAYER_PLAYERS
 	collision_mask = LAYER_WORLD
 	_grip_marker.top_level = true
-	var material := StandardMaterial3D.new()
-	material.albedo_color = crew_color(peer_id())
-	$Body.material_override = material
-	_grip_marker.material_override = material
+	_grip_marker.material_override = StandardMaterial3D.new()
 	_body_rest = _body.position
 	_spawn_jetpack = has_jetpack
+	_spawn_look = look
+	_crew.pivot = CrewBody.EYES
+	_crew.floats = false
+	_back_rest = _crew.global_transform.affine_inverse() * _back.global_transform
+	_show_look()
 	if multiplayer.is_server():
 		multiplayer.peer_connected.connect(_on_peer_connected)
 	print("[player] ready %s (local=%s)" % [name, is_local])
 	if has_jetpack:
 		print("[player] %s has a jetpack" % name)
+	if is_local:
+		request_look(CrewLook.mine)
 
 
 func peer_id() -> int:
@@ -341,12 +388,62 @@ func _apply_jetpack(on: bool) -> void:
 func _on_peer_connected(peer: int) -> void:
 	if has_jetpack != _spawn_jetpack:
 		_apply_jetpack.rpc_id(peer, has_jetpack)
+	if look != _spawn_look:
+		_apply_look.rpc_id(peer, look)
+
+
+# --- Look --------------------------------------------------------------------
+
+## Owning peer. Asks the host for this look. Every peer, this one included,
+## shows it once the host has checked it.
+func request_look(wanted: Dictionary) -> void:
+	if multiplayer.is_server():
+		_host_set_look(wanted)
+	else:
+		_submit_look.rpc_id(1, wanted)
+
+
+## The suit colors the rest of the crew wears.
+func taken_suits() -> Array:
+	var taken := []
+	for player: Player in get_tree().get_nodes_in_group("players"):
+		if player != self:
+			taken.append(player.look.suit_color)
+	return taken
+
+
+@rpc("any_peer", "reliable")
+func _submit_look(wanted: Dictionary) -> void:
+	if multiplayer.is_server() and multiplayer.get_remote_sender_id() == peer_id():
+		_host_set_look(wanted)
+
+
+func _host_set_look(wanted: Dictionary) -> void:
+	_apply_look.rpc(CrewLook.with_free_suit(CrewLook.sanitize(wanted), taken_suits()))
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _apply_look(new_look: Dictionary) -> void:
+	if multiplayer.get_remote_sender_id() != 1:
+		return
+	look = CrewLook.sanitize(new_look)
+	print("[player] %s look %s" % [name, CrewLook.describe(look)])
+	_show_look()
+	look_changed.emit()
+
+
+func _show_look() -> void:
+	# Our own body is never seen, so don't build it.
+	if not is_multiplayer_authority():
+		_crew.set_look(look)
+	(_grip_marker.material_override as StandardMaterial3D).albedo_color = \
+		CrewLook.color("suit_color", look.suit_color)
 
 
 # --- Input -----------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_multiplayer_authority() or is_blacked_out():
+	if not is_multiplayer_authority() or is_blacked_out() or input_locked:
 		return
 	if event.is_action_released("roll_right"):
 		_roll_right_blocked = false
@@ -381,13 +478,16 @@ func _physics_process(delta: float) -> void:
 		_write_sync()
 		return
 
-	var grip_held := _bot_grip if bot else Input.is_action_pressed("grip")
+	var grip_held := _bot_grip if bot else _pressed("grip")
+	if input_locked and not bot:
+		grip_held = _grip_was_held  # Hold on while the locker is open.
+	_grip_was_held = grip_held
 	_update_grab(grip_held)
 	if _gripping and not grip_held:
 		_release_grip()
 	elif grip_held and not _gripping and _grab_item == null and _regrip_timer <= 0.0:
 		_try_catch()
-	var reel_hook := _update_hook(_bot_use if bot else Input.is_action_pressed("use_item"))
+	var reel_hook := _update_hook(_bot_use if bot else _pressed("use_item"))
 	_update_orientation(delta)
 
 	motion_mode = MOTION_MODE_GROUNDED if GameState.gravity_on else MOTION_MODE_FLOATING
@@ -423,7 +523,18 @@ func _blackout_tick(delta: float) -> void:
 		_blackout_t = -1.0
 
 
+## Input that reads as nothing while the locker is open.
+func _pressed(action: StringName) -> bool:
+	return not input_locked and Input.is_action_pressed(action)
+
+
+func _just_pressed(action: StringName) -> bool:
+	return not input_locked and Input.is_action_just_pressed(action)
+
+
 func _move_input() -> Vector2:
+	if input_locked:
+		return Vector2.ZERO
 	if bot:
 		var walking := bot_script == "" or (bot_script == "items" and _bot_time < 2.0)
 		return Vector2(0.0, -1.0) if walking else Vector2.ZERO
@@ -491,6 +602,8 @@ func _start_upright() -> void:
 func _roll_input() -> float:
 	if bot:
 		return _bot_roll
+	if input_locked:
+		return 0.0
 	var right := 0.0 if _roll_right_blocked else Input.get_action_strength("roll_right")
 	return Input.get_action_strength("roll_left") - right
 
@@ -498,7 +611,7 @@ func _roll_input() -> float:
 ## Thrust input in the body's frame: x right, y up, z back.
 func _jet_input() -> Vector3:
 	var input := _move_input()
-	var vertical := 0.0 if bot else Input.get_axis("jet_down", "jet_up")
+	var vertical := 0.0 if bot or input_locked else Input.get_axis("jet_down", "jet_up")
 	return Vector3(input.x, vertical, input.y)
 
 
@@ -510,13 +623,13 @@ func _walk(delta: float) -> void:
 	velocity.z = move_toward(velocity.z, target.z, ACCELERATION * delta)
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
-	elif Input.is_action_just_pressed("push"):
+	elif _just_pressed("push"):
 		velocity.y = JUMP_VELOCITY
 
 
 func _drift(_delta: float) -> void:
 	_push_charge = -1.0
-	if Input.is_action_just_pressed("push") and _thruster_timer <= 0.0:
+	if _just_pressed("push") and _thruster_timer <= 0.0:
 		var input := _move_input()
 		var basis := _camera.global_basis
 		var dir := basis * Vector3(input.x, 0.0, input.y)
@@ -591,7 +704,7 @@ func _grip_move(delta: float) -> void:
 	velocity = velocity.lerp(climb + spring, 1.0 - exp(-CATCH_DAMPING * delta))
 
 	# Aimed push: hold to charge, release to launch along the view.
-	if Input.is_action_just_pressed("push"):
+	if _just_pressed("push"):
 		_push_charge = 0.0
 	elif _push_charge >= 0.0:
 		_push_charge += delta
@@ -878,6 +991,10 @@ func _process(delta: float) -> void:
 	var free := _free if is_multiplayer_authority() else sync_free
 	_body_follow = move_toward(_body_follow, 1.0 if free else 0.0, delta / UPRIGHT_S)
 	_pose_body()
+	# Our own body is never built, and as a session ends we briefly stop being
+	# our own player's authority.
+	if _crew.is_built():
+		_pose_crew(delta)
 	_grip_marker.visible = is_gripping()
 	if _grip_marker.visible:
 		_grip_marker.global_position = _grip_point if is_multiplayer_authority() else sync_grip_point
@@ -889,6 +1006,61 @@ func _process(delta: float) -> void:
 func _pose_body() -> void:
 	var tilt := Basis(Quaternion.IDENTITY.slerp(_head.quaternion, _body_follow))
 	_body.transform = Transform3D(tilt, _head.position + tilt * (_body_rest - _head.position))
+
+
+## Poses a crewmate's visible body from what this peer knows about them. First
+## match wins: blacked out, gripping, jetpacking, drifting, walking, standing.
+func _pose_crew(delta: float) -> void:
+	var item := held_item()
+	var air := LifeSupport.find(get_tree())
+	var limp: bool = air != null and air.breathing_of(peer_id())[0] == LifeSupport.Source.BLACKOUT
+	var pose := "stand"
+	var speed := 0.0
+	_crew.reach.clear()
+	if limp:
+		pose = "collapsed" if GameState.gravity_on else "out"
+	elif sync_gripping:
+		pose = "grip"
+	elif sync_free:
+		pose = "fly"
+	elif not GameState.gravity_on:
+		pose = "drift"
+	else:
+		speed = Vector2(sync_velocity.x, sync_velocity.z).length()
+	var walking := speed > WALK_POSE_SPEED
+	_crew.stride = fmod(_crew.stride + speed / STRIDE_LENGTH * TAU * delta, TAU) if walking else 0.0
+	_crew.stride_size = move_toward(_crew.stride_size, 0.26 if walking else 0.0, delta)
+	if item and not limp:
+		_crew.reach[&"hand_r"] = _palm_on(item)
+	if pose == "grip":
+		if _grip_hand == &"":
+			# The nearer hand, or the free one.
+			var on_right := _crew.to_local(sync_grip_point).x < 0.0
+			_grip_hand = &"hand_r" if on_right and item == null else &"hand_l"
+		elif item and _grip_hand == &"hand_r":
+			_grip_hand = &"hand_l"
+		_crew.reach[_grip_hand] = sync_grip_point
+	else:
+		_grip_hand = &""
+	# Thrust is what the velocity gains beyond what the damping takes away.
+	_shown_velocity = _shown_velocity.lerp(sync_velocity, 1.0 - exp(-8.0 * delta))
+	var push := (sync_velocity - _shown_velocity) * 8.0 + sync_velocity * JET_DAMPING
+	_crew.thrust = clampf(push.length() / JET_ACCEL, 0.0, 1.0) if sync_free and has_jetpack else 0.0
+	_crew.look_basis = _head.global_basis * Basis(Vector3.UP, PI)
+	_crew.set_gear(worn_item() is AirTank, has_jetpack)
+	_crew.tick(delta, pose)
+	# What's on the back leans with the body.
+	_back.global_transform = _crew.body_transform() * _back_rest
+	var camera := get_viewport().get_camera_3d()
+	_body.visible = camera == null \
+		or camera.global_position.distance_to(_head.global_position) > HIDE_DISTANCE
+
+
+## Where the right palm goes to hold `item`: its outer side, at hand height.
+func _palm_on(item: Item) -> Vector3:
+	var hand := hand_transform()
+	var out := (hand.basis.x * 0.8 + hand.basis.z * 0.6).normalized()
+	return hand.origin + out * item.grip_radius
 
 
 ## Read by the HUD for the local player.
@@ -1019,6 +1191,11 @@ func _bot_steps() -> Array:
 		"late":
 			return [
 				[1.0, func() -> void: _bot_teleport(Vector3(4.0, 0.1, 5.5))],       # engine room
+			]
+		"look":
+			return [
+				[3.0, func() -> void: request_look(CrewLook.mine.merged({"suit_color": "navy"}, true))],
+				[3.5, func() -> void: find(get_tree(), 1)._submit_look.rpc_id(1, {"name": "Hacked"})],
 			]
 		"bridge":
 			return [

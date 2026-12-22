@@ -40,6 +40,7 @@ Closes #
 | `tools/movement_test.sh` | | n/a |
 | `tools/session_test.sh` | | |
 | `tools/emergency_test.sh` | | |
+| `tools/look_test.sh` | | |
 | New tests (name them) | | |
 
 Manual checks done (for example `tools/run_two.sh`, two machines):
