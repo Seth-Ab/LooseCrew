@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ship/alarm_light.gd" id="5_alarm"]
+[ext_resource type="Script" path="res://scripts/ship/observation_deck.gd" id="6_deck"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_crate"]
 albedo_color = Color(0.85, 0.55, 0.2, 1)
@@ -41,3 +42,6 @@ font_size = 56
 outline_size = 12
 modulate = Color(0.95, 0.9, 0.55, 1)
 text = "ENGINE"
+
+[node name="ObservationDeck" type="Node3D" parent="."]
+script = ExtResource("6_deck")

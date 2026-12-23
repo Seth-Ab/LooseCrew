@@ -43,6 +43,9 @@ const STILL_SPEED := 0.1
 ## "zero_g_route" (optional): "start" beside a ladder ([feet position, yaw]), the
 ## feet height to pull up to, then legs of [where to push toward, the region the
 ## feet must end up in, whether to catch something there or just drift through].
+## "deck_route" (optional): another such route. "railing" (optional): "starts"
+## to walk into a railing from, facing "yaw", staying in "deck", and a floor area
+## "under" the deck that must have "headroom" (m) clear of anything solid.
 ## "sealed_from" (optional): eye positions that must see only the ship's inside.
 ## "exterior" (optional): the exterior hull's path under Main, and
 ## "exterior_probe": [from, to] for a ray from outside that must hit it.
@@ -83,6 +86,7 @@ const WORLDS := {
 			AABB(Vector3(-7.0, -0.2, -7.0), Vector3(14.0, 3.2, 11.0)),  # main deck mid
 			AABB(Vector3(1.65, -0.2, 0.8), Vector3(2.4, 3.8, 2.4)),     # shaft
 			AABB(Vector3(-7.0, 3.3, -7.0), Vector3(14.0, 3.2, 10.5)),   # crew deck
+			AABB(Vector3(-0.85, 3.3, 3.4), Vector3(1.7, 2.6, 0.75)),    # opening to the observation deck
 			AABB(Vector3(-7.0, -0.2, 4.0), Vector3(14.0, 6.7, 8.0)),    # engine room
 		],
 		"ladder": [Vector3(2.6, 0.05, 2.0), PI / 2.0],  # facing -x, at the rungs
@@ -95,10 +99,11 @@ const WORLDS := {
 		# hatch, then held HOLD_DISTANCE below it.
 		"catch_y": Vector2(2.5, 4.5),
 		"settle_y": Vector2(3.6, 4.6),
-		"open_space": [Vector3(-3.0, 3.0, 6.5), PI],  # engine room, facing +z
+		# Engine room, aft of the observation deck, facing +z.
+		"open_space": [Vector3(-3.0, 3.0, 7.8), PI],
 		"rail_slide": [Vector3(0.0, 0.05, 10.9), PI, "EngineRailStern"],  # facing +z
-		# Engine room, upper half, facing the stern wall across the room.
-		"hook_reel": [Vector3(-3.0, 3.0, 4.6), PI],
+		# Engine room, aft of the observation deck, facing the port wall over the recycler.
+		"hook_reel": [Vector3(0.5, 3.0, 9.0), PI / 2.0],
 		# Engine room stern, facing the bow down the hall to the bridge.
 		"hook_miss": [Vector3(0.0, 0.05, 11.0), 0.0],
 		# From the middle of each octagonal hall, 2.6 m: through the side wall
@@ -115,6 +120,7 @@ const WORLDS := {
 			["crew 3", Vector3(0.0, 3.55, -4.5), -PI / 2.0, 2.6],
 			# Onto the platform, short of its guard rail.
 			["bridge ladder", Vector3(0.0, 3.55, -5.5), 0.0, 2.1],
+			["observation deck", Vector3(0.0, 3.55, 2.5), PI, 2.6],
 		],
 		"bridge_climb": {
 			"ladder": [Vector3(-2.05, 0.05, -7.7), -PI / 2.0],  # facing +x, at the rungs
@@ -136,10 +142,38 @@ const WORLDS := {
 				[Vector3(-3.0, 4.9, -7.7), AABB(Vector3(-3.2, 2.8, -8.6), Vector3(1.2, 2.0, 1.6)), false],
 			],
 		},
+		# The observation deck: walk into the railing at each x, facing the
+		# stern. Over "under", nothing solid is lower than "headroom".
+		"railing": {
+			"starts": [Vector3(-6.3, 3.55, 5.6), Vector3(-1.0, 3.55, 5.0), Vector3(1.5, 3.55, 5.0), Vector3(4.9, 3.55, 5.0)],
+			"yaw": PI,
+			"deck": AABB(Vector3(-6.85, 3.4, 4.15), Vector3(12.35, 1.5, 2.27)),
+			"under": AABB(Vector3(-6.7, 0.0, 4.9), Vector3(12.0, 0.0, 1.5)),
+			"headroom": 3.2,
+		},
+		# From the engine room floor up EngineRailUp and round the deck's open
+		# end. Along the deck and over the railing to the stern, down to the
+		# floor, and back up over the railing.
+		"deck_route": {
+			"start": [Vector3(6.05, 0.05, 5.0), -PI / 2.0],
+			"pull_to_y": 3.75,
+			"legs": [
+				[Vector3(3.6, 4.6, 6.42), AABB(Vector3(-6.85, 3.4, 4.15), Vector3(12.35, 1.8, 2.27)), true],
+				[Vector3(-2.5, 5.4, 4.15), AABB(Vector3(-6.85, 3.4, 4.15), Vector3(5.85, 1.8, 2.27)), true],
+				[Vector3(-2.6, 6.5, 5.6), AABB(Vector3(-6.85, 3.9, 4.15), Vector3(5.85, 1.3, 2.27)), true],
+				[Vector3(-3.0, 6.3, 11.85), AABB(Vector3(-6.85, 3.0, 9.5), Vector3(6.0, 2.2, 2.35)), true],
+				[Vector3(-3.0, 0.0, 9.5), AABB(Vector3(-6.85, -0.1, 8.0), Vector3(6.0, 1.2, 3.85)), true],
+				[Vector3(-3.0, 6.5, 8.2), AABB(Vector3(-6.85, 3.8, 6.9), Vector3(6.0, 1.4, 3.0)), true],
+				[Vector3(-3.0, 6.3, 4.15), AABB(Vector3(-6.85, 3.4, 4.15), Vector3(5.85, 1.8, 2.0)), true],
+			],
+		},
 		"sealed_from": [
 			Vector3(-1.0, 5.1, -7.7), Vector3(1.0, 5.1, -7.7), Vector3(0.0, 6.2, -8.0), Vector3(0.0, 3.8, -7.0),
 			Vector3(0.0, 5.1, -6.0), Vector3(-3.0, 6.3, -7.3), Vector3(3.0, 6.3, -7.3), Vector3(-3.0, 4.5, -9.5),
 			Vector3(3.0, 4.5, -9.5), Vector3(-2.35, 1.6, -7.7), Vector3(0.0, 1.6, -11.0),
+			# Round the observation deck's doorway, in it, and under the deck.
+			Vector3(0.0, 5.1, 2.5), Vector3(0.0, 5.1, 3.75), Vector3(-0.8, 3.6, 3.75), Vector3(0.8, 5.85, 3.75),
+			Vector3(0.0, 5.1, 5.2), Vector3(-6.5, 6.3, 4.4), Vector3(6.2, 4.5, 4.6), Vector3(0.0, 1.6, 5.2),
 		],
 		# scenes/ship/jerry_rig_exterior.tscn. The probe comes down onto the
 		# spine over the crew deck.
@@ -206,7 +240,12 @@ func _initialize() -> void:
 		_phases.append(["bridge ladder: from the crew hall back down (gravity on)", 10.0, _phase_descent])
 	if W.has("zero_g_route"):
 		_phases.append(["bridge ladder: pull up, through to the crew hall and back (zero-g)", 20.0,
-			_phase_zero_g_route])
+			_phase_zero_g_route.bind(W.zero_g_route)])
+	if W.has("deck_route"):
+		_phases.append(["observation deck: round the open end and over the railing (zero-g)", 30.0,
+			_phase_zero_g_route.bind(W.deck_route)])
+	if W.has("railing"):
+		_phases.append(["observation deck: the railing holds, with headroom below (gravity on)", 20.0, _phase_railing])
 	if W.has("doorways"):
 		_phases.append(["walk through every doorway and back (gravity on)", 30.0, _phase_doorways])
 	_phases.append(["grappling hook: fire at a wall, coast, fire again and reel in (zero-g)", 10.0,
@@ -389,8 +428,7 @@ func _phase_descent(_delta: float) -> bool:
 ## Gravity off: pull up the ladder with W, then follow the route's legs, each an
 ## aimed push. A leg that catches presses Grip on reaching its region and must
 ## come to rest inside it.
-func _phase_zero_g_route(_delta: float) -> bool:
-	var route: Dictionary = W.zero_g_route
+func _phase_zero_g_route(_delta: float, route: Dictionary) -> bool:
 	if _d.is_empty():
 		_set_gravity(false)
 		_teleport(route.start[0], route.start[1], 0.0)
@@ -417,6 +455,8 @@ func _phase_zero_g_route(_delta: float) -> bool:
 						return _fail("leg %d ended at %s, expected in %s" % [_d.leg, _fmt(pos), region])
 					print("  leg %d: caught at %s" % [_d.leg, _fmt(pos)])
 				_d.leg += 1
+				if _d.leg >= route.legs.size():
+					return true
 				var to: Vector3 = route.legs[_d.leg][0] - _camera.global_position
 				_player.reset_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
 				Input.action_press("push")
@@ -445,6 +485,41 @@ func _phase_zero_g_route(_delta: float) -> bool:
 				_d.catching = false
 				_d.stage = "rest"
 				_d.stage_t = _phase_t
+	return false
+
+
+## Gravity on: from each start, walk at the railing for a while. The feet must
+## reach it and stay on the deck. (A running jump does clear it.)
+func _phase_railing(_delta: float) -> bool:
+	var railing: Dictionary = W.railing
+	if _d.is_empty():
+		_set_gravity(true)
+		var space := _player.get_world_3d().direct_space_state
+		var under: AABB = railing.under
+		for i in 25:
+			for j in 5:
+				var from := under.position + under.size * Vector3(i / 24.0, 0, j / 4.0) + Vector3.UP * 1.0
+				var up := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.UP * 6.0, P.LAYER_WORLD))
+				if up.is_empty() or up.position.y < railing.headroom or up.position.y > W.deck_floor_y:
+					return _fail("over %s the deck is %s" % [_fmt(from), "missing" if up.is_empty() else "at y=%.2f" % up.position.y])
+		_d.i = -1
+		_d.stage_t = -INF
+		_d.waiting = "the walk into the railing"
+	var pos := _player.global_position
+	var t: float = _phase_t - _d.stage_t
+	if t > 1.8:
+		if _d.i >= 0:
+			if pos.z < railing.deck.end.z - 0.6:
+				return _fail("stopped at %s, short of the railing" % _fmt(pos))
+			print("  held at %s" % _fmt(pos))
+		_d.i += 1
+		if _d.i >= railing.starts.size():
+			return true
+		_teleport(railing.starts[_d.i], railing.yaw, 0.0)
+		_d.stage_t = _phase_t
+		Input.action_press("move_forward")
+	elif not railing.deck.has_point(pos):
+		return _fail("got off the deck at %s" % _fmt(pos))
 	return false
 
 
