@@ -37,6 +37,8 @@ const STATE_NAMES := ["loose", "held", "secured", "worn"]
 @export var display_name := "Tank"
 ## Whether a player can put this on their back (E with it in hand).
 @export var wearable := false
+## How far from the middle a carrying hand holds it.
+@export var grip_radius := 0.14
 
 # Authoritative state. Spawn-synced for late joiners and kept current by
 # `_apply_state` on every peer.
@@ -121,9 +123,9 @@ func describe() -> String:
 	var text := "%s: loose" % display_name
 	match state():
 		State.HELD:
-			text = "%s: held by %s" % [display_name, Player.crew_name(holder())]
+			text = "%s: held by %s" % [display_name, Player.peer_label(holder())]
 		State.WORN:
-			text = "%s: worn by %s" % [display_name, Player.crew_name(holder())]
+			text = "%s: worn by %s" % [display_name, Player.peer_label(holder())]
 		State.SECURED:
 			text = "%s: secured in %s" % [display_name, socket_name()]
 	var extra := detail()

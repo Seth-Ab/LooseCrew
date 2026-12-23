@@ -1,0 +1,161 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/crew_locker.gd" id="1_locker"]
+
+[node name="CrewLocker" type="CanvasLayer"]
+layer = 10
+visible = false
+script = ExtResource("1_locker")
+
+[node name="Root" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="Stage" type="Control" parent="Root"]
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="View" type="SubViewportContainer" parent="Root/Stage"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 6
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+stretch = true
+
+[node name="Top" type="HBoxContainer" parent="Root/Stage"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 60.0
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Root/Stage/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.4)
+theme_override_constants/shadow_offset_x = 0
+text = "Crew locker"
+
+[node name="Who" type="HBoxContainer" parent="Root/Stage/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+mouse_filter = 2
+
+[node name="Bottom" type="VBoxContainer" parent="Root/Stage"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -114.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Lights" type="HBoxContainer" parent="Root/Stage/Bottom"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="DistanceBox" type="PanelContainer" parent="Root/Stage/Bottom/Lights"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Row" type="HBoxContainer" parent="Root/Stage/Bottom/Lights/DistanceBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="DistanceLabel" type="Label" parent="Root/Stage/Bottom/Lights/DistanceBox/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Distance"
+
+[node name="Distance" type="HSlider" parent="Root/Stage/Bottom/Lights/DistanceBox/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+size_flags_vertical = 4
+step = 0.1
+
+[node name="DistanceText" type="Label" parent="Root/Stage/Bottom/Lights/DistanceBox/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+
+[node name="Poses" type="HBoxContainer" parent="Root/Stage/Bottom"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Panel" type="PanelContainer" parent="Root"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Root/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Tabs" type="HBoxContainer" parent="Root/Panel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Scroll" type="ScrollContainer" parent="Root/Panel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Pad" type="MarginContainer" parent="Root/Panel/Rows/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 8
+
+[node name="Options" type="VBoxContainer" parent="Root/Panel/Rows/Scroll/Pad"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Foot" type="HBoxContainer" parent="Root/Panel/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Randomize" type="Button" parent="Root/Panel/Rows/Foot"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Randomize"
+
+[node name="Undo" type="Button" parent="Root/Panel/Rows/Foot"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Undo"
+
+[node name="Done" type="Button" parent="Root/Panel/Rows/Foot"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Done"

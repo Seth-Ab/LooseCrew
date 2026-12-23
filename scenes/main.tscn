@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/main_menu.tscn" id="3_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/debug_overlay.tscn" id="4_debug"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/crew_locker.tscn" id="6_locker"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -32,3 +33,5 @@ current = true
 [node name="Hud" parent="." instance=ExtResource("5_hud")]
 
 [node name="DebugOverlay" parent="." instance=ExtResource("4_debug")]
+
+[node name="CrewLocker" parent="." instance=ExtResource("6_locker")]

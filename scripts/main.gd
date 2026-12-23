@@ -7,7 +7,7 @@ extends Node
 ## Flags (after `--`): --host, --join[=ADDRESS], --port=N, --latency=MS,
 ##                     --world=NAME, --bot, --bot-NAME, --log-players,
 ##                     --quit-on-end, --fail-recycler[=SECONDS], --air-scale=X,
-##                     --jetpack
+##                     --jetpack, --look=SLOT:ID,..., --locker
 ## --world picks a scene from WORLDS (default jerry_rig). Every peer in a
 ## session must use the same one. The --bot-* flags pick a scripted sequence
 ## for the local player (see the end of scripts/player/player.gd).
@@ -16,6 +16,8 @@ extends Node
 ## SECONDS after the session starts (default 0), like the F6 debug key.
 ## --air-scale (host) scales LifeSupport's air durations, for tests.
 ## --jetpack (host) gives every player a jetpack, until the shipyard sells it.
+## --look plays with that look instead of the saved one (see CrewLook), for
+## example --look=name:Moss,suit_color:teal. --locker opens the crew locker.
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 ## Item scenes by spawn-marker name minus its trailing digits. Each one must
@@ -57,7 +59,11 @@ func _ready() -> void:
 	Network.session_started.connect(_on_session_started)
 	Network.session_ended.connect(_on_session_ended)
 	_players.child_entered_tree.connect(_on_player_added)
+	$MainMenu.locker_pressed.connect($CrewLocker.open)
 	_use_menu_view()
+	if not Array(OS.get_cmdline_user_args()).any(
+			func(arg: String) -> bool: return arg.begins_with("--look=")):
+		CrewLook.load_mine()
 	_apply_command_line()
 
 
@@ -92,6 +98,10 @@ func _apply_command_line() -> void:
 				LifeSupport.time_scale = maxf(value.to_float(), 0.01)
 			"--jetpack":
 				_jetpack = true
+			"--look":
+				CrewLook.use_flag(value)
+			"--locker":
+				$CrewLocker.open.call_deferred()
 			_:
 				if parts[0].begins_with("--bot-"):
 					_bot = true
@@ -144,13 +154,16 @@ func _use_menu_view() -> void:
 func _spawn_player(peer_id: int) -> void:
 	var spawn_points := $World/SpawnPoints.get_children()
 	var spawn: Node3D = spawn_points[_players.get_child_count() % spawn_points.size()]
-	_player_spawner.spawn([peer_id, spawn.global_position, _jetpack])
+	var taken := _players.get_children().map(
+		func(player: Player) -> String: return player.look.suit_color)
+	var look := CrewLook.with_free_suit(CrewLook.DEFAULT, taken)
+	_player_spawner.spawn([peer_id, spawn.global_position, _jetpack, look])
 	print("[main] spawned player %d" % peer_id)
 
 
 ## PlayerSpawner's spawn function. It runs on every peer, late joiners included,
-## with the host's [peer_id, spawn position, has a jetpack]. These have to
-## travel as spawn data: a client's player owns its own Synchronizer, so the
+## with the host's [peer_id, spawn position, has a jetpack, look]. The look is a
+## default one until the player's own reaches the host. These have to travel as spawn data: a client's player owns its own Synchronizer, so the
 ## host has no spawn state of its own to send for it.
 func _create_player(data: Array) -> Node:
 	var player := PLAYER_SCENE.instantiate()
@@ -158,6 +171,7 @@ func _create_player(data: Array) -> Node:
 	player.position = data[1]
 	player.sync_position = data[1]
 	player.has_jetpack = data[2]
+	player.look = CrewLook.sanitize(data[3])
 	return player
 
 
@@ -237,6 +251,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("debug_fail_recycler"):
 		_fail_recyclers()
+	elif event.is_action_pressed("crew_locker"):
+		$CrewLocker.open()
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed \

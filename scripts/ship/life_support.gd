@@ -195,7 +195,7 @@ func _next_respawn() -> Vector3:
 
 @rpc("authority", "call_local", "reliable")
 func _apply_black_out(peer_id: int, wake_at: Vector3) -> void:
-	print("[air] blackout %d (%s), waking at %s" % [peer_id, Player.crew_name(peer_id),
+	print("[air] blackout %d (%s), waking at %s" % [peer_id, Player.peer_label(peer_id),
 		wake_at.snappedf(0.01)])
 	var player := Player.find(get_tree(), peer_id)
 	if player and player.is_multiplayer_authority():
