@@ -1,0 +1,188 @@
+# Jerry-Rig ship design
+
+Status: designed, not yet built. The ship in the game is still the gray box described in [PLAN.md](./PLAN.md) (M2 decisions). Tickets [#27](https://github.com/Seth-Ab/LooseCrew/issues/27) to [#50](https://github.com/Seth-Ab/LooseCrew/issues/50) build this design.
+
+The Jerry-Rig is what you get when a crew can't afford a ship but can afford parts of several. **Many ships, one hull:** nothing matches and everything holds. It starts bare and working. Every upgrade has a marked empty mount from day one, so the crew can see what's missing, and the ship fills up as they earn it.
+
+The original is an interactive 3D page, the [Jerry-Rig ship design](https://claude.ai/artifact/72WFgDrHdHpiSunEm8nSAJ). A pinned copy with its source is in [design/jerry-rig/](./design/jerry-rig/README.md). Its coordinates are the game's, so exact positions come from there. It shows each view on **Day one** and **Fitted out**, in ship light and in an alarm.
+
+Three kinds of statement are mixed in the design, and this page marks them:
+
+- **Settled:** the layout, the look, and how the engines and gravity stabilizer work.
+- **Placeholder:** every number for gas, thrust, distance, time and wear. Tune them in playtests.
+- **Proposal:** where each upgrade goes, and the fuel pump, sensor dish and better stabilizer, which weren't in the game plan. [#49](https://github.com/Seth-Ab/LooseCrew/issues/49) settles what they do.
+
+## What changes from the gray box
+
+Rooms, doorways, rails and item spots stay where they are, with these exceptions:
+
+- A **bridge ladder** joins the crew deck to the bridge.
+- An **observation deck** opens off the crew-deck hall into the top half of the engine room.
+- The **engine room** loses its engine block and gains four thruster bays, a gas tank and the gravity stabilizer. Its stern handrail splits into three.
+- The handrail across the aft end of the crew hall becomes upright rails beside the new doorway.
+
+The outer hull keeps its shape. New parts are plates and trim on top of it, so nothing reaches into the rooms.
+
+## The kit of parts
+
+Every room is built from the same nine pieces. What changes from room to room is one donor color and the clutter.
+
+| Piece | Size | Rule |
+| --- | --- | --- |
+| Rib | 0.13 m deep octagon in halls, 0.13 m wide strips in rooms | One each side of every doorway, then at most every 2.5 m |
+| Light strip | Up to 1.25 m, on the 45° slope 0.45 m from the corner | The main light source. A few are dead, at most one per room |
+| Panel | Raised 35 mm, rounded corners | Two per bay: a low one to 1 m and a tall one above |
+| Open bay | A missing tall panel with pipes behind it | One or two per room, more in the engine room. Never right beside something used in an emergency |
+| Patch | A bolted plate, turned 3 to 4 degrees | One or two per room, in the donor color |
+| Doorway | Orange frame through the full wall, 2.4 m high | Every way through, and nothing else |
+| Empty mount | Dark plate, white corners, name of the part | Shows where an upgrade goes. The part replaces it |
+| Rail | 35 mm radius, dark end caps | Position and length as in the scene |
+| Sign | Pale plate, dark Rubik lettering | Upright in halls, on the slope above the door |
+
+## Colors
+
+**These six carry meaning. Never use them as decoration:**
+
+| Color | Hex | Godot | Use |
+| --- | --- | --- | --- |
+| Grip yellow | `#f2b81a` | `Color(0.949, 0.722, 0.102)` | Anything you can hold: rails, ladders, handles |
+| Way-through orange | `#d98c33` | `Color(0.851, 0.549, 0.200)` | Doorways, the hatch, outer window trim |
+| Air blue | `#5999d9` | `Color(0.349, 0.600, 0.851)` | Air tanks and air pipes |
+| Cartridge green | `#4dbf8c` | `Color(0.302, 0.749, 0.549)` | Recycler parts and "working" lamps |
+| Fuel pink | `#e0569b` | `Color(0.878, 0.337, 0.608)` | Gas in the tank and in live hoses |
+| Gravity lilac | `#b9a2ff` | `Color(0.725, 0.635, 1.000)` | The stabilizer core and its coils |
+
+Shared by every room:
+
+| Color | Hex | Godot | Use |
+| --- | --- | --- | --- |
+| Wall | `#9ea3ad` | `Color(0.620, 0.639, 0.678)` | Base walls, same as the gray box |
+| Panel | `#b3b8c1` | `Color(0.702, 0.722, 0.757)` | Raised panels |
+| Rib | `#7d838f` | `Color(0.490, 0.514, 0.561)` | Ribs, frames, trim |
+| Floor | `#5c616b` | `Color(0.361, 0.380, 0.420)` | Floor |
+| Floor tile | `#686e79` | `Color(0.408, 0.431, 0.475)` | Tiles on the floor |
+| Light strip | `#fff3df` | `Color(1.000, 0.953, 0.875)` | Warm white, glowing |
+
+Donor colors, one per room, for the ship its panels came from:
+
+| Color | Hex | Godot | Use |
+| --- | --- | --- | --- |
+| Teal | `#3f8f8c` | `Color(0.247, 0.561, 0.549)` | Bridge, Crew 3 |
+| Bone | `#ddd5c2` | `Color(0.867, 0.835, 0.761)` | Utility, crew deck |
+| Olive | `#7b8055` | `Color(0.482, 0.502, 0.333)` | Artillery port |
+| Navy | `#40598c` | `Color(0.251, 0.349, 0.549)` | Artillery starboard, cargo |
+| Slate | `#56657d` | `Color(0.337, 0.396, 0.490)` | Engine room |
+| Plum | `#7d5f8c` | `Color(0.490, 0.373, 0.549)` | Crew 1 |
+| Brass | `#b08a4a` | `Color(0.690, 0.541, 0.290)` | Crew 2, pipes |
+
+`ship.js` draws the engine room's panels in a lighter slate, `#687a97` (`Color(0.408, 0.478, 0.592)`), than the `#56657d` its color list gives. Pick one by eye when building the kit. The remaining small colors (dark metal, steel, tape, hull grays) are at the top of `ship.js`.
+
+## The rooms
+
+### Main deck: work
+
+| Room | Came from | Donor color | Character |
+| --- | --- | --- | --- |
+| Bridge | The nose of a tour ship | Teal | The only room with a view, and the only one that was ever meant to be nice |
+| Corridor | A station module, bought whole | Teal | The one sound piece of the ship. It's the Crew Locker hallway, and every other room borrows from it |
+| Artillery port | A patrol boat, sold as surplus | Olive | A gun room with no gun, which is a joke and a goal |
+| Artillery starboard | A customs cutter | Navy | The same job, mirrored, from a different ship |
+| Utility | The galley of a freighter | Bone | The spares live in an old kitchen. In a crisis everyone runs here |
+| Cargo | A shipping container | Navy | One end cut off and a ladder welded in |
+| Engine room | Built round whatever thrusters you can get | Slate | One bad thruster and three empty bays |
+
+- **Bridge.** Five eight-sided panes replace the flat window strip in the same 6 m opening. The status screen drops into the desk and goes from 2.4 to 2 m wide, so it no longer hides the middle of the window. The pilot seats don't match, and one is held together with tape. One wall bay is open to the wiring.
+- **Bridge ladder.** An opening at the fore end of the crew hall leads to a 2.8 × 1.1 m platform, just big enough to step out and turn. The ladder hangs off its port end, so the bridge door underneath stays clear. It uses the same rails and 0.6 m spacing as the one in cargo. The bridge ceiling rises to 6.5 m here, 6.4 m wide, inside the sloped hump the hull already has. Someone off duty can reach the console without going round through cargo.
+- **Corridor.** Ribs frame every doorway and break the 11 m run into short bays. Light strips and room signs sit on the sloped upper panels, so the ceiling rail stays clear. It has one patch and one open bay.
+- **Artillery rooms.** An eight-sided ring in the outer wall marks where the gun goes, bolted shut for now. A rack of spent shells explains the room. The two mirror each other so reloading works the same way, and olive against navy tells you which side you're on, even upside down.
+- **Utility.** The 4 m spares shelf faces the door and is the clearest thing in the room: pale panels sit behind the blue tanks and green cartridges. The counter and mug are the only leftovers, well away from the shelf.
+- **Cargo.** Container walls, floor runners and strapped crates. The crates are no longer orange, because orange means a way through. The hatch and its rim turn orange for the same reason, and the ladder rails stay yellow.
+- **Engine room.** Each thruster bay on the stern wall sits straight behind a nozzle outside. The gas tank is glass, so anyone can read it from the door or the observation deck. The gravity stabilizer stands to starboard under the observation deck.
+
+### Crew deck: rest
+
+| Room | Came from | Donor color |
+| --- | --- | --- |
+| Crew-deck hall and common space | A sleeper ship | Plum in the hall, bone in the common space |
+| Crew 1 | A sleeper ship | Plum |
+| Crew 2 | A sleeper ship | Brass |
+| Crew 3 | A sleeper ship | Teal |
+| Observation deck | A balcony over the engine | None: seats in plum and teal |
+
+- **Crew-deck hall.** The same hallway upstairs, opening into a small common space round the hatch. A crate table and two stools are the lounge. There are two ways down: the hatch to cargo and the ladder to the bridge.
+- **Crew rooms.** Bunk, locker, nothing else. The bare rooms are the point: crew members fill them as they finish jobs. All three have the same layout, so nobody gets a worse room, and a marked wall space shows where the first cosmetic goes.
+- **Observation deck.** Somewhere to sit and watch the engines, and a second way between decks when gravity fails. The starboard end is open, with an orange edge: float up from the engine room there, or over the railing anywhere. The upright rail on the starboard wall runs past the open end. The deck stops short of the engines, so the rest of the room keeps its full 6.5 m height.
+
+### Outside
+
+- Most plates are gray. About one in eight is a donor color.
+- The name is eight salvaged letter plates and a strip of tape for the hyphen, all slightly crooked.
+- The engine pods come from different ships: teal and taped to port, olive and shorter to starboard.
+- Yellow rails run along the roof, ready for work outside.
+- The four stern nozzles match the thrusters fitted inside. Empty bays are capped, and only running ones glow.
+
+## Engines and fuel
+
+The ship has four thruster bays and one shared gas tank.
+
+- **Hoses.** They pull out of a rack on the tank and plug into a thruster by hand. No hose, no thrust.
+- **Levers.** Each thruster has its own socket, lamp and yellow shut-off lever, all at hand height. A thruster runs when it's fitted, its hose is in, its lever is on and there's gas.
+- **The trade-off.** Shutting some off gets you further. Running more gets you there sooner.
+- **Gas is used by travelling only:** gas = distance × the total use of the running thrusters. Trip time in minutes = 2 × distance ÷ their total thrust, and at least 1.
+
+| Thruster | Gas per parsec | Thrust | Character |
+| --- | --- | --- | --- |
+| Scrap | 3 | 1 | Sputters. What you start with |
+| Standard | 2.5 | 2 | Solid all-rounder |
+| Efficient | 1.2 | 1.5 | Sips gas, takes its time |
+| Heavy | 6 | 5 | Very fast, very thirsty |
+
+| Trip | Parsecs |
+| --- | --- |
+| Fuel depot | 6 |
+| Distress beacon | 12 |
+| Shipyard | 20 |
+| Frontier colony | 36 |
+| Deep survey | 60 |
+
+A fuel cell holds 40 gas. **Day one** is one full cell and one scrap thruster. **Fitted out** is three full cells, two heavy thrusters and two efficient ones. All of these numbers are placeholders.
+
+## Gravity stabilizer
+
+A gyroscope 2 m across, off a passenger liner and much too big for this ship: three rings turning round a heavy glowing core. While it spins, there is gravity. The wall switches turn it on and off.
+
+It needs three kinds of upkeep. It is only as good as its worst part, so its stability is the lowest of the three:
+
+| Part | Lost per minute of travel | Day one | What you see when it's low | Upkeep |
+| --- | --- | --- | --- | --- |
+| Grease | 1.5 | 62 | Dry bearings turn in jerks | Pump grease: +35 |
+| Alignment | 1 | 78 | The rings wobble | Turn the hand wheel: +35 |
+| Coil | 0.6 | 70 | The core flickers | Fit the spare coil: back to 100 |
+
+- It wears only while travelling with gravity on. Flying without gravity saves it. The better stabilizer wears half as fast.
+- **Below 50,** gravity hiccups: every 6 seconds, for about a second.
+- **At 0** it fails. Gravity goes off, the alarm sounds, and the switches can't turn it back on until someone repairs it. Then someone has to switch it on.
+- One spare coil sits on the utility shelf. The fuel depot and the shipyard restock it.
+
+These numbers are placeholders too.
+
+## Where upgrades go
+
+| Where | Upgrade | Place | Milestone |
+| --- | --- | --- | --- |
+| Outside | Port gun (twin barrels) and starboard gun (single) | Gun mounts, capped on day one | M5 |
+| Outside | Sensor dish (proposal) | Roof, behind the aerial | M4 |
+| Bridge | Contract terminal | Starboard wall | M3 |
+| Bridge | Call box switchboard | Aft wall, by the door | M4 |
+| Artillery rooms | Call boxes | Forward wall | M4 |
+| Engine room | Three more thrusters, and better ones | Four bays on the stern wall | M3 |
+| Engine room | Two more fuel cells | Either side of the first tank | M3 |
+| Engine room | Fuel pump (proposal) | Starboard wall | M3 |
+| Engine room | Emergency battery | Port wall | M4 |
+| Engine room | Better gravity stabilizer (proposal) | Replaces the first one | M4 |
+| Cargo | Cargo winch | Ceiling, over open floor | M4 |
+| Crew deck | Camera screens | Starboard wall | Later |
+| Crew rooms | Cosmetics | Wall space, floor, bunk, locker top | M4 |
+| Observation deck | Cosmetics, a spotting scope | Aft-facing seats and the wall behind them | M4 |
+
+The artifact's upgrade list says the battery goes on the stern wall. Its room notes and its model put it on the port wall, which is what this table follows: the stern wall is full of thrusters.
