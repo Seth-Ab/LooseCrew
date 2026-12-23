@@ -974,7 +974,9 @@ func _write_sync() -> void:
 	sync_head = _head.quaternion
 	sync_free = _free
 	sync_gripping = _gripping
-	sync_grip_point = _grip_point
+	# Crewmates see the palm lifted off a wall, so it doesn't sink into the panels
+	# there, which have no collision.
+	sync_grip_point = _grip_point if _grip_rail else _grip_point + _grip_normal * ShipKit.PANEL_DEPTH
 
 
 # --- Presentation (every peer) ----------------------------------------------

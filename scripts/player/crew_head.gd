@@ -364,7 +364,7 @@ func _build_breather(look: Dictionary) -> void:
 	var at := CrewMesh.on_face(0.0, -0.4, 0.02)
 	var facing := Vector3(PI / 2.0, 0, 0)
 	b.add(gear, CrewMesh.cylinder(0.058, 0.078, 0.07), at * CrewMesh.place(Vector3.ZERO, Vector3.ONE, facing))
-	b.add(CrewMesh.material(Color("#5999d9")), CrewMesh.cylinder(0.04, 0.04, 0.03),
+	b.add(CrewMesh.material(ShipKit.color("air")), CrewMesh.cylinder(0.04, 0.04, 0.03),
 		at * CrewMesh.place(Vector3(0, 0, 0.045), Vector3.ONE, facing))
 	for s: float in [-1.0, 1.0]:
 		b.add(gear, CrewMesh.tube(_v([CrewMesh.head_point(s * 0.2, -0.38, 0.06),

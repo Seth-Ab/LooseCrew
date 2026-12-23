@@ -24,10 +24,13 @@ class Builder:
 		var vertices := PackedVector3Array()
 		var normals := PackedVector3Array()
 		var indices := PackedInt32Array()
+		## One per vertex, or empty if every shape was left white.
+		var colors := PackedColorArray()
 
 	var _surfaces := {}
 
-	func add(material: Material, shape: Array, at := Transform3D.IDENTITY) -> void:
+	## `color` is per vertex, for materials that take their color from it.
+	func add(material: Material, shape: Array, at := Transform3D.IDENTITY, color := Color.WHITE) -> void:
 		if not _surfaces.has(material):
 			_surfaces[material] = Surface.new()
 		var surface: Surface = _surfaces[material]
@@ -40,6 +43,13 @@ class Builder:
 		surface.indices.resize(start + indices.size())
 		for i in indices.size():
 			surface.indices[start + i] = first + indices[i]
+		if color != Color.WHITE or not surface.colors.is_empty():
+			var added := PackedColorArray()
+			added.resize(surface.vertices.size() - surface.colors.size())
+			added.fill(Color.WHITE)
+			for i in range(first - surface.colors.size(), added.size()):
+				added[i] = color
+			surface.colors.append_array(added)
 
 	func shape() -> Array:
 		var surface: Surface = _surfaces.values()[0]
@@ -54,6 +64,8 @@ class Builder:
 			arrays[Mesh.ARRAY_VERTEX] = surface.vertices
 			arrays[Mesh.ARRAY_NORMAL] = surface.normals
 			arrays[Mesh.ARRAY_INDEX] = surface.indices
+			if not surface.colors.is_empty():
+				arrays[Mesh.ARRAY_COLOR] = surface.colors
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 			out.surface_set_material(out.get_surface_count() - 1, material)
 		return out

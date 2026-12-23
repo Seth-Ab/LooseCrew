@@ -313,7 +313,7 @@ func _build_foot(limb: Limb, width: float) -> void:
 	var foot := CrewMesh.Builder.new()
 	foot.add(boot, CrewMesh.cylinder(0.101, 0.092, 0.11), CrewMesh.place(Vector3(0, 0.035, 0), Vector3(width, 1, width)))
 	foot.add(boot, CrewMesh.ball(), CrewMesh.place(Vector3(0, -0.035, 0.05), Vector3(0.088, 0.07, 0.145)))
-	foot.add(CrewMesh.material(Color("#8d929c")), CrewMesh.cylinder(1, 1, 1, 28),
+	foot.add(CrewMesh.material(ShipKit.color("steel")), CrewMesh.cylinder(1, 1, 1, 28),
 		CrewMesh.place(Vector3(0, -0.087, 0.05), Vector3(0.086, 0.026, 0.143)))
 	limb.end.add_child(foot.instance())
 
@@ -343,7 +343,7 @@ func _build_jetpack(trim: Color) -> void:
 	for s: float in [-1.0, 1.0]:
 		var x := s * (0.212 * _width + 0.05)
 		b.add(CrewMesh.material(trim, 0.4), CrewMesh.capsule(0.055, 0.15), CrewMesh.place(Vector3(x, 0.76, -0.09)))
-		b.add(CrewMesh.material(Color("#8d929c"), 0.4, 0.5), CrewMesh.cylinder(0.032, 0.05, 0.05),
+		b.add(CrewMesh.material(ShipKit.color("steel"), 0.4, 0.5), CrewMesh.cylinder(0.032, 0.05, 0.05),
 			CrewMesh.place(Vector3(x, 0.605, -0.09)))
 		var cone := CrewMesh.Builder.new()
 		cone.add(glow, CrewMesh.cylinder(0.036, 0.0, 0.17), CrewMesh.place(Vector3(0, -0.085, 0)))

@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[node name="ArtilleryStarboard" type="Node3D"]
+
+[node name="LightArtilleryStarboard" type="OmniLight3D" parent="."]
+position = Vector3(4.25, 2.6, -4.5)
+light_energy = 1.4
+omni_range = 5

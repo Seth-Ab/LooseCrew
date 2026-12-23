@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/kit_preview.gd" id="1_preview"]
+
+[sub_resource type="Environment" id="Environment_preview"]
+background_mode = 1
+background_color = Color(0.02, 0.02, 0.04, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.55, 0.6, 0.7, 1)
+ambient_light_energy = 0.6
+tonemap_mode = 2
+
+[node name="KitPreview" type="Node3D"]
+script = ExtResource("1_preview")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_preview")
+
+[node name="RoomLight" type="OmniLight3D" parent="."]
+position = Vector3(0, 2.4, 0.6)
+light_energy = 1.4
+omni_range = 8.0
+
+[node name="HallLight" type="OmniLight3D" parent="."]
+position = Vector3(6, 2.4, 0.6)
+light_energy = 1.4
+omni_range = 7.0
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(2.4, 1.9, 7.6)
+rotation_degrees = Vector3(-4, 0, 0)
+fov = 60.0
