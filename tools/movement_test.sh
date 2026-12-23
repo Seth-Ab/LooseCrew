@@ -17,6 +17,8 @@
 # and that rays from around the bridge ladder find no gap in the hull. It climbs
 # the bridge ladder to the crew deck and back down with gravity on, and pulls and
 # pushes through there and back in zero-g.
+# On the observation deck it walks into the railing, checks the headroom below,
+# and in zero-g goes up round the open end and over the railing both ways.
 # The player must stay in the room and never pass through a wall.
 # It runs once in the M1 test room (12 m shaft) and once aboard the Jerry-Rig
 # (the shaft from the main deck up through the hatch to the crew deck).

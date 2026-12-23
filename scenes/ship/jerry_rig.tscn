@@ -247,12 +247,6 @@ use_collision = true
 size = Vector3(6.15, 6.5, 0.3)
 material = SubResource("Mat_wall")
 
-[node name="EngineBulkhead2" type="CSGBox3D" parent="Hull"]
-position = Vector3(0, 4.45, 4)
-use_collision = true
-size = Vector3(2, 4.1, 0.3)
-material = SubResource("Mat_wall")
-
 [node name="EngineBulkhead3" type="CSGBox3D" parent="Hull"]
 position = Vector3(4.075, 3.25, 4)
 use_collision = true
@@ -295,10 +289,28 @@ use_collision = true
 size = Vector3(6.38, 3, 0.3)
 material = SubResource("Mat_wall")
 
-[node name="CrewDeckAft" type="CSGBox3D" parent="Hull"]
-position = Vector3(0, 5, 3.5)
+[node name="ObservationDoorway" type="CSGCombiner3D" parent="Hull"]
 use_collision = true
+
+[node name="CrewDeckAft" type="CSGBox3D" parent="Hull/ObservationDoorway"]
+position = Vector3(0, 5, 3.5)
 size = Vector3(14.3, 3, 0.3)
+material = SubResource("Mat_wall")
+
+[node name="EngineBulkhead2" type="CSGBox3D" parent="Hull/ObservationDoorway"]
+position = Vector3(0, 4.45, 4)
+size = Vector3(2, 4.1, 0.3)
+material = SubResource("Mat_wall")
+
+[node name="Between" type="CSGBox3D" parent="Hull/ObservationDoorway"]
+position = Vector3(0, 4.95, 3.75)
+size = Vector3(2, 3.1, 0.4)
+material = SubResource("Mat_wall")
+
+[node name="Opening" type="CSGBox3D" parent="Hull/ObservationDoorway"]
+operation = 2
+position = Vector3(0, 4.71, 3.75)
+size = Vector3(1.74, 2.42, 1)
 material = SubResource("Mat_wall")
 
 [node name="CrewDeckPort" type="CSGBox3D" parent="Hull"]
@@ -513,10 +525,26 @@ position = Vector3(0, 6.25, -3)
 rotation_degrees = Vector3(90, 0, 0)
 length = 7.5
 
-[node name="CrewDeckRailAft" parent="Rails" instance=ExtResource("1_rail")]
-position = Vector3(-0.5, 4.7, 3.22)
+[node name="ObservationDoorRailPort" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(-1.15, 4.8, 3.22)
+length = 2.2
+
+[node name="ObservationDoorRailStarboard" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(1.2, 4.8, 3.22)
+length = 2.2
+
+[node name="ObservationDeckRailPort" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(-1.15, 4.8, 4.27)
+length = 2.2
+
+[node name="ObservationDeckRailStarboard" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(1.15, 4.8, 4.27)
+length = 2.2
+
+[node name="ObservationDeckRailing" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(-0.63, 4.55, 6.42)
 rotation_degrees = Vector3(0, 0, 90)
-length = 4
+length = 12.3
 
 [node name="BridgeLadderAft" parent="Rails" instance=ExtResource("1_rail")]
 position = Vector3(-1.6, 2.45, -7.4)
