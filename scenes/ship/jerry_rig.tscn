@@ -58,10 +58,52 @@ use_collision = true
 size = Vector3(10.3, 0.5, 7)
 material = SubResource("Mat_floor")
 
-[node name="BridgeCeiling" type="CSGBox3D" parent="Hull"]
-position = Vector3(0, 3.25, -10.575)
+[node name="BridgeCeilingFore" type="CSGBox3D" parent="Hull"]
+position = Vector3(0, 3.25, -12.8)
 use_collision = true
-size = Vector3(10.3, 0.5, 7.15)
+size = Vector3(10.3, 0.5, 2.7)
+material = SubResource("Mat_wall")
+
+[node name="BridgeCeilingPort" type="CSGBox3D" parent="Hull"]
+position = Vector3(-4.175, 3.25, -9.225)
+use_collision = true
+size = Vector3(1.95, 0.5, 4.45)
+material = SubResource("Mat_wall")
+
+[node name="BridgeCeilingStarboard" type="CSGBox3D" parent="Hull"]
+position = Vector3(4.175, 3.25, -9.225)
+use_collision = true
+size = Vector3(1.95, 0.5, 4.45)
+material = SubResource("Mat_wall")
+
+[node name="BridgeCeilingAft" type="CSGBox3D" parent="Hull"]
+position = Vector3(0, 3.25, -7.075)
+use_collision = true
+size = Vector3(6.4, 0.5, 0.15)
+material = SubResource("Mat_wall")
+
+[node name="BridgeRaisedPort" type="CSGPolygon3D" parent="Hull"]
+position = Vector3(-3.2, 0, 0)
+rotation_degrees = Vector3(0, 90, 0)
+use_collision = true
+polygon = PackedVector2Array(7.05, 3.3, 7.05, 6.6, 8.62, 6.6, 11.3, 3.3)
+depth = 0.15
+material = SubResource("Mat_wall")
+
+[node name="BridgeRaisedStarboard" type="CSGPolygon3D" parent="Hull"]
+position = Vector3(3.35, 0, 0)
+rotation_degrees = Vector3(0, 90, 0)
+use_collision = true
+polygon = PackedVector2Array(7.05, 3.3, 7.05, 6.6, 8.62, 6.6, 11.3, 3.3)
+depth = 0.15
+material = SubResource("Mat_wall")
+
+[node name="BridgeRaisedRoof" type="CSGPolygon3D" parent="Hull"]
+position = Vector3(3.35, 0, 0)
+rotation_degrees = Vector3(0, 90, 0)
+use_collision = true
+polygon = PackedVector2Array(7.1, 6.5, 8.6, 6.5, 11.45, 3, 11.55, 3.1, 8.671, 6.65, 7.1, 6.65)
+depth = 6.7
 material = SubResource("Mat_wall")
 
 [node name="DeckSlabFore" type="CSGBox3D" parent="Hull"]
@@ -235,10 +277,22 @@ use_collision = true
 size = Vector3(14.3, 6.5, 0.3)
 material = SubResource("Mat_wall")
 
-[node name="CrewDeckFore" type="CSGBox3D" parent="Hull"]
-position = Vector3(0, 5, -7)
+[node name="CrewDeckFore1" type="CSGBox3D" parent="Hull"]
+position = Vector3(-3.96, 5, -7)
 use_collision = true
-size = Vector3(14.3, 3, 0.3)
+size = Vector3(6.38, 3, 0.3)
+material = SubResource("Mat_wall")
+
+[node name="CrewDeckFore2" type="CSGBox3D" parent="Hull"]
+position = Vector3(0, 6.21, -7)
+use_collision = true
+size = Vector3(1.54, 0.58, 0.3)
+material = SubResource("Mat_wall")
+
+[node name="CrewDeckFore3" type="CSGBox3D" parent="Hull"]
+position = Vector3(3.96, 5, -7)
+use_collision = true
+size = Vector3(6.38, 3, 0.3)
 material = SubResource("Mat_wall")
 
 [node name="CrewDeckAft" type="CSGBox3D" parent="Hull"]
@@ -463,6 +517,26 @@ length = 7.5
 position = Vector3(-0.5, 4.7, 3.22)
 rotation_degrees = Vector3(0, 0, 90)
 length = 4
+
+[node name="BridgeLadderAft" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(-1.6, 2.45, -7.4)
+length = 4.7
+blocks_bodies = false
+
+[node name="BridgeLadderFore" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(-1.6, 2.45, -8)
+length = 4.7
+blocks_bodies = false
+
+[node name="BridgePlatformRailFore" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(-0.1, 4.5, -8.2)
+rotation_degrees = Vector3(0, 0, 90)
+length = 2.75
+
+[node name="BridgePlatformRailStarboard" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(1.25, 4.5, -7.68)
+rotation_degrees = Vector3(90, 0, 0)
+length = 0.98
 
 [node name="BridgeConsole" parent="." instance=ExtResource("3_console")]
 position = Vector3(0, 0, -12.6)

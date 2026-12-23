@@ -5,14 +5,25 @@ extends StaticBody3D
 ## who grips it slides along that axis instead of across the surface, and with
 ## gravity on, rails are the only thing a player can grip (ladders and hatch
 ## rims are rails too).
+##
+## Rails block bodies and items like the rest of the ship. One with
+## `blocks_bodies` off can still be gripped, but players and items pass through
+## it: a ladder whose uprights stand in the way onto a platform, for example.
 
 const RADIUS := 0.035
+## The ship's layer, and the one for rails that only hands touch.
+const LAYER_WORLD := 1
+const LAYER_HANDHOLD := 8
 const MATERIAL := preload("res://assets/materials/rail.tres")
 
 @export var length := 2.0:
 	set(value):
 		length = maxf(value, 0.1)
 		_rebuild()
+@export var blocks_bodies := true:
+	set(value):
+		blocks_bodies = value
+		collision_layer = LAYER_WORLD if value else LAYER_HANDHOLD
 
 var _mesh: MeshInstance3D
 var _shape: CollisionShape3D
