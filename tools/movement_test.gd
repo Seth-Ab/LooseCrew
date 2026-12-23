@@ -312,6 +312,9 @@ func _phase_floor_grip(_delta: float) -> bool:
 			if not _player.is_gripping():
 				return _fail("lost the floor grip")
 			var held: float = _phase_t - _d.grip_t
+			var lift: float = _player.sync_grip_point.y - _player._grip_point.y
+			if held > 0.1 and absf(lift - ShipKit.PANEL_DEPTH) > 0.001:
+				return _fail("crewmates see the palm %.3f m off the floor, expected %.3f" % [lift, ShipKit.PANEL_DEPTH])
 			if held > 0.4 and speed > STILL_SPEED:
 				return _fail("velocity %.2f m/s while gripping the floor (stored-up speed)" % speed)
 			if held > 1.0:

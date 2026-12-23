@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Headless check of the Jerry-Rig's room scenes (scenes/ship/rooms/) and the
+# ship kit (scripts/ship/ship_kit.gd). In one process, without a session:
+# every room scene loads and is in the ship once, at its origin; every kit piece
+# builds facing the right way, with one surface per material and collision only
+# on furniture; and no other script repeats a color from the ship's palette.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+GODOT="${GODOT:-godot}"
+LOG="$(mktemp)"
+fail() { echo "FAIL: $1 (log in $LOG)"; exit 1; }
+
+STATUS=0
+"$GODOT" --headless --path . -s res://tools/rooms_test.gd >"$LOG" 2>&1 || STATUS=$?
+grep -E "^(PASS|FAIL|  )" "$LOG" || true
+if grep -E "SCRIPT ERROR|ERROR:" "$LOG"; then
+	fail "errors in the log"
+fi
+[ "$STATUS" -eq 0 ] || fail "rooms_test.gd exited with status $STATUS"
+grep -q "^PASS" "$LOG" || fail "rooms_test.gd didn't finish"
+rm -f "$LOG"

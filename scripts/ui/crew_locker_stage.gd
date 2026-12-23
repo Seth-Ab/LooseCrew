@@ -56,7 +56,7 @@ func _ready() -> void:
 	_camera.far = 60.0
 	add_child(_camera)
 	var rail := CrewMesh.Builder.new()
-	rail.add(CrewMesh.material(Color("#f2b81a"), 0.4, 0.2), CrewMesh.cylinder(0.025, 0.025, 2.55),
+	rail.add(CrewMesh.material(ShipKit.color("grip"), 0.4, 0.2), CrewMesh.cylinder(0.025, 0.025, 2.55),
 		CrewMesh.place(Vector3.ZERO, Vector3.ONE, Vector3(0, 0, PI / 2.0)))
 	_rail = rail.instance()
 	add_child(_rail)
@@ -65,7 +65,7 @@ func _ready() -> void:
 static func _make_tank() -> Node3D:
 	var tank := CrewMesh.Builder.new()
 	tank.add(CrewMesh.material(Color("#c7ccd6"), 0.45), CrewMesh.capsule(0.14, 0.32, 24))
-	tank.add(CrewMesh.material(Color("#f2efe8")), CrewMesh.cylinder(0.145, 0.145, 0.12), CrewMesh.place(Vector3(0, 0.05, 0)))
+	tank.add(CrewMesh.material(ShipKit.color("pale")), CrewMesh.cylinder(0.145, 0.145, 0.12), CrewMesh.place(Vector3(0, 0.05, 0)))
 	tank.add(CrewMesh.material(Color("#33363d")), CrewMesh.cylinder(0.04, 0.05, 0.1), CrewMesh.place(Vector3(0, 0.33, 0)))
 	return tank.instance()
 
@@ -225,15 +225,15 @@ static func _section(scale: float, floor_y: float) -> Array[Vector2]:
 
 func _build_hall() -> void:
 	var b := CrewMesh.Builder.new()
-	var wall := CrewMesh.material(Color("#9ea3ad"))
-	var floor_plate := CrewMesh.material(Color("#5c616b"))
-	var frame := CrewMesh.material(Color("#7d838f"))
-	var panel := CrewMesh.material(Color("#b3b8c1"))
-	var orange := CrewMesh.material(Color("#d98c33"))
-	var rail := CrewMesh.material(Color("#f2b81a"), 0.4, 0.2)
+	var wall := CrewMesh.material(ShipKit.color("wall"))
+	var floor_plate := CrewMesh.material(ShipKit.color("floor"))
+	var frame := CrewMesh.material(ShipKit.color("frame"))
+	var panel := CrewMesh.material(ShipKit.color("panel"))
+	var orange := CrewMesh.material(ShipKit.color("door"))
+	var rail := CrewMesh.material(ShipKit.color("grip"), 0.4, 0.2)
 	var lamp := StandardMaterial3D.new()
 	lamp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	lamp.albedo_color = Color("#fff3df")
+	lamp.albedo_color = ShipKit.color("lamp")
 	var inner := _section(0.94, -0.03)
 	var outer := _section(1.05, -0.08)
 	for i in 8:

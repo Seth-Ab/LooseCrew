@@ -1,0 +1,120 @@
+extends SceneTree
+## Checks the Jerry-Rig's room scenes and the ship kit. Run by rooms_test.sh.
+
+const ROOMS_DIR := "res://scenes/ship/rooms/"
+## Every room, by its scene's file name. The ship has each under Rooms.
+const ROOMS: Array[String] = ["bridge", "corridor", "artillery_port", "artillery_starboard", "utility",
+	"cargo", "engine_room", "crew_deck", "crew_1", "crew_2", "crew_3"]
+## The palette may share a value with these: the crew's own color choices.
+const OTHER_PALETTES: Array[String] = ["res://scripts/ship/ship_kit.gd", "res://scripts/player/crew_look.gd"]
+
+var _failures := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await _check_rooms()
+	await _check_kit()
+	_check_palette("res://scripts")
+	if _failures == 0:
+		print("PASS: %d rooms load and are in the ship, every kit piece builds, one palette" % ROOMS.size())
+	quit(1 if _failures else 0)
+
+
+func _check(ok: bool, what: String) -> bool:
+	if not ok:
+		_failures += 1
+		print("FAIL: " + what)
+	return ok
+
+
+func _check_rooms() -> void:
+	for file in DirAccess.get_files_at(ROOMS_DIR):
+		if file.ends_with(".tscn"):
+			_check(file.get_basename() in ROOMS, "%s isn't listed in ROOMS" % file)
+	for room in ROOMS:
+		var path := ROOMS_DIR + room + ".tscn"
+		if not _check(ResourceLoader.exists(path), "%s is missing" % path):
+			continue
+		var scene: PackedScene = load(path)
+		if not _check(scene != null and scene.can_instantiate(), "%s doesn't load" % path):
+			continue
+		var node := scene.instantiate()
+		root.add_child(node)
+		await process_frame
+		_check(node.get_child_count() > 0, "%s is empty" % path)
+		node.free()
+
+	var ship: Node3D = load("res://scenes/ship/jerry_rig.tscn").instantiate()
+	root.add_child(ship)
+	await process_frame
+	var found: Array[String] = []
+	for node: Node3D in ship.get_node("Rooms").get_children():
+		found.append(node.scene_file_path.get_file().get_basename())
+		_check(node.global_transform.is_equal_approx(Transform3D.IDENTITY), "%s isn't at the ship's origin" % node.name)
+	for room in ROOMS:
+		_check(found.count(room) == 1, "the ship has %d of the room %s" % [found.count(room), room])
+	print("  %d rooms in the ship" % found.size())
+	ship.free()
+
+
+## The preview uses every piece, so building it builds them all.
+func _check_kit() -> void:
+	var preview: Node3D = load("res://scenes/ship/kit_preview.tscn").instantiate()
+	root.add_child(preview)
+	await process_frame
+	for part: String in ["Room", "Hall"]:
+		var dressing: MeshInstance3D = preview.get_node(part)
+		_check(dressing.mesh.get_surface_count() <= 3, "%s has %d surfaces, not one per material" % [
+			part, dressing.mesh.get_surface_count()])
+	for node: MeshInstance3D in preview.find_children("*", "MeshInstance3D", true, false):
+		for surface in node.mesh.get_surface_count():
+			var bad := _bad_triangles(node.mesh.surface_get_arrays(surface))
+			_check(bad == 0, "%s has %d triangles facing the wrong way" % [node.name, bad])
+	var bodies := preview.find_children("*", "StaticBody3D", true, false)
+	_check(bodies.size() == 1 and bodies[0].get_child_count() == 3, "only the shelf and two crates should collide")
+	var mounts := preview.find_children("Mount*", "Node3D", true, false)
+	_check(mounts.map(func(m: Node3D) -> bool: return m.visible) == [true, false], "fit() doesn't hide a mount")
+
+	# The bays make way for a doorway, and spans follow each wall's direction.
+	var room := AABB(Vector3(-3, 0, -2), Vector3(6, 3, 4))
+	_check(ShipKit.wall(room, "fore").span(-2, 0).is_equal_approx(Vector2(1, 3)), "fore wall span")
+	_check(ShipKit.wall(room, "aft").span(-2, 0).is_equal_approx(Vector2(3, 5)), "aft wall span")
+	_check(ShipKit.wall(room, "port").span(-1, 0).is_equal_approx(Vector2(2, 3)), "port wall span")
+	_check(ShipKit.wall(room, "starboard").span(-1, 0).is_equal_approx(Vector2(1, 2)), "starboard wall span")
+	for side: String in ["fore", "aft", "port", "starboard"]:
+		var wall := ShipKit.wall(room, side)
+		_check(room.grow(0.001).has_point(wall.at(wall.length / 2.0, 1, 0.5).origin), "%s wall faces out of the room" % side)
+	preview.free()
+
+
+## Godot draws a triangle from the side its corners go clockwise on. That has to
+## be the side its normals point to.
+func _bad_triangles(arrays: Array) -> int:
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var bad := 0
+	for i in range(0, indices.size(), 3):
+		var a := vertices[indices[i]]
+		var facing := (vertices[indices[i + 2]] - a).cross(vertices[indices[i + 1]] - a)
+		var normal := normals[indices[i]] + normals[indices[i + 1]] + normals[indices[i + 2]]
+		if not a.is_finite() or not normal.is_finite() or facing.dot(normal) < -1e-9:
+			bad += 1
+	return bad
+
+
+func _check_palette(dir: String) -> void:
+	for sub in DirAccess.get_directories_at(dir):
+		_check_palette(dir.path_join(sub))
+	for file in DirAccess.get_files_at(dir):
+		var path := dir.path_join(file)
+		if not file.ends_with(".gd") or path in OTHER_PALETTES:
+			continue
+		var text := FileAccess.get_file_as_string(path).to_lower()
+		for tint: String in ShipKit.COLORS:
+			var hex: String = "#" + ShipKit.color(tint).to_html(false)
+			_check(not text.contains(hex), "%s repeats %s: use ShipKit.color(\"%s\")" % [path, hex, tint])

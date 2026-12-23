@@ -4,9 +4,19 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/gravity_switch.tscn" id="2_switch"]
 [ext_resource type="PackedScene" path="res://scenes/ship/bridge_console.tscn" id="3_console"]
 [ext_resource type="PackedScene" path="res://scenes/ship/oxygen_recycler.tscn" id="4_recycler"]
-[ext_resource type="Script" path="res://scripts/ship/alarm_light.gd" id="5_alarm"]
 [ext_resource type="Script" path="res://scripts/ship/life_support.gd" id="6_life"]
 [ext_resource type="PackedScene" path="res://scenes/ship/jerry_rig_exterior.tscn" id="7_exterior"]
+[ext_resource type="PackedScene" path="res://scenes/ship/rooms/bridge.tscn" id="room_bridge"]
+[ext_resource type="PackedScene" path="res://scenes/ship/rooms/corridor.tscn" id="room_corridor"]
+[ext_resource type="PackedScene" path="res://scenes/ship/rooms/artillery_port.tscn" id="room_artillery_port"]
+[ext_resource type="PackedScene" path="res://scenes/ship/rooms/artillery_starboard.tscn" id="room_artillery_starboard"]
+[ext_resource type="PackedScene" path="res://scenes/ship/rooms/utility.tscn" id="room_utility"]
+[ext_resource type="PackedScene" path="res://scenes/ship/rooms/cargo.tscn" id="room_cargo"]
+[ext_resource type="PackedScene" path="res://scenes/ship/rooms/engine_room.tscn" id="room_engine_room"]
+[ext_resource type="PackedScene" path="res://scenes/ship/rooms/crew_deck.tscn" id="room_crew_deck"]
+[ext_resource type="PackedScene" path="res://scenes/ship/rooms/crew_1.tscn" id="room_crew_1"]
+[ext_resource type="PackedScene" path="res://scenes/ship/rooms/crew_2.tscn" id="room_crew_2"]
+[ext_resource type="PackedScene" path="res://scenes/ship/rooms/crew_3.tscn" id="room_crew_3"]
 
 [sub_resource type="Environment" id="Environment_ship"]
 background_mode = 1
@@ -22,20 +32,8 @@ albedo_color = Color(0.36, 0.38, 0.42, 1)
 [sub_resource type="StandardMaterial3D" id="Mat_wall"]
 albedo_color = Color(0.62, 0.64, 0.68, 1)
 
-[sub_resource type="StandardMaterial3D" id="Mat_crate"]
-albedo_color = Color(0.85, 0.55, 0.2, 1)
-
 [sub_resource type="StandardMaterial3D" id="Mat_hatch"]
 albedo_color = Color(0.9, 0.75, 0.15, 1)
-
-[sub_resource type="StandardMaterial3D" id="Mat_engine"]
-albedo_color = Color(0.3, 0.34, 0.42, 1)
-metallic = 0.4
-
-[sub_resource type="StandardMaterial3D" id="Mat_window"]
-albedo_color = Color(0.05, 0.08, 0.18, 1)
-emission_enabled = true
-emission = Color(0.04, 0.06, 0.16, 1)
 
 [node name="JerryRig" type="Node3D"]
 
@@ -47,8 +45,6 @@ environment = SubResource("Environment_ship")
 [node name="Hull" type="Node3D" parent="."]
 
 [node name="Hatch" type="Node3D" parent="."]
-
-[node name="Furniture" type="Node3D" parent="."]
 
 [node name="MainFloor" type="CSGBox3D" parent="Hull"]
 position = Vector3(0, -0.25, 2.5)
@@ -355,64 +351,29 @@ polygon = PackedVector2Array(-1.2, 0.5, -0.7, 0, 0.7, 0, 1.2, 0.5, 1.2, 1.9, 0.7
 depth = 0.12
 material = SubResource("Mat_hatch")
 
-[node name="BridgeTankShelf" type="CSGBox3D" parent="Furniture"]
-position = Vector3(-4.525, 0.45, -8.2)
-use_collision = true
-size = Vector3(0.65, 0.9, 1.2)
-material = SubResource("Mat_crate")
+[node name="Rooms" type="Node3D" parent="."]
 
-[node name="BridgeWindow" type="CSGBox3D" parent="Furniture"]
-position = Vector3(0, 1.9, -13.84)
-size = Vector3(6, 1.1, 0.02)
-material = SubResource("Mat_window")
+[node name="Bridge" parent="Rooms" instance=ExtResource("room_bridge")]
 
-[node name="SparesShelf" type="CSGBox3D" parent="Furniture"]
-position = Vector3(-6.5, 0.45, 1)
-use_collision = true
-size = Vector3(0.7, 0.9, 4)
-material = SubResource("Mat_crate")
+[node name="Corridor" parent="Rooms" instance=ExtResource("room_corridor")]
 
-[node name="UtilityCrateA" type="CSGBox3D" parent="Furniture"]
-position = Vector3(-3.5, 0.5, 3.1)
-use_collision = true
-size = Vector3(1, 1, 1)
-material = SubResource("Mat_crate")
+[node name="ArtilleryPort" parent="Rooms" instance=ExtResource("room_artillery_port")]
 
-[node name="UtilityCrateB" type="CSGBox3D" parent="Furniture"]
-position = Vector3(-2.5, 0.4, 3.2)
-use_collision = true
-size = Vector3(0.8, 0.8, 0.8)
-material = SubResource("Mat_crate")
+[node name="ArtilleryStarboard" parent="Rooms" instance=ExtResource("room_artillery_starboard")]
 
-[node name="CargoCrateA" type="CSGBox3D" parent="Furniture"]
-position = Vector3(6, 0.6, -1.1)
-use_collision = true
-size = Vector3(1.6, 1.2, 1.4)
-material = SubResource("Mat_crate")
+[node name="Utility" parent="Rooms" instance=ExtResource("room_utility")]
 
-[node name="CargoCrateB" type="CSGBox3D" parent="Furniture"]
-position = Vector3(6, 1.6, -1.1)
-use_collision = true
-size = Vector3(1.2, 0.8, 1)
-material = SubResource("Mat_crate")
+[node name="Cargo" parent="Rooms" instance=ExtResource("room_cargo")]
 
-[node name="CargoCrateC" type="CSGBox3D" parent="Furniture"]
-position = Vector3(6.2, 0.5, 3.2)
-use_collision = true
-size = Vector3(1.2, 1, 1.2)
-material = SubResource("Mat_crate")
+[node name="EngineRoom" parent="Rooms" instance=ExtResource("room_engine_room")]
 
-[node name="EngineBlock" type="CSGBox3D" parent="Furniture"]
-position = Vector3(3, 1.75, 9)
-use_collision = true
-size = Vector3(4, 3.5, 4)
-material = SubResource("Mat_engine")
+[node name="CrewDeck" parent="Rooms" instance=ExtResource("room_crew_deck")]
 
-[node name="EngineTankShelf" type="CSGBox3D" parent="Furniture"]
-position = Vector3(3, 0.45, 4.475)
-use_collision = true
-size = Vector3(1, 0.9, 0.65)
-material = SubResource("Mat_crate")
+[node name="Crew1" parent="Rooms" instance=ExtResource("room_crew_1")]
+
+[node name="Crew2" parent="Rooms" instance=ExtResource("room_crew_2")]
+
+[node name="Crew3" parent="Rooms" instance=ExtResource("room_crew_3")]
 
 [node name="Rails" type="Node3D" parent="."]
 
@@ -502,218 +463,6 @@ length = 7.5
 position = Vector3(-0.5, 4.7, 3.22)
 rotation_degrees = Vector3(0, 0, 90)
 length = 4
-
-[node name="Lights" type="Node3D" parent="."]
-
-[node name="LightBridge" type="OmniLight3D" parent="Lights"]
-position = Vector3(0, 2.6, -10.5)
-light_energy = 1.4
-omni_range = 8
-
-[node name="LightCorridor" type="OmniLight3D" parent="Lights"]
-position = Vector3(0, 2.5, -1.5)
-light_energy = 1.4
-omni_range = 7
-
-[node name="LightArtilleryPort" type="OmniLight3D" parent="Lights"]
-position = Vector3(-4.25, 2.6, -4.5)
-light_energy = 1.4
-omni_range = 5
-
-[node name="LightArtilleryStarboard" type="OmniLight3D" parent="Lights"]
-position = Vector3(4.25, 2.6, -4.5)
-light_energy = 1.4
-omni_range = 5
-
-[node name="LightUtility" type="OmniLight3D" parent="Lights"]
-position = Vector3(-4.25, 2.6, 1)
-light_energy = 1.4
-omni_range = 6
-
-[node name="LightCargo" type="OmniLight3D" parent="Lights"]
-position = Vector3(4.5, 2.6, 0.5)
-light_energy = 1.4
-omni_range = 6
-
-[node name="LightEngine" type="OmniLight3D" parent="Lights"]
-position = Vector3(0, 5.5, 8)
-light_energy = 1.6
-omni_range = 11
-
-[node name="LightCrewCommon" type="OmniLight3D" parent="Lights"]
-position = Vector3(2.75, 6, 0.75)
-light_energy = 1.4
-omni_range = 7
-
-[node name="LightCrewHall" type="OmniLight3D" parent="Lights"]
-position = Vector3(0, 6, -4.5)
-light_energy = 1.4
-omni_range = 5
-
-[node name="LightCrew1" type="OmniLight3D" parent="Lights"]
-position = Vector3(-4.25, 6, -4.5)
-light_energy = 1.4
-omni_range = 5
-
-[node name="LightCrew2" type="OmniLight3D" parent="Lights"]
-position = Vector3(-4.25, 6, 0.75)
-light_energy = 1.4
-omni_range = 5
-
-[node name="LightCrew3" type="OmniLight3D" parent="Lights"]
-position = Vector3(4.25, 6, -4.5)
-light_energy = 1.4
-omni_range = 5
-
-[node name="AlarmLights" type="Node3D" parent="."]
-
-[node name="AlarmBridge" type="OmniLight3D" parent="AlarmLights"]
-position = Vector3(0, 2.7, -9)
-script = ExtResource("5_alarm")
-omni_range = 9.0
-
-[node name="AlarmCorridor" type="OmniLight3D" parent="AlarmLights"]
-position = Vector3(0, 2.6, 0)
-script = ExtResource("5_alarm")
-omni_range = 9.0
-
-[node name="AlarmUtility" type="OmniLight3D" parent="AlarmLights"]
-position = Vector3(-4.25, 2.7, 1)
-script = ExtResource("5_alarm")
-omni_range = 9.0
-
-[node name="AlarmCargo" type="OmniLight3D" parent="AlarmLights"]
-position = Vector3(4.5, 2.7, -1)
-script = ExtResource("5_alarm")
-omni_range = 9.0
-
-[node name="AlarmEngine" type="OmniLight3D" parent="AlarmLights"]
-position = Vector3(0, 4.5, 6)
-script = ExtResource("5_alarm")
-omni_range = 9.0
-
-[node name="AlarmCrewDeck" type="OmniLight3D" parent="AlarmLights"]
-position = Vector3(2.75, 6.1, -1)
-script = ExtResource("5_alarm")
-omni_range = 9.0
-
-[node name="Signs" type="Node3D" parent="."]
-
-[node name="SignBridge" type="Label3D" parent="Signs"]
-position = Vector3(0, 2.7, -6.83)
-pixel_size = 0.004
-font_size = 56
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "BRIDGE"
-
-[node name="SignArtilleryPort" type="Label3D" parent="Signs"]
-position = Vector3(-1.11, 2.76, -4.5)
-rotation_degrees = Vector3(45, 90, 0)
-pixel_size = 0.004
-font_size = 44
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "ARTILLERY (PORT)"
-
-[node name="SignArtilleryStarboard" type="Label3D" parent="Signs"]
-position = Vector3(1.11, 2.76, -4.5)
-rotation_degrees = Vector3(45, -90, 0)
-pixel_size = 0.004
-font_size = 44
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "ARTILLERY (STARBOARD)"
-
-[node name="SignUtility" type="Label3D" parent="Signs"]
-position = Vector3(-1.11, 2.76, 1.5)
-rotation_degrees = Vector3(45, 90, 0)
-pixel_size = 0.004
-font_size = 44
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "UTILITY: SPARES"
-
-[node name="SignCargo" type="Label3D" parent="Signs"]
-position = Vector3(1.11, 2.76, -0.6)
-rotation_degrees = Vector3(45, -90, 0)
-pixel_size = 0.004
-font_size = 40
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "CARGO / LADDER UP"
-
-[node name="SignEngine" type="Label3D" parent="Signs"]
-position = Vector3(0, 2.7, 3.83)
-rotation_degrees = Vector3(0, 180, 0)
-pixel_size = 0.004
-font_size = 56
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "ENGINE ROOM"
-
-[node name="SignCorridorFromBridge" type="Label3D" parent="Signs"]
-position = Vector3(0, 2.7, -7.17)
-rotation_degrees = Vector3(0, 180, 0)
-pixel_size = 0.004
-font_size = 44
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "AFT: ENGINE ROOM"
-
-[node name="SignSpares" type="Label3D" parent="Signs"]
-position = Vector3(-6.83, 2.4, 1)
-rotation_degrees = Vector3(0, 90, 0)
-pixel_size = 0.004
-font_size = 36
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "SPARES\nAIR TANKS, RECYCLER CARTRIDGE"
-
-[node name="SignEngineBlock" type="Label3D" parent="Signs"]
-position = Vector3(3, 2.6, 6.98)
-rotation_degrees = Vector3(0, 180, 0)
-pixel_size = 0.004
-font_size = 56
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "ENGINE"
-
-[node name="SignCrew1" type="Label3D" parent="Signs"]
-position = Vector3(-1.11, 6.26, -4.5)
-rotation_degrees = Vector3(45, 90, 0)
-pixel_size = 0.004
-font_size = 56
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "CREW 1"
-
-[node name="SignCrew2" type="Label3D" parent="Signs"]
-position = Vector3(-1.11, 6.26, -0.3)
-rotation_degrees = Vector3(45, 90, 0)
-pixel_size = 0.004
-font_size = 56
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "CREW 2"
-
-[node name="SignCrew3" type="Label3D" parent="Signs"]
-position = Vector3(1.11, 6.26, -4.5)
-rotation_degrees = Vector3(45, -90, 0)
-pixel_size = 0.004
-font_size = 56
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "CREW 3"
-
-[node name="SignCrewDeck" type="Label3D" parent="Signs"]
-position = Vector3(-0.5, 5.6, 3.33)
-rotation_degrees = Vector3(0, 180, 0)
-pixel_size = 0.004
-font_size = 44
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "CREW DECK"
 
 [node name="BridgeConsole" parent="." instance=ExtResource("3_console")]
 position = Vector3(0, 0, -12.6)

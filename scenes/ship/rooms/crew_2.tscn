@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[node name="Crew2" type="Node3D"]
+
+[node name="LightCrew2" type="OmniLight3D" parent="."]
+position = Vector3(-4.25, 6, 0.75)
+light_energy = 1.4
+omni_range = 5
