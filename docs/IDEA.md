@@ -44,11 +44,13 @@ The first ship is **the Jerry-Rig**, a small ship for two or three people. It ha
 
 The Jerry-Rig has a fixed set of rooms:
 
-- **Engine room:** engines and the core ship systems.
+- **Engine room:** four thruster bays, the gas tank that feeds them, the gravity stabilizer and the other core ship systems. The crew connects each thruster to the tank with a hose. An observation deck looks out over it from the crew deck.
 - **Two artillery rooms:** one for each gun, possibly one gun on each side of the ship.
-- **Navigation room:** the bridge, with the navigation chart and the system management screens.
+- **Navigation room:** the bridge, with the navigation chart and the system management screens. A ladder leads straight up to the crew deck.
 - **Utility rooms:** storage, spares and cargo.
 - **Crew rooms:** three, one for each crew member (see below).
+
+It's pieced together from parts of many ships, starts almost bare, and fills up as the crew earns upgrades. [SHIP.md](./SHIP.md) is its full design.
 
 Within each room the crew can move and place items that belong to that room. This lets a crew arrange the ship the way it likes to work.
 
