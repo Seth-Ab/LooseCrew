@@ -21,7 +21,7 @@ extends SceneTree
 ## Exits 0 when every phase passes, 1 on the first failure.
 
 const DEFAULT_PORT := 24612
-const OVERALL_TIMEOUT_S := 90.0
+const OVERALL_TIMEOUT_S := 150.0  # The Jerry-Rig takes about 85 s. Each phase has its own limit too.
 const ROOM_MARGIN := 0.05
 const STILL_SPEED := 0.1
 
