@@ -290,12 +290,19 @@ func _bolts(place: Transform3D, size: Vector2, inset: float) -> void:
 
 
 ## The slope along the top of a wall. An end that meets another cornice is cut
-## to a miter; leave it square where the room opens out.
+## to a miter; leave it square, with a cap, where the room opens out.
 func cornice(on: Wall, miter_start := true, miter_end := true) -> void:
 	var bottom := on.height - CORNICE
 	_quad("wall", [on.frame * Vector3(0, bottom, 0.002), on.frame * Vector3(on.length, bottom, 0.002),
 		on.frame * Vector3(on.length - (CORNICE if miter_end else 0.0), on.height, CORNICE),
 		on.frame * Vector3(CORNICE if miter_start else 0.0, on.height, CORNICE)])
+	for end: float in [0.0, on.length]:
+		if miter_start if end == 0.0 else miter_end:
+			continue
+		var out := on.frame.basis.x * (-1.0 if end == 0.0 else 1.0)
+		_add("wall", [PackedVector3Array([on.frame * Vector3(end, bottom, 0), on.frame * Vector3(end, on.height, 0),
+			on.frame * Vector3(end, on.height, CORNICE)]), PackedVector3Array([out, out, out]),
+			PackedInt32Array([0, 1, 2] if end == 0.0 else [0, 2, 1])], Transform3D.IDENTITY)
 
 
 ## A row of light strips on a wall's cornice, about one every 2 m. `dead` lists

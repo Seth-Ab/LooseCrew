@@ -4,10 +4,16 @@ extends StaticBody3D
 ## on it. Everything it shows is host-authoritative state that has been
 ## replicated (OxygenRecycler, LifeSupport), so every peer reads the same.
 ## Sensor upgrades (thermal, oxygen readers, cameras) come later.
+##
+## The screen is sunk into the desk so it doesn't hide the window. The text is
+## as large as fits it, so one emergency reads bigger than two.
 
 const OK_COLOR := Color(0.45, 1.0, 0.6)
 const WARN_COLOR := Color(1.0, 0.75, 0.2)
 const ALARM_COLOR := Color(1.0, 0.25, 0.2)
+const ALARM_FLASH_COLOR := Color(1.0, 0.6, 0.53)
+## The part of the screen the text may fill, in meters: the desk hides its foot.
+const TEXT_AREA := Vector2(1.86, 0.62)
 
 var _lamp_material := StandardMaterial3D.new()
 
@@ -18,19 +24,20 @@ var _lamp_material := StandardMaterial3D.new()
 func _ready() -> void:
 	_lamp_material.emission_enabled = true
 	_lamp.material_override = _lamp_material
+	_screen.font = CrewSuit.font(700)
+	add_child(_desk())
 
 
 func _process(_delta: float) -> void:
 	var failed := LifeSupport.failed_systems(get_tree())
 	var flash := fmod(Time.get_ticks_msec() / 1000.0, 1.0) < 0.5
-	var lines := PackedStringArray(["SHIP STATUS", ""])
+	var lines := PackedStringArray(["SHIP STATUS"])
 	if failed.is_empty():
 		lines.append("ALL SYSTEMS NORMAL")
 	for system: Node in failed:
 		lines.append("ALARM: %s FAILED" % system.system_name.to_upper())
 		lines.append("LOCATION: %s" % system.compartment.to_upper())
 		lines.append("FAULT: %s" % system.fault.to_upper())
-	lines.append("")
 	var color := OK_COLOR
 	var air := LifeSupport.find(get_tree())
 	if air:
@@ -46,12 +53,34 @@ func _process(_delta: float) -> void:
 		if level < 1.0:
 			color = WARN_COLOR
 	if not failed.is_empty():
-		color = ALARM_COLOR if flash else Color(1.0, 0.9, 0.85)
-	_screen.text = "\n".join(lines)
+		color = ALARM_COLOR if flash else ALARM_FLASH_COLOR
+	_show("\n".join(lines))
 	_screen.modulate = color
 	var lamp := OK_COLOR if failed.is_empty() else (ALARM_COLOR if flash else Color(0.3, 0.05, 0.05))
 	_lamp_material.albedo_color = lamp
 	_lamp_material.emission = lamp
+
+
+func _show(text: String) -> void:
+	if text == _screen.text:
+		return
+	_screen.text = text
+	var size := _screen.font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, -1, _screen.font_size)
+	_screen.pixel_size = minf(TEXT_AREA.x / size.x, TEXT_AREA.y / size.y)
+
+
+## The desk and the screen's frame, in the console's own coordinates.
+func _desk() -> Node3D:
+	var kit := ShipKit.new()
+	kit.block("teal", Vector3(2.4, 0.9, 0.62), ShipKit.at(0, 0.47, -0.06))
+	kit.block("panel", Vector3(2.7, 0.12, 0.95), ShipKit.at(0, 0.98, -0.02))
+	kit.block("bone", Vector3(0.5, 0.5, 0.06), ShipKit.at(-0.7, 0.5, 0.27))
+	kit.panel("dark", Vector2(0.62, 0.5), ShipKit.at(0.55, 0.5, 0.25), 0.03)
+	var knobs: Array[String] = ["bone", "brass", "plum", "steel"]
+	for i in 9:
+		kit.cylinder(knobs[i % 4], 0.028, 0.05, ShipKit.at(-1.0 + i * 0.13, 1.05, 0.28))
+	kit.block("frame", Vector3(2.12, 0.86, 0.1), ShipKit.at(0, 1.3, -0.18, Vector3(-0.42, 0, 0)), 0.05)
+	return kit.build("Desk")
 
 
 static func _clock(seconds: float) -> String:

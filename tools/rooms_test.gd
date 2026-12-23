@@ -18,9 +18,10 @@ func _initialize() -> void:
 func _run() -> void:
 	await _check_rooms()
 	await _check_kit()
+	await _check_bridge()
 	_check_palette("res://scripts")
 	if _failures == 0:
-		print("PASS: %d rooms load and are in the ship, every kit piece builds, one palette" % ROOMS.size())
+		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, one palette" % ROOMS.size())
 	quit(1 if _failures else 0)
 
 
@@ -89,6 +90,66 @@ func _check_kit() -> void:
 		var wall := ShipKit.wall(room, side)
 		_check(room.grow(0.001).has_point(wall.at(wall.length / 2.0, 1, 0.5).origin), "%s wall faces out of the room" % side)
 	preview.free()
+
+
+## The console's text fits its screen and stays readable, however bad things get,
+## the middle pane shows over it, and there's room to stand at every spawn point.
+func _check_bridge() -> void:
+	var ship: Node3D = load("res://scenes/ship/jerry_rig.tscn").instantiate()
+	root.add_child(ship)
+	var console: Node3D = ship.get_node("BridgeConsole")
+	var screen: Label3D = console.get_node("Screen")
+	var panel: MeshInstance3D = console.get_node("Panel")
+	var glass := panel.mesh.get_aabb()
+	var desk: CollisionShape3D = console.get_node("CollisionShape3D")
+	var desk_top := desk.global_position.y + (desk.shape as BoxShape3D).size.y / 2.0
+	var air: Node = ship.get_node("LifeSupport")
+	var recycler: Node = ship.get_node("OxygenRecycler")
+	# A stand-in for the systems M4 adds, with names as long as any planned.
+	var second: Node3D = load("res://scenes/ship/oxygen_recycler.tscn").instantiate()
+	second.system_name = "Gravity stabilizer"
+	second.compartment = "Artillery starboard"
+	second.position.y = 50.0
+	for i in 5:
+		await physics_frame
+
+	for failures in 3:
+		if failures == 2:
+			ship.add_child(second)
+		for system: Node in [recycler, second].slice(0, failures):
+			system.fault = "cartridge spent"
+			system.working = false
+		for level: float in [1.0, 0.5, 0.0]:
+			air.cabin_air = level
+			air.cabin_rate = 0.0 if level != 0.5 else -0.01
+			console._process(0.0)
+			var lines := screen.text.split("\n")
+			var what := "with %d failed, at %d%% air" % [failures, level * 100]
+			_check(screen.text.count("ALARM:") == failures, "the console doesn't show every failure " + what)
+			_check(level > 0.0 or screen.text.contains("EMPTY: USE AIR TANKS"), "the console doesn't say the air is out")
+			var size := screen.font.get_multiline_string_size(screen.text, HORIZONTAL_ALIGNMENT_CENTER, -1,
+				screen.font_size) * screen.pixel_size
+			for corner: Vector2 in [size / 2.0, size / -2.0]:
+				var at := screen.global_transform * Vector3(corner.x, corner.y, 0)
+				var on_glass := panel.global_transform.affine_inverse() * at
+				_check(glass.has_point(Vector3(on_glass.x, on_glass.y, 0)), "the console's text overflows its screen " + what)
+				_check(at.y > desk_top, "the desk hides the console's last line " + what)
+			_check(size.y / lines.size() > 0.07, "the console's lines are only %.3f m apart %s" % [size.y / lines.size(), what])
+	print("  console: %d lines at most, all inside the screen" % screen.text.split("\n").size())
+
+	var space := ship.get_world_3d().direct_space_state
+	var pane := ship.get_node("Rooms/Bridge/WindowView") as Node3D
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(0, 1.6, -9), pane.global_position + Vector3(0, 0, 0.1), 1))
+	_check(hit.is_empty(), "%s hides the middle pane from (0, 0, -9)" % (hit.collider.name if hit else &""))
+	var body := PhysicsShapeQueryParameters3D.new()
+	body.shape = CapsuleShape3D.new()
+	(body.shape as CapsuleShape3D).radius = 0.35
+	(body.shape as CapsuleShape3D).height = 1.8
+	body.collision_mask = 1
+	for spawn: Node3D in ship.get_node("SpawnPoints").get_children():
+		body.transform.origin = spawn.global_position + Vector3.UP * 0.9
+		_check(space.intersect_shape(body, 1).is_empty(), "%s is inside something" % spawn.name)
+	ship.free()
 
 
 ## Godot draws a triangle from the side its corners go clockwise on. That has to
