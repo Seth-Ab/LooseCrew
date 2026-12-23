@@ -1,6 +1,6 @@
 # Jerry-Rig ship design
 
-Status: the kit of parts is built ([`ship_kit.gd`](../scripts/ship/ship_kit.gd), shown in `scenes/ship/kit_preview.tscn`) and each room has its own scene in `scenes/ship/rooms/`. The bridge ladder and the observation deck (without its fitted-out decor) are built too, and the bridge is dressed. No other room is dressed yet. The rest of the ship in the game is still the gray box described in [PLAN.md](./PLAN.md) (M2 decisions). Tickets [#27](https://github.com/Seth-Ab/LooseCrew/issues/27) to [#50](https://github.com/Seth-Ab/LooseCrew/issues/50) build this design.
+Status: the kit of parts is built ([`ship_kit.gd`](../scripts/ship/ship_kit.gd), shown in `scenes/ship/kit_preview.tscn`) and each room has its own scene in `scenes/ship/rooms/`. The bridge ladder and the observation deck (without its fitted-out decor) are built too, and the bridge and the engine room are dressed (without the thrusters, gas tank and stabilizer). No other room is dressed yet. The rest of the ship in the game is still the gray box described in [PLAN.md](./PLAN.md) (M2 decisions). Tickets [#27](https://github.com/Seth-Ab/LooseCrew/issues/27) to [#50](https://github.com/Seth-Ab/LooseCrew/issues/50) build this design.
 
 The Jerry-Rig is what you get when a crew can't afford a ship but can afford parts of several. **Many ships, one hull:** nothing matches and everything holds. It starts bare and working. Every upgrade has a marked empty mount from day one, so the crew can see what's missing, and the ship fills up as they earn it.
 
@@ -18,7 +18,7 @@ Rooms, doorways, rails and item spots stay where they are, with these exceptions
 
 - A **bridge ladder** joins the crew deck to the bridge.
 - An **observation deck** opens off the crew-deck hall into the top half of the engine room.
-- The **engine room** loses its engine block and gains four thruster bays, a gas tank and the gravity stabilizer. Its stern handrail splits into three.
+- The **engine room** loses its engine block (done) and gains four thruster bays, a gas tank and the gravity stabilizer. Its stern handrail splits into three.
 - The handrail across the aft end of the crew hall becomes upright rails beside the new doorway.
 
 The outer hull keeps its shape. New parts are plates and trim on top of it, so nothing reaches into the rooms.

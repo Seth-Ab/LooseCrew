@@ -32,7 +32,9 @@ func _doorway(kit: ShipKit) -> void:
 	kit.doorway(ShipKit.at(0, DECK_Y, 3.75), 1.7, 0.92)
 	kit.panel("floor", Vector2(1.7, 0.81), ShipKit.at(0, DECK_Y, 3.75, Vector3(-PI / 2.0, 0, 0)), 0.004, 0.002)
 	kit.sign_plate("Observation deck", ShipKit.at(0, DECK_Y + 2.76, 3.35, Vector3(0, PI, 0)), Vector2(1.6, 0.24))
-	kit.sign_plate("Crew deck", ShipKit.at(0, DECK_Y + 2.76, FORE), Vector2(1.1, 0.24))
+	# On the cornice's slope, facing down, beside the end of the ceiling rail.
+	kit.sign_plate("Crew deck", ShipKit.at(-0.75, 6.5 - ShipKit.CORNICE / 2.0, FORE + ShipKit.CORNICE / 2.0,
+		Vector3(PI / 4.0, 0, 0)), Vector2(1.1, 0.24))
 
 
 func _deck(kit: ShipKit) -> void:
@@ -92,6 +94,6 @@ func _furniture(kit: ShipKit) -> void:
 
 	kit.crate("bone", Vector3(0.8, 0.6, 0.7), ShipKit.at(2.9, DECK_Y + 0.3, 4.75, Vector3(0, 0.12, 0)), true)
 
-	# The mount hangs on a wall panel, which fills the gap behind it.
-	kit.panel("panel", Vector2(1.5, 1.1), ShipKit.at(-5.4, DECK_Y + 1.65, FORE), 0.04)
-	kit.mount("Your stuff here", Vector2(1.3, 0.9), ShipKit.at(-5.4, DECK_Y + 1.65, FORE + 0.04))
+	# The mount hangs on a board that stands proud of the wall's ribs.
+	kit.panel("panel", Vector2(1.5, 1.1), ShipKit.at(-5.4, DECK_Y + 1.65, FORE), 0.09)
+	kit.mount("Your stuff here", Vector2(1.3, 0.9), ShipKit.at(-5.4, DECK_Y + 1.65, FORE + 0.09))
