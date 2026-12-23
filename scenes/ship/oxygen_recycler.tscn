@@ -2,28 +2,10 @@
 
 [ext_resource type="Script" path="res://scripts/ship/oxygen_recycler.gd" id="1_recycler"]
 [ext_resource type="PackedScene" path="res://scenes/ship/tank_socket.tscn" id="2_socket"]
+[ext_resource type="Script" path="res://scripts/ship/oxygen_recycler_body.gd" id="3_body"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_body"]
 size = Vector3(1.6, 2, 0.9)
-
-[sub_resource type="BoxMesh" id="BoxMesh_body"]
-size = Vector3(1.6, 2, 0.9)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_body"]
-albedo_color = Color(0.3, 0.45, 0.5, 1)
-metallic = 0.4
-roughness = 0.5
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_pipe"]
-top_radius = 0.09
-bottom_radius = 0.09
-height = 1.2
-radial_segments = 10
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pipe"]
-albedo_color = Color(0.55, 0.57, 0.6, 1)
-metallic = 0.7
-roughness = 0.35
 
 [sub_resource type="SphereMesh" id="SphereMesh_lamp"]
 radius = 0.09
@@ -36,20 +18,8 @@ script = ExtResource("1_recycler")
 position = Vector3(0, 1, 0)
 shape = SubResource("BoxShape3D_body")
 
-[node name="Body" type="MeshInstance3D" parent="."]
-position = Vector3(0, 1, 0)
-mesh = SubResource("BoxMesh_body")
-surface_material_override/0 = SubResource("StandardMaterial3D_body")
-
-[node name="PipeLeft" type="MeshInstance3D" parent="."]
-position = Vector3(-0.55, 2.6, -0.2)
-mesh = SubResource("CylinderMesh_pipe")
-surface_material_override/0 = SubResource("StandardMaterial3D_pipe")
-
-[node name="PipeRight" type="MeshInstance3D" parent="."]
-position = Vector3(0.55, 2.6, -0.2)
-mesh = SubResource("CylinderMesh_pipe")
-surface_material_override/0 = SubResource("StandardMaterial3D_pipe")
+[node name="Body" type="Node3D" parent="."]
+script = ExtResource("3_body")
 
 [node name="RecyclerSocket" parent="." instance=ExtResource("2_socket")]
 position = Vector3(0, 1.15, 0.55)

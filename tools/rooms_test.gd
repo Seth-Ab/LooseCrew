@@ -19,9 +19,10 @@ func _run() -> void:
 	await _check_rooms()
 	await _check_kit()
 	await _check_bridge()
+	await _check_engine_room()
 	_check_palette("res://scripts")
 	if _failures == 0:
-		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, one palette" % ROOMS.size())
+		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, room for the engines, one palette" % ROOMS.size())
 	quit(1 if _failures else 0)
 
 
@@ -149,6 +150,32 @@ func _check_bridge() -> void:
 	for spawn: Node3D in ship.get_node("SpawnPoints").get_children():
 		body.transform.origin = spawn.global_position + Vector3.UP * 0.9
 		_check(space.intersect_shape(body, 1).is_empty(), "%s is inside something" % spawn.name)
+	ship.free()
+
+
+## Nothing drawn reaches into the volumes the engine room keeps clear for later
+## parts. The movement test checks the same of anything solid.
+func _check_engine_room() -> void:
+	var ship: Node3D = load("res://scenes/ship/jerry_rig.tscn").instantiate()
+	root.add_child(ship)
+	await process_frame
+	await process_frame
+	var clear: Dictionary = load("res://scripts/ship/engine_room.gd").KEPT_CLEAR
+	var inside := {}
+	for node: MeshInstance3D in ship.find_children("*", "MeshInstance3D", true, false):
+		var near := node.global_transform * node.get_aabb()
+		var volumes := clear.keys().filter(func(what: String) -> bool: return near.intersects(clear[what]))
+		if volumes.is_empty():
+			continue
+		var faces := node.global_transform * node.mesh.get_faces()
+		for i in range(0, faces.size(), 3):
+			var triangle := AABB(faces[i], Vector3.ZERO).expand(faces[i + 1]).expand(faces[i + 2])
+			for what: String in volumes:
+				if triangle.intersects(clear[what]):
+					inside["%s (%s)" % [what, ship.get_path_to(node)]] = triangle.position
+	for what: String in inside:
+		_check(false, "something is drawn in the room kept for the %s at %s" % [what, inside[what]])
+	print("  engine room: %d volumes kept clear" % clear.size())
 	ship.free()
 
 

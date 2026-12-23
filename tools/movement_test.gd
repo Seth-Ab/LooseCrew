@@ -47,6 +47,10 @@ const STILL_SPEED := 0.1
 ## to walk into a railing from, facing "yaw", staying in "deck", and a floor area
 ## "under" the deck that must have "headroom" (m) clear of anything solid.
 ## "sealed_from" (optional): eye positions that must see only the ship's inside.
+## "kept_clear" (optional): a script whose KEPT_CLEAR names volumes for parts that
+## aren't built yet. They must be empty, and then something solid stands in each
+## that no phase may bump into, grip or hook, so building the parts won't break
+## a phase.
 ## "exterior" (optional): the exterior hull's path under Main, and
 ## "exterior_probe": [from, to] for a ray from outside that must hit it.
 const WORLDS := {
@@ -99,13 +103,15 @@ const WORLDS := {
 		# hatch, then held HOLD_DISTANCE below it.
 		"catch_y": Vector2(2.5, 4.5),
 		"settle_y": Vector2(3.6, 4.6),
-		# Engine room, aft of the observation deck, facing +z.
-		"open_space": [Vector3(-3.0, 3.0, 7.8), PI],
-		"rail_slide": [Vector3(0.0, 0.05, 10.9), PI, "EngineRailStern"],  # facing +z
-		# Engine room, aft of the observation deck, facing the port wall over the recycler.
-		"hook_reel": [Vector3(0.5, 3.0, 9.0), PI / 2.0],
-		# Engine room stern, facing the bow down the hall to the bridge.
-		"hook_miss": [Vector3(0.0, 0.05, 11.0), 0.0],
+		# Engine room, between the observation deck and the upper thruster bays,
+		# above the gas tanks, facing port. The floor below is clear too.
+		"open_space": [Vector3(3.5, 3.6, 8.05), PI / 2.0],
+		# Facing +z, near the rail's starboard end: the rail is 3.2 m long, and D slides about 2.7 m to -x.
+		"rail_slide": [Vector3(1.3, 0.05, 10.9), PI, "EngineRailStern"],
+		# Engine room, under the observation deck, facing the port wall forward of the recycler.
+		"hook_reel": [Vector3(0.5, 0.5, 6.0), PI / 2.0],
+		# Engine room, forward of the gas tank, facing the bow down the hall to the bridge.
+		"hook_miss": [Vector3(0.0, 0.05, 6.4), 0.0],
 		# From the middle of each octagonal hall, 2.6 m: through the side wall
 		# and the lower corner panel into the room.
 		"doorways": [
@@ -152,8 +158,8 @@ const WORLDS := {
 			"headroom": 3.2,
 		},
 		# From the engine room floor up EngineRailUp and round the deck's open
-		# end. Along the deck and over the railing to the stern, down to the
-		# floor, and back up over the railing.
+		# end. Along the deck and over the railing and the gas tank to the stern,
+		# between the thruster bays, down to the floor, and back the same way.
 		"deck_route": {
 			"start": [Vector3(6.05, 0.05, 5.0), -PI / 2.0],
 			"pull_to_y": 3.75,
@@ -161,10 +167,11 @@ const WORLDS := {
 				[Vector3(3.6, 4.6, 6.42), AABB(Vector3(-6.85, 3.4, 4.15), Vector3(12.35, 1.8, 2.27)), true],
 				[Vector3(-2.5, 5.4, 4.15), AABB(Vector3(-6.85, 3.4, 4.15), Vector3(5.85, 1.8, 2.27)), true],
 				[Vector3(-2.6, 6.5, 5.6), AABB(Vector3(-6.85, 3.9, 4.15), Vector3(5.85, 1.3, 2.27)), true],
-				[Vector3(-3.0, 6.3, 11.85), AABB(Vector3(-6.85, 3.0, 9.5), Vector3(6.0, 2.2, 2.35)), true],
-				[Vector3(-3.0, 0.0, 9.5), AABB(Vector3(-6.85, -0.1, 8.0), Vector3(6.0, 1.2, 3.85)), true],
-				[Vector3(-3.0, 6.5, 8.2), AABB(Vector3(-6.85, 3.8, 6.9), Vector3(6.0, 1.4, 3.0)), true],
-				[Vector3(-3.0, 6.3, 4.15), AABB(Vector3(-6.85, 3.4, 4.15), Vector3(5.85, 1.8, 2.0)), true],
+				[Vector3(-0.8, 6.5, 5.6), AABB(Vector3(-2.4, 3.9, 4.15), Vector3(2.4, 1.3, 2.27)), true],
+				[Vector3(-1.2, 6.3, 11.85), AABB(Vector3(-2.45, 3.0, 9.5), Vector3(4.9, 2.2, 2.35)), true],
+				[Vector3(-1.2, 0.0, 10.3), AABB(Vector3(-2.45, -0.1, 9.06), Vector3(4.9, 1.2, 2.8)), true],
+				[Vector3(-1.2, 6.5, 9.6), AABB(Vector3(-2.45, 3.8, 8.0), Vector3(4.9, 1.4, 3.0)), true],
+				[Vector3(-1.6, 6.3, 4.15), AABB(Vector3(-6.85, 3.4, 4.15), Vector3(5.85, 1.8, 2.0)), true],
 			],
 		},
 		"sealed_from": [
@@ -175,6 +182,7 @@ const WORLDS := {
 			Vector3(0.0, 5.1, 2.5), Vector3(0.0, 5.1, 3.75), Vector3(-0.8, 3.6, 3.75), Vector3(0.8, 5.85, 3.75),
 			Vector3(0.0, 5.1, 5.2), Vector3(-6.5, 6.3, 4.4), Vector3(6.2, 4.5, 4.6), Vector3(0.0, 1.6, 5.2),
 		],
+		"kept_clear": "res://scripts/ship/engine_room.gd",
 		# scenes/ship/jerry_rig_exterior.tscn. The probe comes down onto the
 		# spine over the crew deck.
 		"exterior": "World/Exterior",
@@ -196,6 +204,7 @@ var _head: Node3D
 var _camera: Camera3D
 var _prev_eyes := Vector3.ZERO
 var _track := false
+var _stand_ins := {}  # Solid body -> AABB, for the world's "kept_clear" volumes.
 # Per-phase scratch values, cleared when a phase starts.
 var _d := {}
 
@@ -230,6 +239,8 @@ func _initialize() -> void:
 		["no jetpack: WASD, Ctrl and Q do nothing while drifting, Space still pulses", 3.0,
 			_phase_no_jetpack],
 	]
+	if W.has("kept_clear"):
+		_phases.push_front(["the volumes kept clear for later parts are empty", 1.0, _phase_kept_clear])
 	if W.has("exterior"):
 		_phases.push_front(["exterior hull stays outside every room", 1.0, _phase_exterior])
 	if W.has("sealed_from"):
@@ -268,6 +279,8 @@ func _physics_process(delta: float) -> bool:
 	if _player == null:
 		return false
 	_check_room()
+	if not _done:
+		_check_stand_ins()
 	if _done:
 		return false
 	_phase_t += delta
@@ -1395,6 +1408,54 @@ func _check_room() -> void:
 			return
 	_prev_eyes = eyes
 	_track = true
+
+
+func _phase_kept_clear(_delta: float) -> bool:
+	var volumes: Dictionary = load(W.kept_clear).KEPT_CLEAR
+	if _d.has("placed"):
+		return _phase_t > 0.1  # The bodies are in the physics space by now.
+	var box := BoxShape3D.new()
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = box
+	query.collision_mask = P.LAYER_WORLD
+	for what: String in volumes:
+		var volume: AABB = volumes[what]
+		box.size = volume.size
+		query.transform = Transform3D(Basis.IDENTITY, volume.get_center())
+		for hit: Dictionary in _player.get_world_3d().direct_space_state.intersect_shape(query, 8):
+			return _fail("%s stands in the room kept for the %s" % [hit.collider.get_path(), what])
+	for what: String in volumes:
+		var body := StaticBody3D.new()
+		body.name = "StandIn " + what
+		body.collision_layer = P.LAYER_WORLD
+		var shape := CollisionShape3D.new()
+		shape.shape = BoxShape3D.new()
+		shape.shape.size = volumes[what].size
+		body.add_child(shape)
+		root.get_node("Main/World").add_child(body)
+		body.global_position = volumes[what].get_center()
+		_stand_ins[body] = volumes[what]
+	print("  %d volumes are empty; each has a solid stand-in from here on" % volumes.size())
+	_d.placed = true
+	return false
+
+
+## Nothing the player does may touch a stand-in.
+func _check_stand_ins() -> void:
+	if _stand_ins.is_empty():
+		return
+	for i in _player.get_slide_collision_count():
+		var hit: Object = _player.get_slide_collision(i).get_collider()
+		if hit in _stand_ins:
+			_fail("bumped into the %s at %s" % [hit.name, _fmt(_player.global_position)])
+			return
+	var hook: Node = _d.get("hook")
+	for body: Node in _stand_ins:
+		var volume: AABB = _stand_ins[body].grow(0.02)
+		if _player.is_gripping() and volume.has_point(_player._grip_point):
+			_fail("gripped the %s" % body.name)
+		elif hook != null and hook.is_attached() and volume.has_point(hook.anchor()):
+			_fail("hooked the %s" % body.name)
 
 
 func _is_rail(node: Object) -> bool:
