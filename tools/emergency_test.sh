@@ -14,8 +14,8 @@
 #   late (--bot-late)      joins at 10 s, while the recycler is down, and
 #                          waits in the engine room with no tank.
 #
-# Checks: the failure, alarm and air drain replicate to the clients and match
-# the host. The late joiner sees the failed recycler, the alarm, the host's
+# Checks: the failure, alarm, air drain and console text replicate to the
+# clients and match the host. The late joiner sees the failed recycler, the alarm, the host's
 # air level and every item's state. The worn tank drains once the cabin air
 # is gone. Fitting the spare repairs the recycler on every peer and the air
 # recovers. The late joiner (no tank) blacks out and wakes on the bridge;
@@ -124,6 +124,20 @@ console="$(grep "\[main\] console .*ALARM: OXYGEN RECYCLER FAILED | LOCATION: EN
 [ -n "$console" ] || fail "repair client's bridge console never showed the alarm, the engine room and the time left"
 console="$(sed 's/.*\[main\] console \(.*\) t=.*/\1/' <<<"$console")"
 REPORT+=("client's bridge console: $console")
+# Both clients' consoles show the host's text. The air level and the clock keep
+# moving, so they're compared as numbers above and masked here.
+console_views() {  # console_views LOG: each different console text, in order
+	sed -n 's/.*\[main\] console \(.*\) t=.*/\1/p' "$1" | sed 's/[0-9]*%/N%/; s/[0-9]*:[0-9][0-9] LEFT/N LEFT/' | uniq
+}
+for log in "$R" "$L"; do
+	name="$(basename "$log" .log)"
+	console_views "$log" | grep "ALARM: OXYGEN RECYCLER FAILED | LOCATION: ENGINE ROOM" >/dev/null \
+		|| fail "$name client's console never showed the alarm"
+	while IFS= read -r view; do
+		console_views "$H" | grep -xF "$view" >/dev/null || fail "$name client's console showed '$view', which the host's never did"
+	done < <(console_views "$log")
+done
+REPORT+=("both clients' consoles, the late joiner's included, show the same texts as the host's")
 
 # 2. The worn tank drains once the cabin air is gone.
 grep -q "\[item\] AirTank1 -> worn by $REPAIR_ID" "$H" || fail "host never put AirTank1 on the repair bot"
