@@ -13,7 +13,10 @@
 # Then it fires the grappling hook at a wall and reels
 # in (letting go mid-reel must keep the velocity), and checks that a shot at
 # nothing within range misses and that the hook does nothing with gravity on. Aboard the Jerry-Rig it also walks through every doorway off the
-# halls and back, after checking that its exterior hull reaches into no room.
+# halls and back, after checking that its exterior hull reaches into no room
+# and that rays from around the bridge ladder find no gap in the hull. It climbs
+# the bridge ladder to the crew deck and back down with gravity on, and pulls and
+# pushes through there and back in zero-g.
 # The player must stay in the room and never pass through a wall.
 # It runs once in the M1 test room (12 m shaft) and once aboard the Jerry-Rig
 # (the shaft from the main deck up through the hatch to the crew deck).

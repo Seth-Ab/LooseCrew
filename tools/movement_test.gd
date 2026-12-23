@@ -36,6 +36,14 @@ const STILL_SPEED := 0.1
 ## "hook_reel": [feet position, yaw] facing a wall about 7-9 m away, level, to
 ## fire the grappling hook at and reel in to. "hook_miss": [feet position, yaw]
 ## facing open space with nothing within the hook's range.
+## "bridge_climb" (optional): a second ladder, with the same keys as the first,
+## and "descent": the way back down it. From "start" ([feet position, yaw]) walk
+## forward to z "walk_to_z", face "back_yaw", back off the edge, grip the ladder
+## once the feet pass x "grip_x" and climb down to "floor_y".
+## "zero_g_route" (optional): "start" beside a ladder ([feet position, yaw]), the
+## feet height to pull up to, then legs of [where to push toward, the region the
+## feet must end up in, whether to catch something there or just drift through].
+## "sealed_from" (optional): eye positions that must see only the ship's inside.
 ## "exterior" (optional): the exterior hull's path under Main, and
 ## "exterior_probe": [from, to] for a ray from outside that must hit it.
 const WORLDS := {
@@ -68,6 +76,10 @@ const WORLDS := {
 	"jerry_rig": {
 		"rooms": [
 			AABB(Vector3(-5.0, -0.2, -14.0), Vector3(10.0, 3.2, 7.0)),  # bridge
+			# Over the bridge, in steps under the sloped ceiling.
+			AABB(Vector3(-3.2, 2.8, -8.6), Vector3(6.4, 3.7, 1.6)),
+			AABB(Vector3(-3.2, 2.8, -10.0), Vector3(6.4, 1.9, 1.4)),
+			AABB(Vector3(-0.75, 3.3, -7.2), Vector3(1.5, 2.6, 0.4)),    # opening to the crew hall
 			AABB(Vector3(-7.0, -0.2, -7.0), Vector3(14.0, 3.2, 11.0)),  # main deck mid
 			AABB(Vector3(1.65, -0.2, 0.8), Vector3(2.4, 3.8, 2.4)),     # shaft
 			AABB(Vector3(-7.0, 3.3, -7.0), Vector3(14.0, 3.2, 10.5)),   # crew deck
@@ -101,6 +113,33 @@ const WORLDS := {
 			["crew 1", Vector3(0.0, 3.55, -4.5), PI / 2.0, 2.6],
 			["crew 2", Vector3(0.0, 3.55, -0.3), PI / 2.0, 2.6],
 			["crew 3", Vector3(0.0, 3.55, -4.5), -PI / 2.0, 2.6],
+			# Onto the platform, short of its guard rail.
+			["bridge ladder", Vector3(0.0, 3.55, -5.5), 0.0, 2.1],
+		],
+		"bridge_climb": {
+			"ladder": [Vector3(-2.05, 0.05, -7.7), -PI / 2.0],  # facing +x, at the rungs
+			"climb_timed": Vector2(0.8, 1.7),
+			"deck_floor_y": 3.5,
+			"mantle_area": AABB(Vector3(-1.5, 3.3, -8.25), Vector3(2.8, 0.4, 1.1)),  # the platform
+			"descent": {"start": [Vector3(0.0, 3.55, -5.5), 0.0], "walk_to_z": -7.5,
+				"back_yaw": -PI / 2.0, "grip_x": -1.6, "floor_y": 0.0},
+		},
+		# Up the ladder, between its uprights to the platform's guard rail, into
+		# the crew hall, and back the same way out over the bridge.
+		"zero_g_route": {
+			"start": [Vector3(-2.05, 0.05, -7.7), -PI / 2.0],
+			"pull_to_y": 3.75,
+			"legs": [
+				[Vector3(-0.1, 4.5, -8.2), AABB(Vector3(-1.5, 3.4, -8.3), Vector3(2.8, 1.4, 1.2)), true],
+				[Vector3(0.0, 5.4, -5.0), AABB(Vector3(-1.4, 3.4, -6.6), Vector3(2.8, 1.4, 4.0)), true],
+				[Vector3(-0.1, 4.9, -8.2), AABB(Vector3(-1.5, 3.4, -8.3), Vector3(2.8, 1.4, 1.2)), true],
+				[Vector3(-3.0, 4.9, -7.7), AABB(Vector3(-3.2, 2.8, -8.6), Vector3(1.2, 2.0, 1.6)), false],
+			],
+		},
+		"sealed_from": [
+			Vector3(-1.0, 5.1, -7.7), Vector3(1.0, 5.1, -7.7), Vector3(0.0, 6.2, -8.0), Vector3(0.0, 3.8, -7.0),
+			Vector3(0.0, 5.1, -6.0), Vector3(-3.0, 6.3, -7.3), Vector3(3.0, 6.3, -7.3), Vector3(-3.0, 4.5, -9.5),
+			Vector3(3.0, 4.5, -9.5), Vector3(-2.35, 1.6, -7.7), Vector3(0.0, 1.6, -11.0),
 		],
 		# scenes/ship/jerry_rig_exterior.tscn. The probe comes down onto the
 		# spine over the crew deck.
@@ -138,7 +177,7 @@ func _initialize() -> void:
 	W = WORLDS[_world]
 	print("WORLD %s" % _world)
 	_phases = [
-		["ladder climb and mantle (gravity on)", 8.0, _phase_ladder],
+		["ladder climb and mantle (gravity on)", 8.0, _phase_ladder.bind(W)],
 		["floor grip stores no speed (zero-g)", 4.0, _phase_floor_grip],
 		["charged push up the shaft and catch", 8.0, _phase_push],
 		["thruster pulse and cooldown", 5.0, _phase_thruster],
@@ -159,6 +198,15 @@ func _initialize() -> void:
 	]
 	if W.has("exterior"):
 		_phases.push_front(["exterior hull stays outside every room", 1.0, _phase_exterior])
+	if W.has("sealed_from"):
+		_phases.push_front(["no gaps in the hull seen from inside", 1.0, _phase_sealed])
+	if W.has("bridge_climb"):
+		_phases.append(["bridge ladder: climb and mantle onto the platform (gravity on)", 8.0,
+			_phase_ladder.bind(W.bridge_climb)])
+		_phases.append(["bridge ladder: from the crew hall back down (gravity on)", 10.0, _phase_descent])
+	if W.has("zero_g_route"):
+		_phases.append(["bridge ladder: pull up, through to the crew hall and back (zero-g)", 20.0,
+			_phase_zero_g_route])
 	if W.has("doorways"):
 		_phases.append(["walk through every doorway and back (gravity on)", 30.0, _phase_doorways])
 	_phases.append(["grappling hook: fire at a wall, coast, fire again and reel in (zero-g)", 10.0,
@@ -233,10 +281,10 @@ func _next_phase() -> void:
 
 ## Gravity on: grip the shaft ladder with W held, climb at CLIMB_SPEED, then
 ## step onto the upper deck at the top.
-func _phase_ladder(_delta: float) -> bool:
+func _phase_ladder(_delta: float, climb: Dictionary) -> bool:
 	if _d.is_empty():
 		_set_gravity(true)
-		_teleport(W.ladder[0], W.ladder[1], 0.0)
+		_teleport(climb.ladder[0], climb.ladder[1], 0.0)
 		Input.action_press("grip")
 		Input.action_press("move_forward")
 		_d.waiting = "a rail grip"
@@ -248,23 +296,23 @@ func _phase_ladder(_delta: float) -> bool:
 				if _player._grip_rail == null:
 					return _fail("gripped a surface instead of the ladder rail")
 				_d.stage = "climb"
-				_d.waiting = "the climb to reach y=%.1f" % W.climb_timed.y
+				_d.waiting = "the climb to reach y=%.1f" % climb.climb_timed.y
 		"climb":
 			if not _player.is_gripping():
-				if pos.y < W.deck_floor_y - 1.0:
+				if pos.y < climb.deck_floor_y - 1.0:
 					return _fail("let go of the ladder at y=%.2f" % pos.y)
-				return _check_mantle(pos)
-			if pos.y >= W.climb_timed.x and not _d.has("t3"):
+				return _check_mantle(pos, climb)
+			if pos.y >= climb.climb_timed.x and not _d.has("t3"):
 				_d.t3 = _phase_t
-			if pos.y >= W.climb_timed.y and not _d.has("t8"):
-				var speed: float = (W.climb_timed.y - W.climb_timed.x) / (_phase_t - _d.t3)
+			if pos.y >= climb.climb_timed.y and not _d.has("t8"):
+				var speed: float = (climb.climb_timed.y - climb.climb_timed.x) / (_phase_t - _d.t3)
 				if absf(speed - P.CLIMB_SPEED) > P.CLIMB_SPEED * 0.1:
 					return _fail("climbed at %.2f m/s, expected ~%.1f" % [speed, P.CLIMB_SPEED])
 				print("  climb speed %.2f m/s (CLIMB_SPEED %.1f)" % [speed, P.CLIMB_SPEED])
 				_d.t8 = _phase_t
 				_d.waiting = "the mantle at the top"
 		"standing":
-			if pos.y < W.deck_floor_y - 0.15:
+			if pos.y < climb.deck_floor_y - 0.15:
 				return _fail("fell back off the deck to y=%.2f" % pos.y)
 			if _phase_t - _d.mantle_t > 0.5:
 				if not _player.is_on_floor():
@@ -273,20 +321,130 @@ func _phase_ladder(_delta: float) -> bool:
 	return false
 
 
-func _check_mantle(pos: Vector3) -> bool:
+func _check_mantle(pos: Vector3, climb: Dictionary) -> bool:
 	if not _d.has("t8"):
 		return _fail("mantled at y=%.2f before the climb was measured" % pos.y)
-	if absf(pos.y - W.deck_floor_y) > 0.2:
-		return _fail("mantle put the feet at y=%.2f, expected ~%.1f" % [pos.y, W.deck_floor_y])
-	if not W.mantle_area.has_point(pos):
+	if absf(pos.y - climb.deck_floor_y) > 0.2:
+		return _fail("mantle put the feet at y=%.2f, expected ~%.1f" % [pos.y, climb.deck_floor_y])
+	if not climb.mantle_area.has_point(pos):
 		return _fail("mantle put the feet at %s, inside a wall or off the deck (expected in %s)" % [
-			_fmt(pos), W.mantle_area])
+			_fmt(pos), climb.mantle_area])
 	print("  mantled onto the deck at %s" % _fmt(pos))
 	Input.action_release("move_forward")
 	Input.action_release("grip")
 	_d.stage = "standing"
 	_d.mantle_t = _phase_t
 	_d.waiting = "the player to settle on the deck"
+	return false
+
+
+## Gravity on: from the crew hall, walk through the opening onto the platform,
+## back off its edge holding on, catch the ladder and climb down it with S.
+func _phase_descent(_delta: float) -> bool:
+	var way: Dictionary = W.bridge_climb.descent
+	if _d.is_empty():
+		_set_gravity(true)
+		_teleport(way.start[0], way.start[1], 0.0)
+		Input.action_press("move_forward")
+		_d.stage = "walk"
+		_d.waiting = "the walk onto the platform"
+	var pos := _player.global_position
+	match _d.stage:
+		"walk":
+			if pos.z <= way.walk_to_z:
+				Input.action_release("move_forward")
+				_player.reset_look(way.back_yaw, 0.0)
+				Input.action_press("move_back")
+				_d.stage = "back off"
+				_d.waiting = "a grip on the ladder"
+		"back off":
+			if pos.x <= way.grip_x:
+				Input.action_press("grip")
+			if _player.is_gripping():
+				if not _player._grip_rail.name.begins_with("BridgeLadder"):
+					return _fail("gripped %s instead of the ladder" % _player._grip_rail.name)
+				print("  caught the ladder at %s" % _fmt(pos))
+				_d.stage = "down"
+				_d.waiting = "the climb down"
+			elif pos.y < W.bridge_climb.deck_floor_y - 1.5:
+				return _fail("fell to y=%.2f without catching the ladder" % pos.y)
+		"down":
+			if not _player.is_gripping():
+				return _fail("let go of the ladder at y=%.2f" % pos.y)
+			if pos.y < way.floor_y + 0.1:
+				Input.action_release("grip")
+				Input.action_release("move_back")
+				_d.stage = "standing"
+				_d.stage_t = _phase_t
+				_d.waiting = "the player to stand on the floor"
+		"standing":
+			if _phase_t - _d.stage_t > 0.4:
+				if not _player.is_on_floor():
+					return _fail("not standing at the foot of the ladder (at %s)" % _fmt(pos))
+				print("  back on the bridge floor at %s" % _fmt(pos))
+				return true
+	return false
+
+
+## Gravity off: pull up the ladder with W, then follow the route's legs, each an
+## aimed push. A leg that catches presses Grip on reaching its region and must
+## come to rest inside it.
+func _phase_zero_g_route(_delta: float) -> bool:
+	var route: Dictionary = W.zero_g_route
+	if _d.is_empty():
+		_set_gravity(false)
+		_teleport(route.start[0], route.start[1], 0.0)
+		Input.action_press("grip")
+		Input.action_press("move_forward")
+		_d.stage = "pull"
+		_d.leg = -1
+		_d.waiting = "the pull up the ladder"
+	var pos := _player.global_position
+	var t: float = _phase_t - _d.get("stage_t", 0.0)
+	match _d.stage:
+		"pull":
+			if pos.y >= route.pull_to_y:
+				Input.action_release("move_forward")
+				_d.stage = "rest"
+				_d.stage_t = _phase_t
+		"rest":
+			if not _player.is_gripping():
+				return _fail("lost the grip at rest after leg %d" % _d.leg)
+			if t > 0.5 and _player.velocity.length() < STILL_SPEED:
+				if _d.leg >= 0:
+					var region: AABB = route.legs[_d.leg][1]
+					if not region.has_point(pos):
+						return _fail("leg %d ended at %s, expected in %s" % [_d.leg, _fmt(pos), region])
+					print("  leg %d: caught at %s" % [_d.leg, _fmt(pos)])
+				_d.leg += 1
+				var to: Vector3 = route.legs[_d.leg][0] - _camera.global_position
+				_player.reset_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
+				Input.action_press("push")
+				_d.stage = "charge"
+				_d.stage_t = _phase_t
+				_d.waiting = "the push of leg %d" % _d.leg
+		"charge":
+			if t > 0.2:
+				Input.action_release("push")
+				_d.stage = "flight"
+				_d.stage_t = _phase_t
+				_d.waiting = "the end of leg %d" % _d.leg
+		"flight":
+			var there: bool = route.legs[_d.leg][1].has_point(pos)
+			if t < 0.1:
+				return false  # The push launches with Grip still held.
+			if not Input.is_action_pressed("grip") and there:
+				if not route.legs[_d.leg][2]:
+					print("  leg %d: drifted out to %s" % [_d.leg, _fmt(pos)])
+					return true
+				Input.action_press("grip")
+				_d.catching = true
+			elif not _d.get("catching", false):
+				Input.action_release("grip")
+			elif _player.is_gripping():
+				_d.catching = false
+				_d.stage = "rest"
+				_d.stage_t = _phase_t
 	return false
 
 
@@ -1060,6 +1218,26 @@ func _phase_exterior(_delta: float) -> bool:
 			_fmt(probe[0]), _fmt(probe[1]), P.LAYER_WORLD])
 	print("  exterior hull is outside all %d room regions, hit from outside at %s" % [
 		W.rooms.size(), _fmt(hit.position)])
+	return true
+
+
+## From each place in "sealed_from", rays in every direction must end on the
+## ship's inside. One that reaches the exterior hull, or nothing, found a gap.
+func _phase_sealed(_delta: float) -> bool:
+	const RAYS := 6000
+	var shell: Node = root.get_node("Main/" + W.exterior)
+	var space := _player.get_world_3d().direct_space_state
+	for from: Vector3 in W.sealed_from:
+		for i in RAYS:
+			# Evenly spread over a sphere (a Fibonacci lattice).
+			var y := 1.0 - 2.0 * (i + 0.5) / RAYS
+			var turn := i * PI * (3.0 - sqrt(5.0))
+			var dir := Vector3(cos(turn) * sqrt(1.0 - y * y), y, sin(turn) * sqrt(1.0 - y * y))
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dir * 60.0, P.LAYER_WORLD))
+			if hit.is_empty() or shell.is_ancestor_of(hit.collider):
+				return _fail("a gap: from %s toward %s you see %s" % [_fmt(from), _fmt(dir),
+					"nothing" if hit.is_empty() else "the exterior at %s" % _fmt(hit.position)])
+	print("  %d rays from each of %d places all end inside" % [RAYS, W.sealed_from.size()])
 	return true
 
 

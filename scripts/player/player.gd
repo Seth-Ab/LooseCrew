@@ -773,6 +773,10 @@ func _try_mantle() -> bool:
 		var floor_y: float = hit.position.y
 		if floor_y < feet.y - 0.6 or floor_y >= eyes.y:
 			continue
+		# The floor we just climbed off, seen past an open ladder, isn't a ledge.
+		if floor_y < feet.y and not _ray(feet + Vector3.UP * 0.1,
+				Vector3(feet.x, floor_y - 0.1, feet.z), LAYER_WORLD).is_empty():
+			continue
 		var target := Vector3(probe.x, floor_y + 0.05, probe.z)
 		params.transform = Transform3D(Basis.IDENTITY, target + Vector3.UP * 0.9)
 		if not get_world_3d().direct_space_state.intersect_shape(params, 1).is_empty():
@@ -930,9 +934,10 @@ func _is_interactable(target: Object) -> bool:
 func _grip_query() -> Dictionary:
 	var from := _camera.global_position
 	var to := from - _camera.global_basis.z * REACH
-	var hit := _ray(from, to, LAYER_WORLD)
+	var mask := LAYER_WORLD | GripRail.LAYER_HANDHOLD
+	var hit := _ray(from, to, mask)
 	if hit.is_empty() or (GameState.gravity_on and not hit.collider is GripRail):
-		var swept := _sphere_cast(from, to, GRIP_ASSIST_RADIUS, LAYER_WORLD)
+		var swept := _sphere_cast(from, to, GRIP_ASSIST_RADIUS, mask)
 		if not swept.is_empty() and (hit.is_empty() or swept.collider is GripRail):
 			hit = swept
 	return hit
