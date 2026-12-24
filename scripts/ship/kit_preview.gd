@@ -53,6 +53,8 @@ func _build_room() -> void:
 	kit.torus("brass", 0.14, 0.04, ShipKit.at(-1.65, 1.08, -1.9, Vector3(PI / 2.0, 0, 0)))
 	kit.tube("fuel", 0.035, [Vector3(-1.4, 0.95, -1.9), Vector3(-1.35, 1.15, -1.9), Vector3(-1.15, 1.25, -1.85),
 		Vector3(-1.0, 1.1, -1.8)])
+	kit.ball("plum", 0.1, ShipKit.at(-3.0, 0.62, -1.9))
+	kit.lathe("steel", [Vector2(0.08, 0), Vector2(0.1, 0), Vector2(0.16, 0.2), Vector2(0.14, 0.2)], ShipKit.at(-2.55, 0.53, -1.9))
 	var x := -3.3
 	for tint: String in ShipKit.COLORS:
 		kit.block(tint, Vector3(0.2, 0.12, 0.2), ShipKit.at(x, 0.06, 2.2), 0.02)

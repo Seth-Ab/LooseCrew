@@ -51,6 +51,8 @@ const STILL_SPEED := 0.1
 ## aren't built yet. They must be empty, and then something solid stands in each
 ## that no phase may bump into, grip or hook, so building the parts won't break
 ## a phase.
+## "engine_reach" (optional): the path under Main of an EngineView, and where to
+## stand (feet) to reach each bay's port and the hose rack.
 ## "exterior" (optional): the exterior hull's path under Main, and
 ## "exterior_probe": [from, to] for a ray from outside that must hit it.
 const WORLDS := {
@@ -183,6 +185,11 @@ const WORLDS := {
 			Vector3(0.0, 5.1, 5.2), Vector3(-6.5, 6.3, 4.4), Vector3(6.2, 4.5, 4.6), Vector3(0.0, 1.6, 5.2),
 		],
 		"kept_clear": "res://scripts/ship/engine_room.gd",
+		"engine_reach": {
+			"view": "World/Rooms/EngineRoom/Engines",
+			"ports": [Vector3(-3.6, 0.05, 8.6), Vector3(3.6, 0.05, 8.6), Vector3(-1.8, 0.05, 10.6), Vector3(1.8, 0.05, 10.6)],
+			"rack": Vector3(0.0, 0.05, 10.1),
+		},
 		# scenes/ship/jerry_rig_exterior.tscn. The probe comes down onto the
 		# spine over the crew deck.
 		"exterior": "World/Exterior",
@@ -190,8 +197,16 @@ const WORLDS := {
 	},
 }
 
+## The phases in the engine room, and the exterior. A run with --engine-preset=NAME
+## (see scripts/main.gd) is only about the engines, so it skips the rest.
+const ENGINE_PHASES: Array[StringName] = [&"_phase_exterior", &"_phase_sealed", &"_phase_kept_clear",
+	&"_phase_engine_reach", &"_phase_rail_slide", &"_phase_jet_thrust", &"_phase_jet_roll",
+	&"_phase_zero_g_route", &"_phase_railing", &"_phase_doorways", &"_phase_hook_reel", &"_phase_hook_miss"]
+
 var _phases: Array = []
+var _run_name := ""  # The world, and the engine preset if there's one.
 var _world := "test_room"
+var _preset := ""
 var W: Dictionary  # WORLDS[_world]
 var _phase := -1
 var _phase_t := 0.0
@@ -213,12 +228,15 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--world="):
 			_world = arg.trim_prefix("--world=")
+		elif arg.begins_with("--engine-preset="):
+			_preset = arg.trim_prefix("--engine-preset=")
 	if not WORLDS.has(_world):
 		printerr("FAIL: no movement config for world '%s'" % _world)
 		quit(1)
 		return
 	W = WORLDS[_world]
-	print("WORLD %s" % _world)
+	_run_name = _world if _preset == "" else "%s, %s engines" % [_world, _preset]
+	print("WORLD %s" % _run_name)
 	_phases = [
 		["ladder climb and mantle (gravity on)", 8.0, _phase_ladder.bind(W)],
 		["floor grip stores no speed (zero-g)", 4.0, _phase_floor_grip],
@@ -241,6 +259,8 @@ func _initialize() -> void:
 	]
 	if W.has("kept_clear"):
 		_phases.push_front(["the volumes kept clear for later parts are empty", 1.0, _phase_kept_clear])
+	if W.has("engine_reach"):
+		_phases.append(["engines: every port and the hose rack are in reach, standing (gravity on)", 8.0, _phase_engine_reach])
 	if W.has("exterior"):
 		_phases.push_front(["exterior hull stays outside every room", 1.0, _phase_exterior])
 	if W.has("sealed_from"):
@@ -263,6 +283,8 @@ func _initialize() -> void:
 		_phase_hook_reel])
 	_phases.append(["grappling hook: a miss doesn't pull, and Use does nothing with gravity on", 3.0,
 		_phase_hook_miss])
+	if _preset != "":
+		_phases = _phases.filter(func(phase: Array) -> bool: return phase[2].get_method() in ENGINE_PHASES)
 	change_scene_to_file("res://scenes/main.tscn")
 
 
@@ -321,7 +343,7 @@ func _next_phase() -> void:
 	_phase_t = 0.0
 	_d = {}
 	if _phase >= _phases.size():
-		print("PASS: all %d movement phases (%s)" % [_phases.size(), _world])
+		print("PASS: all %d movement phases (%s)" % [_phases.size(), _run_name])
 		_done = true
 		quit(0)
 		return
@@ -1438,6 +1460,47 @@ func _phase_kept_clear(_delta: float) -> bool:
 	print("  %d volumes are empty; each has a solid stand-in from here on" % volumes.size())
 	_d.placed = true
 	return false
+
+
+## Stand where the config says, on the floor, and look for each port and each reel
+## of the hose rack: close enough to use, with nothing solid in the way.
+func _phase_engine_reach(_delta: float) -> bool:
+	var reach: Dictionary = W.engine_reach
+	var view: Node = root.get_node("Main/" + reach.view)
+	if not _d.has("targets"):
+		if _preset != "" and view.state != view.PRESETS[_preset]:
+			return _fail("the engines don't show the %s preset" % _preset)
+		_set_gravity(true)
+		_d.targets = []
+		for i in 4:
+			var bay: Node3D = view.bays[i]
+			_d.targets.append(["thruster %d's port" % (i + 1), reach.ports[i], bay.to_global(bay.port)])
+			_d.targets.append(["hose reel %d" % (i + 1), reach.rack, view.rack.to_global(view.rack.reel(i))])
+		_d.next = 0
+		_d.t = -1.0
+	var target: Array = _d.targets[_d.next]
+	if _d.t < 0.0:
+		_teleport(target[1], PI, 0.0)
+		_d.t = _phase_t
+		return false
+	_d.waiting = "standing at %s" % target[0]
+	if _phase_t < _d.t + 0.4 or not _player.is_on_floor():
+		return false
+	var feet := _player.global_position
+	if Vector2(feet.x - target[1].x, feet.z - target[1].z).length() > 0.05 or absf(feet.y) > 0.1:
+		return _fail("no room to stand at %s: pushed from %s to %s" % [target[0], _fmt(target[1]), _fmt(feet)])
+	var eyes := _camera.global_position
+	var distance := eyes.distance_to(target[2])
+	if distance > P.REACH:
+		return _fail("%s is %.2f m from the eyes, out of reach" % [target[0], distance])
+	var hit := _player.get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(eyes, target[2], P.LAYER_WORLD))
+	if not hit.is_empty() and hit.position.distance_to(target[2]) > 0.2:
+		return _fail("%s is behind %s" % [target[0], hit.collider.get_path()])
+	print("  %s: %.2f m from the eyes" % [target[0], distance])
+	_d.t = -1.0
+	_d.next += 1
+	return _d.next == _d.targets.size()
 
 
 ## Nothing the player does may touch a stand-in.

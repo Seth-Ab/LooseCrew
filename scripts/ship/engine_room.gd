@@ -1,8 +1,8 @@
 extends Node3D
 ## What the engine room is dressed with: slate panels two decks high, the tank
-## shelf and two empty mounts. The observation deck, the oxygen recycler, the
-## gravity switch and the rails are their own scenes and scripts. Only the shelf
-## collides.
+## shelf and two empty mounts. The engines (engine_view.gd), the observation deck,
+## the oxygen recycler, the gravity switch and the rails are their own scenes and
+## scripts. Only the shelf collides.
 
 const ROOM := AABB(Vector3(-6.85, 0, 4.15), Vector3(13.7, 6.5, 7.7))
 ## The two rows of bays meet at a band round the room.
@@ -15,15 +15,6 @@ const UPPER_BASE := 3.3
 ## tools/movement_test.gd stands something solid in each. Take one out when its
 ## part goes in.
 const KEPT_CLEAR := {
-	# Four thrusters on the stern wall (#38), straight behind the nozzles outside.
-	"thruster bay 1": AABB(Vector3(-4.75, 0.55, 9.6), Vector3(2.3, 2.3, 2.1)),
-	"thruster bay 2": AABB(Vector3(2.45, 0.55, 9.6), Vector3(2.3, 2.3, 2.1)),
-	"thruster bay 3": AABB(Vector3(-4.75, 4.15, 9.6), Vector3(2.3, 1.85, 2.1)),
-	"thruster bay 4": AABB(Vector3(2.45, 4.15, 9.6), Vector3(2.3, 1.85, 2.1)),
-	# The gas tank and a place for a spare on each side (#38).
-	"gas tank": AABB(Vector3(-0.86, 0.05, 7.34), Vector3(1.72, 3.15, 1.72)),
-	"spare tank, port": AABB(Vector3(-2.61, 0.05, 7.34), Vector3(1.72, 3.15, 1.72)),
-	"spare tank, starboard": AABB(Vector3(0.89, 0.05, 7.34), Vector3(1.72, 3.15, 1.72)),
 	# Under the observation deck, beside the tank shelf (#39).
 	"gravity stabilizer": AABB(Vector3(3.5, 0.05, 4.8), Vector3(2.2, 3.1, 1.9)),
 }
