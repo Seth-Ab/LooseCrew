@@ -19,11 +19,11 @@ func _run() -> void:
 	await _check_rooms()
 	await _check_kit()
 	await _check_bridge()
-	await _check_engine_room()
 	await _check_engines()
+	await _check_stabilizer()
 	_check_palette("res://scripts")
 	if _failures == 0:
-		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, room for the stabilizer, the engines show every state, one palette" % ROOMS.size())
+		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, the engines and the stabilizer show every state, one palette" % ROOMS.size())
 	quit(1 if _failures else 0)
 
 
@@ -154,32 +154,6 @@ func _check_bridge() -> void:
 	ship.free()
 
 
-## Nothing drawn reaches into the volumes the engine room keeps clear for later
-## parts. The movement test checks the same of anything solid.
-func _check_engine_room() -> void:
-	var ship: Node3D = load("res://scenes/ship/jerry_rig.tscn").instantiate()
-	root.add_child(ship)
-	await process_frame
-	await process_frame
-	var clear: Dictionary = load("res://scripts/ship/engine_room.gd").KEPT_CLEAR
-	var inside := {}
-	for node: MeshInstance3D in ship.find_children("*", "MeshInstance3D", true, false):
-		var near := node.global_transform * node.get_aabb()
-		var volumes := clear.keys().filter(func(what: String) -> bool: return near.intersects(clear[what]))
-		if volumes.is_empty():
-			continue
-		var faces := node.global_transform * node.mesh.get_faces()
-		for i in range(0, faces.size(), 3):
-			var triangle := AABB(faces[i], Vector3.ZERO).expand(faces[i + 1]).expand(faces[i + 2])
-			for what: String in volumes:
-				if triangle.intersects(clear[what]):
-					inside["%s (%s)" % [what, ship.get_path_to(node)]] = triangle.position
-	for what: String in inside:
-		_check(false, "something is drawn in the room kept for the %s at %s" % [what, inside[what]])
-	print("  engine room: %d volumes kept clear" % clear.size())
-	ship.free()
-
-
 ## Every thruster in every bay, running and not, and the tank at every level: the
 ## inside and the stern outside agree, and nothing is on the wrong side of the wall.
 func _check_engines() -> void:
@@ -235,6 +209,53 @@ func _check_engines() -> void:
 			for surface in node.mesh.get_surface_count():
 				_check(_bad_triangles(node.mesh.surface_get_arrays(surface)) == 0, "%s has triangles facing the wrong way (%s)" % [node.name, preset])
 	print("  engines: %d states shown, inside and outside" % shown)
+	ship.free()
+
+
+## Each kind of trouble shows in its own way, and only in that way.
+func _check_stabilizer() -> void:
+	const STEP := 1.0 / 60.0
+	var ship: Node3D = load("res://scenes/ship/jerry_rig.tscn").instantiate()
+	root.add_child(ship)
+	await process_frame
+	var view: Node3D = ship.get_node("Rooms/EngineRoom/GravityStabilizer")
+	view.set_process(false)
+	_check(view.state == view.PRESETS["day-one"], "the stabilizer doesn't start in the day-one state")
+	var lilac := ShipKit.color("lilac")
+	for preset: String in view.PRESETS:
+		view.show_preset(preset)
+		var state: Dictionary = view.state
+		# Let it settle, then watch it for ten seconds.
+		for i in 600:
+			view._process(STEP)
+		var slowest := INF
+		var fastest := 0.0
+		var tilt := 0.0
+		var darkest := INF
+		for i in 600:
+			var from: float = view._rings[0].rotation.y
+			view._process(STEP)
+			var speed := absf(angle_difference(from, view._rings[0].rotation.y)) / STEP
+			slowest = minf(slowest, speed)
+			fastest = maxf(fastest, speed)
+			tilt = maxf(tilt, view._gyro.rotation.length())
+			darkest = minf(darkest, view._core_material.albedo_color.b / lilac.b)
+		if state.failed:
+			_check(fastest == 0.0 and tilt == 0.0 and darkest < 0.2, "a failed stabilizer still moves or glows")
+		else:
+			_check(is_equal_approx(snappedf(fastest, 0.01), view.RING_SPEEDS.x), "%s: the outer ring turns at %.2f rad/s" % [preset, fastest])
+			_check((slowest < fastest * 0.5) == (state.grease < view.LOW), "%s: it slows to %.2f rad/s" % [preset, slowest])
+			_check((tilt > 0.02) == (state.align < view.WOBBLE_BELOW), "%s: it tilts by %.3f" % [preset, tilt])
+			_check((darkest < 0.7) == (state.coil < view.LOW), "%s: the core dims to %.2f" % [preset, darkest])
+		var shown: Node3D = view.get_node("Shown")
+		for level: float in [state.grease, state.align, state.coil]:
+			_check(_has_tint(shown, view.gauge_tint(level)), "%s: no %s gauge for %d" % [preset, view.gauge_tint(level), level])
+		_check(_has_tint(shown, "lilac") == (state.coil > 0.0), "%s: the coil in the stand is wrong" % preset)
+		_check(_has_tint(shown, "bone") == state.mk2, "%s: the side tanks are wrong" % preset)
+		for node: MeshInstance3D in view.find_children("*", "MeshInstance3D", true, false):
+			for surface in node.mesh.get_surface_count():
+				_check(_bad_triangles(node.mesh.surface_get_arrays(surface)) == 0, "%s has triangles facing the wrong way (%s)" % [node.name, preset])
+	print("  stabilizer: %d states shown" % view.PRESETS.size())
 	ship.free()
 
 

@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/engine_bay.tscn" id="9_bay"]
 [ext_resource type="PackedScene" path="res://scenes/ship/gas_tank.tscn" id="10_tank"]
 [ext_resource type="PackedScene" path="res://scenes/ship/hose_rack.tscn" id="11_rack"]
+[ext_resource type="PackedScene" path="res://scenes/ship/gravity_stabilizer.tscn" id="12_gravity"]
 
 [node name="EngineRoom" type="Node3D"]
 
@@ -63,3 +64,6 @@ number = 3
 
 [node name="HoseRack" parent="Engines" instance=ExtResource("11_rack")]
 position = Vector3(0, 0, 9.05)
+
+[node name="GravityStabilizer" parent="." instance=ExtResource("12_gravity")]
+position = Vector3(4.45, 0, 5.45)

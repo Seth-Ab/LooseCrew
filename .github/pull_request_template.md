@@ -40,6 +40,7 @@ Closes #
 | `tools/movement_test.sh` | | n/a |
 | `tools/session_test.sh` | | |
 | `tools/emergency_test.sh` | | |
+| `tools/gravity_test.sh` | | |
 | `tools/look_test.sh` | | |
 | `tools/rooms_test.sh` | | n/a |
 | New tests (name them) | | |

@@ -19,8 +19,8 @@
 # pushes through there and back in zero-g.
 # On the observation deck it walks into the railing, checks the headroom below,
 # and in zero-g goes up round the open end and over the railing both ways.
-# The volumes the engine room keeps clear for later parts must be empty. Then a
-# solid stand-in goes in each, and no phase may bump into, grip or hook one.
+# It walks past the gravity stabilizer to the starboard wall, and its controls must
+# be in reach.
 # Standing on the engine room floor, every thruster port and hose reel must be in
 # reach. The player must stay in the room and never pass through a wall.
 # It runs once in the M1 test room (12 m shaft) and once aboard the Jerry-Rig
