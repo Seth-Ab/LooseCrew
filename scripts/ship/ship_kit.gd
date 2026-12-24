@@ -44,6 +44,7 @@ const COLORS := {
 	"alloy": Color("#dfe3e8"), "hose": Color("#8b4a69"), "fuel_top": Color("#ffb3d6"),
 	"unlit": Color("#5b616c"), "cold": Color("#2b3340"),
 	"burn_scrap": Color("#ffdcae"), "burn_standard": Color("#8fd0ff"),
+	"alarm": Color("#c23c34"),  # A gauge at zero.
 	"burn_efficient": Color("#bdf3ff"), "burn_heavy": Color("#9db4ff"),
 }
 
@@ -197,6 +198,11 @@ func torus(tint: String, radius: float, thickness: float, place: Transform3D, ma
 func tube(tint: String, radius: float, points: PackedVector3Array, place := Transform3D.IDENTITY,
 		material: Material = GLOSS) -> void:
 	_add(tint, CrewMesh.tube(points, radius, false, maxi(8, points.size() * 5), 7), place, material)
+
+
+## Anything else that goes with the dressing, such as lettering().
+func add_node(node: Node3D) -> void:
+	_nodes.append(node)
 
 
 ## An invisible box that players and items bump into.

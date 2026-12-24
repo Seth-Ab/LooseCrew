@@ -8,7 +8,7 @@ extends Node
 ##                     --world=NAME, --bot, --bot-NAME, --log-players,
 ##                     --quit-on-end, --fail-recycler[=SECONDS], --air-scale=X,
 ##                     --jetpack, --look=SLOT:ID,..., --locker,
-##                     --engine-preset=NAME
+##                     --engine-preset=NAME, --stabilizer-preset=NAME
 ## --world picks a scene from WORLDS (default jerry_rig). Every peer in a
 ## session must use the same one. The --bot-* flags pick a scripted sequence
 ## for the local player (see the end of scripts/player/player.gd).
@@ -21,7 +21,9 @@ extends Node
 ## example --look=name:Moss,suit_color:teal. --locker opens the crew locker.
 ## --engine-preset shows the engines in a state from EngineView.PRESETS (day-one
 ## or fitted) until the fuel system exists. It only changes this peer, and the
-## engines collide, so give it to every peer.
+## engines collide, so give it to every peer. --stabilizer-preset does the same
+## for the gravity stabilizer's look, from GravityStabilizerView.PRESETS (day-one,
+## dry, crooked, flicker, failed or better), until wear exists.
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 ## Item scenes by spawn-marker name minus its trailing digits. Each one must
@@ -77,6 +79,7 @@ func _apply_command_line() -> void:
 	var join_address := ""
 	var world := DEFAULT_WORLD
 	var engine_preset := ""
+	var stabilizer_preset := ""
 	for arg in OS.get_cmdline_user_args():
 		var parts := arg.split("=", true, 1)
 		var value := parts[1] if parts.size() > 1 else ""
@@ -107,6 +110,8 @@ func _apply_command_line() -> void:
 				CrewLook.use_flag(value)
 			"--engine-preset":
 				engine_preset = value
+			"--stabilizer-preset":
+				stabilizer_preset = value
 			"--locker":
 				$CrewLocker.open.call_deferred()
 			_:
@@ -119,6 +124,8 @@ func _apply_command_line() -> void:
 		return
 	if engine_preset != "":
 		get_tree().call_group("engine_view", "show_preset", engine_preset)
+	if stabilizer_preset != "":
+		get_tree().call_group("gravity_stabilizers", "show_preset", stabilizer_preset)
 	var err := OK
 	if should_host:
 		err = Network.host(port)
@@ -295,5 +302,7 @@ func _process(delta: float) -> void:
 	var screen := get_node_or_null("World/BridgeConsole/Screen") as Label3D
 	if screen and Network.is_in_session():
 		print("[main] console %s t=%.3f" % [screen.text.replace("\n", " | "), now])
+	for stabilizer: GravityStabilizerView in get_tree().get_nodes_in_group("gravity_stabilizers"):
+		print("[main] stabilizer spin %.2f" % stabilizer.spin)
 	for peer_id in Network.pings_ms:
 		print("[main] ping to %d: %d ms" % [peer_id, Network.pings_ms[peer_id]])

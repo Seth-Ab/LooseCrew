@@ -47,10 +47,9 @@ const STILL_SPEED := 0.1
 ## to walk into a railing from, facing "yaw", staying in "deck", and a floor area
 ## "under" the deck that must have "headroom" (m) clear of anything solid.
 ## "sealed_from" (optional): eye positions that must see only the ship's inside.
-## "kept_clear" (optional): a script whose KEPT_CLEAR names volumes for parts that
-## aren't built yet. They must be empty, and then something solid stands in each
-## that no phase may bump into, grip or hook, so building the parts won't break
-## a phase.
+## "stabilizer" (optional): the gravity stabilizer's path under Main, "stand"
+## (feet) to work its controls from, and "aisle": [feet, yaw, the z to walk to],
+## the way past it.
 ## "engine_reach" (optional): the path under Main of an EngineView, and where to
 ## stand (feet) to reach each bay's port and the hose rack.
 ## "exterior" (optional): the exterior hull's path under Main, and
@@ -156,7 +155,7 @@ const WORLDS := {
 			"starts": [Vector3(-6.3, 3.55, 5.6), Vector3(-1.0, 3.55, 5.0), Vector3(1.5, 3.55, 5.0), Vector3(4.9, 3.55, 5.0)],
 			"yaw": PI,
 			"deck": AABB(Vector3(-6.85, 3.4, 4.15), Vector3(12.35, 1.5, 2.27)),
-			"under": AABB(Vector3(-6.7, 0.0, 4.9), Vector3(12.0, 0.0, 1.5)),
+			"under": AABB(Vector3(-6.7, 0.0, 4.9), Vector3(9.6, 0.0, 1.5)),  # To the stabilizer.
 			"headroom": 3.2,
 		},
 		# From the engine room floor up EngineRailUp and round the deck's open
@@ -184,7 +183,11 @@ const WORLDS := {
 			Vector3(0.0, 5.1, 2.5), Vector3(0.0, 5.1, 3.75), Vector3(-0.8, 3.6, 3.75), Vector3(0.8, 5.85, 3.75),
 			Vector3(0.0, 5.1, 5.2), Vector3(-6.5, 6.3, 4.4), Vector3(6.2, 4.5, 4.6), Vector3(0.0, 1.6, 5.2),
 		],
-		"kept_clear": "res://scripts/ship/engine_room.gd",
+		"stabilizer": {
+			"view": "World/Rooms/EngineRoom/GravityStabilizer",
+			"stand": Vector3(2.5, 0.05, 5.45),
+			"aisle": [Vector3(6.15, 0.05, 8.0), 0.0, 4.9],
+		},
 		"engine_reach": {
 			"view": "World/Rooms/EngineRoom/Engines",
 			"ports": [Vector3(-3.6, 0.05, 8.6), Vector3(3.6, 0.05, 8.6), Vector3(-1.8, 0.05, 10.6), Vector3(1.8, 0.05, 10.6)],
@@ -199,7 +202,7 @@ const WORLDS := {
 
 ## The phases in the engine room, and the exterior. A run with --engine-preset=NAME
 ## (see scripts/main.gd) is only about the engines, so it skips the rest.
-const ENGINE_PHASES: Array[StringName] = [&"_phase_exterior", &"_phase_sealed", &"_phase_kept_clear",
+const ENGINE_PHASES: Array[StringName] = [&"_phase_exterior", &"_phase_sealed", &"_phase_stabilizer",
 	&"_phase_engine_reach", &"_phase_rail_slide", &"_phase_jet_thrust", &"_phase_jet_roll",
 	&"_phase_zero_g_route", &"_phase_railing", &"_phase_doorways", &"_phase_hook_reel", &"_phase_hook_miss"]
 
@@ -219,7 +222,6 @@ var _head: Node3D
 var _camera: Camera3D
 var _prev_eyes := Vector3.ZERO
 var _track := false
-var _stand_ins := {}  # Solid body -> AABB, for the world's "kept_clear" volumes.
 # Per-phase scratch values, cleared when a phase starts.
 var _d := {}
 
@@ -257,10 +259,10 @@ func _initialize() -> void:
 		["no jetpack: WASD, Ctrl and Q do nothing while drifting, Space still pulses", 3.0,
 			_phase_no_jetpack],
 	]
-	if W.has("kept_clear"):
-		_phases.push_front(["the volumes kept clear for later parts are empty", 1.0, _phase_kept_clear])
 	if W.has("engine_reach"):
 		_phases.append(["engines: every port and the hose rack are in reach, standing (gravity on)", 8.0, _phase_engine_reach])
+	if W.has("stabilizer"):
+		_phases.append(["stabilizer: walk past it, and its controls are in reach, standing (gravity on)", 6.0, _phase_stabilizer])
 	if W.has("exterior"):
 		_phases.push_front(["exterior hull stays outside every room", 1.0, _phase_exterior])
 	if W.has("sealed_from"):
@@ -301,8 +303,6 @@ func _physics_process(delta: float) -> bool:
 	if _player == null:
 		return false
 	_check_room()
-	if not _done:
-		_check_stand_ins()
 	if _done:
 		return false
 	_phase_t += delta
@@ -1432,34 +1432,48 @@ func _check_room() -> void:
 	_track = true
 
 
-func _phase_kept_clear(_delta: float) -> bool:
-	var volumes: Dictionary = load(W.kept_clear).KEPT_CLEAR
-	if _d.has("placed"):
-		return _phase_t > 0.1  # The bodies are in the physics space by now.
-	var box := BoxShape3D.new()
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = box
-	query.collision_mask = P.LAYER_WORLD
-	for what: String in volumes:
-		var volume: AABB = volumes[what]
-		box.size = volume.size
-		query.transform = Transform3D(Basis.IDENTITY, volume.get_center())
-		for hit: Dictionary in _player.get_world_3d().direct_space_state.intersect_shape(query, 8):
-			return _fail("%s stands in the room kept for the %s" % [hit.collider.get_path(), what])
-	for what: String in volumes:
-		var body := StaticBody3D.new()
-		body.name = "StandIn " + what
-		body.collision_layer = P.LAYER_WORLD
-		var shape := CollisionShape3D.new()
-		shape.shape = BoxShape3D.new()
-		shape.shape.size = volumes[what].size
-		body.add_child(shape)
-		root.get_node("Main/World").add_child(body)
-		body.global_position = volumes[what].get_center()
-		_stand_ins[body] = volumes[what]
-	print("  %d volumes are empty; each has a solid stand-in from here on" % volumes.size())
-	_d.placed = true
-	return false
+## Whether `at` is close enough to the eyes to use, with nothing solid in the way.
+func _in_reach(what: String, at: Vector3) -> bool:
+	var eyes := _camera.global_position
+	var distance := eyes.distance_to(at)
+	if distance > P.REACH:
+		return _fail("%s is %.2f m from the eyes, out of reach" % [what, distance])
+	var hit := _player.get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(eyes, at, P.LAYER_WORLD))
+	if not hit.is_empty() and hit.position.distance_to(at) > 0.2:
+		return _fail("%s is behind %s" % [what, hit.collider.get_path()])
+	print("  %s: %.2f m from the eyes" % [what, distance])
+	return true
+
+
+## Walk down the aisle between the stabilizer and the starboard wall, then stand at
+## its controls.
+func _phase_stabilizer(_delta: float) -> bool:
+	var config: Dictionary = W.stabilizer
+	if _d.is_empty():
+		_set_gravity(true)
+		_teleport(config.aisle[0], config.aisle[1], 0.0)
+		Input.action_press("move_forward")
+		_d.waiting = "the walk past the stabilizer"
+		return false
+	if not _d.has("stand_t"):
+		if _player.global_position.z > config.aisle[2]:
+			return false
+		Input.action_release("move_forward")
+		print("  walked past it to %s" % _fmt(_player.global_position))
+		_teleport(config.stand, -PI / 2.0, 0.0)
+		_d.stand_t = _phase_t
+	_d.waiting = "standing at the controls"
+	if _phase_t < _d.stand_t + 0.4 or not _player.is_on_floor():
+		return false
+	if _player.global_position.distance_to(config.stand) > 0.1:
+		return _fail("no room to stand at the controls: pushed to %s" % _fmt(_player.global_position))
+	var view: Node3D = root.get_node("Main/" + config.view)
+	for control: Array in [["the gauges", view.GAUGES], ["the grease pump", view.PUMP],
+			["the hand wheel", view.WHEEL], ["the coil", view.COIL]]:
+		if not _in_reach(control[0], view.to_global(control[1])):
+			return false
+	return true
 
 
 ## Stand where the config says, on the floor, and look for each port and each reel
@@ -1489,36 +1503,11 @@ func _phase_engine_reach(_delta: float) -> bool:
 	var feet := _player.global_position
 	if Vector2(feet.x - target[1].x, feet.z - target[1].z).length() > 0.05 or absf(feet.y) > 0.1:
 		return _fail("no room to stand at %s: pushed from %s to %s" % [target[0], _fmt(target[1]), _fmt(feet)])
-	var eyes := _camera.global_position
-	var distance := eyes.distance_to(target[2])
-	if distance > P.REACH:
-		return _fail("%s is %.2f m from the eyes, out of reach" % [target[0], distance])
-	var hit := _player.get_world_3d().direct_space_state.intersect_ray(
-		PhysicsRayQueryParameters3D.create(eyes, target[2], P.LAYER_WORLD))
-	if not hit.is_empty() and hit.position.distance_to(target[2]) > 0.2:
-		return _fail("%s is behind %s" % [target[0], hit.collider.get_path()])
-	print("  %s: %.2f m from the eyes" % [target[0], distance])
+	if not _in_reach(target[0], target[2]):
+		return false
 	_d.t = -1.0
 	_d.next += 1
 	return _d.next == _d.targets.size()
-
-
-## Nothing the player does may touch a stand-in.
-func _check_stand_ins() -> void:
-	if _stand_ins.is_empty():
-		return
-	for i in _player.get_slide_collision_count():
-		var hit: Object = _player.get_slide_collision(i).get_collider()
-		if hit in _stand_ins:
-			_fail("bumped into the %s at %s" % [hit.name, _fmt(_player.global_position)])
-			return
-	var hook: Node = _d.get("hook")
-	for body: Node in _stand_ins:
-		var volume: AABB = _stand_ins[body].grow(0.02)
-		if _player.is_gripping() and volume.has_point(_player._grip_point):
-			_fail("gripped the %s" % body.name)
-		elif hook != null and hook.is_attached() and volume.has_point(hook.anchor()):
-			_fail("hooked the %s" % body.name)
 
 
 func _is_rail(node: Object) -> bool:

@@ -154,6 +154,8 @@ var bot := false
 ##             player, which must be ignored (client, for tools/look_test.sh).
 ##   "bridge": stays on the bridge, then quits (host, for
 ##             tools/emergency_test.sh).
+##   "gravity": turns gravity off, then on again, then quits (host, for
+##             tools/gravity_test.sh).
 ## Empty means just walk in a circle.
 var bot_script := ""
 ## Whether this player has a jetpack, a suit upgrade (see the header). The host
@@ -1197,12 +1199,18 @@ func _bot_steps() -> Array:
 			]
 		"late":
 			return [
-				[1.0, func() -> void: _bot_teleport(Vector3(4.0, 0.1, 5.5))],       # engine room
+				[1.0, func() -> void: _bot_teleport(Vector3(1.8, 0.1, 5.6))],       # engine room
 			]
 		"look":
 			return [
 				[3.0, func() -> void: request_look(CrewLook.mine.merged({"suit_color": "navy"}, true))],
 				[3.5, func() -> void: find(get_tree(), 1)._submit_look.rpc_id(1, {"name": "Hacked"})],
+			]
+		"gravity":
+			return [
+				[5.0, func() -> void: GameState.request_gravity(false)],
+				[16.0, func() -> void: GameState.request_gravity(true)],
+				[22.0, func() -> void: get_tree().quit()],
 			]
 		"bridge":
 			return [

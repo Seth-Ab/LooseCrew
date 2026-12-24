@@ -1,6 +1,6 @@
 # Jerry-Rig ship design
 
-Status: the kit of parts is built ([`ship_kit.gd`](../scripts/ship/ship_kit.gd), shown in `scenes/ship/kit_preview.tscn`) and each room has its own scene in `scenes/ship/rooms/`. The bridge ladder and the observation deck (without its fitted-out decor) are built too, and the bridge and the engine room are dressed (without the gravity stabilizer). No other room is dressed yet. The rest of the ship in the game is still the gray box described in [PLAN.md](./PLAN.md) (M2 decisions). Tickets [#27](https://github.com/Seth-Ab/LooseCrew/issues/27) to [#50](https://github.com/Seth-Ab/LooseCrew/issues/50) build this design.
+Status: the kit of parts is built ([`ship_kit.gd`](../scripts/ship/ship_kit.gd), shown in `scenes/ship/kit_preview.tscn`) and each room has its own scene in `scenes/ship/rooms/`. The bridge ladder and the observation deck (without its fitted-out decor) are built too, and the bridge and the engine room are dressed. No other room is dressed yet. The rest of the ship in the game is still the gray box described in [PLAN.md](./PLAN.md) (M2 decisions). Tickets [#27](https://github.com/Seth-Ab/LooseCrew/issues/27) to [#50](https://github.com/Seth-Ab/LooseCrew/issues/50) build this design.
 
 The Jerry-Rig is what you get when a crew can't afford a ship but can afford parts of several. **Many ships, one hull:** nothing matches and everything holds. It starts bare and working. Every upgrade has a marked empty mount from day one, so the crew can see what's missing, and the ship fills up as they earn it.
 
@@ -150,6 +150,8 @@ The ship has four thruster bays and one shared gas tank.
 A fuel cell holds 40 gas. **Day one** is one full cell and one scrap thruster. **Fitted out** is three full cells, two heavy thrusters and two efficient ones. All of these numbers are placeholders.
 
 ## Gravity stabilizer
+
+Built so far: the machine, spinning while gravity is on ([`gravity_stabilizer_view.gd`](../scripts/ship/gravity_stabilizer_view.gd)). `--stabilizer-preset` shows it dry, crooked, flickering, failed or as the better model. Nothing wears yet, and its controls don't work.
 
 A gyroscope 2 m across, off a passenger liner and much too big for this ship: three rings turning round a heavy glowing core. While it spins, there is gravity. The wall switches turn it on and off.
 

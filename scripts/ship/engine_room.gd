@@ -1,8 +1,8 @@
 extends Node3D
 ## What the engine room is dressed with: slate panels two decks high, the tank
-## shelf and two empty mounts. The engines (engine_view.gd), the observation deck,
-## the oxygen recycler, the gravity switch and the rails are their own scenes and
-## scripts. Only the shelf collides.
+## shelf and two empty mounts. The engines (engine_view.gd), the gravity stabilizer
+## (gravity_stabilizer_view.gd), the observation deck, the oxygen recycler, the
+## gravity switch and the rails are their own scenes and scripts. Only the shelf collides.
 
 const ROOM := AABB(Vector3(-6.85, 0, 4.15), Vector3(13.7, 6.5, 7.7))
 ## The two rows of bays meet at a band round the room.
@@ -10,22 +10,14 @@ const LOWER_HEIGHT := 3.1
 const BAND_Y := 3.2
 const UPPER_BASE := 3.3
 
-## Room for the parts that aren't built yet, from the floor tiles up and short of
-## the walls' own dressing. tools/rooms_test.gd checks that they're empty, and
-## tools/movement_test.gd stands something solid in each. Take one out when its
-## part goes in.
-const KEPT_CLEAR := {
-	# Under the observation deck, beside the tank shelf (#39).
-	"gravity stabilizer": AABB(Vector3(3.5, 0.05, 4.8), Vector3(2.2, 3.1, 1.9)),
-}
-
 
 func _ready() -> void:
 	var kit := ShipKit.new()
 	_walls(kit)
 	kit.tiles(ROOM)
 	kit.ceiling(ROOM, "tug")
-	kit.shelf(Vector2(1, 0.62), ShipKit.at(3, 0, 4.48))
+	# Port of the stabilizer's grease pump.
+	kit.shelf(Vector2(1, 0.62), ShipKit.at(2.55, 0, 4.48))
 	# From the stern wall, clear of the thruster bay, into the recycler's aft pipe.
 	kit.tube("brass", 0.075, [Vector3(-4.86, 2.6, 11.83), Vector3(-5.6, 2.9, 11.3), Vector3(-6.35, 3.1, 10.2),
 		Vector3(-6.5, 3.05, 9.1), Vector3(-6.6, 2.9, 8.55)])
