@@ -26,6 +26,7 @@ func _ready() -> void:
 		Vector3(-4.72, 2.1, -8.9)])
 	kit.mount("Contract terminal", Vector2(1.5, 1.1), ShipKit.at(4.79, 1.55, -10.4, Vector3(0, -PI / 2.0, 0)))
 	kit.mount("Call box switchboard", Vector2(1.2, 0.9), ShipKit.at(3.1, 1.6, -7.2, Vector3(0, PI, 0)))
+	kit.sign_plate("Aft to engine room", ShipKit.at(0, 2.74, -7.3, Vector3(0, PI, 0)), Vector2(1.5, 0.24))
 	add_child(kit.build("Dressing"))
 
 

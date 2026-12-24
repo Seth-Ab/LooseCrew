@@ -19,11 +19,12 @@ func _run() -> void:
 	await _check_rooms()
 	await _check_kit()
 	await _check_bridge()
+	await _check_corridor()
 	await _check_engines()
 	await _check_stabilizer()
 	_check_palette("res://scripts")
 	if _failures == 0:
-		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, the engines and the stabilizer show every state, one palette" % ROOMS.size())
+		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, the corridor is clear, the engines and the stabilizer show every state, one palette" % ROOMS.size())
 	quit(1 if _failures else 0)
 
 
@@ -151,6 +152,52 @@ func _check_bridge() -> void:
 	for spawn: Node3D in ship.get_node("SpawnPoints").get_children():
 		body.transform.origin = spawn.global_position + Vector3.UP * 0.9
 		_check(space.intersect_shape(body, 1).is_empty(), "%s is inside something" % spawn.name)
+	ship.free()
+
+
+## Nothing the corridor is dressed with is in a doorway or on a hall rail, and
+## every part of both rails can be reached from the middle of the hall.
+func _check_corridor() -> void:
+	const FEET := 0.03  # Over the floor tiles.
+	const HEAD := 2.1   # Under the frames' cut corners.
+	const EYES := 1.6
+	var ship: Node3D = load("res://scenes/ship/jerry_rig.tscn").instantiate()
+	root.add_child(ship)
+	for i in 5:
+		await physics_frame
+	var room: Node3D = ship.get_node("Rooms/Corridor/Room")
+	var dressing: TriangleMesh = (room.get_node("Dressing") as MeshInstance3D).mesh.generate_triangle_mesh()
+	var space := ship.get_world_3d().direct_space_state
+
+	# Straight through each frame, from edge to edge and floor to head.
+	var within: float = room.DOOR_DEPTH / 2.0 - 0.02
+	var doorways: Array = []
+	for door: Array in room.DOORS:
+		doorways.append([door[3], Vector3(door[0] * 1.5, 0, door[1]), Vector3.BACK, Vector3.RIGHT, door[2]])
+	for z: float in room.END_DOORS:
+		doorways.append(["the end door at z %d" % z, Vector3(0, 0, z), Vector3.RIGHT, Vector3.BACK, 2.0])
+	for door: Array in doorways:
+		var half: float = door[4] / 2.0 - 0.01
+		for i in 21:
+			for j in 21:
+				var at: Vector3 = door[1] + door[2] * lerpf(-half, half, i / 20.0) + Vector3.UP * lerpf(FEET, HEAD, j / 20.0)
+				var hit := dressing.intersect_segment(at - door[3] * within, at + door[3] * within)
+				_check(hit.is_empty(), "something is in the doorway: %s, at %s" % [door[0], hit.get("position")])
+
+	for rail_name: String in ["CorridorRailCeiling", "CorridorRailPort"]:
+		var rail: Node3D = ship.get_node("Rails/" + rail_name)
+		var along: Vector3 = rail.axis() * rail.length / 2.0
+		for side: Vector3 in [Vector3.ZERO, rail.global_basis.x, -rail.global_basis.x, rail.global_basis.z, -rail.global_basis.z]:
+			var line: Vector3 = rail.global_position + side * rail.RADIUS
+			var hit := dressing.intersect_segment(line - along, line + along)
+			_check(hit.is_empty(), "something is on %s at %s" % [rail_name, hit.get("position")])
+		for i in 41:
+			var at: Vector3 = rail.global_position + along * lerpf(-0.99, 0.99, i / 40.0)
+			var eyes := Vector3(0, EYES, at.z)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(eyes, at, 1))
+			_check(hit.get("collider") == rail, "%s can't be reached at %s" % [rail_name, at])
+			_check(dressing.intersect_segment(eyes, at).is_empty(), "the dressing hides %s at %s" % [rail_name, at])
+	print("  corridor: %d doorways and 2 rails clear" % doorways.size())
 	ship.free()
 
 

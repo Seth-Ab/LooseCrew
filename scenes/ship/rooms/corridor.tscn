@@ -1,8 +1,12 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ship/alarm_light.gd" id="5_alarm"]
+[ext_resource type="Script" path="res://scripts/ship/corridor_room.gd" id="6_room"]
 
 [node name="Corridor" type="Node3D"]
+
+[node name="Room" type="Node3D" parent="."]
+script = ExtResource("6_room")
 
 [node name="LightCorridor" type="OmniLight3D" parent="."]
 position = Vector3(0, 2.5, -1.5)
@@ -13,56 +17,3 @@ omni_range = 7
 position = Vector3(0, 2.6, 0)
 script = ExtResource("5_alarm")
 omni_range = 9.0
-
-[node name="SignBridge" type="Label3D" parent="."]
-position = Vector3(0, 2.7, -6.83)
-pixel_size = 0.004
-font_size = 56
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "BRIDGE"
-
-[node name="SignArtilleryPort" type="Label3D" parent="."]
-position = Vector3(-1.11, 2.76, -4.5)
-rotation_degrees = Vector3(45, 90, 0)
-pixel_size = 0.004
-font_size = 44
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "ARTILLERY (PORT)"
-
-[node name="SignArtilleryStarboard" type="Label3D" parent="."]
-position = Vector3(1.11, 2.76, -4.5)
-rotation_degrees = Vector3(45, -90, 0)
-pixel_size = 0.004
-font_size = 44
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "ARTILLERY (STARBOARD)"
-
-[node name="SignUtility" type="Label3D" parent="."]
-position = Vector3(-1.11, 2.76, 1.5)
-rotation_degrees = Vector3(45, 90, 0)
-pixel_size = 0.004
-font_size = 44
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "UTILITY: SPARES"
-
-[node name="SignCargo" type="Label3D" parent="."]
-position = Vector3(1.11, 2.76, -0.6)
-rotation_degrees = Vector3(45, -90, 0)
-pixel_size = 0.004
-font_size = 40
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "CARGO / LADDER UP"
-
-[node name="SignEngine" type="Label3D" parent="."]
-position = Vector3(0, 2.7, 3.83)
-rotation_degrees = Vector3(0, 180, 0)
-pixel_size = 0.004
-font_size = 56
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "ENGINE ROOM"
