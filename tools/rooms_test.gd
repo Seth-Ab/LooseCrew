@@ -20,11 +20,12 @@ func _run() -> void:
 	await _check_kit()
 	await _check_bridge()
 	await _check_halls()
+	await _check_cargo()
 	await _check_engines()
 	await _check_stabilizer()
 	_check_palette("res://scripts")
 	if _failures == 0:
-		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, both halls are clear, the engines and the stabilizer show every state, one palette" % ROOMS.size())
+		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, both halls and the ladder are clear, the engines and the stabilizer show every state, one palette" % ROOMS.size())
 	quit(1 if _failures else 0)
 
 
@@ -171,13 +172,48 @@ func _check_halls() -> void:
 	var crew_deck: Node3D = ship.get_node("Rooms/CrewDeck/Room")
 	_check_hall(ship, crew_deck, 3.5, [["Bridge ladder", -7.0, 1.5, 0.44], ["Observation deck", 3.75, 1.7, 0.92]],
 		["CrewHallRailCeiling"])
-	# Straight up through the hatch, as wide as its cut corners allow.
-	var dressing: TriangleMesh = (crew_deck.get_node("Dressing") as MeshInstance3D).mesh.generate_triangle_mesh()
-	for i in 21:
-		for j in 21:
-			var at := Vector3(crew_deck.HATCH.x, 0, crew_deck.HATCH.y) + Vector3(lerpf(-0.95, 0.95, i / 20.0), 0, lerpf(-0.95, 0.95, j / 20.0))
-			var hit := dressing.intersect_segment(at + Vector3.UP * 3.0, at + Vector3.UP * 6.0)
-			_check(hit.is_empty(), "something is in the hatch at %s" % hit.get("position"))
+	# Straight up through the hatch, clear of the ladder on its port side.
+	for room: Node3D in [crew_deck, ship.get_node("Rooms/Cargo/Room")]:
+		var dressing: TriangleMesh = (room.get_node("Dressing") as MeshInstance3D).mesh.generate_triangle_mesh()
+		for i in 21:
+			for j in 21:
+				var at: Vector3 = Vector3(room.HATCH.x, 0, room.HATCH.y) + Vector3(lerpf(-0.95, 0.95, i / 20.0), 0, lerpf(-0.95, 0.95, j / 20.0))
+				var hit := dressing.intersect_segment(at + Vector3.UP * 0.1, at + Vector3.UP * 6.0)
+				_check(hit.is_empty(), "%s: something is in the hatch at %s" % [room.get_parent().name, hit.get("position")])
+	ship.free()
+
+
+## The ladder's uprights can be gripped all the way up from in front of them, and
+## in the cargo room only the hatch is orange.
+func _check_cargo() -> void:
+	const HANDS := 0.6  # How far a climber's eyes are from the ladder.
+	var ship: Node3D = load("res://scenes/ship/jerry_rig.tscn").instantiate()
+	root.add_child(ship)
+	for i in 5:
+		await physics_frame
+	var room: Node3D = ship.get_node("Rooms/Cargo/Room")
+	var mesh: Mesh = (room.get_node("Dressing") as MeshInstance3D).mesh
+	var dressing := mesh.generate_triangle_mesh()
+	var space := ship.get_world_3d().direct_space_state
+	for rail_name: String in ["LadderLeft", "LadderRight"]:
+		var rail: Node3D = ship.get_node("Rails/" + rail_name)
+		var front: Vector3 = rail.global_position + Vector3.RIGHT * rail.RADIUS
+		for i in 41:
+			var at: Vector3 = front + Vector3.UP * rail.length * lerpf(-0.49, 0.49, i / 40.0)
+			# From the middle of the ladder, so it's past the ends of the rungs.
+			var eyes := Vector3(at.x + HANDS, at.y, room.LADDER.y)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(eyes, at + (at - eyes) * 0.1, 1))
+			_check(hit.get("collider") == rail, "%s can't be gripped at y %.2f" % [rail_name, at.y])
+			_check(dressing.intersect_segment(eyes, at).is_empty(), "the dressing hides %s at y %.2f" % [rail_name, at.y])
+	var hatch := AABB(Vector3(room.HATCH.x, 3.0, room.HATCH.y), Vector3(0, 0.5, 0)).grow(1.21)
+	var orange := ShipKit.color("door")
+	for surface in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(surface)
+		for i in arrays[Mesh.ARRAY_VERTEX].size():
+			var painted: Color = arrays[Mesh.ARRAY_COLOR][i]
+			if absf(painted.r - orange.r) + absf(painted.g - orange.g) + absf(painted.b - orange.b) < 0.01:
+				_check(hatch.has_point(arrays[Mesh.ARRAY_VERTEX][i]), "something orange isn't a way through, at %s" % arrays[Mesh.ARRAY_VERTEX][i])
+	print("  cargo: both ladder rails in reach, only the hatch is orange")
 	ship.free()
 
 
