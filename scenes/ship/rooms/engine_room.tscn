@@ -3,6 +3,10 @@
 [ext_resource type="Script" path="res://scripts/ship/alarm_light.gd" id="5_alarm"]
 [ext_resource type="Script" path="res://scripts/ship/observation_deck.gd" id="6_deck"]
 [ext_resource type="Script" path="res://scripts/ship/engine_room.gd" id="7_room"]
+[ext_resource type="Script" path="res://scripts/ship/engine_view.gd" id="8_view"]
+[ext_resource type="PackedScene" path="res://scenes/ship/engine_bay.tscn" id="9_bay"]
+[ext_resource type="PackedScene" path="res://scenes/ship/gas_tank.tscn" id="10_tank"]
+[ext_resource type="PackedScene" path="res://scenes/ship/hose_rack.tscn" id="11_rack"]
 
 [node name="EngineRoom" type="Node3D"]
 
@@ -21,3 +25,41 @@ omni_range = 9.0
 
 [node name="ObservationDeck" type="Node3D" parent="."]
 script = ExtResource("6_deck")
+
+[node name="Engines" type="Node3D" parent="."]
+script = ExtResource("8_view")
+
+[node name="Bay1" parent="Engines" instance=ExtResource("9_bay")]
+position = Vector3(-3.6, 1.7, 11.85)
+number = 1
+port = Vector3(0, -0.5, -2.23)
+
+[node name="Bay2" parent="Engines" instance=ExtResource("9_bay")]
+position = Vector3(3.6, 1.7, 11.85)
+number = 2
+port = Vector3(0, -0.5, -2.23)
+
+[node name="Bay3" parent="Engines" instance=ExtResource("9_bay")]
+position = Vector3(-3.6, 5.3, 11.85)
+number = 3
+port = Vector3(1.45, -3.95, -0.43)
+
+[node name="Bay4" parent="Engines" instance=ExtResource("9_bay")]
+position = Vector3(3.6, 5.3, 11.85)
+number = 4
+port = Vector3(-1.45, -3.95, -0.43)
+
+[node name="Tank1" parent="Engines" instance=ExtResource("10_tank")]
+position = Vector3(0, 0, 8.2)
+number = 1
+
+[node name="Tank2" parent="Engines" instance=ExtResource("10_tank")]
+position = Vector3(-1.75, 0, 8.2)
+number = 2
+
+[node name="Tank3" parent="Engines" instance=ExtResource("10_tank")]
+position = Vector3(1.75, 0, 8.2)
+number = 3
+
+[node name="HoseRack" parent="Engines" instance=ExtResource("11_rack")]
+position = Vector3(0, 0, 9.05)

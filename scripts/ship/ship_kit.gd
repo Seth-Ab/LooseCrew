@@ -15,7 +15,7 @@ extends RefCounted
 ## Everything goes into one mesh with a surface per material (matte, gloss and
 ## glow), colored per vertex. Lettering and empty mounts are separate nodes.
 ##
-## Only furniture collides (shelf(), crate() and solid()). Panels, ribs, strips,
+## Only furniture collides (shelf(), crate(), solid() and round_solid()). Panels, ribs, strips,
 ## tiles, cornices, doorways, signs and mounts are only looks, so dressing a room
 ## never changes where players can walk, drift or grip.
 ##
@@ -40,6 +40,11 @@ const COLORS := {
 	"teal": Color("#3f8f8c"), "bone": Color("#ddd5c2"), "olive": Color("#7b8055"),
 	"navy": Color("#40598c"), "plum": Color("#7d5f8c"), "tug": Color("#687a97"),
 	"brass": Color("#b08a4a"),
+	# The engines: see scripts/ship/engine_bay.gd and gas_tank.gd.
+	"alloy": Color("#dfe3e8"), "hose": Color("#8b4a69"), "fuel_top": Color("#ffb3d6"),
+	"unlit": Color("#5b616c"), "cold": Color("#2b3340"),
+	"burn_scrap": Color("#ffdcae"), "burn_standard": Color("#8fd0ff"),
+	"burn_efficient": Color("#bdf3ff"), "burn_heavy": Color("#9db4ff"),
 }
 
 const MATTE := preload("res://assets/materials/ship/matte.tres")
@@ -164,8 +169,18 @@ func panel(tint: String, size: Vector2, place: Transform3D, depth := PANEL_DEPTH
 
 ## Stands along Y, like capsule().
 func cylinder(tint: String, radius: float, height: float, place: Transform3D, top := -1.0,
-		material: Material = GLOSS) -> void:
-	_add(tint, CrewMesh.cylinder(top if top >= 0.0 else radius, radius, height, 18), place, material)
+		material: Material = GLOSS, sides := 18) -> void:
+	_add(tint, CrewMesh.cylinder(top if top >= 0.0 else radius, radius, height, sides), place, material)
+
+
+func ball(tint: String, radius: float, place: Transform3D, material: Material = GLOSS) -> void:
+	_add(tint, CrewMesh.ball(12, 8), place.scaled_local(Vector3.ONE * radius), material)
+
+
+## A closed outline turned round Y. Its points are (distance from Y, height),
+## counterclockwise.
+func lathe(tint: String, outline: PackedVector2Array, place: Transform3D, material: Material = GLOSS) -> void:
+	_add(tint, CrewMesh.cached("ship lathe %s" % outline, _make_lathe.bind(outline)), place, material)
 
 
 ## `length` is the straight part, between the round ends.
@@ -186,14 +201,27 @@ func tube(tint: String, radius: float, points: PackedVector3Array, place := Tran
 
 ## An invisible box that players and items bump into.
 func solid(size: Vector3, place: Transform3D) -> void:
+	var box := BoxShape3D.new()
+	box.size = size
+	_collide(box, place)
+
+
+## solid(), but a cylinder standing along Y.
+func round_solid(radius: float, height: float, place: Transform3D) -> void:
+	var cylinder_shape := CylinderShape3D.new()
+	cylinder_shape.radius = radius
+	cylinder_shape.height = height
+	_collide(cylinder_shape, place)
+
+
+func _collide(with: Shape3D, place: Transform3D) -> void:
 	if _body == null:
 		_body = StaticBody3D.new()
 		_body.name = "Solids"
 		_body.collision_layer = 1
 		_body.collision_mask = 0
 	var shape := CollisionShape3D.new()
-	shape.shape = BoxShape3D.new()
-	(shape.shape as BoxShape3D).size = size
+	shape.shape = with
 	shape.transform = place
 	_body.add_child(shape)
 
@@ -520,6 +548,27 @@ static func _make_prism(outline: PackedVector2Array, depth: float, bevel: float)
 		small.append(outline[i] + (before + after) / (1.0 + before.dot(after)) * bevel)
 	var z := depth / 2.0
 	return _loft([small, outline, outline, small], [-z, bevel - z, z - bevel, z], true)
+
+
+static func _make_lathe(outline: PackedVector2Array) -> Array:
+	const SIDES := 28
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for i in outline.size():
+		var a := outline[i]
+		var b := outline[(i + 1) % outline.size()]
+		var out := Vector2(b.y - a.y, a.x - b.x).normalized()
+		var first := vertices.size()
+		for side in SIDES + 1:
+			var turn := Vector2.from_angle(TAU * side / SIDES)
+			for p: Vector2 in [a, b]:
+				vertices.append(Vector3(p.x * turn.x, p.y, p.x * turn.y))
+				normals.append(Vector3(out.x * turn.x, out.y, out.x * turn.y))
+			if side < SIDES:
+				var at_a := first + side * 2
+				indices.append_array([at_a, at_a + 2, at_a + 1, at_a + 1, at_a + 2, at_a + 3])
+	return [vertices, normals, indices]
 
 
 ## A rectangle with round corners, counterclockwise.

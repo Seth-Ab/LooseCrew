@@ -20,9 +20,10 @@ func _run() -> void:
 	await _check_kit()
 	await _check_bridge()
 	await _check_engine_room()
+	await _check_engines()
 	_check_palette("res://scripts")
 	if _failures == 0:
-		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, room for the engines, one palette" % ROOMS.size())
+		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, room for the stabilizer, the engines show every state, one palette" % ROOMS.size())
 	quit(1 if _failures else 0)
 
 
@@ -177,6 +178,74 @@ func _check_engine_room() -> void:
 		_check(false, "something is drawn in the room kept for the %s at %s" % [what, inside[what]])
 	print("  engine room: %d volumes kept clear" % clear.size())
 	ship.free()
+
+
+## Every thruster in every bay, running and not, and the tank at every level: the
+## inside and the stern outside agree, and nothing is on the wrong side of the wall.
+func _check_engines() -> void:
+	const HOSE_IN_ON: Array = [[true, true], [true, false], [false, true], [false, false]]
+	var ship: Node3D = load("res://scenes/ship/jerry_rig.tscn").instantiate()
+	root.add_child(ship)
+	await process_frame
+	var view: Node3D = ship.get_node("Rooms/EngineRoom/Engines")
+	var nozzles := ship.get_node("Exterior/SternNozzles").get_children()
+	_check(view.state == view.PRESETS["day-one"], "the engines don't start in the day-one state")
+	var kinds: Dictionary = view.bays[0].KINDS
+	var types: Array = kinds.keys() + [""]
+	var shown := 0
+	for type: String in types:
+		for plugged: Array in HOSE_IN_ON:
+			for fuel: float in [0.0, 1.0, 60.0, 120.0]:
+				var bay := {"type": type, "hose": plugged[0], "on": plugged[1]}
+				view.show_state({"cells": 3, "fuel": fuel, "bays": [bay, bay, bay, bay]})
+				shown += 1
+				var runs: bool = type != "" and plugged[0] and plugged[1] and fuel > 0.0
+				var what := "with %s, hose %s, lever %s, %d gas" % [type if type else "empty bays", plugged[0], plugged[1], fuel]
+				for i in 4:
+					var inside: Node3D = view.bays[i].get_node("Shown")
+					var outside: Node3D = nozzles[i].get_node("Shown")
+					_check(inside.has_node("Core") == (type != ""), "bay %d is wrong %s" % [i + 1, what])
+					_check(_has_tint(inside, "cart") == runs, "bay %d's lamp is wrong %s" % [i + 1, what])
+					_check(outside.has_node("Plume") == runs, "nozzle %d's plume is wrong %s" % [i + 1, what])
+					if type != "":
+						_check(_has_tint(inside, kinds[type].tint), "bay %d isn't a %s thruster" % [i + 1, type])
+						_check(_has_tint(outside, kinds[type].glow) == runs, "nozzle %d's glow is wrong %s" % [i + 1, what])
+					for body in inside.find_children("*", "VisualInstance3D", true, false):
+						_check(body.layers == 1, "bay %d draws outside" % [i + 1])
+					for body in [outside] + outside.find_children("*", "VisualInstance3D", true, false):
+						_check(body.layers == 2, "nozzle %d draws %s inside" % [i + 1, body.name])
+					_check((outside as MeshInstance3D).get_aabb().position.z > -0.05, "nozzle %d reaches into the hull" % [i + 1])
+					var stern: AABB = inside.global_transform * (inside as MeshInstance3D).get_aabb()
+					_check(stern.end.z < 12.0, "bay %d reaches through the stern wall %s" % [i + 1, what])
+				var rack: Node3D = view.rack.get_node("Shown")
+				_check(_has_tint(rack, "fuel") == runs, "the hoses are wrong %s" % what)
+				_check(_has_tint(rack, "hose") == not runs, "the hoses are wrong %s" % what)
+				for tank: Node3D in view.tanks:
+					var gas: MeshInstance3D = tank.get_node_or_null("Shown/Gas")
+					var height: float = (gas.mesh as CylinderMesh).height if gas else 0.0
+					_check(is_equal_approx(height, tank.GAS_HEIGHT * fuel / 120.0), "%s shows %.2f m of gas %s" % [tank.name, height, what])
+	for cells: int in [1, 2, 3]:
+		view.show_state({"cells": cells, "fuel": 40.0, "bays": view.PRESETS["day-one"].bays})
+		for i in 3:
+			_check(view.tanks[i].has_node("Shown/Glass") == (i < cells), "cell %d is wrong with %d fitted" % [i + 1, cells])
+	for preset: String in view.PRESETS:
+		view.show_preset(preset)
+		for node: MeshInstance3D in view.find_children("*", "MeshInstance3D", true, false) \
+				+ ship.get_node("Exterior/SternNozzles").find_children("*", "MeshInstance3D", true, false):
+			for surface in node.mesh.get_surface_count():
+				_check(_bad_triangles(node.mesh.surface_get_arrays(surface)) == 0, "%s has triangles facing the wrong way (%s)" % [node.name, preset])
+	print("  engines: %d states shown, inside and outside" % shown)
+	ship.free()
+
+
+## Whether anything in a kit's mesh is painted with this tint.
+func _has_tint(node: MeshInstance3D, tint: String) -> bool:
+	var wanted := ShipKit.color(tint)
+	for surface in node.mesh.get_surface_count():
+		for painted in node.mesh.surface_get_arrays(surface)[Mesh.ARRAY_COLOR]:
+			if absf(painted.r - wanted.r) + absf(painted.g - wanted.g) + absf(painted.b - wanted.b) < 0.01:
+				return true
+	return false
 
 
 ## Godot draws a triangle from the side its corners go clockwise on. That has to

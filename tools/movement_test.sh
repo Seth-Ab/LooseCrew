@@ -21,9 +21,12 @@
 # and in zero-g goes up round the open end and over the railing both ways.
 # The volumes the engine room keeps clear for later parts must be empty. Then a
 # solid stand-in goes in each, and no phase may bump into, grip or hook one.
-# The player must stay in the room and never pass through a wall.
+# Standing on the engine room floor, every thruster port and hose reel must be in
+# reach. The player must stay in the room and never pass through a wall.
 # It runs once in the M1 test room (12 m shaft) and once aboard the Jerry-Rig
-# (the shaft from the main deck up through the hatch to the crew deck).
+# (the shaft from the main deck up through the hatch to the crew deck), and then
+# runs the engine room and exterior phases again with every thruster and fuel cell
+# fitted (--engine-preset=fitted).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
@@ -32,15 +35,22 @@ LOG_DIR="$(mktemp -d)"
 
 fail() { echo "FAIL: $1 (logs in $LOG_DIR)"; exit 1; }
 
-for world in test_room jerry_rig; do
-	LOG="$LOG_DIR/movement-$world.log"
+for run in test_room jerry_rig jerry_rig:fitted; do
+	world="${run%%:*}"
+	PRESET=()
+	NAME="$world"
+	if [ "$run" != "$world" ]; then
+		PRESET=(--engine-preset="${run#*:}")
+		NAME="$world, ${run#*:} engines"
+	fi
+	LOG="$LOG_DIR/movement-${run/:/-}.log"
 	STATUS=0
-	"$GODOT" --headless --path . -s res://tools/movement_test.gd -- --world="$world" >"$LOG" 2>&1 || STATUS=$?
+	"$GODOT" --headless --path . -s res://tools/movement_test.gd -- --world="$world" ${PRESET[@]+"${PRESET[@]}"} >"$LOG" 2>&1 || STATUS=$?
 	grep -E "^(WORLD|PHASE|PASS|FAIL|  )" "$LOG" || true
 	if grep -E "SCRIPT ERROR|ERROR:" "$LOG"; then
-		fail "errors in the $world log"
+		fail "errors in the $NAME log"
 	fi
-	[ "$STATUS" -eq 0 ] || fail "movement test in $world exited with status $STATUS"
-	grep -q "^PASS: all .* movement phases ($world)" "$LOG" || fail "movement test in $world didn't finish"
+	[ "$STATUS" -eq 0 ] || fail "movement test in $NAME exited with status $STATUS"
+	grep -q "^PASS: all .* movement phases ($NAME)" "$LOG" || fail "movement test in $NAME didn't finish"
 done
 rm -rf "$LOG_DIR"

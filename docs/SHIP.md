@@ -1,6 +1,6 @@
 # Jerry-Rig ship design
 
-Status: the kit of parts is built ([`ship_kit.gd`](../scripts/ship/ship_kit.gd), shown in `scenes/ship/kit_preview.tscn`) and each room has its own scene in `scenes/ship/rooms/`. The bridge ladder and the observation deck (without its fitted-out decor) are built too, and the bridge and the engine room are dressed (without the thrusters, gas tank and stabilizer). No other room is dressed yet. The rest of the ship in the game is still the gray box described in [PLAN.md](./PLAN.md) (M2 decisions). Tickets [#27](https://github.com/Seth-Ab/LooseCrew/issues/27) to [#50](https://github.com/Seth-Ab/LooseCrew/issues/50) build this design.
+Status: the kit of parts is built ([`ship_kit.gd`](../scripts/ship/ship_kit.gd), shown in `scenes/ship/kit_preview.tscn`) and each room has its own scene in `scenes/ship/rooms/`. The bridge ladder and the observation deck (without its fitted-out decor) are built too, and the bridge and the engine room are dressed (without the gravity stabilizer). No other room is dressed yet. The rest of the ship in the game is still the gray box described in [PLAN.md](./PLAN.md) (M2 decisions). Tickets [#27](https://github.com/Seth-Ab/LooseCrew/issues/27) to [#50](https://github.com/Seth-Ab/LooseCrew/issues/50) build this design.
 
 The Jerry-Rig is what you get when a crew can't afford a ship but can afford parts of several. **Many ships, one hull:** nothing matches and everything holds. It starts bare and working. Every upgrade has a marked empty mount from day one, so the crew can see what's missing, and the ship fills up as they earn it.
 
@@ -122,6 +122,8 @@ Donor colors, one per room, for the ship its panels came from:
 - The four stern nozzles match the thrusters fitted inside. Empty bays are capped, and only running ones glow.
 
 ## Engines and fuel
+
+Built so far: the models, inside and on the stern, showing the day-one state ([`engine_view.gd`](../scripts/ship/engine_view.gd)). `--engine-preset=fitted` shows the fitted-out one. Nothing uses gas yet, and the hoses and levers don't work.
 
 The ship has four thruster bays and one shared gas tank.
 

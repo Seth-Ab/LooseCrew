@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ship/stern_nozzle.gd" id="1_nozzle"]
+
 [sub_resource type="StandardMaterial3D" id="Mat_hull"]
 albedo_color = Color(0.46, 0.5, 0.56, 1)
 roughness = 0.75
@@ -98,42 +100,6 @@ polygon = PackedVector2Array(-6.2, -0.9, 6.2, -0.9, 7.6, 0.3, 7.6, 6.6, 6.4, 7.5
 depth = 1.3
 material = SubResource("Mat_trim")
 
-[node name="NozzlePortLower" type="CSGPolygon3D" parent="Hull"]
-position = Vector3(-3.6, 1.7, 13.55)
-rotation_degrees = Vector3(90, 0, 0)
-polygon = PackedVector2Array(0.8, 0, 1.05, 0, 1.45, 1.7, 1.25, 1.7)
-mode = 1
-spin_degrees = 360.0
-spin_sides = 12
-material = SubResource("Mat_nozzle")
-
-[node name="NozzleStarboardLower" type="CSGPolygon3D" parent="Hull"]
-position = Vector3(3.6, 1.7, 13.55)
-rotation_degrees = Vector3(90, 0, 0)
-polygon = PackedVector2Array(0.8, 0, 1.05, 0, 1.45, 1.7, 1.25, 1.7)
-mode = 1
-spin_degrees = 360.0
-spin_sides = 12
-material = SubResource("Mat_nozzle")
-
-[node name="NozzlePortUpper" type="CSGPolygon3D" parent="Hull"]
-position = Vector3(-3.6, 5.3, 13.55)
-rotation_degrees = Vector3(90, 0, 0)
-polygon = PackedVector2Array(0.8, 0, 1.05, 0, 1.45, 1.7, 1.25, 1.7)
-mode = 1
-spin_degrees = 360.0
-spin_sides = 12
-material = SubResource("Mat_nozzle")
-
-[node name="NozzleStarboardUpper" type="CSGPolygon3D" parent="Hull"]
-position = Vector3(3.6, 5.3, 13.55)
-rotation_degrees = Vector3(90, 0, 0)
-polygon = PackedVector2Array(0.8, 0, 1.05, 0, 1.45, 1.7, 1.25, 1.7)
-mode = 1
-spin_degrees = 360.0
-spin_sides = 12
-material = SubResource("Mat_nozzle")
-
 [node name="EnginePodPort" type="CSGCylinder3D" parent="Hull"]
 position = Vector3(-9.6, 1.2, 8.5)
 rotation_degrees = Vector3(90, 0, 0)
@@ -202,42 +168,6 @@ material = SubResource("Mat_window")
 
 [node name="ThrusterGlow" type="Node3D" parent="."]
 
-[node name="PortLower" type="CSGCylinder3D" parent="ThrusterGlow"]
-layers = 2
-position = Vector3(-3.6, 1.7, 13.65)
-rotation_degrees = Vector3(90, 0, 0)
-radius = 0.85
-height = 0.1
-sides = 12
-material = SubResource("Mat_glow")
-
-[node name="StarboardLower" type="CSGCylinder3D" parent="ThrusterGlow"]
-layers = 2
-position = Vector3(3.6, 1.7, 13.65)
-rotation_degrees = Vector3(90, 0, 0)
-radius = 0.85
-height = 0.1
-sides = 12
-material = SubResource("Mat_glow")
-
-[node name="PortUpper" type="CSGCylinder3D" parent="ThrusterGlow"]
-layers = 2
-position = Vector3(-3.6, 5.3, 13.65)
-rotation_degrees = Vector3(90, 0, 0)
-radius = 0.85
-height = 0.1
-sides = 12
-material = SubResource("Mat_glow")
-
-[node name="StarboardUpper" type="CSGCylinder3D" parent="ThrusterGlow"]
-layers = 2
-position = Vector3(3.6, 5.3, 13.65)
-rotation_degrees = Vector3(90, 0, 0)
-radius = 0.85
-height = 0.1
-sides = 12
-material = SubResource("Mat_glow")
-
 [node name="PodPort" type="CSGCylinder3D" parent="ThrusterGlow"]
 layers = 2
 position = Vector3(-9.6, 1.2, 13.55)
@@ -255,3 +185,25 @@ radius = 0.6
 height = 0.1
 sides = 12
 material = SubResource("Mat_glow")
+
+[node name="SternNozzles" type="Node3D" parent="."]
+
+[node name="Nozzle1" type="Node3D" parent="SternNozzles"]
+position = Vector3(-3.6, 1.7, 13.55)
+script = ExtResource("1_nozzle")
+bay = 1
+
+[node name="Nozzle2" type="Node3D" parent="SternNozzles"]
+position = Vector3(3.6, 1.7, 13.55)
+script = ExtResource("1_nozzle")
+bay = 2
+
+[node name="Nozzle3" type="Node3D" parent="SternNozzles"]
+position = Vector3(-3.6, 5.3, 13.55)
+script = ExtResource("1_nozzle")
+bay = 3
+
+[node name="Nozzle4" type="Node3D" parent="SternNozzles"]
+position = Vector3(3.6, 5.3, 13.55)
+script = ExtResource("1_nozzle")
+bay = 4

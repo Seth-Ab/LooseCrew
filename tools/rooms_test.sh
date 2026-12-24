@@ -5,8 +5,9 @@
 # builds facing the right way, with one surface per material and collision only
 # on furniture; the bridge console's text fits its screen with up to two failures,
 # with the middle window pane visible over it and every spawn point clear; nothing
-# is drawn in the volumes the engine room keeps clear for later parts; and no
-# other script repeats a color from the ship's palette.
+# is drawn in the volumes the engine room keeps clear for later parts; the bays,
+# the tank, the hoses and the stern nozzles agree in every state; and no other
+# script repeats a color from the ship's palette.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
