@@ -19,6 +19,7 @@
 # pushes through there and back in zero-g.
 # On the observation deck it walks into the railing, checks the headroom below,
 # and in zero-g goes up round the open end and over the railing both ways.
+# It walks from the crew hall round the hatch to the lounge and back.
 # It walks past the gravity stabilizer to the starboard wall, and its controls must
 # be in reach.
 # Standing on the engine room floor, every thruster port and hose reel must be in

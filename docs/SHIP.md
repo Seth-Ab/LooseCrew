@@ -1,6 +1,6 @@
 # Jerry-Rig ship design
 
-Status: the kit of parts is built ([`ship_kit.gd`](../scripts/ship/ship_kit.gd), shown in `scenes/ship/kit_preview.tscn`) and each room has its own scene in `scenes/ship/rooms/`. The bridge ladder and the observation deck (without its fitted-out decor) are built too, and the bridge, the main corridor and the engine room are dressed. No other room is dressed yet. The rest of the ship in the game is still the gray box described in [PLAN.md](./PLAN.md) (M2 decisions). Tickets [#27](https://github.com/Seth-Ab/LooseCrew/issues/27) to [#50](https://github.com/Seth-Ab/LooseCrew/issues/50) build this design.
+Status: the kit of parts is built ([`ship_kit.gd`](../scripts/ship/ship_kit.gd), shown in `scenes/ship/kit_preview.tscn`) and each room has its own scene in `scenes/ship/rooms/`. The bridge ladder and the observation deck (without its fitted-out decor) are built too, and the bridge, the main corridor, the crew-deck hall with its common space and the engine room are dressed. No other room is dressed yet. The rest of the ship in the game is still the gray box described in [PLAN.md](./PLAN.md) (M2 decisions). Tickets [#27](https://github.com/Seth-Ab/LooseCrew/issues/27) to [#50](https://github.com/Seth-Ab/LooseCrew/issues/50) build this design.
 
 The Jerry-Rig is what you get when a crew can't afford a ship but can afford parts of several. **Many ships, one hull:** nothing matches and everything holds. It starts bare and working. Every upgrade has a marked empty mount from day one, so the crew can see what's missing, and the ship fills up as they earn it.
 
@@ -109,7 +109,7 @@ Donor colors, one per room, for the ship its panels came from:
 | Crew 3 | A sleeper ship | Teal |
 | Observation deck | A balcony over the engine | None: seats in plum and teal |
 
-- **Crew-deck hall.** The same hallway upstairs, opening into a small common space round the hatch. A crate table and two stools are the lounge. There are two ways down: the hatch to cargo and the ladder to the bridge.
+- **Crew-deck hall.** The same hallway upstairs, opening into a small common space round the hatch. A crate table and two stools are the lounge. The open bay is beside the camera screens' mount, not behind it as on the design page. There are two ways down: the hatch to cargo and the ladder to the bridge.
 - **Crew rooms.** Bunk, locker, nothing else. The bare rooms are the point: crew members fill them as they finish jobs. All three have the same layout, so nobody gets a worse room, and a marked wall space shows where the first cosmetic goes.
 - **Observation deck.** Somewhere to sit and watch the engines, and a second way between decks when gravity fails. The starboard end is open, with an orange edge: float up from the engine room there, or over the railing anywhere. The upright rail on the starboard wall runs past the open end. The deck stops short of the engines, so the rest of the room keeps its full 6.5 m height.
 

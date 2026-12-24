@@ -193,6 +193,14 @@ const WORLDS := {
 			"ports": [Vector3(-3.6, 0.05, 8.6), Vector3(3.6, 0.05, 8.6), Vector3(-1.8, 0.05, 10.6), Vector3(1.8, 0.05, 10.6)],
 			"rack": Vector3(0.0, 0.05, 10.1),
 		},
+		# From the crew hall to the lounge, between the hatch lid and the stools,
+		# and back (x and z). Then each thing in the lounge is solid: over its
+		# middle, how high off the deck its top is.
+		"lounge": {
+			"deck_y": 3.5,
+			"walk": [Vector2(0.0, -3.0), Vector2(0.6, -0.6), Vector2(5.1, -0.6), Vector2(5.1, 1.6), Vector2(5.1, -0.6), Vector2(0.6, 0.6), Vector2(0.6, 2.4)],
+			"tops": [["the table", Vector2(5.85, 2.6), 0.785], ["the aft stool", Vector2(4.9, 2.9), 0.465], ["the fore stool", Vector2(5.9, 1.75), 0.465]],
+		},
 		# scenes/ship/jerry_rig_exterior.tscn. The probe comes down onto the
 		# spine over the crew deck.
 		"exterior": "World/Exterior",
@@ -279,6 +287,8 @@ func _initialize() -> void:
 			_phase_zero_g_route.bind(W.deck_route)])
 	if W.has("railing"):
 		_phases.append(["observation deck: the railing holds, with headroom below (gravity on)", 20.0, _phase_railing])
+	if W.has("lounge"):
+		_phases.append(["crew deck: walk round the hatch to the lounge and back (gravity on)", 15.0, _phase_lounge])
 	if W.has("doorways"):
 		_phases.append(["walk through every doorway and back (gravity on)", 30.0, _phase_doorways])
 	_phases.append(["grappling hook: fire at a wall, coast, fire again and reel in (zero-g)", 10.0,
@@ -1474,6 +1484,37 @@ func _phase_stabilizer(_delta: float) -> bool:
 		if not _in_reach(control[0], view.to_global(control[1])):
 			return false
 	return true
+
+
+## Walk each leg in turn, looking where it leads.
+func _phase_lounge(_delta: float) -> bool:
+	var config: Dictionary = W.lounge
+	var walk: Array = config.walk
+	if _d.is_empty():
+		_set_gravity(true)
+		for top: Array in config.tops:
+			var over := Vector3(top[1].x, config.deck_y + 1.5, top[1].y)
+			var hit := _player.get_world_3d().direct_space_state.intersect_ray(
+				PhysicsRayQueryParameters3D.create(over, over + Vector3.DOWN * 2.0, P.LAYER_WORLD))
+			var height: float = hit.position.y - config.deck_y if hit else 0.0
+			if absf(height - top[2]) > 0.02:
+				return _fail("%s is solid up to %.2f m, expected %.2f" % [top[0], height, top[2]])
+		_teleport(Vector3(walk[0].x, config.deck_y + 0.05, walk[0].y), 0.0, 0.0)
+		Input.action_press("move_forward")
+		_d.next = 1
+	var pos := _player.global_position
+	var to: Vector2 = walk[_d.next] - Vector2(pos.x, pos.z)
+	_d.waiting = "the walk to %s, from %s" % [walk[_d.next], _fmt(pos)]
+	if pos.y < config.deck_y - 0.1:
+		return _fail("fell through the hatch at %s" % _fmt(pos))
+	if to.length() < 0.15:
+		_d.next += 1
+		if _d.next == walk.size():
+			Input.action_release("move_forward")
+			return true
+		return false
+	_player.reset_look(atan2(-to.x, -to.y), 0.0)
+	return false
 
 
 ## Stand where the config says, on the floor, and look for each port and each reel
