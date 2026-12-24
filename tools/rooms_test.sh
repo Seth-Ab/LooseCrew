@@ -5,7 +5,8 @@
 # builds facing the right way, with one surface per material and collision only
 # on furniture; the bridge console's text fits its screen with up to two failures,
 # with the middle window pane visible over it and every spawn point clear; the
-# corridor's dressing is out of its doorways and off its rails; the bays, the tank,
+# dressing of both halls is out of their doorways and the hatch, and off their
+# rails; the bays, the tank,
 # the hoses and the stern nozzles agree in every state; the gravity stabilizer
 # shows each kind of trouble; and no other script repeats a color from the ship's
 # palette.

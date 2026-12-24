@@ -1,8 +1,12 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ship/alarm_light.gd" id="5_alarm"]
+[ext_resource type="Script" path="res://scripts/ship/crew_deck_room.gd" id="6_room"]
 
 [node name="CrewDeck" type="Node3D"]
+
+[node name="Room" type="Node3D" parent="."]
+script = ExtResource("6_room")
 
 [node name="LightCrewCommon" type="OmniLight3D" parent="."]
 position = Vector3(2.75, 6, 0.75)
@@ -18,30 +22,3 @@ omni_range = 5
 position = Vector3(2.75, 6.1, -1)
 script = ExtResource("5_alarm")
 omni_range = 9.0
-
-[node name="SignCrew1" type="Label3D" parent="."]
-position = Vector3(-1.11, 6.26, -4.5)
-rotation_degrees = Vector3(45, 90, 0)
-pixel_size = 0.004
-font_size = 56
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "CREW 1"
-
-[node name="SignCrew2" type="Label3D" parent="."]
-position = Vector3(-1.11, 6.26, -0.3)
-rotation_degrees = Vector3(45, 90, 0)
-pixel_size = 0.004
-font_size = 56
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "CREW 2"
-
-[node name="SignCrew3" type="Label3D" parent="."]
-position = Vector3(1.11, 6.26, -4.5)
-rotation_degrees = Vector3(45, -90, 0)
-pixel_size = 0.004
-font_size = 56
-outline_size = 12
-modulate = Color(0.95, 0.9, 0.55, 1)
-text = "CREW 3"
