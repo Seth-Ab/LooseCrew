@@ -1,6 +1,16 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ship/artillery_room.gd" id="1_room"]
+
 [node name="ArtilleryStarboard" type="Node3D"]
+
+[node name="Room" type="Node3D" parent="."]
+script = ExtResource("1_room")
+side = 1
+donor = "navy"
+fore_bays = "dpbd"
+aft_bays = "dxpd"
+dead_aft_strips = Array[int]([0])
 
 [node name="LightArtilleryStarboard" type="OmniLight3D" parent="."]
 position = Vector3(4.25, 2.6, -4.5)

@@ -7,7 +7,8 @@
 # with the middle window pane visible over it and every spawn point clear; the
 # dressing of both halls is out of their doorways and the hatch, and off their
 # rails; the cargo ladder can be gripped all the way up; the spares land on their
-# shelf, in sight of the door and with a clear walk to them; the bays, the tank,
+# shelf, in sight of the door and with a clear walk to them; the artillery
+# rooms mirror each other and their gun rings' caps come off; the bays, the tank,
 # the hoses and the stern nozzles agree in every state; the gravity stabilizer
 # shows each kind of trouble; and no other script repeats a color from the ship's
 # palette.
