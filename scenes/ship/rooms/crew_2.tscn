@@ -1,6 +1,16 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/ship/crew_room.tscn" id="1_crew_room"]
+
 [node name="Crew2" type="Node3D"]
+
+[node name="Room" parent="." instance=ExtResource("1_crew_room")]
+position = Vector3(-4.25, 3.5, -1.85)
+length = 5.2
+door = Vector2(0.85, 2.25)
+donor = "brass"
+aft_bays = "dbpd"
+dead_fore_strips = Array[int]([1])
 
 [node name="LightCrew2" type="OmniLight3D" parent="."]
 position = Vector3(-4.25, 6, 0.75)

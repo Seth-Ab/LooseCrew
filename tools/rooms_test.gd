@@ -23,11 +23,12 @@ func _run() -> void:
 	await _check_cargo()
 	await _check_utility()
 	await _check_artillery()
+	await _check_crew_rooms()
 	await _check_engines()
 	await _check_stabilizer()
 	_check_palette("res://scripts")
 	if _failures == 0:
-		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, both halls, the ladder and the spares shelf are clear, the artillery rooms mirror each other, the engines and the stabilizer show every state, one palette" % ROOMS.size())
+		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, both halls, the ladder and the spares shelf are clear, the artillery rooms mirror each other, the crew rooms are alike, the engines and the stabilizer show every state, one palette" % ROOMS.size())
 	quit(1 if _failures else 0)
 
 
@@ -309,6 +310,59 @@ func _check_artillery() -> void:
 		var mirrored: Vector3 = places[0][i] * (Vector3.ONE if i == 1 else MIRROR)
 		_check(mirrored.is_equal_approx(places[1][i]), "the artillery rooms don't mirror: %s and %s" % [places[0][i], places[1][i]])
 	print("  artillery: both rooms mirror each other, and the caps come off")
+	ship.free()
+
+
+## All three crew rooms are the same scene with the furniture in the same place,
+## mirrored to starboard. The way in and the middle of the room are clear, walking
+## and drifting, and the mark on the wall can make way for a cosmetic.
+func _check_crew_rooms() -> void:
+	const CLEAR_FROM := 1.4  # Aft of the fore wall, past the bunk.
+	const NEAR_WALL := 0.2  # What a dressed wall may take off the room.
+	var ship: Node3D = load("res://scenes/ship/jerry_rig.tscn").instantiate()
+	root.add_child(ship)
+	for i in 5:
+		await physics_frame
+	var space := ship.get_world_3d().direct_space_state
+	var furniture: Array = []
+	for number in [1, 2, 3]:
+		var what := "Crew %d" % number
+		var room: Node3D = ship.get_node("Rooms/Crew%d/Room" % number)
+		_check(room.scene_file_path == "res://scenes/ship/crew_room.tscn", "%s isn't the shared crew room" % what)
+		var dressing: MeshInstance3D = room.get_node("Dressing")
+		var places: Array = [room.wall_space.position * Vector3(room.side, 1, 1)]
+		for solid: CollisionShape3D in dressing.get_node("Solids").get_children():
+			places.append(solid.position * Vector3(room.side, 1, 1))
+			places.append((solid.shape as BoxShape3D).size)
+		furniture.append(places)
+		_check(places.size() == furniture[0].size(), "%s doesn't have the same furniture" % what)
+		for i in mini(places.size(), furniture[0].size()):
+			_check(places[i].is_equal_approx(furniture[0][i]), "%s isn't laid out like Crew 1: %s" % [what, places[i]])
+
+		# In through the door to the middle, then all over the middle.
+		var player := PhysicsShapeQueryParameters3D.new()
+		player.shape = CapsuleShape3D.new()
+		(player.shape as CapsuleShape3D).radius = 0.35
+		(player.shape as CapsuleShape3D).height = 1.8
+		player.collision_mask = 1
+		var door: float = (room.door.x + room.door.y) / 2.0
+		player.transform = room.global_transform * Transform3D(Basis.IDENTITY, Vector3(-room.side * 4.2, 0.95, door))
+		player.motion = Vector3(room.side * 4.2, 0, 0)
+		_check(space.cast_motion(player)[0] == 1.0, "%s: something is in the way in" % what)
+		player.shape = BoxShape3D.new()
+		(player.shape as BoxShape3D).size = Vector3(4.6, 2.3, room.length - CLEAR_FROM - 0.3)
+		player.transform = room.global_transform * Transform3D(Basis.IDENTITY, Vector3(0, 1.25, (CLEAR_FROM + room.length - 0.3) / 2.0))
+		player.motion = Vector3.ZERO
+		_check(space.intersect_shape(player, 1).is_empty(), "%s: something is in the middle of the room" % what)
+		for surface in dressing.mesh.get_surface_count():
+			for at: Vector3 in dressing.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+				_check(at.y < 0.02 or at.y > 2.4 or absf(at.x) > room.WIDTH / 2.0 - NEAR_WALL or at.z < CLEAR_FROM
+					or at.z > room.length - NEAR_WALL, "%s: the dressing sticks into the room at %s" % [what, at])
+
+		_check(room.wall_space.is_visible_in_tree(), "%s: the wall space isn't marked" % what)
+		room.wall_space.fit()
+		_check(not room.wall_space.visible and dressing.is_visible_in_tree(), "%s: hiding the mark hides more than the mark" % what)
+	print("  crew rooms: all three alike, with the way in and the middle clear")
 	ship.free()
 
 
