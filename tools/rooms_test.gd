@@ -21,11 +21,12 @@ func _run() -> void:
 	await _check_bridge()
 	await _check_halls()
 	await _check_cargo()
+	await _check_utility()
 	await _check_engines()
 	await _check_stabilizer()
 	_check_palette("res://scripts")
 	if _failures == 0:
-		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, both halls and the ladder are clear, the engines and the stabilizer show every state, one palette" % ROOMS.size())
+		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, both halls, the ladder and the spares shelf are clear, the engines and the stabilizer show every state, one palette" % ROOMS.size())
 	quit(1 if _failures else 0)
 
 
@@ -214,6 +215,57 @@ func _check_cargo() -> void:
 			if absf(painted.r - orange.r) + absf(painted.g - orange.g) + absf(painted.b - orange.b) < 0.01:
 				_check(hatch.has_point(arrays[Mesh.ARRAY_VERTEX][i]), "something orange isn't a way through, at %s" % arrays[Mesh.ARRAY_VERTEX][i])
 	print("  cargo: both ladder rails in reach, only the hatch is orange")
+	ship.free()
+
+
+## In a crisis everyone runs to the spares shelf: there's a clear walk to it from
+## the door, everything that spawns on it lands on it and can be seen from the
+## door, and there's room for the spare coil. The rail across from it is clear.
+func _check_utility() -> void:
+	const SHELF_TOP := 0.9
+	const EYES := Vector3(-1.5, 1.6, 1.5)  # In the doorway.
+	const SPARES: Array[String] = ["AirTank2", "AirTank3", "Cartridge2", "GrapplingHook1"]
+	var ship: Node3D = load("res://scenes/ship/jerry_rig.tscn").instantiate()
+	root.add_child(ship)
+	for i in 5:
+		await physics_frame
+	var room: Node3D = ship.get_node("Rooms/Utility/Room")
+	var dressing: TriangleMesh = (room.get_node("Dressing") as MeshInstance3D).mesh.generate_triangle_mesh()
+	var space := ship.get_world_3d().direct_space_state
+
+	for spare in SPARES:
+		var at: Vector3 = (ship.get_node("ItemSpawns/" + spare) as Node3D).global_position
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 0.5, 1))
+		_check(not hit.is_empty() and is_equal_approx(hit.position.y, SHELF_TOP), "%s doesn't land on the shelf" % spare)
+		_check(dressing.intersect_segment(EYES, at).is_empty(), "the dressing hides %s from the door" % spare)
+	var coil := AABB(room.COIL - Vector3(0.13, 0.12, 0.13), Vector3(0.26, 0.4, 0.26))
+	for spare in SPARES:
+		var at: Vector3 = (ship.get_node("ItemSpawns/" + spare) as Node3D).global_position
+		_check(not coil.grow(0.15).has_point(at), "%s is in the spare coil's place" % spare)
+	for i in 6:
+		for j in 6:
+			var at := coil.position + Vector3(coil.size.x * i / 5.0, 0, coil.size.z * j / 5.0)
+			_check(dressing.intersect_segment(at, at + Vector3.UP * coil.size.y).is_empty(), "something is in the spare coil's place")
+
+	var walk := PhysicsShapeQueryParameters3D.new()
+	walk.shape = CapsuleShape3D.new()
+	(walk.shape as CapsuleShape3D).radius = 0.35
+	(walk.shape as CapsuleShape3D).height = 1.8
+	walk.collision_mask = 1
+	for z: float in [0.9, 1.5, 2.1]:
+		walk.transform.origin = Vector3(-0.8, 0.95, z)
+		walk.motion = Vector3(-4.9, 0, 0)
+		_check(space.cast_motion(walk)[0] == 1.0, "something is in the way to the shelf at z %.1f" % z)
+
+	var rail: Node3D = ship.get_node("Rails/UtilityRailAft")
+	var along: Vector3 = rail.axis() * rail.length / 2.0
+	for i in 41:
+		var at: Vector3 = rail.global_position + along * lerpf(-0.99, 0.99, i / 40.0)
+		var eyes := Vector3(at.x, 1.6, 1.5)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(eyes, at, 1))
+		_check(hit.get("collider") == rail, "UtilityRailAft can't be reached at %s" % at)
+		_check(dressing.intersect_segment(eyes, at).is_empty(), "the dressing hides UtilityRailAft at %s" % at)
+	print("  utility: %d spares on the shelf and in sight, the way to them clear" % SPARES.size())
 	ship.free()
 
 
