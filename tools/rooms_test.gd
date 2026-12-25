@@ -26,6 +26,7 @@ func _run() -> void:
 	await _check_crew_rooms()
 	await _check_engines()
 	await _check_stabilizer()
+	await _check_plates()
 	_check_palette("res://scripts")
 	if _failures == 0:
 		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, both halls, the ladder and the spares shelf are clear, the artillery rooms mirror each other, the crew rooms are alike, the engines and the stabilizer show every state, one palette" % ROOMS.size())
@@ -535,6 +536,35 @@ func _bad_triangles(arrays: Array) -> int:
 		if not a.is_finite() or not normal.is_finite() or facing.dot(normal) < -1e-9:
 			bad += 1
 	return bad
+
+
+## The hull's plates are only looks: one mesh with a surface per material, drawn
+## with the exterior, that doesn't collide, reach inside or change between launches.
+func _check_plates() -> void:
+	var ship: Node3D = load("res://scenes/ship/jerry_rig.tscn").instantiate()
+	root.add_child(ship)
+	await process_frame
+	var plates: Node3D = ship.get_node("Exterior/Plates")
+	var mesh: MeshInstance3D = plates.get_node("Mesh")
+	_check(plates.find_children("*", "VisualInstance3D", true, false) == [mesh], "the plates aren't all in one mesh")
+	_check(mesh.mesh.get_surface_count() <= 3, "the plates have %d surfaces, not one per material" % mesh.mesh.get_surface_count())
+	_check(mesh.layers == 2, "the plates aren't on the exterior's visual layer")
+	_check(plates.find_children("*", "CollisionObject3D", true, false).is_empty(), "the plates collide")
+	var inside: Array[AABB] = []
+	for cavity: String in ["InteriorCavity", "BridgeCavity"]:
+		var box: CSGBox3D = ship.get_node("Exterior/Hull/" + cavity)
+		inside.append(AABB(box.position - box.size / 2.0, box.size))
+	var again: Node3D = plates.get_script().new()
+	root.add_child(again)
+	var other: Mesh = (again.get_node("Mesh") as MeshInstance3D).mesh
+	for surface in mesh.mesh.get_surface_count():
+		var arrays := mesh.mesh.surface_get_arrays(surface)
+		for at: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+			_check(not inside.any(func(box: AABB) -> bool: return box.has_point(at)), "a plate reaches inside at %s" % at)
+		_check(arrays[Mesh.ARRAY_COLOR] == other.surface_get_arrays(surface)[Mesh.ARRAY_COLOR], "the plates change color between launches")
+	print("  hull: plates in %d surfaces, all outside" % mesh.mesh.get_surface_count())
+	again.free()
+	ship.free()
 
 
 func _check_palette(dir: String) -> void:

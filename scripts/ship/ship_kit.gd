@@ -28,6 +28,7 @@ const COLORS := {
 	"panel": Color("#b3b8c1"), "frame": Color("#7d838f"), "dark": Color("#3a3e47"),
 	"ink": Color("#25282f"), "pale": Color("#f2efe8"), "steel": Color("#8d929c"),
 	"tape": Color("#cfd3d9"), "lamp": Color("#fff3df"),
+	"window": Color("#ffe3b0"), "beacon": Color("#ff8a6b"),  # Seen from outside.
 	"hull": Color("#a9adb5"), "hull2": Color("#979ca6"), "hull3": Color("#b9bcc1"),
 	# These carry meaning. Never use them as decoration.
 	"door": Color("#d98c33"),  # A way through: doorways, the hatch.
@@ -174,6 +175,24 @@ func panel(tint: String, size: Vector2, place: Transform3D, depth := PANEL_DEPTH
 func octagon(tint: String, radius: float, depth: float, place: Transform3D, hole := 0.0, bevel := 0.014) -> void:
 	_add(tint, CrewMesh.cached("ship octagon %s %s %s %s" % [radius, depth, hole, bevel],
 		_make_octagon.bind(radius, depth, hole, bevel)), place)
+
+
+## A plate of any `outline`, centered on its transform's XY plane.
+func cutout(tint: String, outline: PackedVector2Array, depth: float, place: Transform3D, material: Material = MATTE) -> void:
+	_add(tint, CrewMesh.cached("ship cutout %s %s" % [outline, depth], _make_prism.bind(outline, depth, depth * 0.3)), place, material)
+
+
+## Eight flat sides along its transform's Z, centered and closed at both ends, with
+## corners on X and Y. `radius` is to the corners, and `front` is the +Z end's if
+## it tapers.
+func drum(tint: String, radius: float, length: float, place: Transform3D, front := -1.0) -> void:
+	var end := front if front >= 0.0 else radius
+	_add(tint, CrewMesh.cached("ship drum %s %s %s" % [radius, length, end], func() -> Array:
+		var rings: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]
+		for i in 8:
+			rings[0].append(Vector2.from_angle(i * TAU / 8.0) * radius)
+			rings[1].append(Vector2.from_angle(i * TAU / 8.0) * end)
+		return _loft(rings, PackedFloat32Array([-length / 2.0, length / 2.0]), true)), place)
 
 
 ## Stands along Y, like capsule().
@@ -468,6 +487,21 @@ static func lettering(text: String, place: Transform3D, size: Vector2, tint := "
 	label.pixel_size = minf(size.y / label.font_size, size.x / wide)
 	label.transform = place
 	return label
+
+
+## Lettering that's part of the mesh, stretched to fill `size` and centered. For
+## big letters: small ones belong in lettering().
+func big_letters(tint: String, text: String, font: Font, size: Vector2, place: Transform3D) -> void:
+	var mesh := TextMesh.new()
+	mesh.text = text
+	mesh.font = font
+	mesh.font_size = 64
+	mesh.depth = 0.01
+	var box := mesh.get_aabb()
+	var arrays := mesh.get_mesh_arrays()
+	var fit := Vector3(size.x / box.size.x, size.y / box.size.y, 1.0)
+	_add(tint, [arrays[Mesh.ARRAY_VERTEX], arrays[Mesh.ARRAY_NORMAL], arrays[Mesh.ARRAY_INDEX]],
+		place * Transform3D(Basis.from_scale(fit), -box.get_center() * fit))
 
 
 ## An empty mount for the part called `text`. Keep the returned node, and call
