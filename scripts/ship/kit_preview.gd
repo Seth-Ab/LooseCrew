@@ -57,6 +57,9 @@ func _build_room() -> void:
 	kit.lathe("steel", [Vector2(0.08, 0), Vector2(0.1, 0), Vector2(0.16, 0.2), Vector2(0.14, 0.2)], ShipKit.at(-2.55, 0.53, -1.9))
 	kit.octagon("frame", 0.2, 0.08, ShipKit.at(-1.65, 0.7, -1.95), 0.15, 0.02)
 	kit.octagon("olive", 0.15, 0.04, ShipKit.at(-1.65, 0.7, -1.95))
+	kit.drum("tug", 0.12, 0.3, ShipKit.at(-1.2, 0.65, -1.9), 0.08)
+	kit.cutout("bone", PackedVector2Array([Vector2(-0.12, -0.1), Vector2(0.12, -0.1), Vector2(0, 0.12)]), 0.04, ShipKit.at(-2.1, 0.65, -1.75))
+	kit.big_letters("ink", "JR", CrewSuit.font(), Vector2(0.4, 0.3), ShipKit.at(-2.1, 0.3, -1.55))
 	var x := -3.3
 	for tint: String in ShipKit.COLORS:
 		kit.block(tint, Vector3(0.2, 0.12, 0.2), ShipKit.at(x, 0.06, 2.2), 0.02)

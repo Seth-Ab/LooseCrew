@@ -21,7 +21,7 @@ Rooms, doorways, rails and item spots stay where they are, with these exceptions
 - The **engine room** loses its engine block (done) and gains four thruster bays, a gas tank and the gravity stabilizer. Its stern handrail splits into three.
 - The handrail across the aft end of the crew hall becomes upright rails beside the new doorway.
 
-The outer hull keeps its shape. New parts are plates and trim on top of it, so nothing reaches into the rooms.
+The outer hull keeps its shape. New parts are plates and trim on top of it, so nothing reaches into the rooms. This is built (`scripts/ship/hull_plates.gd`). The starboard pod's hull is still 10 m long, like the port one, so a bone collar makes up the difference to its 9.2 m of olive.
 
 ## The kit of parts
 

@@ -11,7 +11,7 @@
 # rooms mirror each other and their gun rings' caps come off; the bays, the tank,
 # the hoses and the stern nozzles agree in every state; the gravity stabilizer
 # shows each kind of trouble; and no other script repeats a color from the ship's
-# palette.
+# palette. The hull's plates are one mesh that stays outside, without collision.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
