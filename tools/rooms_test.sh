@@ -6,9 +6,10 @@
 # on furniture; the bridge console's text fits its screen with up to two failures,
 # with the middle window pane visible over it and every spawn point clear; the
 # dressing of both halls is out of their doorways and the hatch, and off their
-# rails; the cargo ladder can be gripped all the way up; the bays, the tank, the
-# hoses and the stern nozzles agree in every state; the gravity stabilizer shows
-# each kind of trouble; and no other script repeats a color from the ship's
+# rails; the cargo ladder can be gripped all the way up; the spares land on their
+# shelf, in sight of the door and with a clear walk to them; the bays, the tank,
+# the hoses and the stern nozzles agree in every state; the gravity stabilizer
+# shows each kind of trouble; and no other script repeats a color from the ship's
 # palette.
 set -euo pipefail
 cd "$(dirname "$0")/.."
