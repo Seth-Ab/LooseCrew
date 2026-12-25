@@ -2,7 +2,8 @@ class_name HoseRack
 extends Node3D
 ## The rack on the stern side of the gas tank, with a reel for each thruster's
 ## hose. A hose that's plugged in runs along the floor to its port: pink while
-## gas flows, dull when it doesn't. EngineView tells it what to show. Hoses don't
+## gas flows, dull when it doesn't. EngineView tells it what to show, and FuelHose
+## draws the end of a hose and the line to one in someone's hand. Hoses don't
 ## collide.
 
 const REELS := 4
@@ -16,7 +17,8 @@ static func reel(i: int) -> Vector3:
 	return Vector3(-0.63 + i * 0.42, 0.72, 0.17)
 
 
-## One per reel: {"to": the port, in this node's space, "in": plugged in, "live": gas is flowing}.
+## One per reel: {"in": false, "coiled": on the reel} or {"in": true, "to": the port,
+## in this node's space, "live": gas is flowing}.
 func show_hoses(hoses: Array[Dictionary]) -> void:
 	if _shown:
 		_shown.free()
@@ -29,8 +31,9 @@ func show_hoses(hoses: Array[Dictionary]) -> void:
 		var hose := hoses[i]
 		kit.cylinder("steel", 0.1, 0.14, _facing(from + Vector3(0, 0, -0.02)))
 		if not hose.in:
-			kit.torus("hose", 0.13, 0.036, _facing(from + Vector3(0, 0, 0.08)), ShipKit.MATTE)
-			kit.torus("hose", 0.075, 0.03, _facing(from + Vector3(0, 0, 0.1)), ShipKit.MATTE)
+			if hose.coiled:
+				kit.torus("hose", 0.13, 0.036, _facing(from + Vector3(0, 0, 0.08)), ShipKit.MATTE)
+				kit.torus("hose", 0.075, 0.03, _facing(from + Vector3(0, 0, 0.1)), ShipKit.MATTE)
 			continue
 		kit.tube("fuel" if hose.live else "hose", HOSE_RADIUS, _path(from + Vector3(0, 0, 0.05), hose.to + Vector3(0, 0, -0.12)),
 			Transform3D.IDENTITY, ShipKit.MATTE)

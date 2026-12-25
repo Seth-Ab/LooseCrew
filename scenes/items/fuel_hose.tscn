@@ -1,0 +1,77 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/fuel_hose.gd" id="1_hose"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_hose"]
+friction = 0.7
+bounce = 0.15
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hose"]
+size = Vector3(0.2, 0.2, 0.3)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_band"]
+top_radius = 0.075
+bottom_radius = 0.075
+height = 0.03
+radial_segments = 16
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_item"]
+properties/0/path = NodePath(".:net_state")
+properties/0/spawn = true
+properties/0/replication_mode = 0
+properties/1/path = NodePath(".:net_holder")
+properties/1/spawn = true
+properties/1/replication_mode = 0
+properties/2/path = NodePath(".:net_socket")
+properties/2/spawn = true
+properties/2/replication_mode = 0
+properties/3/path = NodePath(".:net_epoch")
+properties/3/spawn = true
+properties/3/replication_mode = 0
+properties/4/path = NodePath(".:net_sample_epoch")
+properties/4/spawn = true
+properties/4/replication_mode = 1
+properties/5/path = NodePath(".:net_position")
+properties/5/spawn = true
+properties/5/replication_mode = 1
+properties/6/path = NodePath(".:net_rotation")
+properties/6/spawn = true
+properties/6/replication_mode = 1
+properties/7/path = NodePath(".:net_velocity")
+properties/7/spawn = true
+properties/7/replication_mode = 1
+
+[node name="FuelHose" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 5
+mass = 2.0
+physics_material_override = SubResource("PhysicsMaterial_hose")
+continuous_cd = true
+linear_damp_mode = 1
+linear_damp = 0.05
+angular_damp_mode = 1
+angular_damp = 0.3
+script = ExtResource("1_hose")
+item_type = &"fuel_hose"
+display_name = "Fuel hose"
+grip_radius = 0.08
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_hose")
+
+[node name="Band" type="MeshInstance3D" parent="."]
+mesh = SubResource("CylinderMesh_band")
+
+[node name="StateLabel" type="Label3D" parent="."]
+top_level = true
+pixel_size = 0.003
+billboard = 1
+no_depth_test = true
+fixed_size = false
+font_size = 40
+outline_size = 10
+text = "LOOSE"
+
+[node name="Synchronizer" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.033
+replication_config = SubResource("SceneReplicationConfig_item")

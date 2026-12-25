@@ -138,6 +138,16 @@ func detail() -> String:
 	return ""
 
 
+## What the HUD offers for this item, after "E: ", while it isn't in a hand.
+func pickup_hint() -> String:
+	return "pick up %s (%s)" % [display_name, STATE_NAMES[state()]]
+
+
+## What the HUD says can be done with it while the local player holds it.
+func hold_hint() -> String:
+	return "E socket/hand over · G release (hold to throw)"
+
+
 # --- Requests from the local player ----------------------------------------
 
 ## Take the item into the hand. `grab` (an LMB grab) takes only a loose item:

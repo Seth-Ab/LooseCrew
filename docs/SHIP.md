@@ -123,11 +123,11 @@ Donor colors, one per room, for the ship its panels came from:
 
 ## Engines and fuel
 
-Built so far: the models, inside and on the stern, showing the day-one state ([`engine_view.gd`](../scripts/ship/engine_view.gd)). `--engine-preset=fitted` shows the fitted-out one. Nothing uses gas yet, and the hoses and levers don't work.
+Built so far: the models, inside and on the stern ([`engine_view.gd`](../scripts/ship/engine_view.gd)), and working hoses and levers ([`engine_system.gd`](../scripts/ship/engine_system.gd)). A session starts on day one, or fitted out with `--engine-preset=fitted` on the host. Nothing uses gas until there's travel.
 
 The ship has four thruster bays and one shared gas tank.
 
-- **Hoses.** They pull out of a rack on the tank and plug into a thruster by hand. No hose, no thrust.
+- **Hoses.** They pull out of a rack on the tank and plug into a thruster by hand. No hose, no thrust. Each one reaches 9 m from its reel, and winds back when it's let go.
 - **Levers.** Each thruster has its own socket, lamp and yellow shut-off lever, all at hand height. A thruster runs when it's fitted, its hose is in, its lever is on and there's gas.
 - **The trade-off.** Shutting some off gets you further. Running more gets you there sooner.
 - **Gas is used by travelling only:** gas = distance × the total use of the running thrusters. Trip time in minutes = 2 × distance ÷ their total thrust, and at least 1.

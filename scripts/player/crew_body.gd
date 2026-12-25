@@ -75,7 +75,7 @@ const _MAX_TEXTURES := 24
 
 static var _torso: ArrayMesh
 static var _hose_mesh: ArrayMesh
-static var _hose_shader: Shader = preload("res://scripts/player/crew_hose.gdshader")
+static var hose_shader: Shader = preload("res://scripts/player/crew_hose.gdshader")
 static var _suit_textures := {}
 
 
@@ -248,9 +248,9 @@ func _build() -> void:
 
 func _add_hose(limb: Limb, color: Color, start: float, end: float) -> void:
 	if _hose_mesh == null:
-		_hose_mesh = _make_hose_mesh()
+		_hose_mesh = make_hose_mesh()
 	limb.hose = ShaderMaterial.new()
-	limb.hose.shader = _hose_shader
+	limb.hose.shader = hose_shader
 	limb.hose.set_shader_parameter("color", color)
 	limb.hose.set_shader_parameter("start_radius", start)
 	limb.hose.set_shader_parameter("end_radius", end)
@@ -264,7 +264,7 @@ func _add_hose(limb: Limb, color: Color, start: float, end: float) -> void:
 	_tilt.add_child(limb.end)
 
 
-static func _make_hose_mesh() -> ArrayMesh:
+static func make_hose_mesh() -> ArrayMesh:
 	const ALONG := 18
 	const AROUND := 14
 	var vertices := PackedVector3Array()

@@ -36,6 +36,11 @@ extends CharacterBody3D
 ##   Items:       E picks up, puts into a socket you're looking at, hands to a
 ##                player you're looking at, or uses a switch. G releases the
 ##                held item to drift. Hold G for a harder throw.
+##   Engines:     E takes a fuel hose off its reel, connects it to a thruster's
+##                port (which starts the thruster), unhooks it (which stops it)
+##                and puts it back. E on the lever beside the port shuts the
+##                thruster off or starts it. A hose never drifts: let go of it,
+##                or carry it over 9 m from its reel, and it winds back.
 ##   Grab:        with an empty hand, hold Grip on a loose item (gravity on or
 ##                off) to grab it. Holding Grip before it arrives catches it
 ##                as soon as it's in reach. Whichever the grip ray reaches
@@ -156,6 +161,10 @@ var bot := false
 ##             tools/emergency_test.sh).
 ##   "gravity": turns gravity off, then on again, then quits (host, for
 ##             tools/gravity_test.sh).
+##   "engines": works a thruster's lever and the fuel hoses, then quits with a
+##             hose in its hand (client, for tools/engine_test.sh).
+##   "engines-host": takes the hose the "engines" client also asks for, then
+##             quits (host, for tools/engine_test.sh).
 ## Empty means just walk in a circle.
 var bot_script := ""
 ## Whether this player has a jetpack, a suit upgrade (see the header). The host
@@ -1080,17 +1089,18 @@ func hud_state() -> Dictionary:
 	if target is ItemSocket:
 		hint = target.interact_hint()
 		if item and target.accepts(item) and target.shown_occupant() == null:
-			hint = "E: put %s in socket" % item.display_name
+			hint = "E: %s" % target.insert_hint(item)
 		elif item == null and target.shown_occupant():
-			hint = "E: take %s out" % target.shown_occupant().display_name
+			hint = "E: %s" % target.take_hint(target.shown_occupant())
 	elif target is Item and item == null:
-		hint = "E: pick up %s (%s)" % [target.display_name, Item.STATE_NAMES[target.state()]]
+		hint = "E: %s" % target.pickup_hint()
 		if _is_grabbable(target):
 			hint += " · LMB: grab"
 	elif target is Player and item:
 		hint = "E: hand %s to %s" % [item.display_name, crew_name(target.peer_id())]
 	elif target and target.has_method("interact_hint"):
-		hint = "E: %s" % target.interact_hint()
+		var works: bool = not target.has_method("can_interact") or target.can_interact()
+		hint = ("E: %s" if works else "%s") % target.interact_hint()
 	elif target == null and item and item.wearable and not _free:
 		hint = "E: put on %s" % item.display_name
 	elif not _gripping and _grip_hint_available():
@@ -1119,7 +1129,7 @@ func hud_state() -> Dictionary:
 	if item and item == _grab_item:
 		status.append("Grabbing %s · let go of LMB to release · E to keep holding" % item.display_name)
 	elif item:
-		status.append("Holding %s · E socket/hand over · G release (hold to throw)" % item.display_name)
+		status.append("Holding %s · %s" % [item.display_name, item.hold_hint()])
 	var worn := worn_item()
 	if worn:
 		status.append("Wearing %s (%s)%s" % [worn.display_name, worn.detail(),
@@ -1212,6 +1222,51 @@ func _bot_steps() -> Array:
 				[16.0, func() -> void: GameState.request_gravity(true)],
 				[22.0, func() -> void: get_tree().quit()],
 			]
+		# For tools/engine_test.sh, whose host starts with one thruster, in bay 1.
+		# The client's times run 1.5 to 2 s behind the host's.
+		"engines":
+			var engines := EngineSystem.find(get_tree())
+			var at_port := Vector3(-3.6, 0.05, 8.6)
+			var at_rack := Vector3(0.0, 0.05, 10.1)
+			var lever: Node3D = engines.get_node("Lever1")
+			var hose := func(i: int) -> Item: return _bot_named("FuelHose%d" % i)
+			var socket := func(s: String) -> ItemSocket: return ItemSocket.find(get_tree(), s)
+			return [
+				[1.0, func() -> void: _bot_look_from(at_port, lever)],
+				[1.5, func() -> void: _interact()],                                 # off
+				[2.5, func() -> void: _interact()],                                 # on again
+				[3.0, func() -> void: _bot_look_from(at_port, hose.call(1))],
+				[3.5, func() -> void: _interact()],                                 # unhook hose 1
+				[4.5, func() -> void: hose.call(1).request_insert(socket.call("ThrusterPort2"))],  # no thruster
+				[5.5, func() -> void: _bot_teleport(Vector3(0.0, 0.1, -1.0))],       # past the tether
+				[7.0, func() -> void: _bot_look_from(at_rack, hose.call(1))],
+				[7.5, func() -> void: _interact()],
+				[8.0, func() -> void: _bot_look_from(at_port, socket.call("ThrusterPort1"))],
+				[8.5, func() -> void: _interact()],                                 # connect
+				[9.0, func() -> void: _interact()],                                 # and unhook
+				[9.3, func() -> void: _throw()],                                    # winds back
+				[9.5, func() -> void: GameState.request_gravity(false)],
+				[10.0, func() -> void: _bot_look_from(at_rack, hose.call(2))],
+				[10.5, func() -> void: _interact()],
+				[11.5, func() -> void: _bot_look_from(at_port, socket.call("ThrusterPort1"))],
+				[12.0, func() -> void: _interact()],                                # any hose fits
+				[13.0, func() -> void: _bot_look_from(at_port, lever)],
+				[13.5, func() -> void: _interact()],                                # off, for the late joiner
+				[14.0, func() -> void: _bot_look_from(at_rack, hose.call(4))],
+				[14.5, func() -> void: _interact()],
+				[15.0, func() -> void: _bot_look_from(at_rack, socket.call("HoseReel4"))],
+				[15.5, func() -> void: _interact()],                                # put back
+				[19.0, func() -> void: _bot_teleport(at_rack)],
+				[19.5, func() -> void: hose.call(3).request_pickup()],              # the host has it
+				[22.0, func() -> void: hose.call(4).request_pickup()],
+				[24.0, func() -> void: get_tree().quit()],                          # leave mid-carry
+			]
+		"engines-host":
+			return [
+				[18.0, func() -> void: _bot_teleport(Vector3(0.6, 0.05, 10.1))],
+				[18.5, func() -> void: _bot_named("FuelHose3").request_pickup()],
+				[30.0, func() -> void: get_tree().quit()],
+			]
 		"bridge":
 			return [
 				[30.0, func() -> void: get_tree().quit()],
@@ -1283,6 +1338,14 @@ func _bot_teleport(at: Vector3) -> void:
 func _bot_aim(at: Vector3, yaw: float) -> void:
 	_bot_teleport(at)
 	reset_look(yaw, 0.0)
+
+
+## Puts the feet at `at`, looking straight at `target`.
+func _bot_look_from(at: Vector3, target: Node3D) -> void:
+	_bot_teleport(at)
+	reset_look(0.0, 0.0)
+	var to := target.global_position - _camera.global_position
+	reset_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
 
 
 func _bot_aim_at_rail() -> void:
