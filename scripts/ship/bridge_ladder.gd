@@ -44,6 +44,9 @@ func _platform(kit: ShipKit) -> void:
 	kit.block("frame", Vector3(0.09, 0.24, 1.14), ShipKit.at(STARBOARD + 0.02, DECK_Y - 0.125, Z), 0.02)
 	kit.block("door", Vector3(0.1, 0.24, 1.14), ShipKit.at(PORT - 0.02, DECK_Y - 0.125, Z), 0.02)
 
+	# A light on the underside, over the way aft.
+	kit.strip(ShipKit.at(x, DECK_Y - THICKNESS - 0.027, -7.8, Vector3(PI / 2.0, 0, 0)), 1.2)
+
 	# Posts under the guard rails, and a bar halfway up.
 	for post: float in [-1.38, -0.05, 1.24]:
 		kit.block("frame", Vector3(0.06, 1, 0.06), ShipKit.at(post, DECK_Y + 0.5, -8.2), 0.015)

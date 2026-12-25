@@ -19,6 +19,9 @@ roughness = 0.6
 [sub_resource type="BoxMesh" id="BoxMesh_band"]
 size = Vector3(0.27, 0.08, 0.27)
 
+[sub_resource type="BoxMesh" id="BoxMesh_cap"]
+size = Vector3(0.28, 0.07, 0.28)
+
 [sub_resource type="CylinderMesh" id="CylinderMesh_port"]
 top_radius = 0.06
 bottom_radius = 0.06
@@ -26,8 +29,8 @@ height = 0.06
 radial_segments = 12
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_port"]
-albedo_color = Color(0.2, 0.22, 0.25, 1)
-metallic = 0.6
+albedo_color = Color(0.145, 0.157, 0.184, 1)
+roughness = 0.6
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_item"]
 properties/0/path = NodePath(".:net_state")
@@ -81,8 +84,18 @@ mesh = SubResource("BoxMesh_cartridge")
 surface_material_override/0 = SubResource("StandardMaterial3D_cartridge")
 
 [node name="Band" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.1, 0)
+position = Vector3(0, 0, 0)
 mesh = SubResource("BoxMesh_band")
+
+[node name="CapTop" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.14, 0)
+mesh = SubResource("BoxMesh_cap")
+surface_material_override/0 = SubResource("StandardMaterial3D_port")
+
+[node name="CapBottom" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.14, 0)
+mesh = SubResource("BoxMesh_cap")
+surface_material_override/0 = SubResource("StandardMaterial3D_port")
 
 [node name="Port" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0.23, 0)

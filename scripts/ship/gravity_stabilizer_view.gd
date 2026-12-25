@@ -201,7 +201,9 @@ func _build_gyro() -> void:
 		kit.torus(ring[2], ring[1], 0.05, ShipKit.at(0, 0, 0, Vector3(PI / 2.0, 0, 0)))
 		for side: float in [-1.0, 1.0]:
 			kit.ball("steel", 0.075, ShipKit.at(0, side * ring[1], 0))
-		var node := kit.build(ring[0])
+		var node := kit.build(ring[0]) as MeshInstance3D
+		# A shadow that turns has to be drawn every frame, with all the others here.
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.rotation = ring[3]
 		parent.add_child(node)
 		_rings.append(node)
