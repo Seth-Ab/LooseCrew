@@ -168,6 +168,14 @@ func panel(tint: String, size: Vector2, place: Transform3D, depth := PANEL_DEPTH
 		_make_panel.bind(size, depth, radius)), place)
 
 
+## An eight-sided plate standing on its transform's XY plane, open at the back,
+## with a flat side on top. `radius` is to its corners. With a `hole`, also to the
+## corners, it's a ring.
+func octagon(tint: String, radius: float, depth: float, place: Transform3D, hole := 0.0, bevel := 0.014) -> void:
+	_add(tint, CrewMesh.cached("ship octagon %s %s %s %s" % [radius, depth, hole, bevel],
+		_make_octagon.bind(radius, depth, hole, bevel)), place)
+
+
 ## Stands along Y, like capsule().
 func cylinder(tint: String, radius: float, height: float, place: Transform3D, top := -1.0,
 		material: Material = GLOSS, sides := 18) -> void:
@@ -540,6 +548,22 @@ static func _make_panel(size: Vector2, depth: float, radius: float) -> Array:
 	return _loft([edge, edge, top], [0.0, depth - bevel, depth], false)
 
 
+static func _make_octagon(radius: float, depth: float, hole: float, bevel: float) -> Array:
+	# From the back of the outer edge, over the front, to the back of the hole.
+	var profile: Array[Vector2] = [Vector2(radius, 0), Vector2(radius, depth - bevel), Vector2(radius - bevel, depth)]
+	if hole > 0.0:
+		profile.append_array([Vector2(hole + bevel, depth), Vector2(hole, depth - bevel), Vector2(hole, 0)])
+	var rings: Array[PackedVector2Array] = []
+	var heights := PackedFloat32Array()
+	for point in profile:
+		var ring := PackedVector2Array()
+		for i in 8:
+			ring.append(Vector2.from_angle((i + 0.5) * TAU / 8.0) * point.x)
+		rings.append(ring)
+		heights.append(point.y)
+	return _loft(rings, heights, false, hole <= 0.0)
+
+
 ## `outline` pushed out to `depth`, centered, with its edges cut at 45 degrees.
 static func _make_prism(outline: PackedVector2Array, depth: float, bevel: float) -> Array:
 	var area := 0.0
@@ -591,8 +615,8 @@ static func _rounded(size: Vector2, radius: float, segments: int) -> PackedVecto
 
 
 ## Joins outlines of equal length (counterclockwise, in XY) at rising heights
-## along Z, flat shaded, with a lid on the front and maybe one on the back.
-static func _loft(rings: Array[PackedVector2Array], heights: PackedFloat32Array, back: bool) -> Array:
+## along Z, flat shaded, with a lid on the front and the back or not.
+static func _loft(rings: Array[PackedVector2Array], heights: PackedFloat32Array, back: bool, front_lid := true) -> Array:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var indices := PackedInt32Array()
@@ -609,7 +633,9 @@ static func _loft(rings: Array[PackedVector2Array], heights: PackedFloat32Array,
 			vertices.append_array([a, b, c, d])
 			normals.append_array([normal, normal, normal, normal])
 			indices.append_array([first, first + 2, first + 1, first, first + 3, first + 2])
-	for front: bool in ([true, false] if back else [true]):
+	for front: bool in [true, false]:
+		if not (front_lid if front else back):
+			continue
 		var ring := rings[-1] if front else rings[0]
 		var first := vertices.size()
 		for p in ring:

@@ -22,11 +22,12 @@ func _run() -> void:
 	await _check_halls()
 	await _check_cargo()
 	await _check_utility()
+	await _check_artillery()
 	await _check_engines()
 	await _check_stabilizer()
 	_check_palette("res://scripts")
 	if _failures == 0:
-		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, both halls, the ladder and the spares shelf are clear, the engines and the stabilizer show every state, one palette" % ROOMS.size())
+		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, both halls, the ladder and the spares shelf are clear, the artillery rooms mirror each other, the engines and the stabilizer show every state, one palette" % ROOMS.size())
 	quit(1 if _failures else 0)
 
 
@@ -266,6 +267,48 @@ func _check_utility() -> void:
 		_check(hit.get("collider") == rail, "UtilityRailAft can't be reached at %s" % at)
 		_check(dressing.intersect_segment(eyes, at).is_empty(), "the dressing hides UtilityRailAft at %s" % at)
 	print("  utility: %d spares on the shelf and in sight, the way to them clear" % SPARES.size())
+	ship.free()
+
+
+## What a player uses in one artillery room is where it is in the other, mirrored,
+## and hiding the cap leaves the ring open, with nothing in the donor color in it.
+func _check_artillery() -> void:
+	const MIRROR := Vector3(-1, 1, 1)
+	var ship: Node3D = load("res://scenes/ship/jerry_rig.tscn").instantiate()
+	root.add_child(ship)
+	for i in 5:
+		await physics_frame
+	var places: Array = []
+	for room_name: String in ["ArtilleryPort", "ArtilleryStarboard"]:
+		var room: Node3D = ship.get_node("Rooms/%s/Room" % room_name)
+		var dressing: MeshInstance3D = room.get_node("Dressing")
+		var solids := dressing.get_node("Solids").get_children()
+		_check(solids.size() == 1, "%s: only the shell rack should collide" % room_name)
+		_check(room.find_children("*", "RigidBody3D", true, false).is_empty(), "%s: a shell is loose" % room_name)
+		var rack: CollisionShape3D = solids[0]
+		var call_box: Node3D = dressing.get_node("MountCallBox")
+		places.append([rack.global_position, (rack.shape as BoxShape3D).size, call_box.global_position, room.cap.global_position])
+
+		_check(room.cap.is_visible_in_tree(), "%s: the ring isn't capped" % room_name)
+		room.cap.fit()
+		_check(not room.cap.visible and dressing.is_visible_in_tree(), "%s: hiding the cap hides more than the cap" % room_name)
+		var donor := ShipKit.color(room.donor)
+		var in_ring := 0
+		for surface in dressing.mesh.get_surface_count():
+			var arrays := dressing.mesh.surface_get_arrays(surface)
+			for i in arrays[Mesh.ARRAY_VERTEX].size():
+				var away: Vector3 = arrays[Mesh.ARRAY_VERTEX][i] - room.cap.global_position
+				if absf(away.x) > 0.3 or Vector2(away.y, away.z).length() > 1.26:
+					continue
+				in_ring += 1
+				var painted: Color = arrays[Mesh.ARRAY_COLOR][i]
+				_check(absf(painted.r - donor.r) + absf(painted.g - donor.g) + absf(painted.b - donor.b) > 0.01,
+					"%s: part of the cap is left in the ring" % room_name)
+		_check(in_ring > 100, "%s: the ring goes with its cap" % room_name)
+	for i in places[0].size():
+		var mirrored: Vector3 = places[0][i] * (Vector3.ONE if i == 1 else MIRROR)
+		_check(mirrored.is_equal_approx(places[1][i]), "the artillery rooms don't mirror: %s and %s" % [places[0][i], places[1][i]])
+	print("  artillery: both rooms mirror each other, and the caps come off")
 	ship.free()
 
 
