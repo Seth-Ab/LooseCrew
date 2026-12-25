@@ -8,17 +8,34 @@
 [node name="Room" type="Node3D" parent="."]
 script = ExtResource("6_room")
 
-[node name="LightCrewCommon" type="OmniLight3D" parent="."]
-position = Vector3(2.75, 6, 0.75)
+[node name="LightCrewCommon" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(1.4, 6, 0.4)
+light_color = Color(1, 0.945, 0.863, 1)
 light_energy = 1.4
-omni_range = 7
+light_cull_mask = 4294967293
+shadow_enabled = true
+shadow_caster_mask = 4294967293
+distance_fade_enabled = true
+distance_fade_begin = 40.0
+distance_fade_shadow = 6.0
+distance_fade_length = 3.0
+omni_range = 7.0
 
-[node name="LightCrewHall" type="OmniLight3D" parent="."]
+[node name="LightCrewHall" type="OmniLight3D" parent="." groups=["room_lights"]]
 position = Vector3(0, 6, -4.5)
-light_energy = 1.4
-omni_range = 5
+light_color = Color(1, 0.945, 0.863, 1)
+light_energy = 1.0
+light_cull_mask = 4294967293
+shadow_enabled = true
+shadow_caster_mask = 4294967293
+distance_fade_enabled = true
+distance_fade_begin = 40.0
+distance_fade_shadow = 6.0
+distance_fade_length = 3.0
+omni_range = 5.0
 
 [node name="AlarmCrewDeck" type="OmniLight3D" parent="."]
-position = Vector3(2.75, 6.1, -1)
+position = Vector3(1.4, 5.85, 0.4)
+light_cull_mask = 4294967293
 script = ExtResource("5_alarm")
 omni_range = 9.0

@@ -1,13 +1,28 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ship/artillery_room.gd" id="1_room"]
+[ext_resource type="Script" path="res://scripts/ship/alarm_light.gd" id="5_alarm"]
 
 [node name="ArtilleryPort" type="Node3D"]
 
 [node name="Room" type="Node3D" parent="."]
 script = ExtResource("1_room")
 
-[node name="LightArtilleryPort" type="OmniLight3D" parent="."]
+[node name="LightArtilleryPort" type="OmniLight3D" parent="." groups=["room_lights"]]
 position = Vector3(-4.25, 2.6, -4.5)
+light_color = Color(1, 0.945, 0.863, 1)
 light_energy = 1.4
-omni_range = 5
+light_cull_mask = 4294967293
+shadow_enabled = true
+shadow_caster_mask = 4294967293
+distance_fade_enabled = true
+distance_fade_begin = 40.0
+distance_fade_shadow = 6.0
+distance_fade_length = 3.0
+omni_range = 6.0
+
+[node name="AlarmArtilleryPort" type="OmniLight3D" parent="."]
+position = Vector3(-4.25, 2.45, -4.5)
+light_cull_mask = 4294967293
+script = ExtResource("5_alarm")
+omni_range = 6.0

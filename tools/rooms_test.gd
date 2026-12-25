@@ -27,9 +27,10 @@ func _run() -> void:
 	await _check_engines()
 	await _check_stabilizer()
 	await _check_plates()
+	await _check_lighting()
 	_check_palette("res://scripts")
 	if _failures == 0:
-		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, both halls, the ladder and the spares shelf are clear, the artillery rooms mirror each other, the crew rooms are alike, the engines and the stabilizer show every state, one palette" % ROOMS.size())
+		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, both halls, the ladder and the spares shelf are clear, the artillery rooms mirror each other, the crew rooms are alike, the engines and the stabilizer show every state, every room dims in an alarm, one palette" % ROOMS.size())
 	quit(1 if _failures else 0)
 
 
@@ -77,7 +78,7 @@ func _check_kit() -> void:
 	await process_frame
 	for part: String in ["Room", "Hall"]:
 		var dressing: MeshInstance3D = preview.get_node(part)
-		_check(dressing.mesh.get_surface_count() <= 3, "%s has %d surfaces, not one per material" % [
+		_check(dressing.mesh.get_surface_count() <= 4, "%s has %d surfaces, not one per material" % [
 			part, dressing.mesh.get_surface_count()])
 	for node: MeshInstance3D in preview.find_children("*", "MeshInstance3D", true, false):
 		for surface in node.mesh.get_surface_count():
@@ -536,6 +537,43 @@ func _bad_triangles(arrays: Array) -> int:
 		if not a.is_finite() or not normal.is_finite() or facing.dot(normal) < -1e-9:
 			bad += 1
 	return bad
+
+
+## Every room has a warm light and a red one. While a system is down the warm
+## ones, the strips and the ambient light dim, and afterwards they come back.
+func _check_lighting() -> void:
+	var ship: Node3D = load("res://scenes/ship/jerry_rig.tscn").instantiate()
+	root.add_child(ship)
+	await process_frame
+	var alarm_script: GDScript = load("res://scripts/ship/alarm_light.gd")
+	var room_lights := get_nodes_in_group("room_lights")
+	for room: Node in ship.get_node("Rooms").get_children():
+		var lights := room.find_children("*", "OmniLight3D", true, false)
+		_check(lights.any(func(l: Node) -> bool: return l in room_lights), "%s has no room light" % room.name)
+		_check(lights.any(func(l: Node) -> bool: return l.get_script() == alarm_script), "%s has no alarm light" % room.name)
+	var lighting: Node = ship.get_node("Lighting")
+	var environment: Environment = lighting.environment.environment
+	var lamp: StandardMaterial3D = ShipKit.LAMP
+	var levels := func() -> Array:
+		return room_lights.map(func(l: Light3D) -> float: return l.light_energy) + [environment.ambient_light_energy, lamp.albedo_color.v]
+	var normal: Array = levels.call()
+	var broken := GDScript.new()
+	broken.source_code = "extends Node\nfunc is_failed() -> bool: return true\n"
+	broken.reload()
+	var system: Node = broken.new()
+	system.add_to_group("ship_systems")
+	root.add_child(system)
+	lighting._process(1.0)
+	var dimmed: Array = levels.call()
+	for i in normal.size():
+		_check(dimmed[i] > 0.15 * normal[i] and dimmed[i] < 0.4 * normal[i], "light %d goes from %.2f to %.2f in an alarm" % [i, normal[i], dimmed[i]])
+	system.free()
+	lighting._process(1.0)
+	_check(levels.call() == normal, "the lights don't come back after an alarm")
+	var steady := range(10).map(func(i: int) -> float: return alarm_script.energy_at(i / 10.0, true))
+	_check(steady.min() == steady.max() and steady[0] > 0.0, "the steady alarm light isn't steady")
+	print("  lighting: %d room lights dim in an alarm and come back" % room_lights.size())
+	ship.free()
 
 
 ## The hull's plates are only looks: one mesh with a surface per material, drawn

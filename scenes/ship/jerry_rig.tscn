@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ship/ship_lighting.gd" id="8_lighting"]
 [ext_resource type="PackedScene" path="res://scenes/ship/grip_rail.tscn" id="1_rail"]
 [ext_resource type="PackedScene" path="res://scenes/ship/gravity_switch.tscn" id="2_switch"]
 [ext_resource type="PackedScene" path="res://scenes/ship/bridge_console.tscn" id="3_console"]
@@ -22,8 +23,8 @@
 background_mode = 1
 background_color = Color(0.02, 0.02, 0.04, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.55, 0.6, 0.7, 1)
-ambient_light_energy = 0.6
+ambient_light_color = Color(0.68, 0.7, 0.76, 1)
+ambient_light_energy = 0.4
 tonemap_mode = 2
 
 [sub_resource type="StandardMaterial3D" id="Mat_floor"]
@@ -39,6 +40,10 @@ albedo_color = Color(0.851, 0.549, 0.2, 1)
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_ship")
+
+[node name="Lighting" type="Node" parent="." node_paths=PackedStringArray("environment")]
+script = ExtResource("8_lighting")
+environment = NodePath("../WorldEnvironment")
 
 [node name="Exterior" parent="." instance=ExtResource("7_exterior")]
 
