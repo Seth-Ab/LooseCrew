@@ -8,7 +8,7 @@ extends Node
 ##                     --world=NAME, --bot, --bot-NAME, --log-players,
 ##                     --quit-on-end, --fail-recycler[=SECONDS], --air-scale=X,
 ##                     --jetpack, --look=SLOT:ID,..., --locker,
-##                     --engine-preset=NAME, --stabilizer-preset=NAME
+##                     --engine-preset=NAME, --fuel=N, --stabilizer-preset=NAME
 ## --world picks a scene from WORLDS (default jerry_rig). Every peer in a
 ## session must use the same one. The --bot-* flags pick a scripted sequence
 ## for the local player (see the end of scripts/player/player.gd).
@@ -19,11 +19,11 @@ extends Node
 ## --jetpack (host) gives every player a jetpack, until the shipyard sells it.
 ## --look plays with that look instead of the saved one (see CrewLook), for
 ## example --look=name:Moss,suit_color:teal. --locker opens the crew locker.
-## --engine-preset shows the engines in a state from EngineView.PRESETS (day-one
-## or fitted) until the fuel system exists. It only changes this peer, and the
-## engines collide, so give it to every peer. --stabilizer-preset does the same
-## for the gravity stabilizer's look, from GravityStabilizerView.PRESETS (day-one,
-## dry, crooked, flicker, failed or better), until wear exists.
+## --engine-preset (host) starts the session with the engines from
+## EngineView.PRESETS (day-one or fitted), and --fuel (host) with that much gas.
+## --stabilizer-preset shows the gravity stabilizer in a state from
+## GravityStabilizerView.PRESETS (day-one, dry, crooked, flicker, failed or
+## better), on this peer only, until wear exists.
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 ## Item scenes by spawn-marker name minus its trailing digits. Each one must
@@ -33,6 +33,7 @@ const ITEM_SCENES := {
 	"AirTank": preload("res://scenes/items/air_tank.tscn"),
 	"Cartridge": preload("res://scenes/items/recycler_cartridge.tscn"),
 	"GrapplingHook": preload("res://scenes/items/grappling_hook.tscn"),
+	"FuelHose": preload("res://scenes/items/fuel_hose.tscn"),
 }
 const WORLDS := {
 	"jerry_rig": "res://scenes/ship/jerry_rig.tscn",
@@ -78,7 +79,8 @@ func _apply_command_line() -> void:
 	var should_host := false
 	var join_address := ""
 	var world := DEFAULT_WORLD
-	var engine_preset := ""
+	var engine_preset := "day-one"
+	var fuel := -1.0
 	var stabilizer_preset := ""
 	for arg in OS.get_cmdline_user_args():
 		var parts := arg.split("=", true, 1)
@@ -110,6 +112,8 @@ func _apply_command_line() -> void:
 				CrewLook.use_flag(value)
 			"--engine-preset":
 				engine_preset = value
+			"--fuel":
+				fuel = maxf(value.to_float(), 0.0)
 			"--stabilizer-preset":
 				stabilizer_preset = value
 			"--locker":
@@ -122,8 +126,9 @@ func _apply_command_line() -> void:
 					push_warning("Unknown argument: %s" % arg)
 	if not load_world(world):
 		return
-	if engine_preset != "":
-		get_tree().call_group("engine_view", "show_preset", engine_preset)
+	var engines := EngineSystem.find(get_tree())
+	if engines:
+		engines.set_start(engine_preset, fuel)
 	if stabilizer_preset != "":
 		get_tree().call_group("gravity_stabilizers", "show_preset", stabilizer_preset)
 	var err := OK
@@ -228,6 +233,9 @@ func _on_session_started() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if multiplayer.is_server():
 		_spawn_items()
+		var engines := EngineSystem.find(get_tree())
+		if engines:
+			engines.host_start()
 		if _fail_recycler_after >= 0.0:
 			get_tree().create_timer(_fail_recycler_after).timeout.connect(_fail_recyclers)
 
@@ -299,6 +307,10 @@ func _process(delta: float) -> void:
 			var status := air.breathing_of(player.peer_id())
 			print("[main] breath %s: %s %.1f s t=%.3f" % [player.name,
 				LifeSupport.SOURCE_NAMES[status[0]], status[1], now])
+	var engines := EngineSystem.find(get_tree())
+	if engines and Network.is_in_session():
+		print("[main] engines %s t=%.3f" % [engines.describe(), now])
+		print("[main] engines drawn %s t=%.3f" % [engines.describe_shown(), now])
 	var screen := get_node_or_null("World/BridgeConsole/Screen") as Label3D
 	if screen and Network.is_in_session():
 		print("[main] console %s t=%.3f" % [screen.text.replace("\n", " | "), now])

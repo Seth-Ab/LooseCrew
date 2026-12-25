@@ -61,6 +61,15 @@ func interact_hint() -> String:
 		"full" if shown_occupant() else "empty"]
 
 
+## What the HUD offers, after "E: ", for putting `item` in or taking it out.
+func insert_hint(item: Item) -> String:
+	return "put %s in socket" % item.display_name
+
+
+func take_hint(item: Item) -> String:
+	return "take %s out" % item.display_name
+
+
 func _physics_process(_delta: float) -> void:
 	if not multiplayer.is_server() or not Network.is_in_session() or host_occupant():
 		return
