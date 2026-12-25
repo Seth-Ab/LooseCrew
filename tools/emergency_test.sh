@@ -172,6 +172,13 @@ awk -v l="$h_low" -v e="$h_last" 'BEGIN { exit !(l == 0 && e == 100) }' \
 awk -v l="$r_low" -v e="$r_last" 'BEGIN { exit !(l <= 5 && e == 100) }' \
 	|| fail "repair client's cabin air went ${r_low}% -> ${r_last}%, expected ~0% -> 100%"
 [ "$(tail -1 <<<"$REPAIR_AIR" | cut -d' ' -f4)" = "off" ] || fail "repair client still shows the alarm at the end"
+# The ship dims for the alarm and comes back, on every peer.
+for log in "$H" "$R" "$L"; do
+	views="$(sed -n 's/^\[lighting\] //p' "$log" | tr '\n' '|')"
+	[ "$views" = "dimmed for an alarm|back to normal|" ] \
+		|| fail "$(basename "$log" .log)'s ship lights went '$views', expected dimmed, then back to normal"
+done
+REPORT+=("ship lights dimmed for the alarm and came back after the repair on all three peers")
 REPORT+=("spare fitted: recycler working on all three peers, cabin air ${h_low}% -> ${h_last}% on host, ${r_low}% -> ${r_last}% on client")
 
 # 3b. Swapping tanks: wearing a second tank drops the first, and taking it off

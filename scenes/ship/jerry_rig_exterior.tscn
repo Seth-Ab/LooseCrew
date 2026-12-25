@@ -42,6 +42,13 @@ rotation_degrees = Vector3(-45, -120, 0)
 light_energy = 1.0
 light_cull_mask = 2
 
+[node name="Fill" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-35, 60, 0)
+light_color = Color(0.624, 0.753, 1, 1)
+light_energy = 0.3
+light_cull_mask = 2
+sky_mode = 1
+
 [node name="Hull" type="CSGCombiner3D" parent="."]
 layers = 2
 use_collision = true

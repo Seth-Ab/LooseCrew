@@ -19,20 +19,43 @@ material_override = SubResource("Mat_sky")
 position = Vector3(0, 1.9, -13.775)
 script = ExtResource("8_view")
 
-[node name="LightBridge" type="OmniLight3D" parent="."]
+[node name="LightBridge" type="OmniLight3D" parent="." groups=["room_lights"]]
 position = Vector3(0, 2.6, -10.5)
-light_energy = 1.4
-omni_range = 8
+light_color = Color(1, 0.945, 0.863, 1)
+light_energy = 1.5
+light_cull_mask = 4294967293
+shadow_enabled = true
+shadow_caster_mask = 4294967293
+distance_fade_enabled = true
+distance_fade_begin = 40.0
+distance_fade_shadow = 6.0
+distance_fade_length = 3.0
+omni_range = 8.0
 
 [node name="AlarmBridge" type="OmniLight3D" parent="."]
-position = Vector3(0, 2.7, -9)
+position = Vector3(0, 2.45, -10.5)
+light_cull_mask = 4294967293
 script = ExtResource("5_alarm")
 omni_range = 9.0
 
 [node name="Ladder" type="Node3D" parent="."]
 script = ExtResource("6_ladder")
 
-[node name="LightLadder" type="OmniLight3D" parent="."]
+[node name="LightLadder" type="OmniLight3D" parent="." groups=["room_lights"]]
 position = Vector3(0, 5.9, -8.3)
+light_color = Color(1, 0.945, 0.863, 1)
 light_energy = 1.0
-omni_range = 5
+light_cull_mask = 4294967293
+shadow_enabled = true
+shadow_caster_mask = 4294967293
+distance_fade_enabled = true
+distance_fade_begin = 40.0
+distance_fade_shadow = 6.0
+distance_fade_length = 3.0
+omni_range = 5.0
+
+[node name="AlarmLadder" type="OmniLight3D" parent="."]
+position = Vector3(0, 5.75, -8.3)
+light_cull_mask = 4294967293
+script = ExtResource("5_alarm")
+omni_range = 6.0

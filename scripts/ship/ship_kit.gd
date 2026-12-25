@@ -12,8 +12,8 @@ extends RefCounted
 ##     kit.strips(fore)
 ##     add_child(kit.build())
 ##
-## Everything goes into one mesh with a surface per material (matte, gloss and
-## glow), colored per vertex. Lettering and empty mounts are separate nodes.
+## Everything goes into one mesh with a surface per material (matte, gloss,
+## glow and the light strips' lamp), colored per vertex. Lettering and empty mounts are separate nodes.
 ##
 ## Only furniture collides (shelf(), crate(), solid() and round_solid()). Panels, ribs, strips,
 ## tiles, cornices, doorways, signs and mounts are only looks, so dressing a room
@@ -52,6 +52,7 @@ const COLORS := {
 const MATTE := preload("res://assets/materials/ship/matte.tres")
 const GLOSS := preload("res://assets/materials/ship/gloss.tres")
 const GLOW := preload("res://assets/materials/ship/glow.tres")
+const LAMP := preload("res://assets/materials/ship/lamp.tres")  # Light strips. ship_lighting.gd dims it.
 
 const PANEL_DEPTH := 0.035
 const RIB_WIDTH := 0.13
@@ -381,7 +382,7 @@ func strip(place: Transform3D, length := STRIP_LENGTH, lit := true) -> void:
 	length = minf(length, STRIP_LENGTH)
 	block("frame", Vector3(length, 0.19, 0.03), place, 0.01)
 	if lit:
-		block("lamp", Vector3(length - 0.08, 0.12, 0.045), place, 0.01, GLOW)
+		block("lamp", Vector3(length - 0.08, 0.12, 0.045), place, 0.01, LAMP)
 	else:
 		block("dark", Vector3(length - 0.08, 0.12, 0.045), place, 0.01)
 
