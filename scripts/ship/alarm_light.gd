@@ -14,14 +14,18 @@ const STEADY_ENERGY := 0.9
 ## For a room too big for one normal alarm light.
 @export var strength := 1.0
 
+## Off while this peer's camera is outside the ship (ship_lighting.gd).
+var shown := true
+
 
 func _ready() -> void:
+	add_to_group("alarm_lights")
 	light_color = Color(1.0, 0.1, 0.05)
 	visible = false
 
 
 func _process(_delta: float) -> void:
-	visible = not LifeSupport.failed_systems(get_tree()).is_empty()
+	visible = shown and not LifeSupport.failed_systems(get_tree()).is_empty()
 	if visible:
 		light_energy = strength * energy_at(Time.get_ticks_msec() / 1000.0)
 

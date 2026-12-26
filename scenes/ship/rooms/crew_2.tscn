@@ -14,9 +14,9 @@ aft_bays = "dbpd"
 dead_fore_strips = Array[int]([1])
 
 [node name="LightCrew2" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(-4.25, 6, 0.75)
+position = Vector3(-4.25, 5.8, 0.75)
 light_color = Color(1, 0.945, 0.863, 1)
-light_energy = 1.4
+light_energy = 1.23
 light_cull_mask = 4294967293
 shadow_enabled = true
 shadow_caster_mask = 4294967293
@@ -24,7 +24,8 @@ distance_fade_enabled = true
 distance_fade_begin = 40.0
 distance_fade_shadow = 6.0
 distance_fade_length = 3.0
-omni_range = 6.0
+omni_range = 4.8
+omni_attenuation = 0.5
 
 [node name="AlarmCrew2" type="OmniLight3D" parent="."]
 position = Vector3(-4.25, 5.85, 0.75)

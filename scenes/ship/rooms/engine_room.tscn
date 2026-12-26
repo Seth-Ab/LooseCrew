@@ -17,7 +17,7 @@ script = ExtResource("7_room")
 [node name="LightEngine" type="OmniLight3D" parent="." groups=["room_lights"]]
 position = Vector3(0, 5.5, 8)
 light_color = Color(1, 0.945, 0.863, 1)
-light_energy = 2.0
+light_energy = 1.76
 light_cull_mask = 4294967293
 shadow_enabled = true
 shadow_caster_mask = 4294967293
@@ -26,6 +26,7 @@ distance_fade_begin = 40.0
 distance_fade_shadow = 10.0
 distance_fade_length = 3.0
 omni_range = 12.0
+omni_attenuation = 0.5
 
 [node name="AlarmEngine" type="OmniLight3D" parent="."]
 position = Vector3(0, 4.5, 8)
@@ -81,16 +82,18 @@ position = Vector3(4.45, 0, 5.45)
 [node name="LightStabilizer" type="OmniLight3D" parent="." groups=["room_lights"]]
 position = Vector3(3.1, 2.85, 5.9)
 light_color = Color(1, 0.945, 0.863, 1)
-light_energy = 0.7
+light_energy = 0.62
 light_cull_mask = 4294967293
 omni_range = 5.0
+omni_attenuation = 0.5
 
 [node name="LightObservationDeck" type="OmniLight3D" parent="." groups=["room_lights"]]
 position = Vector3(-0.6, 6, 5.4)
 light_color = Color(1, 0.945, 0.863, 1)
-light_energy = 0.6
+light_energy = 0.53
 light_cull_mask = 4294967293
 omni_range = 7.0
+omni_attenuation = 0.5
 
 [node name="AlarmObservationDeck" type="OmniLight3D" parent="."]
 position = Vector3(-0.6, 5.85, 5.4)
