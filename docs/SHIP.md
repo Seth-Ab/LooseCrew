@@ -134,7 +134,7 @@ Donor colors, one per room, for the ship its panels came from:
 
 **On purpose:**
 
-- **Light.** The game's lamps are real lights that cast shadows, so ceilings are brighter near a lamp, floors are darker and shadows are stronger than on the page. An alarm dims the strips and the room lights and pulses red over them, where the page keeps the strips white and turns everything red. Colors stay readable that way, which matters when you're looking for a green cartridge. Making the lights cheaper and more even is [#68](https://github.com/Seth-Ab/LooseCrew/issues/68).
+- **Light.** The game's lamps are real lights that cast shadows, so ceilings are a little brighter near a lamp, floors are darker and shadows are stronger than on the page. An alarm dims the strips and the room lights and pulses red over them, where the page keeps the strips white and turns everything red. Colors stay readable that way, which matters when you're looking for a green cartridge.
 - **State bands, item labels and socket labels.** The page has none. The game needs every item's state to be visible.
 - **The bridge console's text** is larger and in capitals, so it reads from the ladder platform. The stars in the window are bigger and there are more of them.
 - **Props.** The utility room has a pot and a mug with a handle where the page has plain shapes. The shell racks have a guard bar. The bunks have a folded blanket, and the lockers have handles.

@@ -572,8 +572,36 @@ func _check_lighting() -> void:
 	_check(levels.call() == normal, "the lights don't come back after an alarm")
 	var steady := range(10).map(func(i: int) -> float: return alarm_script.energy_at(i / 10.0, true))
 	_check(steady.min() == steady.max() and steady[0] > 0.0, "the steady alarm light isn't steady")
-	print("  lighting: %d room lights dim in an alarm and come back" % room_lights.size())
+	_check_unseen_lights(ship, lighting, room_lights)
+	print("  lighting: %d room lights dim in an alarm and come back, and go off where they don't show" % room_lights.size())
 	ship.free()
+
+
+## The camera's room decides which room lights are off, because they don't show from it. It must never turn
+## off the lights of the room it's in, and every name in the tables must be real.
+func _check_unseen_lights(ship: Node3D, lighting: Node, room_lights: Array[Node]) -> void:
+	var names := room_lights.map(func(l: Node) -> String: return String(l.name).trim_prefix("Light"))
+	for place: String in lighting.PLACES:
+		_check(ship.has_node("Rooms/" + place), "%s in PLACES isn't a room" % place)
+		_check(lighting.UNSEEN.has(place), "%s isn't in UNSEEN" % place)
+		for unseen: String in lighting.UNSEEN[place]:
+			_check(unseen in names, "%s in UNSEEN isn't a room light" % unseen)
+	var camera := Camera3D.new()
+	root.add_child(camera)
+	camera.current = true
+	var sun: Light3D = ship.get_node("Exterior/Sun")
+	for room: Node in ship.get_node("Rooms").get_children():
+		for own: Light3D in room.find_children("*", "OmniLight3D", true, false):
+			camera.global_position = own.global_position
+			lighting._process(0.0)
+			_check(lighting.place_of(own.global_position) == String(room.name), "%s isn't in %s" % [own.name, room.name])
+			_check(own.shown if own.is_in_group("alarm_lights") else own.visible, "%s is off in its own room" % own.name)
+			_check(not sun.visible, "the sun is on in %s" % room.name)
+	camera.global_position = ship.get_node("ExteriorView").global_position
+	lighting._process(0.0)
+	_check(sun.visible, "the sun is off outside")
+	_check(not room_lights.any(func(l: Light3D) -> bool: return l.visible), "room lights are on outside")
+	camera.free()
 
 
 ## The hull's plates are only looks: one mesh with a surface per material, drawn
