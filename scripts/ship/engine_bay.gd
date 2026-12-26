@@ -185,5 +185,7 @@ func _moving_parts(type: String, running: bool) -> void:
 	for i in 3:
 		kit.block(tint, Vector3(r * 1.36, 0.05, 0.04), ShipKit.at(0, 0, 0, Vector3(0, 0, i * PI / 3.0)), 0.01, ShipKit.GLOSS)
 	_guard = kit.build("Guard")
+	# It spins, and a shadow that moves has to be drawn every frame.
+	(_guard as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_guard.position.z = -kind.length - r * 0.2
 	_shown.add_child(_guard)

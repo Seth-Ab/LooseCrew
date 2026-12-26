@@ -1,6 +1,6 @@
 # Jerry-Rig ship design
 
-Status: the kit of parts is built ([`ship_kit.gd`](../scripts/ship/ship_kit.gd), shown in `scenes/ship/kit_preview.tscn`) and each room has its own scene in `scenes/ship/rooms/`. The bridge ladder and the observation deck (without its fitted-out decor) are built too, every room is dressed and lit, and the hull is plated. How each part works in the game is in [PLAN.md](./PLAN.md) (M2 decisions). Tickets [#27](https://github.com/Seth-Ab/LooseCrew/issues/27) to [#50](https://github.com/Seth-Ab/LooseCrew/issues/50) build this design.
+Status: the kit of parts is built ([`ship_kit.gd`](../scripts/ship/ship_kit.gd), shown in `scenes/ship/kit_preview.tscn`) and each room has its own scene in `scenes/ship/rooms/`. The bridge ladder and the observation deck (without its fitted-out decor) are built too, every room is dressed and lit, and the hull is plated. The day-one ship has been [compared with the design page](#compared-with-the-design-page) view by view. How each part works in the game is in [PLAN.md](./PLAN.md) (M2 decisions). Tickets [#27](https://github.com/Seth-Ab/LooseCrew/issues/27) to [#50](https://github.com/Seth-Ab/LooseCrew/issues/50) build this design.
 
 The Jerry-Rig is what you get when a crew can't afford a ship but can afford parts of several. **Many ships, one hull:** nothing matches and everything holds. It starts bare and working. Every upgrade has a marked empty mount from day one, so the crew can see what's missing, and the ship fills up as they earn it.
 
@@ -51,6 +51,13 @@ Every room is built from the same nine pieces. What changes from room to room is
 | Cartridge green | `#4dbf8c` | `Color(0.302, 0.749, 0.549)` | Recycler parts and "working" lamps |
 | Fuel pink | `#e0569b` | `Color(0.878, 0.337, 0.608)` | Gas in the tank and in live hoses |
 | Gravity lilac | `#b9a2ff` | `Color(0.725, 0.635, 1.000)` | The stabilizer core and its coils |
+
+A few things use one of these colors, or one close to it, for something else on purpose:
+
+- **An item's band** shows its state, not what it is: amber loose, green secured, and the holder's color in someone's hand. The state labels and socket lamps use the same colors, brighter than the ship's.
+- **A stabilizer gauge** below half is orange, as on the design page. It's a warning there, not a way through.
+- **Orange edges** on the bridge ladder's platform and the observation deck mark where you step or float off, so they are ways through. The hull's window brow is the "outer window trim" above.
+- **Donor brass** (shells, pipes, a pilot seat, a pot) and **plum** are near orange and lilac but browner and duller. Navy panels are darker than air blue.
 
 Shared by every room:
 
@@ -120,6 +127,34 @@ Donor colors, one per room, for the ship its panels came from:
 - The engine pods come from different ships: teal and taped to port, olive and shorter to starboard.
 - Yellow rails run along the roof, ready for work outside.
 - The four stern nozzles match the thrusters fitted inside. Empty bays are capped, and only running ones glow.
+
+## Compared with the design page
+
+`tools/ship_shots.sh` takes a picture from each of the design page's own viewpoints, inside and out, in ship light or an alarm, on day one or fitted out. [#50](https://github.com/Seth-Ab/LooseCrew/issues/50) put all of them beside the page's views. Rooms, doorways, rails, props and plates line up. What still differs:
+
+**On purpose:**
+
+- **Light.** The game's lamps are real lights that cast shadows, so ceilings are brighter near a lamp, floors are darker and shadows are stronger than on the page. An alarm dims the strips and the room lights and pulses red over them, where the page keeps the strips white and turns everything red. Colors stay readable that way, which matters when you're looking for a green cartridge. Making the lights cheaper and more even is [#68](https://github.com/Seth-Ab/LooseCrew/issues/68).
+- **State bands, item labels and socket labels.** The page has none. The game needs every item's state to be visible.
+- **The bridge console's text** is larger and in capitals, so it reads from the ladder platform. The stars in the window are bigger and there are more of them.
+- **Props.** The utility room has a pot and a mug with a handle where the page has plain shapes. The shell racks have a guard bar. The bunks have a folded blanket, and the lockers have handles.
+- **An extra sign,** "Crew deck", hangs over the observation deck's doorway.
+- **The engine pods** are eight-sided, like the hull shapes they cover, not round.
+- **Spinning rings and thruster guards cast no shadow.** A moving shadow made every light near it redraw each frame.
+- The differences listed under each room above: the bridge's and crew hall's open bays, the corridor's end signs, the cargo ladder's plate and slope, and the starboard pod's collar.
+
+**Still missing, because the thing itself isn't built:**
+
+| What the page shows | Comes with |
+| --- | --- |
+| Stars and a planet round the ship from outside (black for now, the menu's view too) | M3's travel, which drives the sky from `ShipState` |
+| The contract terminal and the fuel pump | M3, [#46](https://github.com/Seth-Ab/LooseCrew/issues/46) and [#49](https://github.com/Seth-Ab/LooseCrew/issues/49) |
+| The spare coil on the utility shelf, and controls that work on the stabilizer | [#45](https://github.com/Seth-Ab/LooseCrew/issues/45) |
+| Call boxes, switchboard, emergency battery and cargo winch in place of their empty mounts | M4, [#46](https://github.com/Seth-Ab/LooseCrew/issues/46) |
+| The guns, inside and out, and the sensor dish | [#47](https://github.com/Seth-Ab/LooseCrew/issues/47) |
+| Rugs, made beds, posters, plants and lights in the crew rooms, and the observation deck's rug and scope | [#48](https://github.com/Seth-Ab/LooseCrew/issues/48) |
+
+Check the fitted-out view again as each of these lands.
 
 ## Engines and fuel
 

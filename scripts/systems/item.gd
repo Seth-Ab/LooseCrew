@@ -449,8 +449,11 @@ func _process(delta: float) -> void:
 				_place_loose_client(delta)
 				placed = true
 	if placed and freeze:
-		global_position = _vis_position
-		quaternion = _vis_rotation.normalized()
+		# Leave out rounding errors: every shadow near a mesh that moves, however
+		# little, is drawn again.
+		var at := Transform3D(Basis(_vis_rotation.normalized()), _vis_position)
+		if not global_transform.is_equal_approx(at):
+			global_transform = at
 	_update_visuals()
 
 

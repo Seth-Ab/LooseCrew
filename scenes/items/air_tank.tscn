@@ -10,16 +10,20 @@ bounce = 0.25
 height = 0.6
 radius = 0.14
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_tank"]
-top_radius = 0.14
-bottom_radius = 0.14
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_tank"]
+radius = 0.14
 height = 0.6
-radial_segments = 16
+radial_segments = 20
+rings = 6
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tank"]
 albedo_color = Color(0.35, 0.6, 0.85, 1)
-metallic = 0.7
-roughness = 0.3
+metallic = 0.12
+roughness = 0.42
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_valve"]
+albedo_color = Color(0.227, 0.243, 0.278, 1)
+roughness = 0.42
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_band"]
 top_radius = 0.145
@@ -81,17 +85,17 @@ wearable = true
 shape = SubResource("CylinderShape3D_tank")
 
 [node name="Shell" type="MeshInstance3D" parent="."]
-mesh = SubResource("CylinderMesh_tank")
+mesh = SubResource("CapsuleMesh_tank")
 surface_material_override/0 = SubResource("StandardMaterial3D_tank")
 
 [node name="Band" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.12, 0)
+position = Vector3(0, 0.05, 0)
 mesh = SubResource("CylinderMesh_band")
 
 [node name="Valve" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0.35, 0)
 mesh = SubResource("CylinderMesh_valve")
-surface_material_override/0 = SubResource("StandardMaterial3D_tank")
+surface_material_override/0 = SubResource("StandardMaterial3D_valve")
 
 [node name="StateLabel" type="Label3D" parent="."]
 top_level = true

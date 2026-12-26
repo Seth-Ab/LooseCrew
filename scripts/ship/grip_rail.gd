@@ -11,6 +11,9 @@ extends StaticBody3D
 ## it: a ladder whose uprights stand in the way onto a platform, for example.
 
 const RADIUS := 0.035
+## A dark cap on each end. Rails shorter than two of them go without.
+const CAP_RADIUS := 0.055
+const CAP_LENGTH := 0.1
 ## The ship's layer, and the one for rails that only hands touch.
 const LAYER_WORLD := 1
 const LAYER_HANDHOLD := 8
@@ -25,7 +28,10 @@ const MATERIAL := preload("res://assets/materials/rail.tres")
 		blocks_bodies = value
 		collision_layer = LAYER_WORLD if value else LAYER_HANDHOLD
 
+static var _dark: StandardMaterial3D
+
 var _mesh: MeshInstance3D
+var _caps: MeshInstance3D
 var _shape: CollisionShape3D
 
 
@@ -53,6 +59,9 @@ func _rebuild() -> void:
 		_mesh = MeshInstance3D.new()
 		_mesh.material_override = MATERIAL
 		add_child(_mesh)
+		_caps = MeshInstance3D.new()
+		_caps.material_override = _cap_material()
+		add_child(_caps)
 		_shape = CollisionShape3D.new()
 		add_child(_shape)
 	var mesh := CylinderMesh.new()
@@ -62,8 +71,33 @@ func _rebuild() -> void:
 	mesh.radial_segments = 10
 	mesh.rings = 1
 	_mesh.mesh = mesh
+	_caps.mesh = _cap_mesh()
 	# The collision is fatter than the mesh so it's easier to catch.
 	var shape := CylinderShape3D.new()
 	shape.radius = RADIUS * 2.0
 	shape.height = length
 	_shape.shape = shape
+
+
+## Both caps in one mesh.
+func _cap_mesh() -> Mesh:
+	if length <= CAP_LENGTH * 2.0:
+		return null
+	var cap := CylinderMesh.new()
+	cap.top_radius = CAP_RADIUS
+	cap.bottom_radius = CAP_RADIUS
+	cap.height = CAP_LENGTH
+	cap.radial_segments = 12
+	cap.rings = 1
+	var tool := SurfaceTool.new()
+	for end: float in [-0.5, 0.5]:
+		tool.append_from(cap, 0, Transform3D(Basis.IDENTITY, Vector3(0, end * (length - CAP_LENGTH - 0.02), 0)))
+	return tool.commit()
+
+
+static func _cap_material() -> StandardMaterial3D:
+	if _dark == null:
+		_dark = StandardMaterial3D.new()
+		_dark.albedo_color = ShipKit.COLORS.dark
+		_dark.roughness = 0.42
+	return _dark
