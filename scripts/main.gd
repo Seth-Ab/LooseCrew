@@ -9,7 +9,7 @@ extends Node
 ##                     --quit-on-end, --fail-recycler[=SECONDS], --air-scale=X,
 ##                     --jetpack, --look=SLOT:ID,..., --locker,
 ##                     --engine-preset=NAME, --fuel=N, --stabilizer-preset=NAME,
-##                     --settings=PATH
+##                     --contracts=ID,..., --settings=PATH
 ## --world picks a scene from WORLDS (default jerry_rig). Every peer in a
 ## session must use the same one. The --bot-* flags pick a scripted sequence
 ## for the local player (see the end of scripts/player/player.gd).
@@ -24,7 +24,8 @@ extends Node
 ## EngineView.PRESETS (day-one or fitted), and --fuel (host) with that much gas.
 ## --stabilizer-preset shows the gravity stabilizer in a state from
 ## GravityStabilizerView.PRESETS (day-one, dry, crooked, flicker, failed or
-## better), on this peer only, until wear exists.
+## better), on this peer only, until wear exists. --contracts (host) offers these
+## contracts, by id from assets/contracts/, instead of a random four or five.
 ## --settings uses that settings file instead of the saved one (read by the
 ## Settings autoload, scripts/systems/settings.gd).
 
@@ -87,6 +88,7 @@ func _apply_command_line() -> void:
 	var engine_preset := "day-one"
 	var fuel := -1.0
 	var stabilizer_preset := ""
+	var contracts := ""
 	for arg in OS.get_cmdline_user_args():
 		var parts := arg.split("=", true, 1)
 		var value := parts[1] if parts.size() > 1 else ""
@@ -121,6 +123,8 @@ func _apply_command_line() -> void:
 				fuel = maxf(value.to_float(), 0.0)
 			"--stabilizer-preset":
 				stabilizer_preset = value
+			"--contracts":
+				contracts = value
 			"--locker":
 				$CrewLocker.open.call_deferred()
 			"--settings":
@@ -136,6 +140,9 @@ func _apply_command_line() -> void:
 	var engines := EngineSystem.find(get_tree())
 	if engines:
 		engines.set_start(engine_preset, fuel)
+	var board := ContractBoard.find(get_tree())
+	if board:
+		board.set_start(contracts.split(",", false))
 	if stabilizer_preset != "":
 		get_tree().call_group("gravity_stabilizers", "show_preset", stabilizer_preset)
 	var err := OK
@@ -243,6 +250,9 @@ func _on_session_started() -> void:
 		var engines := EngineSystem.find(get_tree())
 		if engines:
 			engines.host_start()
+		var board := ContractBoard.find(get_tree())
+		if board:
+			board.host_start()
 		if _fail_recycler_after >= 0.0:
 			get_tree().create_timer(_fail_recycler_after).timeout.connect(_fail_recyclers)
 
@@ -325,6 +335,9 @@ func _process(delta: float) -> void:
 	if engines and Network.is_in_session():
 		print("[main] engines %s t=%.3f" % [engines.describe(), now])
 		print("[main] engines drawn %s t=%.3f" % [engines.describe_shown(), now])
+	var board := ContractBoard.find(get_tree())
+	if board and Network.is_in_session():
+		print("[main] contracts %s t=%.3f" % [board.describe(), now])
 	var screen := get_node_or_null("World/BridgeConsole/Screen") as Label3D
 	if screen and Network.is_in_session():
 		print("[main] console %s t=%.3f" % [screen.text.replace("\n", " | "), now])
