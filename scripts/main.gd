@@ -8,7 +8,8 @@ extends Node
 ##                     --world=NAME, --bot, --bot-NAME, --log-players,
 ##                     --quit-on-end, --fail-recycler[=SECONDS], --air-scale=X,
 ##                     --jetpack, --look=SLOT:ID,..., --locker,
-##                     --engine-preset=NAME, --fuel=N, --stabilizer-preset=NAME
+##                     --engine-preset=NAME, --fuel=N, --stabilizer-preset=NAME,
+##                     --settings=PATH
 ## --world picks a scene from WORLDS (default jerry_rig). Every peer in a
 ## session must use the same one. The --bot-* flags pick a scripted sequence
 ## for the local player (see the end of scripts/player/player.gd).
@@ -24,6 +25,8 @@ extends Node
 ## --stabilizer-preset shows the gravity stabilizer in a state from
 ## GravityStabilizerView.PRESETS (day-one, dry, crooked, flicker, failed or
 ## better), on this peer only, until wear exists.
+## --settings uses that settings file instead of the saved one (read by the
+## Settings autoload, scripts/systems/settings.gd).
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 ## Item scenes by spawn-marker name minus its trailing digits. Each one must
@@ -67,6 +70,8 @@ func _ready() -> void:
 	Network.session_ended.connect(_on_session_ended)
 	_players.child_entered_tree.connect(_on_player_added)
 	$MainMenu.locker_pressed.connect($CrewLocker.open)
+	$MainMenu.settings_pressed.connect(_open_settings)
+	$SettingsMenu.closed.connect(func() -> void: $MainMenu.visible = not Network.is_in_session())
 	_use_menu_view()
 	if not Array(OS.get_cmdline_user_args()).any(
 			func(arg: String) -> bool: return arg.begins_with("--look=")):
@@ -118,6 +123,8 @@ func _apply_command_line() -> void:
 				stabilizer_preset = value
 			"--locker":
 				$CrewLocker.open.call_deferred()
+			"--settings":
+				pass  # Settings has read it already.
 			_:
 				if parts[0].begins_with("--bot-"):
 					_bot = true
@@ -270,6 +277,12 @@ func _after_session_end() -> void:
 		get_tree().quit()
 
 
+## The main menu hides meanwhile, so keys can't reach its buttons.
+func _open_settings() -> void:
+	$MainMenu.hide()
+	$SettingsMenu.open()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not Network.is_in_session():
 		return
@@ -279,7 +292,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		$CrewLocker.open()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		$SettingsMenu.open()
+		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed \
 			and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

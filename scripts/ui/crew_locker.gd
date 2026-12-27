@@ -53,8 +53,8 @@ var _syncing := false
 @onready var _view: SubViewportContainer = %View
 @onready var _title: Label = %Title
 @onready var _who: HBoxContainer = %Who
-@onready var _lights: HBoxContainer = %Lights
-@onready var _poses: HBoxContainer = %Poses
+@onready var _lights: HFlowContainer = %Lights
+@onready var _poses: HFlowContainer = %Poses
 @onready var _panel: PanelContainer = %Panel
 @onready var _tabs: HBoxContainer = %Tabs
 @onready var _options: VBoxContainer = %Options
@@ -72,6 +72,8 @@ func _ready() -> void:
 	_undo.pressed.connect(_on_undo)
 	_done.pressed.connect(close)
 	_root.resized.connect(_fit_panel)
+	_view.get_parent().resized.connect(_fit_view)
+	get_window().size_changed.connect(_fit_view)
 	Network.session_ended.connect(func(_reason: String) -> void: close())
 	Network.session_started.connect(close)
 
@@ -95,6 +97,7 @@ func open() -> void:
 	show()
 	set_process(true)
 	_fit_panel()
+	_fit_view()
 	_show_tab(_tab)
 	_stage.settle()
 
@@ -463,6 +466,13 @@ func _add_tag() -> void:
 
 func _fit_panel() -> void:
 	_panel.custom_minimum_size.x = clampf(_root.size.x * 0.34, 300.0, 420.0)
+
+
+## Draws the character at the window's own pixels, whatever the UI scale.
+func _fit_view() -> void:
+	var factor := get_window().content_scale_factor
+	_view.scale = Vector2.ONE / factor
+	_view.size = (_view.get_parent() as Control).size * factor
 
 
 static func _box(color: Color, radius: int, border := Color.TRANSPARENT, width := 0, margin := 13) -> StyleBoxFlat:

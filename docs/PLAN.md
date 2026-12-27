@@ -160,7 +160,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - [ ] Move the crew locker (built early, on the main menu and C) into the lobby, and keep each member's look in the save.
 - [ ] Starting the game locks the save to the crew in the lobby and gives each member a crew room.
 - [ ] Resuming a save checks that exactly the locked crew is present.
-- [ ] Settings screen with tabs (user, graphics, audio). Add options as features need them.
+- [x] Settings screen with tabs (user and graphics; audio comes with the first sound). Add options as features need them.
 - [ ] Proximity voice chat, positioned at each player's head. Test it under simulated latency.
 - [ ] Save and resume aboard the ship, then pick the next job.
 
@@ -173,10 +173,15 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - **A stopped thruster isn't a ship failure.** No alarm, only the bay's lamp, the hose losing its color and the nozzle outside going dark.
 - **Replication.** The whole engine state goes out as one reliable RPC on every change, and to a peer when it connects. Where the hoses are travels with the items. Each peer draws a hose where it sees the item, so your own hand is predicted, and a thruster starts when the host says so. `tools/engine_test.sh` covers it with a host, a client and a late joiner.
 
+- **Settings belong to the computer, not the crew** (#80). The `Settings` autoload keeps them in `user://settings.json`, apart from the crew look, and nothing about them is sent to other players. Esc opens them in a session, where it used to only free the mouse.
+- **UI scale grows with the window.** 100% covers the same share of any 16:9 window from 1280×720 up, so text no longer shrinks at higher resolutions. It never leaves the menus less room than 853×480, so the biggest scale does less in small windows.
+- **The game never changes the desktop's resolution.** Windowed, the resolution setting is the window's size. Borderless and fullscreen cover the screen, and the setting is the resolution the ship is drawn at, with the UI still sharp.
+
 **Playtest:** the contract takes about 10–15 minutes, and each of the three outcomes is reachable and makes sense to players.
 
 - Give nobody instructions about the engines. Do new players work out hose, then lever? Do they expect the lever to need turning on after connecting a hose?
 - Do the hoses get in the way in zero-g, or look wrong when their holder is on the far side of the tank?
+- Do players find the settings on Esc? Is the text comfortable at 100%, and do the mouse sensitivity and field of view go far enough both ways?
 - Is 9 m of hose enough, and is it clear why a hose left your hand at the end of it?
 
 ### M4: Repeat voyages

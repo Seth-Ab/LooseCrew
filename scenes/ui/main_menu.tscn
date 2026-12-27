@@ -13,16 +13,16 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(380, 0)
+custom_minimum_size = Vector2(520, 0)
 
 [node name="Margin" type="MarginContainer" parent="Center/Panel"]
 theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 24
+theme_override_constants/margin_top = 12
 theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_bottom = 12
 
 [node name="VBox" type="VBoxContainer" parent="Center/Panel/Margin"]
-theme_override_constants/separation = 12
+theme_override_constants/separation = 9
 
 [node name="Title" type="Label" parent="Center/Panel/Margin/VBox"]
 theme_override_font_sizes/font_size = 32
@@ -46,13 +46,17 @@ text = "Join"
 unique_name_in_owner = true
 text = "Crew locker"
 
+[node name="SettingsButton" type="Button" parent="Center/Panel/Margin/VBox"]
+unique_name_in_owner = true
+text = "Settings"
+
 [node name="Status" type="Label" parent="Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
 autowrap_mode = 3
 
 [node name="Hint" type="Label" parent="Center/Panel/Margin/VBox"]
-modulate = Color(1, 1, 1, 0.6)
-theme_override_font_sizes/font_size = 12
+modulate = Color(1, 1, 1, 0.7)
+theme_override_font_sizes/font_size = 14
 text = "WASD/mouse move. Space jump, push (while gripping) or thruster (while drifting). Hold LMB grip. E pick up / insert / hand over / use. G release (hold to throw). Jetpack (zero-g): WASD Space Ctrl thrust, Q/E roll. C crew locker.
-Click to capture the mouse, Esc to release. F3 debug overlay, F4 simulated latency."
+Esc settings (frees the mouse). F3 debug overlay, F4 simulated latency."
 autowrap_mode = 3
