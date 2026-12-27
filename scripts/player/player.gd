@@ -1271,6 +1271,32 @@ func _bot_steps() -> Array:
 				[18.5, func() -> void: _bot_named("FuelHose3").request_pickup()],
 				[30.0, func() -> void: get_tree().quit()],
 			]
+		# For tools/contract_test.sh, whose host offers recycler, goats, beacon and
+		# inspector. The client's times run 1.5 to 2 s behind the host's.
+		"contracts":
+			var board := ContractBoard.find(get_tree())
+			var engines := EngineSystem.find(get_tree())
+			return [
+				[1.0, func() -> void: board.request_step(1)],                       # goats
+				[1.5, func() -> void: board.request_step(1); board.request_step(1)],  # past beacon to inspector
+				[2.5, func() -> void: board.request_step(1)],                       # round to recycler
+				[3.0, func() -> void: board.request_step(-1)],                      # and back to inspector
+				[3.5, func() -> void: _bot_take(board, "recycler")],                # only the host can
+				[4.0, func() -> void: _bot_teleport(Vector3(-3.6, 0.05, 8.6))],      # at thruster 1
+				[4.5, func() -> void: engines.request_lever(0, false)],
+				[12.5, func() -> void: board.request_step(1)],                      # with the late joiner there
+				[13.0, func() -> void: engines.request_lever(0, true)],
+			]
+		"contracts-host":
+			var board := ContractBoard.find(get_tree())
+			return [
+				[8.0, func() -> void: _bot_take(board, "drums")],                   # not on offer
+				[8.2, func() -> void: _bot_take(board, "goats")],
+				[8.4, func() -> void: _bot_take(board, "recycler")],                # already on one
+				[9.0, func() -> void: board.host_give_up()],
+				[9.5, func() -> void: _bot_take(board, "inspector")],
+				[18.0, func() -> void: get_tree().quit()],
+			]
 		"bridge":
 			return [
 				[30.0, func() -> void: get_tree().quit()],
@@ -1331,6 +1357,10 @@ func _bot_steps() -> Array:
 		[20.5, func() -> void: _bot_grip = false],
 		[21.0, func() -> void: _bot_item().request_pickup(true)],
 	]
+
+
+func _bot_take(board: ContractBoard, id: String) -> void:
+	print("[bot] take %s: %s" % [id, board.host_take(id)])
 
 
 func _bot_teleport(at: Vector3) -> void:
