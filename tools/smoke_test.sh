@@ -6,8 +6,10 @@
 # catches a rail. Then it grabs the drifting tank with LMB, lets go, grabs it
 # again, presses E to carry it, lets go of LMB and puts it in the socket. It
 # can't grab it there, nor from the host's hand once the host bot takes it,
-# and a grab sent anyway is denied. The host must confirm each step and the
-# client must see the result (M1 network paths). Meanwhile the host bot fires
+# and a grab sent anyway is denied. In between it grips the bay's floor and
+# holds each movement key: every peer must see the hand stay in one place. The
+# host must confirm each step and the client must see the result (M1 network
+# paths). Meanwhile the host bot fires
 # the grappling hook at a wall and reels in: the client must see the line
 # attach and detach, and a third peer that joins while it's attached must see
 # it attached from the start. The host bot also gives itself a jetpack before
@@ -65,6 +67,19 @@ grep -q "\[player\] $CLIENT_ID carries Tank1" "$LOG_DIR/client.log" || fail "E n
 grep -q "\[item\] Tank1 denied a request from $CLIENT_ID (held by 1)" "$LOG_DIR/host.log" \
 	|| fail "host never denied the client's grab of the tank in its hand"
 
+# Floor grip: the client bot holds W, D, S and A in turn, and the hand stays put.
+# The rail it caught before is on the upper deck, so the floor's grips are the low ones.
+floor_grips() {  # floor_grips LOG: every logged grip of the client on the bay's floor
+	sed -n "s/.*\[main\] grip $CLIENT_ID at (\(.*\)).*/\1/p" "$1" | awk -F', *' '$2 < 1'
+}
+for name in host client late; do
+	GRIPS="$(floor_grips "$LOG_DIR/$name.log")"
+	SAMPLES="$(printf '%s' "$GRIPS" | grep -c . || true)"
+	[ "$SAMPLES" -ge 3 ] || fail "$name saw the client grip the floor in only $SAMPLES samples (expected 3 or more)"
+	[ "$(printf '%s\n' "$GRIPS" | sort -u | wc -l)" -eq 1 ] \
+		|| fail "$name saw the client's hand move along the floor: $(printf '%s' "$GRIPS" | paste -sd'|' -)"
+done
+
 # Grappling hook: the host's line attaches and detaches on every peer.
 line_order() {  # line_order LOG: "attached detached" if both appear in that order
 	awk '/\[hook\] GrapplingHook1 line attached/ && !a { a = NR }
@@ -110,6 +125,7 @@ fi
 echo "PASS: client $CLIENT_ID connected, both players spawned on both sides, host saw $POSITIONS positions,"
 echo "      tank picked up, released, secured and drifting, gravity off on both, rail caught,"
 echo "      tank grabbed, let go, grabbed and carried with LMB and E, denied grab left it with the host,"
+echo "      client's hand stayed put on the floor under WASD, as seen by every peer,"
 echo "      host's hook line attached and detached on the client, late joiner saw it attached on join,"
 echo "      host's jetpack heard by every peer, host's 90° roll seen by the client (last ${CLIENT_ROLL}°) and the late joiner."
 rm -rf "$LOG_DIR"

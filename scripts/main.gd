@@ -320,6 +320,8 @@ func _process(delta: float) -> void:
 	for player: Player in _players.get_children():
 		print("[main] player %s at %s roll %+.0f" % [player.name, player.position.snappedf(0.01),
 			player.roll_degrees()])
+		if player.is_gripping():
+			print("[main] grip %s at %s" % [player.name, player.sync_grip_point.snappedf(0.01)])
 	var now := Time.get_unix_time_from_system()
 	for item: Item in _items.get_children():
 		print("[main] item %s at %s (%s) t=%.3f" % [item.name, item.position.snappedf(0.01),

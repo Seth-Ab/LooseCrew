@@ -24,6 +24,7 @@ const DEFAULT_PORT := 24612
 const OVERALL_TIMEOUT_S := 150.0  # The Jerry-Rig takes about 85 s. Each phase has its own limit too.
 const ROOM_MARGIN := 0.05
 const STILL_SPEED := 0.1
+const MOVE_KEYS: Array[String] = ["move_forward", "move_right", "move_back", "move_left"]
 
 ## Per world: the regions the player's feet must stay in, where each phase
 ## starts ([feet position, yaw]), the stretch of the ladder climb that's timed
@@ -255,7 +256,7 @@ func _initialize() -> void:
 		["ladder climb and mantle (gravity on)", 8.0, _phase_ladder.bind(W)],
 		["no push off the ladder with gravity on, nor from a charge started in zero-g", 8.0,
 			_phase_no_push.bind(W)],
-		["floor grip stores no speed (zero-g)", 4.0, _phase_floor_grip],
+		["floor grip holds still under WASD and stores no speed (zero-g)", 6.0, _phase_floor_grip],
 		["charged push up the shaft and catch", 8.0, _phase_push],
 		["thruster pulse and cooldown", 5.0, _phase_thruster],
 		["slide along a rail across the view with D and A (gravity on)", 6.0,
@@ -680,7 +681,9 @@ func _phase_railing(_delta: float) -> bool:
 
 
 ## Gravity off: grip the floor you're pressed against. The spring pulls you
-## into it, and none of that may build up as velocity.
+## into it, and none of that may build up as velocity. Holding each movement
+## key must move neither the grip point nor the player: only rails can be
+## pulled along. The HUD must not offer it either.
 func _phase_floor_grip(_delta: float) -> bool:
 	if _d.is_empty():
 		_set_gravity(false)
@@ -706,7 +709,32 @@ func _phase_floor_grip(_delta: float) -> bool:
 				return _fail("crewmates see the palm %.3f m off the floor, expected %.3f" % [lift, ShipKit.PANEL_DEPTH])
 			if held > 0.4 and speed > STILL_SPEED:
 				return _fail("velocity %.2f m/s while gripping the floor (stored-up speed)" % speed)
-			if held > 1.0:
+			if held <= 0.4:
+				return false
+			if not _d.has("grip_point"):
+				_d.grip_point = _player._grip_point
+				_d.from = _player.global_position
+				_d.key = -1
+				_d.key_t = -INF
+				var status: String = _player.hud_state().status
+				if status.contains("WASD") or not status.contains("Space to push"):
+					return _fail("the HUD says '%s' on a surface, expected the push and no WASD" % status)
+			var key: String = MOVE_KEYS[_d.key] if _d.key >= 0 else "no key"
+			var slid: float = _player._grip_point.distance_to(_d.grip_point)
+			if slid > 0.001:
+				return _fail("the grip point moved %.2f m along the floor with %s held" % [slid, key])
+			var dragged: float = _player.global_position.distance_to(_d.from)
+			if dragged > 0.05:
+				return _fail("moved %.2f m while gripping the floor with %s held" % [dragged, key])
+			if _phase_t - _d.key_t > 0.4:
+				if _d.key >= 0:
+					Input.action_release(key)
+				_d.key += 1
+				_d.key_t = _phase_t
+				if _d.key < MOVE_KEYS.size():
+					Input.action_press(MOVE_KEYS[_d.key])
+					return false
+				print("  held still at %s under each movement key" % _fmt(_player.global_position))
 				Input.action_release("grip")
 				_d.stage = "released"
 				_d.release_t = _phase_t
