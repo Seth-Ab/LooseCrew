@@ -10,8 +10,8 @@ extends CharacterBody3D
 ##                pushing off is for zero-g only.
 ##   Gravity off: hold Grip to catch any surface or rail in reach (hold it
 ##                before you arrive and it catches as soon as one is in reach).
-##                While gripping a surface, WASD pulls you hand over hand
-##                along it.
+##                A surface only holds you in place: WASD moves you by hand
+##                along rails and ladders only (see Rails).
 ##                Hold Space to charge a push in the look direction and
 ##                release Space to push off. Let go of Grip to drift.
 ##                Drifting free, Space fires a slow suit-thruster pulse that
@@ -212,6 +212,7 @@ var _thruster_timer := 0.0
 var _bot_time := 0.0
 var _bot_step := 0
 var _bot_grip := false
+var _bot_move := Vector2.ZERO  # As _move_input() returns it: x right, y back.
 var _bot_use := false
 var _use_was_held := false
 # Seconds the HUD still shows a hook miss, or 0.
@@ -549,7 +550,7 @@ func _move_input() -> Vector2:
 		return Vector2.ZERO
 	if bot:
 		var walking := bot_script == "" or (bot_script == "items" and _bot_time < 2.0)
-		return Vector2(0.0, -1.0) if walking else Vector2.ZERO
+		return Vector2(0.0, -1.0) if walking else _bot_move
 	return Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 
 
@@ -665,6 +666,8 @@ func _fly(delta: float) -> void:
 		velocity += dir * clampf(room, 0.0, JET_ACCEL * amount * delta)
 
 
+## Holds the player at the grip point. On a rail or ladder, WASD moves the grip
+## point along it. On any other surface it stays where the hand caught.
 func _grip_move(delta: float) -> void:
 	var cam := _camera.global_transform
 	var eyes := cam.origin
@@ -686,22 +689,6 @@ func _grip_move(delta: float) -> void:
 		if absf(along) > 0.05:
 			climb = axis * signf(along) * CLIMB_SPEED * minf(input.length(), 1.0)
 		_grip_point = _grip_rail.closest_point(eyes + climb * delta)
-	elif dir.length_squared() > 0.01:
-		var tangent := dir - _grip_normal * dir.dot(_grip_normal)
-		if tangent.length() < 0.2 and absf(forward) > 0.0:
-			var up := cam.basis.y * forward
-			tangent = up - _grip_normal * up.dot(_grip_normal)
-		if tangent.length() > 0.05:
-			climb = tangent.normalized() * CLIMB_SPEED * minf(input.length(), 1.0)
-			# Hand over hand: move the grip and find the surface under it again.
-			var moved := _grip_point + climb * delta
-			var from := moved + _grip_normal * 0.3
-			var hit := _ray(from, moved - _grip_normal * 0.3, LAYER_WORLD)
-			if hit.is_empty():
-				climb = Vector3.ZERO  # Edge of the surface: hold on here.
-			else:
-				_grip_point = hit.position
-				_grip_normal = hit.normal
 
 	if GameState.gravity_on and forward > 0.5 and _try_mantle():
 		return
@@ -1112,7 +1099,7 @@ func hud_state() -> Dictionary:
 
 	var status := PackedStringArray()
 	if _gripping:
-		status.append("Gripping %s · WASD pull%s" % ["rail" if _grip_rail else "surface",
+		status.append("Gripping %s%s" % ["rail · WASD pull" if _grip_rail else "surface",
 			"" if GameState.gravity_on else " · hold Space to push"])
 	elif not GameState.gravity_on and has_jetpack:
 		status.append("Jetpack %.1f m/s · WASD Space Ctrl thrust · Q/E roll" % velocity.length())
@@ -1350,6 +1337,14 @@ func _bot_steps() -> Array:
 		# A secured tank can't be grabbed.
 		[14.5, func() -> void: _bot_reach_for(_bot_item(), Vector3(-1.0, 0, 0))],
 		[15.0, func() -> void: _bot_grip = false],
+		# Grip the bay's floor and hold each movement key: the hand stays put.
+		[15.5, func() -> void: _bot_grip_floor(Vector3(2.0, 0.05, 2.0))],
+		[16.0, func() -> void: _bot_move = Vector2(0, -1)],
+		[16.8, func() -> void: _bot_move = Vector2(1, 0)],
+		[17.6, func() -> void: _bot_move = Vector2(0, 1)],
+		[18.4, func() -> void: _bot_move = Vector2(-1, 0)],
+		[19.2, func() -> void: _bot_move = Vector2.ZERO],
+		[19.5, func() -> void: _bot_grip = false],
 		# The "items-host" host takes the tank at host 19 s (about client 17 s).
 		# Grip can't grab it from the host's hand, and a grab sent anyway (as
 		# from a stale view) is denied: the host keeps it.
@@ -1385,6 +1380,13 @@ func _bot_look_from(at: Vector3, target: Node3D) -> void:
 func _bot_aim_at_rail() -> void:
 	_bot_teleport(Vector3(18.0, 12.1, -3.5))
 	reset_look(0.0, deg_to_rad(-20.0))
+	_bot_grip = true
+
+
+## Puts the feet at `at`, looking down, and holds Grip to catch the floor.
+func _bot_grip_floor(at: Vector3) -> void:
+	_bot_teleport(at)
+	reset_look(0.0, deg_to_rad(-80.0))
 	_bot_grip = true
 
 
