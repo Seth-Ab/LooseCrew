@@ -249,6 +249,8 @@ func _initialize() -> void:
 	print("WORLD %s" % _run_name)
 	_phases = [
 		["ladder climb and mantle (gravity on)", 8.0, _phase_ladder.bind(W)],
+		["no push off the ladder with gravity on, nor from a charge started in zero-g", 8.0,
+			_phase_no_push.bind(W)],
 		["floor grip stores no speed (zero-g)", 4.0, _phase_floor_grip],
 		["charged push up the shaft and catch", 8.0, _phase_push],
 		["thruster pulse and cooldown", 5.0, _phase_thruster],
@@ -278,6 +280,7 @@ func _initialize() -> void:
 	if W.has("bridge_climb"):
 		_phases.append(["bridge ladder: climb and mantle onto the platform (gravity on)", 8.0,
 			_phase_ladder.bind(W.bridge_climb)])
+		_phases.append(["bridge ladder: no push off it with gravity on", 8.0, _phase_no_push.bind(W.bridge_climb)])
 		_phases.append(["bridge ladder: from the crew hall back down (gravity on)", 10.0, _phase_descent])
 	if W.has("zero_g_route"):
 		_phases.append(["bridge ladder: pull up, through to the crew hall and back (zero-g)", 20.0,
@@ -420,6 +423,102 @@ func _check_mantle(pos: Vector3, climb: Dictionary) -> bool:
 	_d.mantle_t = _phase_t
 	_d.waiting = "the player to settle on the deck"
 	return false
+
+
+## Holding on partway up a ladder, looking up: Space held for a full charge and
+## let go must neither charge nor launch with gravity on. Then a charge started
+## in zero-g must be gone once gravity comes on, both when Space is let go right
+## then and when it's held until gravity is off again.
+func _phase_no_push(_delta: float, climb: Dictionary) -> bool:
+	if _d.is_empty():
+		_set_gravity(true)
+		_teleport(climb.ladder[0], climb.ladder[1], 0.0)
+		Input.action_press("grip")
+		Input.action_press("move_forward")
+		_d.stage = "climb"
+		_d.waiting = "the climb to y=%.1f" % climb.climb_timed.x
+	var pos := _player.global_position
+	var t: float = _phase_t - _d.get("stage_t", 0.0)
+	if _d.stage == "climb":
+		if pos.y >= climb.climb_timed.x:
+			Input.action_release("move_forward")
+			_head.rotation.x = deg_to_rad(80.0)  # up the ladder
+			_no_push_stage("settle", "the grip to settle")
+		return false
+	if not _player.is_gripping() or _player._grip_rail == null:
+		return _fail("let go of the ladder during '%s'" % _d.stage)
+	if _d.has("from"):
+		if pos.distance_to(_d.from) > 0.05:
+			return _fail("moved %.2f m up the ladder during '%s'" % [pos.y - _d.from.y, _d.stage])
+		if _player.velocity.length() > STILL_SPEED:
+			return _fail("velocity %.2f m/s during '%s'" % [_player.velocity.length(), _d.stage])
+	var hud: Dictionary = _player.hud_state()
+	var charging: bool = hud.charge >= 0.0
+	var offered: bool = hud.status.contains("Space to push")
+	# Gravity and input changes take a frame to reach the player.
+	if t > 0.1:
+		var zero_g: bool = _d.stage in ["charge in zero-g", "charge again", "gravity off again", "let go in zero-g"]
+		if offered != zero_g:
+			return _fail("the HUD %s the push during '%s'" % ["offers" if offered else "doesn't offer", _d.stage])
+		if charging != (_d.stage in ["charge in zero-g", "charge again"]):
+			return _fail("the push is %s during '%s'" % ["charging" if charging else "not charging", _d.stage])
+	match _d.stage:
+		"settle":
+			if t > 0.5:
+				_d.from = pos
+				Input.action_press("push")
+				_no_push_stage("hold Space", "Space held with gravity on")
+		"hold Space":
+			if t > P.CHARGE_TIME_S + 0.15:
+				Input.action_release("push")
+				_no_push_stage("let go", "Space let go with gravity on")
+		"let go":
+			if t > 0.4:
+				_set_gravity(false)
+				_no_push_stage("zero-g", "gravity off")
+		"zero-g":
+			if t > 0.05:
+				Input.action_press("push")
+				_no_push_stage("charge in zero-g", "a charge in zero-g")
+		"charge in zero-g":
+			if t > 0.3:
+				_set_gravity(true)
+				_no_push_stage("gravity on", "gravity to drop the charge")
+		"gravity on":
+			if t > 0.2:
+				Input.action_release("push")
+				_no_push_stage("let go after the charge", "Space let go after gravity came on")
+		"let go after the charge":
+			if t > 0.4:
+				_set_gravity(false)
+				_no_push_stage("zero-g again", "gravity off")
+		"zero-g again":
+			if t > 0.05:
+				Input.action_press("push")
+				_no_push_stage("charge again", "a second charge in zero-g")
+		"charge again":
+			if t > 0.3:
+				_set_gravity(true)
+				_no_push_stage("gravity on again", "gravity to drop the second charge")
+		"gravity on again":
+			if t > 0.2:
+				_set_gravity(false)
+				_no_push_stage("gravity off again", "gravity off with Space still held")
+		"gravity off again":
+			if t > 0.2:
+				Input.action_release("push")
+				_no_push_stage("let go in zero-g", "Space let go in zero-g")
+		"let go in zero-g":
+			if t > 0.4:
+				print("  held on at %s throughout" % _fmt(pos))
+				return true
+	return false
+
+
+func _no_push_stage(stage: String, waiting: String) -> void:
+	_d.stage = stage
+	_d.stage_t = _phase_t
+	_d.waiting = waiting
 
 
 ## Gravity on: from the crew hall, walk through the opening onto the platform,

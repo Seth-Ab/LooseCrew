@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Headless movement regression test. Hosts a session and drives the host's
 # player with scripted input (tools/movement_test.gd): ladder climb and mantle
-# with gravity on, a zero-g floor grip that must not store up speed, a full
+# with gravity on, no push off a ladder with gravity on (nor from a charge
+# started in zero-g), a zero-g floor grip that must not store up speed, a full
 # charged push up the shaft with a catch at the top, a thruster pulse with
 # its cooldown, and a slide along a rail across the view with D and then A
 # (gravity on and off). With a jetpack, it thrusts along each of the body's

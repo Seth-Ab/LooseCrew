@@ -6,7 +6,8 @@ extends CharacterBody3D
 ##
 ## Controls:
 ##   Gravity on:  WASD walk, Space jump. Grip (LMB) works on rails only, so
-##                ladders can be climbed.
+##                ladders can be climbed. Space does nothing while gripping:
+##                pushing off is for zero-g only.
 ##   Gravity off: hold Grip to catch any surface or rail in reach (hold it
 ##                before you arrive and it catches as soon as one is in reach).
 ##                While gripping a surface, WASD pulls you hand over hand
@@ -714,8 +715,11 @@ func _grip_move(delta: float) -> void:
 		spring = offset / dist * minf((HOLD_DISTANCE * 0.5 - dist) * GRIP_SPRING, CLIMB_SPEED)
 	velocity = velocity.lerp(climb + spring, 1.0 - exp(-CATCH_DAMPING * delta))
 
-	# Aimed push: hold to charge, release to launch along the view.
-	if _just_pressed("push"):
+	# Aimed push, in zero-g only (or it would outrun climbing a ladder): hold
+	# to charge, release to launch along the view. Gravity coming on drops the charge.
+	if GameState.gravity_on:
+		_push_charge = -1.0
+	elif _just_pressed("push"):
 		_push_charge = 0.0
 	elif _push_charge >= 0.0:
 		_push_charge += delta
@@ -1108,8 +1112,8 @@ func hud_state() -> Dictionary:
 
 	var status := PackedStringArray()
 	if _gripping:
-		status.append("Gripping %s · WASD pull · hold Space to push" % (
-			"rail" if _grip_rail else "surface"))
+		status.append("Gripping %s · WASD pull%s" % ["rail" if _grip_rail else "surface",
+			"" if GameState.gravity_on else " · hold Space to push"])
 	elif not GameState.gravity_on and has_jetpack:
 		status.append("Jetpack %.1f m/s · WASD Space Ctrl thrust · Q/E roll" % velocity.length())
 	elif not GameState.gravity_on:
