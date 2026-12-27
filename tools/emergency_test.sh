@@ -126,16 +126,43 @@ console="$(sed 's/.*\[main\] console \(.*\) t=.*/\1/' <<<"$console")"
 REPORT+=("client's bridge console: $console")
 # Both clients' consoles show the host's text. The air level and the clock keep
 # moving, so they're compared as numbers above and masked here.
-console_views() {  # console_views LOG: each different console text, in order
-	sed -n 's/.*\[main\] console \(.*\) t=.*/\1/p' "$1" | sed 's/[0-9]*%/N%/; s/[0-9]*:[0-9][0-9] LEFT/N LEFT/' | uniq
+console_texts() {  # console_texts LOG: the console text of every sample
+	sed -n 's/.*\[main\] console \(.*\) t=.*/\1/p' "$1"
 }
+console_views() {  # console_views < TEXTS: each different console text, in order
+	sed 's/[0-9]*%/N%/; s/[0-9]*:[0-9][0-9] LEFT/N LEFT/' | uniq
+}
+# The failure and the air's new rate reach a client as two RPCs, about a frame
+# apart. In between, its console shows the alarm with the air still at 100% and
+# no time left. --fail-recycler fires in step with the once-a-second samples, so
+# one often lands there on the client and not on the host. skip_failure_gap
+# drops that one sample, only if the sample before it is all normal and the one
+# after it is the same alarm with the time left. Anything else is still compared.
+skip_failure_gap() {  # skip_failure_gap < TEXTS
+	awk '
+		{ text[NR] = $0 }
+		END {
+			normal = "SHIP STATUS | ALL SYSTEMS NORMAL | CABIN AIR 100%"
+			alarm = "SHIP STATUS | ALARM: OXYGEN RECYCLER FAILED | LOCATION: ENGINE ROOM | FAULT: CARTRIDGE SPENT | CABIN AIR "
+			for (i = 1; i <= NR; i++) {
+				if (!skipped && text[i] == alarm "100%" && text[i - 1] == normal \
+						&& index(text[i + 1], alarm) == 1 && text[i + 1] ~ /[0-9]%  [0-9]+:[0-9][0-9] LEFT$/) {
+					skipped = 1
+					continue
+				}
+				print text[i]
+			}
+		}'
+}
+HOST_VIEWS="$(console_texts "$H" | console_views)"
 for log in "$R" "$L"; do
 	name="$(basename "$log" .log)"
-	console_views "$log" | grep "ALARM: OXYGEN RECYCLER FAILED | LOCATION: ENGINE ROOM" >/dev/null \
+	views="$(console_texts "$log" | skip_failure_gap | console_views)"
+	grep "ALARM: OXYGEN RECYCLER FAILED | LOCATION: ENGINE ROOM" <<<"$views" >/dev/null \
 		|| fail "$name client's console never showed the alarm"
 	while IFS= read -r view; do
-		console_views "$H" | grep -xF "$view" >/dev/null || fail "$name client's console showed '$view', which the host's never did"
-	done < <(console_views "$log")
+		grep -xF "$view" <<<"$HOST_VIEWS" >/dev/null || fail "$name client's console showed '$view', which the host's never did"
+	done <<<"$views"
 done
 REPORT+=("both clients' consoles, the late joiner's included, show the same texts as the host's")
 
