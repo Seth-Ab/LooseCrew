@@ -21,6 +21,10 @@ const THRUSTERS := {
 	"efficient": {"gas": 1.2, "thrust": 1.5},
 	"heavy": {"gas": 6.0, "thrust": 5.0},
 }
+## How long a trip takes: this times its parsecs over the thrust, and at least the
+## minimum. Placeholder numbers.
+const MINUTES_PER_PARSEC := 2.0
+const MIN_TRIP_MINUTES := 1.0
 
 ## Replicated from the host. See EngineView.
 var state := {}
@@ -102,6 +106,22 @@ func thrust() -> float:
 func fuel_range() -> float:
 	var use := gas_per_parsec()
 	return state.fuel / use if use > 0.0 else 0.0
+
+
+## How much gas the fitted cells hold when full.
+func capacity() -> float:
+	return state.cells * EngineView.CELL
+
+
+## Gas a trip uses with what's running now.
+func trip_gas(parsecs: float) -> float:
+	return parsecs * gas_per_parsec()
+
+
+## How long a trip takes with what's running now. INF when nothing runs.
+func trip_minutes(parsecs: float) -> float:
+	var power := thrust()
+	return maxf(MINUTES_PER_PARSEC * parsecs / power, MIN_TRIP_MINUTES) if power > 0.0 else INF
 
 
 func _total(what: String) -> float:

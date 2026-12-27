@@ -1,0 +1,213 @@
+class_name ContractBoard
+extends Node
+## The contracts on offer aboard, which one the crew is looking at and which one
+## it has taken. The contract terminal shows them, and its docket takes one.
+##
+## Authority: the host picks the offers when the session starts and owns `state`.
+## It sends the whole of it as a reliable RPC on every change, and to a peer when
+## it connects. Contracts travel as ids, because every peer has the same catalog
+## (ContractDef). check() works from EngineSystem's replicated state, so every
+## peer gets the same answer without it being sent.
+
+## The state changed, on every peer.
+signal changed
+## The crew took the contract with this id, or gave it up (""), on every peer.
+signal taken_changed(id: String)
+
+## Whether the ship, as it is now, can fly a contract.
+enum Reach { IN_RANGE, FUEL_STOP, TOO_FAR, NO_THRUST }
+
+const REACH_NAMES := {
+	Reach.IN_RANGE: "in range",
+	Reach.FUEL_STOP: "in range with a fuel stop",
+	Reach.TOO_FAR: "too far",
+	Reach.NO_THRUST: "no thrust",
+}
+const MIN_OFFERS := 4
+const MAX_OFFERS := 5
+const NOTHING := {"offers": [], "showing": "", "taken": ""}
+
+## Replicated from the host. "offers" holds contract ids in order, "showing" is one
+## of them, and "taken" is one of them or "".
+var state := NOTHING.duplicate(true)
+
+var _catalog: Array[ContractDef] = ContractDef.load_catalog()
+# The offers to start with, from --contracts. Empty picks them at random.
+var _start_offers: Array[String] = []
+
+
+func _ready() -> void:
+	add_to_group("contract_board")
+	multiplayer.peer_connected.connect(_on_peer_connected)
+	Network.session_ended.connect(func(_reason: String) -> void: _set_state(NOTHING))
+
+
+static func find(tree: SceneTree) -> ContractBoard:
+	return tree.get_first_node_in_group("contract_board") as ContractBoard
+
+
+## The offers of sessions this peer hosts, instead of random ones. For tests, so
+## any number goes. Call it before hosting.
+func set_start(ids: PackedStringArray) -> void:
+	_start_offers.clear()
+	for id in ids:
+		if contract(id) == null:
+			push_warning("Unknown contract '%s'. Known: %s" % [id,
+				", ".join(_catalog.map(func(def: ContractDef) -> String: return def.id))])
+		elif not id in _start_offers:
+			_start_offers.append(id)
+
+
+# --- What's on offer -------------------------------------------------------------
+
+func catalog() -> Array[ContractDef]:
+	return _catalog
+
+
+## The contract with this id, or null.
+func contract(id: String) -> ContractDef:
+	for def in _catalog:
+		if def.id == id:
+			return def
+	return null
+
+
+func offers() -> Array[ContractDef]:
+	var defs: Array[ContractDef] = []
+	for id: String in state.offers:
+		defs.append(contract(id))
+	return defs
+
+
+## The offer being looked at. Null outside a session.
+func showing() -> ContractDef:
+	return contract(state.showing)
+
+
+## The contract the crew is on, or null.
+func taken() -> ContractDef:
+	return contract(state.taken)
+
+
+## What the ship can do with a contract as it is now: "reach" (a Reach), "gas" the
+## trip uses, and "minutes" with handling. With no thrust, gas is 0 and minutes INF.
+## A fuel stop fills the tank. Where the stop is waits for the route chart.
+func check(def: ContractDef) -> Dictionary:
+	var engines := EngineSystem.find(get_tree())
+	if engines == null or engines.thrust() <= 0.0:
+		return {"reach": Reach.NO_THRUST, "gas": 0.0, "minutes": INF}
+	var gas := engines.trip_gas(def.parsecs)
+	var fuel: float = engines.state.fuel
+	var reach := Reach.TOO_FAR
+	if _covers(fuel, gas):
+		reach = Reach.IN_RANGE
+	elif _covers(fuel + def.fuel_stops * engines.capacity(), gas):
+		reach = Reach.FUEL_STOP
+	return {"reach": reach, "gas": gas, "minutes": engines.trip_minutes(def.parsecs) + def.handling_minutes}
+
+
+## A trip that uses the very last of the gas still counts.
+static func _covers(fuel: float, gas: float) -> bool:
+	return fuel > gas or is_equal_approx(fuel, gas)
+
+
+## For logs, for example "recycler,goats,window,beacon showing goats taken none:
+## 27.0 gas 26.0 min in range".
+func describe() -> String:
+	var text := "%s showing %s taken %s" % [",".join(state.offers) if state.offers else "none",
+		state.showing if state.showing else "none", state.taken if state.taken else "none"]
+	var def := showing()
+	if def == null:
+		return text
+	var trip := check(def)
+	return "%s: %.1f gas %.1f min %s" % [text, trip.gas, trip.minutes, REACH_NAMES[trip.reach]]
+
+
+# --- Host --------------------------------------------------------------------------
+
+## Host only, once the engines have started: puts up the session's offers.
+func host_start() -> void:
+	var ids := _start_offers if _start_offers else pick_offers()
+	_send({"offers": ids.duplicate(), "showing": ids[0], "taken": ""})
+
+
+## Four or five different contracts in a random order, one of them gentle and in
+## range of the ship as it is. If none is, the nearest gentle one stands in.
+func pick_offers() -> Array[String]:
+	var gentle := _catalog.filter(func(def: ContractDef) -> bool: return def.is_gentle())
+	var near := gentle.filter(func(def: ContractDef) -> bool: return check(def).reach == Reach.IN_RANGE)
+	if near.is_empty():
+		gentle.sort_custom(func(a: ContractDef, b: ContractDef) -> bool: return a.parsecs < b.parsecs)
+		near = [gentle[0]]
+	var sure: ContractDef = near.pick_random()
+	var others := _catalog.filter(func(def: ContractDef) -> bool: return def != sure)
+	others.shuffle()
+	var ids: Array[String] = [sure.id]
+	for def: ContractDef in others.slice(0, randi_range(MIN_OFFERS, MAX_OFFERS) - 1):
+		ids.append(def.id)
+	ids.shuffle()
+	return ids
+
+
+## Host only. Puts the crew on a contract that's on offer. False if it isn't, or if
+## the crew already has one. It doesn't check the range: whoever calls it decides.
+func host_take(id: String) -> bool:
+	if not _is_host() or state.taken != "" or not id in state.offers:
+		return false
+	_send(state.merged({"taken": id}, true))
+	return true
+
+
+## Host only. Gives up the contract the crew has taken. False if there's none.
+func host_give_up() -> bool:
+	if not _is_host() or state.taken == "":
+		return false
+	_send(state.merged({"taken": ""}, true))
+	return true
+
+
+## Ask the host to show the next offer (1) or the one before (-1), round and round.
+## It's a step and not an id, so two quick presses under latency count twice. Safe
+## to call on any peer.
+func request_step(by: int) -> void:
+	if multiplayer.is_server():
+		_rpc_step(by)
+	else:
+		_rpc_step.rpc_id(1, by)
+
+
+@rpc("any_peer", "reliable")
+func _rpc_step(by: int) -> void:
+	if not _is_host() or state.offers.is_empty() or by == 0:
+		return
+	var at: int = state.offers.find(state.showing) + signi(by)
+	_send(state.merged({"showing": state.offers[posmod(at, state.offers.size())]}, true))
+
+
+func _is_host() -> bool:
+	return multiplayer.is_server() and Network.is_in_session()
+
+
+func _send(to: Dictionary) -> void:
+	_apply_state.rpc(to)
+
+
+func _on_peer_connected(peer_id: int) -> void:
+	if multiplayer.is_server():
+		_apply_state.rpc_id(peer_id, state)
+
+
+# --- Every peer ----------------------------------------------------------------------
+
+@rpc("authority", "call_local", "reliable")
+func _apply_state(to: Dictionary) -> void:
+	_set_state(to)
+	print("[contracts] %s" % describe())
+
+
+func _set_state(to: Dictionary) -> void:
+	var was: String = state.taken
+	state = to.duplicate(true)
+	changed.emit()
+	if state.taken != was:
+		taken_changed.emit(state.taken)
