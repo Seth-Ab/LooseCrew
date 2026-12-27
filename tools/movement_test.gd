@@ -26,6 +26,16 @@ const ROUTE_PUSH_SPEED := 3.0
 const OVERALL_TIMEOUT_S := 150.0  # The Jerry-Rig takes about 85 s. Each phase has its own limit too.
 const ROOM_MARGIN := 0.05
 const STILL_SPEED := 0.1
+## The even-movement phase: the frame rates it draws at, how long each move settles
+## and is then watched, how far a drawn frame's movement may be off (as a share of
+## an average frame's), and how far a held item or the grip marker may move
+## against the view in a frame (m).
+const DRAWN_FPS: Array[int] = [60, 120, 144]
+const EVEN_MOVES: Array[String] = ["walk", "drift", "rail", "item"]
+const EVEN_SETTLE_S := 0.45
+const EVEN_WATCH_S := 0.3
+const EVEN_TOLERANCE := 0.1
+const VIEW_TOLERANCE := 0.005
 const MOVE_KEYS: Array[String] = ["move_forward", "move_right", "move_back", "move_left"]
 
 ## Per world: the regions the player's feet must stay in, where each phase
@@ -261,6 +271,7 @@ func _initialize() -> void:
 		["floor grip holds still under WASD and stores no speed (zero-g)", 6.0, _phase_floor_grip],
 		["charged push up the shaft and catch", 8.0, _phase_push],
 		["thruster pulse and cooldown", 5.0, _phase_thruster],
+		["the view and loose items move evenly at %s fps" % ", ".join(DRAWN_FPS), 20.0, _phase_even_frames],
 		["slide along a rail across the view with D and A (gravity on)", 6.0,
 			_phase_rail_slide.bind(true)],
 		["slide along a rail across the view with D and A (zero-g)", 6.0,
@@ -1273,6 +1284,117 @@ func _phase_no_jetpack(_delta: float) -> bool:
 			if _phase_t - _d.stage_t > 0.2:
 				return _fail("no thruster pulse without a jetpack")
 	return false
+
+
+## Runs after every other node each drawn frame, when what's drawn is in place.
+class FrameWatcher extends Node:
+	var watch: Callable
+
+	func _process(delta: float) -> void:
+		watch.call(delta)
+
+
+## The player and loose items move 60 times a second, but must be drawn moving by
+## an even amount in every frame at any frame rate. At each of DRAWN_FPS: walk,
+## drift, slide along a rail, and watch an item drift, all at a steady speed.
+## Every drawn frame must move by its share of that speed (_watch_frame), and the
+## teleport to each start must not slide.
+func _phase_even_frames(_delta: float) -> bool:
+	if _d.is_empty():
+		_d.watcher = FrameWatcher.new()
+		_d.watcher.watch = _watch_frame
+		_d.watcher.process_priority = 10000
+		root.add_child(_d.watcher)
+		_d.i = -1
+		_d.stage_t = -INF
+	if _phase_t - _d.stage_t < EVEN_SETTLE_S + EVEN_WATCH_S:
+		return false
+	var count := EVEN_MOVES.size()
+	if _d.i >= 0:
+		var fps: int = DRAWN_FPS[_d.i / count]
+		if _d.frames < fps * EVEN_WATCH_S * 0.5:
+			return _fail("drew only %d frames in %.1f s at %d fps" % [_d.frames, EVEN_WATCH_S, fps])
+		print("  %d fps, %s: %d frames, worst %.0f%% off" % [fps, _d.move, _d.frames, _d.worst * 100.0])
+	_d.i += 1
+	if _d.i == count * DRAWN_FPS.size():
+		Engine.max_fps = 0
+		_d.watcher.queue_free()
+		return true
+	_release_all()
+	Engine.max_fps = DRAWN_FPS[_d.i / count]
+	_d.move = EVEN_MOVES[_d.i % count]
+	_d.waiting = "%s at %d fps" % [_d.move, Engine.max_fps]
+	_d.stage_t = _phase_t
+	_d.frames = 0
+	_d.worst = 0.0
+	_d.erase("last")
+	var hook := _take_hook()
+	if hook == null:
+		return false
+	_d.hook = hook
+	_set_gravity(_d.move == "walk")
+	var start: Array = W.rail_slide if _d.move == "rail" else W.hook_reel
+	_teleport(Vector3(start[0].x, 0.05, start[0].z), start[1], 0.0)
+	_d.teleported = true
+	match _d.move:
+		"walk":
+			Input.action_press("move_forward")
+		"drift":
+			_player.velocity = -_player.global_basis.z * 2.5
+		"rail":
+			var eyes := _player.global_position + Vector3.UP * _head.position.y
+			var to_rail: Vector3 = root.get_node("Main/World/Rails/" + start[2]).closest_point(eyes) - eyes
+			_head.rotation.x = atan2(to_rail.y, Vector2(to_rail.x, to_rail.z).length())
+			Input.action_press("grip")
+			Input.action_press("move_right")
+		"item":
+			hook.request_release(Transform3D(Basis.IDENTITY, _player.global_position + Vector3.UP),
+				-_player.global_basis.z * 2.0)
+	return false
+
+
+func _watch_frame(delta: float) -> void:
+	if _done or not _d.has("move"):
+		return
+	if _d.teleported:
+		# The first frame after the teleport already shows the new place, give or
+		# take a tick of movement.
+		_d.teleported = false
+		var off: float = _camera.global_position.distance_to(_player.global_position + Vector3.UP * 1.6)
+		if off > 0.15:
+			_fail("%s: the view is %.2f m from the body right after a teleport" % [_d.waiting, off])
+			return
+	if _phase_t - _d.stage_t < EVEN_SETTLE_S:
+		return
+	var item: bool = _d.move == "item"
+	var shell: Node3D = _d.hook.get_node("Barrel")
+	var now := {
+		"at": shell.global_position if item else _camera.global_position,
+		"hand": _camera.global_transform.affine_inverse() * shell.global_position,
+		"marker": _player.get_node("GripMarker").global_position - _camera.global_position,
+	}
+	if _d.has("last"):
+		var speed: float = _d.hook.linear_velocity.length() if item else _player.velocity.length()
+		if speed < 1.0:
+			_fail("%s: only moving at %.2f m/s" % [_d.waiting, speed])
+			return
+		var moved: float = now.at.distance_to(_d.last.at)
+		var off := absf(moved - speed * delta) * Engine.max_fps / speed
+		_d.worst = maxf(_d.worst, off)
+		_d.frames += 1
+		if off > EVEN_TOLERANCE:
+			_fail("%s: a frame of %.1f ms moved %.1f mm, expected %.1f" % [
+				_d.waiting, delta * 1000.0, moved * 1000.0, speed * delta * 1000.0])
+			return
+		if not item and now.hand.distance_to(_d.last.hand) > VIEW_TOLERANCE:
+			_fail("%s: the held item moved %.1f mm against the view in a frame" % [
+				_d.waiting, now.hand.distance_to(_d.last.hand) * 1000.0])
+			return
+		if _d.move == "rail" and now.marker.distance_to(_d.last.marker) > VIEW_TOLERANCE:
+			_fail("%s: the grip marker moved %.1f mm against the view in a frame" % [
+				_d.waiting, now.marker.distance_to(_d.last.marker) * 1000.0])
+			return
+	_d.last = now
 
 
 ## Gravity off, a jetpack on, at the open-space start, level and still.
