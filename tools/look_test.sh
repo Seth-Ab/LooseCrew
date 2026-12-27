@@ -10,34 +10,41 @@
 # unknown hair for the default. The client then changes suit mid-session, and
 # asks for a look for the host's player, which the host must ignore. A third
 # peer joins after that, wanting the client's color. All three must end up with
-# the same look for every player, no two suits alike.
+# the same look for every player, no two suits alike. The host bot quits at 13 s
+# and the clients quit when their session ends. Nothing is killed: on Windows a
+# killed Godot logs shutdown errors.
 # Pass --latency=MS to run the session part with simulated delay.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
 export PORT="${PORT:-24615}"
 LOG_DIR="$(mktemp -d)"
+WATCHDOG_S=45
 fail() { echo "FAIL: $1 (logs in $LOG_DIR)"; exit 1; }
 
 STATUS=0
 PORT=$((PORT + 1)) "$GODOT" --headless --path . -s res://tools/look_test.gd >"$LOG_DIR/bodies.log" 2>&1 &
 BODIES_PID=$!
 
-run() {  # run NAME SECONDS ARGS...: one headless instance logging to NAME.log
-	local name="$1" seconds="$2"; shift 2
+run() {  # run NAME ARGS...: one headless instance logging to NAME.log
+	local name="$1"; shift
 	"$GODOT" --headless --path . -- --port="$PORT" --world=test_room --quit-on-end "$@" >"$LOG_DIR/$name.log" 2>&1 &
-	local pid=$!
-	PIDS+=("$pid")
-	( sleep "$seconds"; kill "$pid" 2>/dev/null ) &
+	PIDS+=($!)
 }
 PIDS=()
-run host 14 --host --look=name:Ann,suit_color:brick "$@"
+run host --host --bot-look-host --look=name:Ann,suit_color:brick "$@"
 sleep 1
-run client 13 --join=127.0.0.1 --bot-look --look=name:Bo,suit_color:brick,hair:antlers,number:42 "$@"
+run client --join=127.0.0.1 --bot-look --look=name:Bo,suit_color:brick,hair:antlers,number:42 "$@"
 sleep 6.5
-run late 6 --join=127.0.0.1 --look=name:Cy,suit_color:navy "$@"
-for pid in "${PIDS[@]}"; do wait "$pid" 2>/dev/null || true; done
+run late --join=127.0.0.1 --look=name:Cy,suit_color:navy "$@"
+
+( sleep "$WATCHDOG_S"; touch "$LOG_DIR/watchdog"; kill "${PIDS[@]}" 2>/dev/null ) &
+WATCHDOG_PID=$!
+for pid in "${PIDS[@]}"; do wait "$pid" || true; done
+kill "$WATCHDOG_PID" 2>/dev/null || true
+wait "$WATCHDOG_PID" 2>/dev/null || true
 wait "$BODIES_PID" || STATUS=$?
+[ ! -e "$LOG_DIR/watchdog" ] || fail "an instance was still running after ${WATCHDOG_S} s"
 
 grep -E "^(PASS|FAIL|  )" "$LOG_DIR/bodies.log" || true
 [ "$STATUS" -eq 0 ] || fail "look_test.gd exited with status $STATUS"
