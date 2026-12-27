@@ -44,6 +44,7 @@ Closes #
 | `tools/engine_test.sh` | | |
 | `tools/contract_test.sh` | | |
 | `tools/look_test.sh` | | |
+| `tools/settings_test.sh` | | |
 | `tools/rooms_test.sh` | | n/a |
 | New tests (name them) | | |
 

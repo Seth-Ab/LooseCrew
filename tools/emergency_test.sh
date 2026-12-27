@@ -84,23 +84,40 @@ air() {
 item() {  # item LOG NAME
 	sed -n "s/.*\[main\] item $2 at ([^)]*) ([^:]*: \(.*\)) t=\([0-9.]*\)$/\2 \1/p" "$1"
 }
+# How long the news of the failure can take to reach a client: the simulated
+# delay, its jitter (DEFAULT_SIMULATED_JITTER_MS in network_manager.gd) and 50 ms
+# for the few frames in which both ends send, receive and sample.
+LATENCY_MS=0
+for arg in "$@"; do
+	case "$arg" in --latency=*) LATENCY_MS="${arg#*=}" ;; esac
+done
+NEWS_DELAY_S="$(awk -v ms="$LATENCY_MS" 'BEGIN { print (ms + (ms > 0 ? 30 : 0) + 50) / 1000 }')"
 # compare_air HOST_AIR CLIENT_AIR: for every client sample taken while the
 # host's air was running down (both neighbouring host samples alarmed and
 # above 0), print the largest gap to the host's interpolated level. Exit 1 if
-# it's above AIR_TOLERANCE or there are fewer than 3 such samples.
+# it's above AIR_TOLERANCE, there are fewer than 3 such samples, or the client
+# shows no alarm in one of them. --fail-recycler fires in step with the
+# once-a-second samples, so the host's first alarmed one can come before the
+# client can know. So one client sample may still be without the alarm, only
+# within NEWS_DELAY_S of that host sample, and only if the client's next one has it.
 compare_air() {
-	awk -v tol="$AIR_TOLERANCE" '
-		NR == FNR { t[NR] = $1; c[NR] = $2; a[NR] = $4; n = NR; next }
-		{
-			for (i = 1; i < n; i++) if (t[i] <= $1 && $1 <= t[i + 1]) break
-			if (i >= n || a[i] != "on" || a[i + 1] != "on" || c[i + 1] <= 0 || c[i] >= 100) next
-			if ($4 != "on") { printf "client shows alarm %s at t=%s while the host has it on", $4, $1; exit 1 }
-			h = c[i] + (c[i + 1] - c[i]) * ($1 - t[i]) / (t[i + 1] - t[i])
-			d = h - $2; if (d < 0) d = -d
-			if (d > worst) worst = d
-			count++
-		}
+	awk -v tol="$AIR_TOLERANCE" -v news="$NEWS_DELAY_S" '
+		NR == FNR { t[NR] = $1; c[NR] = $2; a[NR] = $4; n = NR; if ($4 == "on" && !first) first = NR; next }
+		{ m++; ct[m] = $1; cc[m] = $2; ca[m] = $4 }
 		END {
+			for (k = 1; k <= m; k++) {
+				for (i = 1; i < n; i++) if (t[i] <= ct[k] && ct[k] <= t[i + 1]) break
+				if (i >= n || a[i] != "on" || a[i + 1] != "on" || c[i + 1] <= 0 || c[i] >= 100) continue
+				if (ca[k] != "on") {
+					if (!skipped && i == first && ct[k] - t[i] <= news && ca[k + 1] == "on") { skipped = 1; continue }
+					printf "client shows alarm %s at t=%s while the host has it on", ca[k], ct[k]
+					exit 1
+				}
+				h = c[i] + (c[i + 1] - c[i]) * (ct[k] - t[i]) / (t[i + 1] - t[i])
+				d = h - cc[k]; if (d < 0) d = -d
+				if (d > worst) worst = d
+				count++
+			}
 			if (count < 3) { printf "only %d comparable samples", count; exit 1 }
 			printf "%d samples, worst %.1f points", count, worst
 			exit (worst <= tol ? 0 : 1)

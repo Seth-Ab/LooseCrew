@@ -69,6 +69,9 @@ extends CharacterBody3D
 ##   Locker:      C opens the crew locker (CrewLocker) to change how you look.
 ##                Your player stands still or keeps its grip meanwhile
 ##                (input_locked).
+##   Settings:    Esc opens the settings (SettingsMenu), which lock the input
+##                the same way. Settings holds the mouse sensitivity, invert
+##                and field of view used here.
 ##   Debug:       F6 (host only) fails the oxygen recycler.
 ##
 ## Look: the owning peer sends its look (CrewLook) to the host, which cleans it
@@ -175,7 +178,8 @@ var has_jetpack := false
 ## What this player looks like, as the host decided it (see CrewLook). It
 ## travels like has_jetpack: in the spawn data, then by reliable RPC.
 var look := CrewLook.DEFAULT.duplicate()
-## Owning peer: ignore movement and actions while the crew locker is open.
+## Owning peer: ignore movement and actions while the crew locker or the settings
+## are open.
 var input_locked := false:
 	set(value):
 		input_locked = value
@@ -289,6 +293,8 @@ func _ready() -> void:
 	_camera.current = is_local
 	if is_local:
 		add_to_group("local_player")
+		_use_field_of_view()
+		Settings.changed.connect(_use_field_of_view)
 		_write_sync()
 	else:
 		global_position = sync_position
@@ -312,6 +318,10 @@ func _ready() -> void:
 		print("[player] %s has a jetpack" % name)
 	if is_local:
 		request_look(CrewLook.mine)
+
+
+func _use_field_of_view() -> void:
+	_camera.fov = Settings.values.field_of_view
 
 
 func peer_id() -> int:
@@ -461,7 +471,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_released("roll_right"):
 		_roll_right_blocked = false
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_turn(event.relative * MOUSE_SENSITIVITY)
+		_turn(Settings.mouse_look(event.screen_relative) * MOUSE_SENSITIVITY)
 	elif event.is_action_pressed("interact"):
 		# Jetpacking, E with nothing to act on rolls (roll_right) instead.
 		if not _free or _grab_item or interact_target():

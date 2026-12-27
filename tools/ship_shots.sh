@@ -27,7 +27,7 @@ for arg in "$@"; do
 		*) echo "Unknown option: $arg"; sed -n '7,8s/^# *//p' "$0"; exit 2 ;;
 	esac
 done
-FLAGS=(--engine-preset="$STAGE")
+FLAGS=(--engine-preset="$STAGE" --settings=)  # The default settings, not the player's.
 [ "$STAGE" = day-one ] || FLAGS+=(--stabilizer-preset=better)
 if [ "$SHOTS_PERF" = 0 ]; then
 	[ -n "$SHOTS_OUT" ] || SHOTS_OUT="$(mktemp -d)"

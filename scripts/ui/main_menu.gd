@@ -1,8 +1,9 @@
 extends CanvasLayer
-## Host/join screen, with a way into the crew locker. It hides while in a
-## session and comes back with a reason when the session ends.
+## Host/join screen, with a way into the crew locker and the settings. It hides
+## while in a session and comes back with a reason when the session ends.
 
 signal locker_pressed
+signal settings_pressed
 
 @onready var _host_button: Button = %HostButton
 @onready var _join_button: Button = %JoinButton
@@ -15,6 +16,7 @@ func _ready() -> void:
 	_join_button.pressed.connect(_on_join_pressed)
 	_address_edit.text_submitted.connect(func(_text: String) -> void: _on_join_pressed())
 	%LockerButton.pressed.connect(locker_pressed.emit)
+	%SettingsButton.pressed.connect(settings_pressed.emit)
 	Network.session_started.connect(hide)
 	Network.session_ended.connect(_on_session_ended)
 
