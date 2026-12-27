@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ContractDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/contract_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "window"
+kind = "Fragile"
+title = "One very large window"
+client_line = "It's for a wall that's already been removed."
+place = "relay"
+parsecs = 9.0
+pay = 650
+danger = 2
+awkwardness = 4
+handling_minutes = 5.0
+cargo = "1 sheet, two people"
+rule = "Every hard knock costs 50"
+reward_pool = "General"
