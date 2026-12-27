@@ -1,8 +1,8 @@
 extends Node3D
 ## The observation deck: a balcony in the top half of the engine room, level
 ## with the crew deck, through the doorway at the aft end of the crew hall. It
-## stops at x 5.5, so the upright rail on the starboard wall (EngineRailUp) runs
-## past its open end: float up there, or drop to the engine room floor. The
+## stops at x 5.5, short of the starboard wall, and that end is open: in zero-g,
+## push off the engine room floor and float up there, or drop down to it. The
 ## rails you hold (the top of the railing and the uprights beside the doorway)
 ## are under Rails in jerry_rig.tscn, and the doorway's walls are under Hull.
 

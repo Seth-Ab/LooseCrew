@@ -41,11 +41,14 @@ const STILL_SPEED := 0.1
 ## forward to z "walk_to_z", face "back_yaw", back off the edge, grip the ladder
 ## once the feet pass x "grip_x" and climb down to "floor_y".
 ## "zero_g_route" (optional): "start" beside a ladder ([feet position, yaw]), the
-## feet height to pull up to, then legs of [where to push toward, the region the
-## feet must end up in, whether to catch something there or just drift through].
-## "deck_route" (optional): another such route. "railing" (optional): "starts"
-## to walk into a railing from, facing "yaw", staying in "deck", and a floor area
-## "under" the deck that must have "headroom" (m) clear of anything solid.
+## feet height to pull up to ("pull_to_y"), then legs of [where to push toward,
+## the region the feet must end up in, whether to catch something there or just
+## drift through].
+## "deck_route" (optional): another such route. Without "pull_to_y" it starts by
+## gripping the floor at "start", and nothing moves by hand.
+## "railing" (optional): "starts" to walk into a railing from, facing "yaw",
+## staying in "deck", and a floor area "under" the deck that must have "headroom"
+## (m) clear of anything solid.
 ## "sealed_from" (optional): eye positions that must see only the ship's inside.
 ## "stabilizer" (optional): the gravity stabilizer's path under Main, "stand"
 ## (feet) to work its controls from, and "aisle": [feet, yaw, the z to walk to],
@@ -158,13 +161,14 @@ const WORLDS := {
 			"under": AABB(Vector3(-6.7, 0.0, 4.9), Vector3(9.6, 0.0, 1.5)),  # To the stabilizer.
 			"headroom": 3.2,
 		},
-		# From the engine room floor up EngineRailUp and round the deck's open
-		# end. Along the deck and over the railing and the gas tank to the stern,
-		# between the thruster bays, down to the floor, and back the same way.
+		# Push off the engine room floor beside the stabilizer, up past the deck's
+		# open end to the ceiling, and in over the deck. Along the deck and over the
+		# railing and the gas tank to the stern, between the thruster bays, down to
+		# the floor, and back over the railing.
 		"deck_route": {
-			"start": [Vector3(6.05, 0.05, 5.0), -PI / 2.0],
-			"pull_to_y": 3.75,
+			"start": [Vector3(6.15, 0.05, 5.3), -PI / 2.0],
 			"legs": [
+				[Vector3(6.15, 6.5, 5.3), AABB(Vector3(5.5, 3.4, 4.15), Vector3(1.35, 1.8, 2.27)), true],
 				[Vector3(3.6, 4.6, 6.42), AABB(Vector3(-6.85, 3.4, 4.15), Vector3(12.35, 1.8, 2.27)), true],
 				[Vector3(-2.5, 5.4, 4.15), AABB(Vector3(-6.85, 3.4, 4.15), Vector3(5.85, 1.8, 2.27)), true],
 				[Vector3(-2.6, 6.5, 5.6), AABB(Vector3(-6.85, 3.9, 4.15), Vector3(5.85, 1.3, 2.27)), true],
@@ -476,15 +480,23 @@ func _phase_descent(_delta: float) -> bool:
 func _phase_zero_g_route(_delta: float, route: Dictionary) -> bool:
 	if _d.is_empty():
 		_set_gravity(false)
-		_teleport(route.start[0], route.start[1], 0.0)
+		var pull: bool = route.has("pull_to_y")
+		_teleport(route.start[0], route.start[1], 0.0 if pull else deg_to_rad(-80.0))
 		Input.action_press("grip")
-		Input.action_press("move_forward")
-		_d.stage = "pull"
+		if pull:
+			Input.action_press("move_forward")
+		_d.stage = "pull" if pull else "floor"
 		_d.leg = -1
-		_d.waiting = "the pull up the ladder"
+		_d.waiting = "the pull up the ladder" if pull else "a floor grip"
 	var pos := _player.global_position
 	var t: float = _phase_t - _d.get("stage_t", 0.0)
 	match _d.stage:
+		"floor":
+			if _player.is_gripping():
+				if _player._grip_rail != null:
+					return _fail("gripped a rail instead of the floor")
+				_d.stage = "rest"
+				_d.stage_t = _phase_t
 		"pull":
 			if pos.y >= route.pull_to_y:
 				Input.action_release("move_forward")
