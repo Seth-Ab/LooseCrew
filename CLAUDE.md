@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-LooseCrew is a first-person 3D co-op spaceship game. M0 (project setup) is done. M1 (two-player movement room) and M2 (one emergency: an oxygen recycler failure) are built, but neither playtest has been run yet. The M1 playtest is also the engine go/no-go.
+LooseCrew is a first-person 3D co-op spaceship game. M0 (project setup) is done. M1 (two-player movement room) and M2 (one emergency: an oxygen recycler failure) are done, and both playtests passed on 2026-12-27. The M1 playtest was also the engine go/no-go, so the engine stays Godot. M3 (one complete voyage) is next.
 
 The game runs aboard the Jerry-Rig (`scenes/ship/jerry_rig.tscn`), a small ship for 2–3 players (see `docs/IDEA.md`). Its main deck runs from the bridge at the bow, down a corridor, to the two-deck-tall engine room at the stern. Off the corridor are two artillery rooms (each with a capped gun ring, and no guns until M5), the utility room with the spares shelf, and the cargo room, where a ladder shaft goes up through a hatch to the crew deck with three crew rooms (a bunk, a locker and an empty wall each). A second ladder joins the bridge to the fore end of the crew-deck hall, and a doorway at its aft end opens onto an observation deck, a balcony in the top half of the engine room. The bridge console shows ship alarms and the cabin air. The oxygen recycler in the engine room takes a typed cartridge. The M1 test room (`scenes/ship/test_room.tscn`: a bay, a corridor, a 12 m shaft with a ladder and a hatch, and an upper deck) is still there as `--world=test_room`, and the M1 tests run in it. There is no linter or unit-test framework yet. The automated checks are the headless shell tests below.
 
@@ -15,7 +15,7 @@ The game runs aboard the Jerry-Rig (`scenes/ship/jerry_rig.tscn`), a small ship 
 
 ## Engine and commands
 
-The engine is Godot 4.7 (installed with Homebrew: `brew install --cask godot`) with GDScript and Jolt physics. It was chosen after comparing it with Unity, Unreal and s&box. M1 in `docs/PLAN.md` is the go/no-go test for the engine, and the fallback is Unity 6 + Photon.
+The engine is Godot 4.7 (installed with Homebrew: `brew install --cask godot`) with GDScript and Jolt physics. It was chosen after comparing it with Unity, Unreal and s&box. M1 in `docs/PLAN.md` was the go/no-go test for the engine, and it passed.
 
 ```sh
 godot --path . --editor             # open the editor
