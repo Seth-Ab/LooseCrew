@@ -19,6 +19,9 @@ extends RigidBody3D
 ## release is fast-forwarded on the host by the sender's one-way latency so
 ## both timelines line up.
 ##
+## The host's loose items move in physics ticks, so the host draws their parts
+## between ticks (TickSmoother). The body itself stays where physics has it.
+##
 ## State changes travel as reliable RPCs. The continuous transform travels
 ## through the MultiplayerSynchronizer, tagged with the state epoch so samples
 ## from before a change are ignored.
@@ -76,6 +79,11 @@ var _pred_ms := 0
 var _vis_position := Vector3.ZERO
 var _vis_rotation := Quaternion.IDENTITY
 var _vis_ready := false
+# Host: the parts to draw between physics ticks while loose, and where each
+# belongs on the body.
+var _smoother := TickSmoother.new()
+var _parts: Dictionary[Node3D, Transform3D] = {}
+var _parts_shift := Transform3D.IDENTITY
 
 var _band_material := StandardMaterial3D.new()
 
@@ -88,6 +96,9 @@ func _ready() -> void:
 	_band_material.emission_enabled = true
 	_band_material.emission_energy_multiplier = 1.5
 	_band.material_override = _band_material
+	for part: Node3D in find_children("*", "VisualInstance3D", false, false):
+		if not part.top_level:
+			_parts[part] = part.transform
 	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	GameState.gravity_changed.connect(_on_gravity_changed)
 	_on_gravity_changed(GameState.gravity_on)
@@ -411,6 +422,7 @@ func _physics_process(_delta: float) -> void:
 	net_position = global_position
 	net_rotation = global_basis.get_rotation_quaternion()
 	net_velocity = linear_velocity if net_state == State.LOOSE else Vector3.ZERO
+	_smoother.tick(global_transform)
 
 
 func _process(delta: float) -> void:
@@ -454,7 +466,24 @@ func _process(delta: float) -> void:
 		var at := Transform3D(Basis(_vis_rotation.normalized()), _vis_position)
 		if not global_transform.is_equal_approx(at):
 			global_transform = at
+	if multiplayer.is_server():
+		_smooth_parts()
 	_update_visuals()
+
+
+## Host. Shifts the visible parts to where a loose item is between two ticks.
+func _smooth_parts() -> void:
+	var shift := Transform3D.IDENTITY
+	if net_state == State.LOOSE:
+		var shown := _smoother.shown(global_transform)
+		_vis_position = shown.origin
+		if shown != global_transform:
+			shift = global_transform.affine_inverse() * shown
+	if shift == _parts_shift:
+		return  # A resting mesh isn't moved (see _process).
+	_parts_shift = shift
+	for part in _parts:
+		part.transform = shift * _parts[part]
 
 
 func _place_loose_client(delta: float) -> void:
@@ -506,7 +535,7 @@ func _update_visuals() -> void:
 	_band_material.emission = color
 	_label.text = text
 	_label.modulate = color
-	_label.global_position = global_position + Vector3.UP * 0.5
+	_label.global_position = _vis_position + Vector3.UP * 0.5
 	# Don't float a label in the holder's own face.
 	_label.visible = not ((state() == State.HELD or state() == State.WORN) \
 		and holder() == local_id)

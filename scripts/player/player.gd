@@ -79,6 +79,13 @@ extends CharacterBody3D
 ## sends the result to every peer. Every peer then builds and poses the visible
 ## body (CrewBody) itself, from the replicated state below.
 ##
+## Smooth view: the body moves 60 times a second, but the screen may draw more
+## often. So in _process() the owning peer shifts the head, and with it the
+## camera, the hand and the back, to where the body is between two ticks
+## (TickSmoother). Each physics tick starts by putting the head back, so
+## movement and rays work from the real eyes. The mouse, rolling and the ease
+## upright turn the view every frame, with no smoothing to lag behind.
+##
 ## Running out of air (see LifeSupport) blacks the player out: the owning peer
 ## fades the screen, moves the player to the bridge and fades back in.
 
@@ -244,6 +251,10 @@ var _bot_roll := 0.0
 # How far the body follows the head's orientation: 0 upright, 1 free.
 var _body_follow := 0.0
 var _body_rest := Vector3.ZERO
+var _head_rest := Vector3.ZERO
+# Where to draw our own body and the grip marker between physics ticks.
+var _view := TickSmoother.new()
+var _grip_view := TickSmoother.new()
 # $Body/Back relative to the visible body, which faces the other way.
 var _back_rest := Transform3D.IDENTITY
 
@@ -305,6 +316,7 @@ func _ready() -> void:
 	_grip_marker.top_level = true
 	_grip_marker.material_override = StandardMaterial3D.new()
 	_body_rest = _body.position
+	_head_rest = _head.position
 	_spawn_jetpack = has_jetpack
 	_spawn_look = look
 	_crew.pivot = CrewBody.EYES
@@ -489,6 +501,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if not is_multiplayer_authority():
 		return
+	_head.position = _head_rest  # _smooth_view() shifted it.
 	_regrip_timer = maxf(_regrip_timer - delta, 0.0)
 	_thruster_timer = maxf(_thruster_timer - delta, 0.0)
 	_hook_miss_t = maxf(_hook_miss_t - delta, 0.0)
@@ -498,7 +511,7 @@ func _physics_process(delta: float) -> void:
 		_bot_tick(delta)
 	if is_blacked_out():
 		_blackout_tick(delta)
-		_write_sync()
+		_end_tick()
 		return
 
 	var grip_held := _bot_grip if bot else _pressed("grip")
@@ -511,7 +524,7 @@ func _physics_process(delta: float) -> void:
 	elif grip_held and not _gripping and _grab_item == null and _regrip_timer <= 0.0:
 		_try_catch()
 	var reel_hook := _update_hook(_bot_use if bot else _pressed("use_item"))
-	_update_orientation(delta)
+	_update_orientation()
 
 	motion_mode = MOTION_MODE_GROUNDED if GameState.gravity_on else MOTION_MODE_FLOATING
 	if _gripping:
@@ -532,6 +545,13 @@ func _physics_process(delta: float) -> void:
 		velocity = get_real_velocity()
 	if not GameState.gravity_on and not _gripping and get_slide_collision_count() > 0:
 		velocity *= exp(-CONTACT_DAMPING * delta)
+	_end_tick()
+
+
+func _end_tick() -> void:
+	_view.tick(Transform3D(Basis.IDENTITY, global_position))
+	if _gripping:
+		_grip_view.tick(Transform3D(Basis.IDENTITY, _grip_point))
 	_write_sync()
 
 
@@ -578,16 +598,20 @@ func _turn(d: Vector2) -> void:
 		_head.rotation.x = clampf(_head.rotation.x - d.y, -MAX_PITCH, MAX_PITCH)
 
 
-## Free orientation while jetpacking (gravity off, not gripping): Q/E roll.
-## Leaving it starts the ease back upright, and entering it stops that ease
-## where it is.
-func _update_orientation(delta: float) -> void:
+## Free orientation while jetpacking (gravity off, not gripping). Leaving it
+## starts the ease back upright, and entering it stops that ease where it is.
+func _update_orientation() -> void:
 	var free := has_jetpack and not GameState.gravity_on and not _gripping
 	if free and not _free:
 		_upright_t = -1.0
 	elif _free and not free:
 		_start_upright()
 	_free = free
+
+
+## Turns the view by the roll keys while jetpacking, or along the ease back
+## upright. Called every drawn frame, so it's as smooth as the mouse.
+func _turn_view(delta: float) -> void:
 	if _free:
 		var roll := _roll_input()
 		if roll != 0.0:
@@ -999,7 +1023,11 @@ func _write_sync() -> void:
 # --- Presentation (every peer) ----------------------------------------------
 
 func _process(delta: float) -> void:
-	if not is_multiplayer_authority():
+	if is_multiplayer_authority():
+		if not is_blacked_out():
+			_turn_view(delta)
+		_smooth_view()
+	else:
 		var blend := 1.0 - exp(-REMOTE_SMOOTHING * delta)
 		if global_position.distance_to(sync_position) > REMOTE_SNAP_DISTANCE:
 			global_position = sync_position
@@ -1016,7 +1044,18 @@ func _process(delta: float) -> void:
 		_pose_crew(delta)
 	_grip_marker.visible = is_gripping()
 	if _grip_marker.visible:
-		_grip_marker.global_position = _grip_point if is_multiplayer_authority() else sync_grip_point
+		_grip_marker.global_position = _shown_grip_point() if is_multiplayer_authority() \
+			else sync_grip_point
+
+
+## Shifts the head to where the body is between the last two physics ticks.
+func _smooth_view() -> void:
+	var shown := _view.shown(Transform3D(Basis.IDENTITY, global_position)).origin
+	_head.position = _head_rest + global_basis.inverse() * (shown - global_position)
+
+
+func _shown_grip_point() -> Vector3:
+	return _grip_view.shown(Transform3D(Basis.IDENTITY, _grip_point)).origin
 
 
 ## Turns the body, and the tank on its back, about the eyes to follow the head
@@ -1024,7 +1063,7 @@ func _process(delta: float) -> void:
 ## 1. Only the look is turned: the collision capsule stays upright.
 func _pose_body() -> void:
 	var tilt := Basis(Quaternion.IDENTITY.slerp(_head.quaternion, _body_follow))
-	_body.transform = Transform3D(tilt, _head.position + tilt * (_body_rest - _head.position))
+	_body.transform = Transform3D(tilt, _head.position + tilt * (_body_rest - _head_rest))
 
 
 ## Poses a crewmate's visible body from what this peer knows about them. First

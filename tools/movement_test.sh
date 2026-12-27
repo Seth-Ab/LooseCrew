@@ -5,7 +5,8 @@
 # started in zero-g), a zero-g floor grip that must hold still under each
 # movement key and not store up speed, a full
 # charged push up the shaft with a catch at the top, a thruster pulse with
-# its cooldown, and a slide along a rail across the view with D and then A
+# its cooldown, the view, the grip marker and a drifting item drawn moving evenly
+# in every frame at 60, 120 and 144 fps, and a slide along a rail across the view with D and then A
 # (gravity on and off). With a jetpack, it thrusts along each of the body's
 # six axes (turned and rolled), checks the top speed and the slowdown, rolls
 # 90° with Q and thrusts along the rolled body, picks up a targeted item with
