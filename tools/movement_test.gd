@@ -21,6 +21,8 @@ extends SceneTree
 ## Exits 0 when every phase passes, 1 on the first failure.
 
 const DEFAULT_PORT := 24612
+## How fast each push of a zero-g route launches (m/s), whatever PUSH_MAX_SPEED is.
+const ROUTE_PUSH_SPEED := 3.0
 const OVERALL_TIMEOUT_S := 150.0  # The Jerry-Rig takes about 85 s. Each phase has its own limit too.
 const ROOM_MARGIN := 0.05
 const STILL_SPEED := 0.1
@@ -621,7 +623,7 @@ func _phase_zero_g_route(_delta: float, route: Dictionary) -> bool:
 				_d.stage_t = _phase_t
 				_d.waiting = "the push of leg %d" % _d.leg
 		"charge":
-			if t > 0.2:
+			if t > P.CHARGE_TIME_S * inverse_lerp(P.PUSH_MIN_SPEED, P.PUSH_MAX_SPEED, ROUTE_PUSH_SPEED):
 				Input.action_release("push")
 				_d.stage = "flight"
 				_d.stage_t = _phase_t
