@@ -118,7 +118,7 @@ Donor colors, one per room, for the ship its panels came from:
 
 - **Crew-deck hall.** The same hallway upstairs, opening into a small common space round the hatch. A crate table and two stools are the lounge. The open bay is beside the camera screens' mount, not behind it as on the design page. There are two ways down: the hatch to cargo and the ladder to the bridge.
 - **Crew rooms.** Bunk, locker, nothing else. The bare rooms are the point: crew members fill them as they finish jobs. All three have the same layout, so nobody gets a worse room, and a marked wall space shows where the first cosmetic goes.
-- **Observation deck.** Somewhere to sit and watch the engines, and a second way between decks when gravity fails. The starboard end is open, with an orange edge: float up from the engine room there, or over the railing anywhere. The upright rail on the starboard wall runs past the open end. The deck stops short of the engines, so the rest of the room keeps its full 6.5 m height.
+- **Observation deck.** Somewhere to sit and watch the engines, and a second way between decks when gravity fails. The starboard end is open, with an orange edge: float up from the engine room there, or over the railing anywhere. The upright rail that ran up the starboard wall past the open end was removed for now (#79), to try how the way up feels without it. Until the crew settles on another way up, push off the floor. The deck stops short of the engines, so the rest of the room keeps its full 6.5 m height.
 
 ### Outside
 
@@ -139,6 +139,7 @@ Donor colors, one per room, for the ship its panels came from:
 - **The bridge console's text** is larger and in capitals, so it reads from the ladder platform. The stars in the window are bigger and there are more of them.
 - **Props.** The utility room has a pot and a mug with a handle where the page has plain shapes. The shell racks have a guard bar. The bunks have a folded blanket, and the lockers have handles.
 - **An extra sign,** "Crew deck", hangs over the observation deck's doorway.
+- **No upright rail by the observation deck's open end.** The page has one on the engine room's starboard wall. It's removed for now (see the observation deck above).
 - **The engine pods** are eight-sided, like the hull shapes they cover, not round.
 - **Spinning rings and thruster guards cast no shadow.** A moving shadow made every light near it redraw each frame.
 - The differences listed under each room above: the bridge's and crew hall's open bays, the corridor's end signs, the cargo ladder's plate and slope, and the starboard pod's collar.

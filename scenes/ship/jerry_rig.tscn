@@ -527,10 +527,6 @@ position = Vector3(6.72, 1.2, 8)
 rotation_degrees = Vector3(90, 0, 0)
 length = 7
 
-[node name="EngineRailUp" parent="Rails" instance=ExtResource("1_rail")]
-position = Vector3(6.72, 3.25, 5)
-length = 5.5
-
 [node name="EngineRailCeiling" parent="Rails" instance=ExtResource("1_rail")]
 position = Vector3(0, 6.2, 8)
 rotation_degrees = Vector3(90, 0, 0)
