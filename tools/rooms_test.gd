@@ -19,6 +19,7 @@ func _run() -> void:
 	await _check_rooms()
 	await _check_kit()
 	await _check_bridge()
+	await _check_terminal()
 	await _check_halls()
 	await _check_cargo()
 	await _check_utility()
@@ -30,7 +31,7 @@ func _run() -> void:
 	await _check_lighting()
 	_check_palette("res://scripts")
 	if _failures == 0:
-		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, both halls, the ladder and the spares shelf are clear, the artillery rooms mirror each other, the crew rooms are alike, the engines and the stabilizer show every state, every room dims in an alarm, one palette" % ROOMS.size())
+		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, the contract terminal is clear of the ways past it, both halls, the ladder and the spares shelf are clear, the artillery rooms mirror each other, the crew rooms are alike, the engines and the stabilizer show every state, every room dims in an alarm, one palette" % ROOMS.size())
 	quit(1 if _failures else 0)
 
 
@@ -158,6 +159,49 @@ func _check_bridge() -> void:
 	for spawn: Node3D in ship.get_node("SpawnPoints").get_children():
 		body.transform.origin = spawn.global_position + Vector3.UP * 0.9
 		_check(space.intersect_shape(body, 1).is_empty(), "%s is inside something" % spawn.name)
+	ship.free()
+
+
+## The contract terminal stands where its mount was, with its screen at eye height,
+## and blocks no spawn point, doorway, rail or way past it.
+func _check_terminal() -> void:
+	const MOUNT := Vector3(4.79, 1.55, -10.4)
+	const OPEN_BAY := AABB(Vector3(4.7, 1.1, -12.39), Vector3(0.15, 1.4, 1.1))
+	const DOORS: Array[Vector3] = [Vector3(0, 1, -7.15), Vector3(0, 4.5, -7.15)]  # To the corridor and the crew hall.
+	var ship: Node3D = load("res://scenes/ship/jerry_rig.tscn").instantiate()
+	root.add_child(ship)
+	for i in 5:
+		await physics_frame
+	var terminal: Node3D = ship.get_node("ContractTerminal")
+	_check(ship.get_node("Rooms/Bridge/Room").find_children("MountContract*", "", true, false).is_empty(), "the terminal's empty mount is still there")
+	_check(absf(terminal.glass.global_position.y - 1.6) < 0.1, "the terminal's screen isn't at eye height")
+	var solid := AABB(terminal.glass.global_position, Vector3.ZERO)
+	for shape: CollisionShape3D in terminal.find_children("*", "CollisionShape3D", false, false):
+		solid = solid.merge(shape.global_transform * AABB(-shape.shape.size / 2.0, shape.shape.size))
+	for mesh: MeshInstance3D in terminal.find_children("*", "MeshInstance3D", true, false):
+		_check(solid.grow(0.03).encloses(mesh.global_transform * mesh.get_aabb()), "%s sticks out of what collides" % mesh.name)
+	_check(solid.grow(0.06).has_point(MOUNT), "the terminal isn't in its mount's place")
+	_check(not solid.intersects(OPEN_BAY), "the terminal is in front of the open bay")
+	for door in DOORS:
+		_check(not solid.grow(1.5).has_point(door), "the terminal is in the doorway at %s" % door)
+	for spawn: Node3D in ship.get_node("SpawnPoints").get_children():
+		_check(not solid.grow(0.8).has_point(Vector3(spawn.global_position.x, 1.0, spawn.global_position.z)), "the terminal crowds %s" % spawn.name)
+	for rail: Node3D in ship.get_node("Rails").get_children():
+		for i in 21:
+			var at: Vector3 = rail.global_position + rail.axis() * rail.length * lerpf(-0.5, 0.5, i / 20.0)
+			_check(not solid.grow(0.6).has_point(at), "the terminal crowds %s" % rail.name)
+	# Between the seats and the terminal, from beside the console to the aft wall.
+	var space := ship.get_world_3d().direct_space_state
+	var walk := PhysicsShapeQueryParameters3D.new()
+	walk.shape = CapsuleShape3D.new()
+	(walk.shape as CapsuleShape3D).radius = 0.35
+	(walk.shape as CapsuleShape3D).height = 1.8
+	walk.collision_mask = 1
+	walk.motion = Vector3(0, 0, 5.2)
+	for x: float in [2.0, 2.6, 3.2, 3.7]:
+		walk.transform.origin = Vector3(x, 0.95, -13.0)
+		_check(space.intersect_shape(walk, 1).is_empty() and space.cast_motion(walk)[0] == 1.0, "the way past the terminal is blocked at x %.1f" % x)
+	print("  terminal: in its mount's place, clear of the bay, doors, spawns, rails and the way past")
 	ship.free()
 
 

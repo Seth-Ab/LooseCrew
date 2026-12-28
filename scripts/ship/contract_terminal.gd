@@ -1,0 +1,216 @@
+class_name ContractTerminal
+extends StaticBody3D
+## The contract terminal on the bridge: a cabinet whose screen shows the offers on
+## the ContractBoard, one on a map or all in a list. E steps up to it. Then A/D show
+## the previous or next offer, W/S the map or the list, and a tap of E steps away
+## (Player reads those keys). One player uses it at a time, and everyone sees the
+## same offer and page. The lever does nothing yet.
+##
+## Authority: the host owns who is using it and which page shows, and sends both as
+## a reliable RPC on every change and to a peer when it connects. Everything a player
+## does here is a request() to the host, which ignores it unless that player is the
+## user. The host also makes the user step away in an alarm, in a blackout, when they
+## leave the game and when they're moved out of reach.
+##
+## Each peer draws the screen itself (ContractScreen) from replicated state, and only
+## when something on it changes. While any ship system is down it shows the alarm.
+
+const PAGES: Array[String] = ["map", "list"]
+## How far a user's eyes may be from the middle of the screen.
+const REACH := 3.0
+const EYE_HEIGHT := 1.6
+## The glass, in meters. Its middle bulges out this much.
+const GLASS := Vector2(1.32, 0.86)
+const BULGE := 0.045
+
+## Replicated from the host: the peer using the terminal, or 0, and the page showing.
+var user := 0
+var page := PAGES[0]
+
+var _shown := {}
+
+@onready var screen: ContractScreen = $ScreenView/Screen
+@onready var _view: SubViewport = $ScreenView
+@onready var glass: MeshInstance3D = $Glass
+
+
+func _ready() -> void:
+	add_to_group("contract_terminal")
+	_view.size = Vector2i(ContractScreen.SIZE)
+	glass.mesh = _make_glass()
+	(glass.material_override as ShaderMaterial).set_shader_parameter("screen", _view.get_texture())
+	add_child(_cabinet())
+	multiplayer.peer_connected.connect(_on_peer_connected)
+	Network.session_ended.connect(func(_reason: String) -> void: _set_state(0, PAGES[0]))
+
+
+static func find(tree: SceneTree) -> ContractTerminal:
+	return tree.get_first_node_in_group("contract_terminal") as ContractTerminal
+
+
+## For logs, for example "user 1 page map".
+func describe() -> String:
+	return "user %d page %s" % [user, page]
+
+
+# --- For the player ----------------------------------------------------------------
+
+## Whether E steps up to it. If not, the hint says why.
+func can_interact() -> bool:
+	return user == 0 and LifeSupport.failed_systems(get_tree()).is_empty()
+
+
+func interact_hint() -> String:
+	if not LifeSupport.failed_systems(get_tree()).is_empty():
+		return "Contract terminal: no contracts during an alarm"
+	return "use the contract terminal" if user == 0 else "%s is using the contract terminal" % Player.crew_name(user)
+
+
+func interact(_player: Node) -> void:
+	if can_interact():
+		request("use")
+
+
+## Asks the host for one thing: "use", "leave", "previous", "next", or a page from
+## PAGES. Safe to call on any peer.
+func request(what: String) -> void:
+	if multiplayer.is_server():
+		_rpc_request(what)
+	else:
+		_rpc_request.rpc_id(1, what)
+
+
+# --- Host --------------------------------------------------------------------------
+
+@rpc("any_peer", "reliable")
+func _rpc_request(what: String) -> void:
+	if not multiplayer.is_server() or not Network.is_in_session():
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	var peer := sender if sender != 0 else multiplayer.get_unique_id()
+	if what == "use":
+		if user == 0 and _may_use(peer):
+			_apply_state.rpc(peer, page)
+		elif user != peer:
+			print("[terminal] denied %d" % peer)
+		return
+	if peer != user or not _may_use(peer):
+		return
+	match what:
+		"leave":
+			_apply_state.rpc(0, page)
+		"previous":
+			ContractBoard.find(get_tree()).host_step(-1)
+		"next":
+			ContractBoard.find(get_tree()).host_step(1)
+		_:
+			if what in PAGES and what != page:
+				_apply_state.rpc(user, what)
+
+
+func _may_use(peer: int) -> bool:
+	var player := Player.find(get_tree(), peer)
+	if player == null or not LifeSupport.failed_systems(get_tree()).is_empty():
+		return false
+	var air := LifeSupport.find(get_tree())
+	if air and air.breathing_of(peer)[0] == LifeSupport.Source.BLACKOUT:
+		return false
+	var eyes := player.global_position + Vector3.UP * EYE_HEIGHT
+	return eyes.distance_to(glass.global_position) <= REACH
+
+
+func _physics_process(_delta: float) -> void:
+	if user != 0 and multiplayer.is_server() and Network.is_in_session() and not _may_use(user):
+		_apply_state.rpc(0, page)
+
+
+func _on_peer_connected(peer_id: int) -> void:
+	if multiplayer.is_server():
+		_apply_state.rpc_id(peer_id, user, page)
+
+
+# --- Every peer ----------------------------------------------------------------------
+
+@rpc("authority", "call_local", "reliable")
+func _apply_state(p_user: int, p_page: String) -> void:
+	_set_state(p_user, p_page)
+	print("[terminal] %s" % describe())
+
+
+func _set_state(p_user: int, p_page: String) -> void:
+	user = p_user
+	page = p_page
+
+
+func _process(_delta: float) -> void:
+	var now := _what_to_show()
+	if now != _shown:
+		_shown = now
+		screen.show_state(now)
+		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## What ContractScreen draws, from what this peer knows.
+func _what_to_show() -> Dictionary:
+	var alarms := LifeSupport.failed_systems(get_tree()).map(func(system: Node) -> Array:
+		return [system.system_name, system.compartment, system.fault])
+	var board := ContractBoard.find(get_tree())
+	var engines := EngineSystem.find(get_tree())
+	var offers: Array[ContractDef] = board.offers() if board else ([] as Array[ContractDef])
+	return {
+		"page": page,
+		"alarms": alarms,
+		"offers": offers,
+		"checks": offers.map(func(def: ContractDef) -> Dictionary: return board.check(def)),
+		"showing": board.state.showing if board else "",
+		"taken": board.state.taken if board else "",
+		"fuel": engines.state.fuel if engines else 0.0,
+	}
+
+
+# --- Looks -----------------------------------------------------------------------------
+
+## The cabinet, in the terminal's own coordinates: X along the wall, +Z into the room,
+## standing on the floor. It has to stay inside the shapes in the scene.
+func _cabinet() -> Node3D:
+	var middle := glass.position.y
+	var kit := ShipKit.new()
+	kit.block("frame", Vector3(1.1, 0.86, 0.4), ShipKit.at(0, 0.43, 0.21))
+	kit.block("dark", Vector3(1.16, 0.1, 0.44), ShipKit.at(0, 0.05, 0.22), 0.02)
+	kit.block("bone", Vector3(1.5, 1.24, 0.46), ShipKit.at(0, 1.53, 0.23), 0.07)
+	kit.block("dark", Vector3(1.43, 0.97, 0.09), ShipKit.at(0, middle, 0.45), 0.04)
+	for i in 9:
+		kit.block("frame", Vector3(0.035, 0.05, 0.02), ShipKit.at(0.3 + i * 0.045, 2.095, 0.456), 0.005)
+	# The console: buttons, the paper slot and the lever, tipped toward the user.
+	kit.block("bone", Vector3(1.5, 0.12, 0.7), ShipKit.at(0, 0.92, 0.36), 0.05)
+	var top := ShipKit.at(0, 0.98, 0.6)
+	for x: float in [-0.6, -0.44, -0.28]:
+		kit.block("dark", Vector3(0.12, 0.05, 0.1), top * ShipKit.at(x, 0.01, 0), 0.02)
+	kit.block("dark", Vector3(0.42, 0.024, 0.09), top * ShipKit.at(0.12, 0, 0), 0.01)
+	kit.block("ink", Vector3(0.34, 0.03, 0.022), top * ShipKit.at(0.12, 0, 0), 0.005)
+	kit.block("dark", Vector3(0.12, 0.03, 0.16), top * ShipKit.at(0.58, 0, 0), 0.012)
+	kit.cylinder("steel", 0.014, 0.13, top * ShipKit.at(0.58, 0.065, 0))
+	kit.capsule("grip", 0.026, 0.1, top * ShipKit.at(0.58, 0.14, 0, Vector3(0, 0, PI / 2.0)))
+	return kit.build("Cabinet")
+
+
+## A tube's face: flat round the edge and bulging in the middle.
+func _make_glass() -> Mesh:
+	const STEPS := Vector2i(20, 14)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in STEPS.y + 1:
+		for i in STEPS.x + 1:
+			var uv := Vector2(i, j) / Vector2(STEPS)
+			var from_middle := uv * 2.0 - Vector2.ONE
+			var out := (1.0 - from_middle.x ** 2) * (1.0 - from_middle.y ** 2)
+			tool.set_uv(uv)
+			tool.add_vertex(Vector3(from_middle.x * GLASS.x / 2.0, -from_middle.y * GLASS.y / 2.0, sqrt(out) * BULGE))
+	var row := STEPS.x + 1
+	for j in STEPS.y:
+		for i in STEPS.x:
+			var a := j * row + i
+			for index: int in [a, a + 1, a + row, a + 1, a + row + 1, a + row]:
+				tool.add_index(index)
+	tool.generate_normals()
+	return tool.commit()

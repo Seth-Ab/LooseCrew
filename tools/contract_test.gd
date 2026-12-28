@@ -1,6 +1,6 @@
 extends SceneTree
-## Checks the contract catalog, the random offers and the trip numbers aboard the
-## Jerry-Rig, without a session. Run by contract_test.sh.
+## Checks the contract catalog, the random offers, the trip numbers and what the
+## contract terminal's screen says aboard the Jerry-Rig, without a session. Run by contract_test.sh.
 
 const PICKS := 500
 const REACH := ["in range", "fuel stop", "too far", "no thrust"]
@@ -38,8 +38,9 @@ func _run() -> void:
 	_check_catalog(board)
 	_check_trips(board, engines)
 	_check_picks(board, engines)
+	await _check_screen(ship, board, engines)
 	if _failures == 0:
-		print("PASS: %d contracts load, %d trips match, %d picks each hold a gentle one in range" % [
+		print("PASS: %d contracts load, %d trips match, %d picks each hold a gentle one in range, all their text fits the terminal's screen" % [
 			board.catalog().size(), TRIPS.reduce(func(sum: int, t: Array) -> int: return sum + t[3].size(), 0), PICKS])
 	quit(1 if _failures else 0)
 
@@ -113,3 +114,83 @@ func _check_picks(board: Node, engines: Node) -> void:
 	engines.set_start("day-one", 0.0)
 	for i in 20:
 		_check("recycler" in board.pick_offers(), "no gentle contract is offered without gas")
+
+
+## Every contract's text fits the screen on both pages, whatever the engines do, and
+## says the right things. The screen changes when the engines do.
+func _check_screen(ship: Node, board: Node, engines: Node) -> void:
+	const RANGES := ["In range", "In range, 1 fuel stop", "Too far for this ship", "Too far for this ship"]
+	var terminal: Node = ship.get_node("ContractTerminal")
+	var screen: Control = terminal.screen
+	for place: String in board.contract("recycler").PLACES:
+		_check(screen.SPOTS.has(place), "%s isn't on the terminal's map" % place)
+	var pages := 0
+	for start: Array in [["day-one", -1.0], ["day-one", 0.0], ["fitted", -1.0]]:
+		engines.set_start(start[0], start[1])
+		for def in board.catalog():
+			var others: Array = board.catalog().filter(func(d) -> bool: return d != def)
+			var ids: Array = [def.id] + others.slice(0, 4).map(func(d) -> String: return d.id)
+			var trip: Dictionary = board.check(def)
+			for taken: String in ["", def.id]:
+				board.state = {"offers": ids, "showing": def.id, "taken": taken}
+				for page: String in ["map", "list"]:
+					terminal.page = page
+					var text := await _drawn(screen)
+					pages += 1
+					var what := "%s's %s with %s, %s gas" % [def.id, page, start[0], start[1]]
+					_check_fits(screen, what)
+					var wanted: Array[String] = [def.title, def.place_name(), RANGES[trip.reach]]
+					if page == "map":
+						wanted.append_array([def.kind, def.cargo, def.rule, def.reward_pool, def.client_line, def.pay_note])
+						_check(text.contains("Refuel") == (trip.reach == 1 and def.place != "depot"), "%s: the fuel stop is wrong" % what)
+					for part in wanted:
+						_check(part == "" or text.contains(part), "%s doesn't say '%s': %s" % [what, part, text])
+					_check(text.contains("TAKEN") == (taken != ""), "%s doesn't show whether it's taken" % what)
+					if def.pay == -1:
+						_check(text.count("?") >= (3 if page == "map" else 2), "%s doesn't show what's unknown: %s" % [what, text])
+
+	engines.set_start("day-one", -1.0)
+	board.state = {"offers": ["recycler"], "showing": "recycler", "taken": ""}
+	terminal.page = "map"
+	_check((await _drawn(screen)).contains("In range"), "a near contract isn't in range")
+	engines.state.bays[0].on = false
+	var stopped := await _drawn(screen)
+	_check(stopped.contains("Too far for this ship") and stopped.contains("engines off") and stopped.contains("? min"),
+		"the screen doesn't follow the engines: %s" % stopped)
+
+	# An alarm hides the offers, and up to three fit.
+	var recycler: Node = ship.get_node("OxygenRecycler")
+	for failures in [1, 2, 3]:
+		if failures > 1:
+			var more: Node = load("res://scenes/ship/oxygen_recycler.tscn").instantiate()
+			more.system_name = "Gravity stabilizer"
+			more.compartment = "Artillery starboard"
+			ship.add_child(more)
+			more.working = false
+			more.fault = "cartridge spent"
+		recycler.working = false
+		recycler.fault = "cartridge spent"
+		var text := await _drawn(screen)
+		_check(text.begins_with("ALARM") and text.count("failed") == failures and not text.contains("recycler |"),
+			"%d alarms show as: %s" % [failures, text])
+		_check_fits(screen, "%d alarms" % failures)
+	print("  terminal: %d pages and 3 alarms, all their text on the screen" % pages)
+
+
+## The screen's text once it has caught up.
+func _drawn(screen: Control) -> String:
+	for i in 3:
+		await process_frame
+	return screen.text()
+
+
+## No text is cut off, off the screen, or on top of other text.
+func _check_fits(screen: Control, what: String) -> void:
+	var glass := Rect2(Vector2.ZERO, screen.SIZE).grow(-20.0)
+	_check(not screen.written.is_empty(), "%s: the screen is blank" % what)
+	for i in screen.written.size():
+		var entry: Array = screen.written[i]
+		_check(glass.encloses(entry[1]), "%s: '%s' is off the screen, at %s" % [what, entry[0], entry[1]])
+		_check(entry[2].grow(1.5).encloses(entry[1]), "%s: '%s' doesn't fit its place" % [what, entry[0]])
+		for other: Array in screen.written.slice(0, i):
+			_check(not entry[1].grow(-5.0).intersects(other[1].grow(-5.0)), "%s: '%s' is over '%s'" % [what, entry[0], other[0]])

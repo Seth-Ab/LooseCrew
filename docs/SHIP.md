@@ -98,7 +98,7 @@ Donor colors, one per room, for the ship its panels came from:
 | Cargo | A shipping container | Navy | One end cut off and a ladder welded in |
 | Engine room | Built round whatever thrusters you can get | Slate | One bad thruster and three empty bays |
 
-- **Bridge.** Five eight-sided panes replace the flat window strip in the same 6 m opening. The status screen drops into the desk and goes from 2.4 to 2 m wide, so it no longer hides the middle of the window. The pilot seats don't match, and one is held together with tape. One wall bay is open to the wiring. It's the second from the bow to starboard, not the third as in `ship.js`, where its pipes would poke through the contract terminal's mount.
+- **Bridge.** Five eight-sided panes replace the flat window strip in the same 6 m opening. The status screen drops into the desk and goes from 2.4 to 2 m wide, so it no longer hides the middle of the window. The pilot seats don't match, and one is held together with tape. One wall bay is open to the wiring. It's the second from the bow to starboard, not the third as in `ship.js`, where its pipes would poke through the contract terminal. The terminal is a chunky bone cabinet on a narrow stand, there from the start: a green tube screen at eye height, three dark buttons, a paper slot and a yellow lever. Its screen shows a star map with one offer beside it, or a list of them all. In an alarm it shows the alarm instead.
 - **Bridge ladder.** An opening at the fore end of the crew hall leads to a 2.8 × 1.1 m platform, just big enough to step out and turn. The ladder hangs off its port end, so the bridge door underneath stays clear. It uses the same rails and 0.6 m spacing as the one in cargo. The bridge ceiling rises to 6.5 m here, 6.4 m wide, inside the sloped hump the hull already has. Someone off duty can reach the console without going round through cargo.
 - **Corridor.** Ribs frame every doorway and break the 11 m run into short bays. Light strips and room signs sit on the sloped upper panels, so the ceiling rail stays clear. It has one patch and one open bay. The signs at its ends hang just under the ceiling rail, lower than on the design page, where the rail runs through their lettering.
 - **Artillery rooms.** An eight-sided ring in the outer wall marks where the gun goes, bolted shut for now. A rack of spent shells explains the room. The two mirror each other so reloading works the same way, and olive against navy tells you which side you're on, even upside down.
@@ -149,7 +149,8 @@ Donor colors, one per room, for the ship its panels came from:
 | What the page shows | Comes with |
 | --- | --- |
 | Stars and a planet round the ship from outside (black for now, the menu's view too) | M3's travel, which drives the sky from `ShipState` |
-| The contract terminal and the fuel pump | M3, [#46](https://github.com/Seth-Ab/LooseCrew/issues/46) and [#49](https://github.com/Seth-Ab/LooseCrew/issues/49) |
+| The contract terminal's paper docket and working lever | M3, [#73](https://github.com/Seth-Ab/LooseCrew/issues/73) |
+| The fuel pump | M3, [#49](https://github.com/Seth-Ab/LooseCrew/issues/49) |
 | The spare coil on the utility shelf, and controls that work on the stabilizer | [#45](https://github.com/Seth-Ab/LooseCrew/issues/45) |
 | Call boxes, switchboard, emergency battery and cargo winch in place of their empty mounts | M4, [#46](https://github.com/Seth-Ab/LooseCrew/issues/46) |
 | The guns, inside and out, and the sensor dish | [#47](https://github.com/Seth-Ab/LooseCrew/issues/47) |
@@ -212,7 +213,6 @@ These numbers are placeholders too.
 | --- | --- | --- | --- |
 | Outside | Port gun (twin barrels) and starboard gun (single) | Gun mounts, capped on day one | M5 |
 | Outside | Sensor dish (proposal) | Roof, behind the aerial | M4 |
-| Bridge | Contract terminal | Starboard wall | M3 |
 | Bridge | Call box switchboard | Aft wall, by the door | M4 |
 | Artillery rooms | Call boxes | Forward wall | M4 |
 | Engine room | Three more thrusters, and better ones | Four bays on the stern wall | M3 |

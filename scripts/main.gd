@@ -340,6 +340,9 @@ func _process(delta: float) -> void:
 	var board := ContractBoard.find(get_tree())
 	if board and Network.is_in_session():
 		print("[main] contracts %s t=%.3f" % [board.describe(), now])
+	var terminal := ContractTerminal.find(get_tree())
+	if terminal and Network.is_in_session():
+		print("[main] terminal %s: %s" % [terminal.describe(), terminal.screen.text().replace("\n", " ")])
 	var screen := get_node_or_null("World/BridgeConsole/Screen") as Label3D
 	if screen and Network.is_in_session():
 		print("[main] console %s t=%.3f" % [screen.text.replace("\n", " | "), now])
