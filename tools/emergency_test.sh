@@ -12,14 +12,18 @@
 #                          it. Then it puts on a spare tank (which drops the
 #                          one it wore) and takes that one off again.
 #   late (--bot-late)      joins at 10 s, while the recycler is down, and
-#                          waits in the engine room with no tank.
+#                          waits in the engine room. It puts on the tank there
+#                          and takes it off again, so it has none on its back
+#                          when the cabin air is gone.
 #
 # Checks: the failure, alarm, air drain and console text replicate to the
 # clients and match the host. The late joiner sees the failed recycler, the alarm, the host's
 # air level and every item's state. The worn tank drains once the cabin air
 # is gone. Fitting the spare repairs the recycler on every peer and the air
 # recovers. The late joiner (no tank) blacks out and wakes on the bridge;
-# the bot with the tank never does. When the host quits, both clients clean
+# the bot with the tank never does. A worn tank isn't drawn on its wearer's own
+# screen, is on everyone else's, and is drawn again once it's off the back (into
+# the hand, dropped for another tank, dropped from the hand in a blackout). When the host quits, both clients clean
 # up. Pass --latency=MS to run it with simulated delay.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -243,6 +247,42 @@ for log in "$H" "$R" "$L"; do
 		|| fail "$(basename "$log" .log) ends with AirTank2 '$(last_view "$log" AirTank2)', expected held by $REPAIR_NAME"
 done
 REPORT+=("tank swap: wearing AirTank2 dropped AirTank1, taking it off put it in hand, on all three peers")
+
+# 3c. A worn tank is drawn on every screen but its wearer's own, and on that one
+# again once it's off the back. Samples come from lines like
+#   [main] drawn AirTank1 no (Air tank: worn by crew 12, air 63%) t=...
+drawn() {  # drawn LOG ITEM STATE: "yes" or "no", once each, over its samples in STATE
+	awk -v item="$2" -v state=": $3," '$1 == "[main]" && $2 == "drawn" && $3 == item && index($0, state) { print $4 }' "$1" \
+		| sort -u | tr '\n' ' '
+}
+expect_drawn() {  # expect_drawn LOG ITEM STATE yes|no
+	local got
+	got="$(drawn "$1" "$2" "$3")"
+	[ "$got" = "$4 " ] || fail "$(basename "$1" .log) drew $2 while $3: '${got}', expected '$4' in every sample"
+}
+LATE_NAME="crew $((LATE_ID % 1000))"
+for worn in "AirTank1 $REPAIR_NAME" "AirTank2 $REPAIR_NAME" "AirTank4 $LATE_NAME"; do
+	name="${worn%% *}"
+	wearer="${worn#* }"
+	for log in "$H" "$R" "$L"; do
+		own=yes
+		if { [ "$log" = "$R" ] && [ "$wearer" = "$REPAIR_NAME" ]; } \
+				|| { [ "$log" = "$L" ] && [ "$wearer" = "$LATE_NAME" ]; }; then
+			own=no
+		fi
+		expect_drawn "$log" "$name" "worn by $wearer" "$own"
+		expect_drawn "$log" "$name" loose yes
+	done
+done
+expect_drawn "$R" AirTank2 "held by $REPAIR_NAME" yes  # taken into the hand
+expect_drawn "$L" AirTank4 "held by $LATE_NAME" yes
+[ "$(last_view "$L" AirTank1)" = "loose" ] && [ "$(last_view "$L" AirTank4)" = "loose" ] \
+	|| fail "late joiner doesn't end with AirTank1 (swapped) and AirTank4 (blackout) loose"
+BLACKOUT_LINE="$(grep -n "\[air\] blackout $LATE_ID" "$H" | sed -n 1p | cut -d: -f1)"
+DROPPED_LINE="$(grep -n "\[item\] AirTank4 -> loose" "$H" | tail -1 | cut -d: -f1)"
+[ -n "$BLACKOUT_LINE" ] && [ -n "$DROPPED_LINE" ] && [ "$DROPPED_LINE" -lt "$BLACKOUT_LINE" ] \
+	&& [ "$((BLACKOUT_LINE - DROPPED_LINE))" -le 2 ] || fail "the late joiner's blackout didn't drop AirTank4 from its hand"
+REPORT+=("worn tanks drawn for everyone but their wearer, and for the wearer again in hand, swapped and dropped in a blackout")
 
 # 4. The late joiner's first view: failed recycler, alarm, air level, items.
 first_recycler="$(grep "\[recycler\]" "$L" | sed -n 1p)"

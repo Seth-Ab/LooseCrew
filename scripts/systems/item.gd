@@ -9,7 +9,8 @@ extends RigidBody3D
 ## simulate physics for items. They freeze them and place them by hand:
 ##   - held: at the holder's hand, as this peer sees that player, so a held
 ##     item never lags behind its holder.
-##   - worn: on the wearer's back, as this peer sees that player.
+##   - worn: on the wearer's back, as this peer sees that player. The wearer's
+##     own screen doesn't draw it, as it doesn't draw their body.
 ##   - secured: at the socket mount.
 ##   - loose: at the host's last sample, extrapolated forward by its age plus
 ##     the one-way latency, then smoothed, so drifting items don't stutter or
@@ -541,6 +542,9 @@ func _update_visuals() -> void:
 	_label.text = text
 	_label.modulate = color
 	_label.global_position = _vis_position + Vector3.UP * 0.5
+	# Your own body isn't drawn, so what's on your back would float behind you.
+	# This hides the label and the shadow too.
+	visible = not (state() == State.WORN and holder() == local_id)
 	# Don't float a label in the holder's own face.
 	_label.visible = not ((state() == State.HELD or state() == State.WORN) \
 		and holder() == local_id)

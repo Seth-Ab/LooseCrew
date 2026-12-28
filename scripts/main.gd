@@ -362,6 +362,8 @@ func _process(delta: float) -> void:
 	for item: Item in _items.get_children():
 		print("[main] item %s at %s (%s) t=%.3f" % [item.name, item.position.snappedf(0.01),
 			item.describe(), now])
+		print("[main] drawn %s %s (%s) t=%.3f" % [item.name,
+			"yes" if item.is_visible_in_tree() else "no", item.describe(), now])
 	var air := LifeSupport.find(get_tree())
 	if air and Network.is_in_session():
 		print("[main] air %s t=%.3f" % [air.describe(), now])
