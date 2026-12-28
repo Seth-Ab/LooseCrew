@@ -28,6 +28,7 @@ const COLORS := {
 	"panel": Color("#b3b8c1"), "frame": Color("#7d838f"), "dark": Color("#3a3e47"),
 	"ink": Color("#25282f"), "pale": Color("#f2efe8"), "steel": Color("#8d929c"),
 	"tape": Color("#cfd3d9"), "lamp": Color("#fff3df"),
+	"coffee": Color("#4b3a33"),  # Room items: what's in the pilot mug.
 	"window": Color("#ffe3b0"), "beacon": Color("#ff8a6b"),  # Seen from outside.
 	"hull": Color("#a9adb5"), "hull2": Color("#979ca6"), "hull3": Color("#b9bcc1"),
 	# These carry meaning. Never use them as decoration.
