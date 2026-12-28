@@ -7,6 +7,9 @@
 # and with a trip to every place, with the middle window pane visible over it and
 # every spawn point clear; the lever on the desk, forward and back, hides none of the
 # screen, the docket or the window, and is in reach from between the seats; the
+# desk's wings hide none of the middle pane, the screen or the docket, crowd no spawn
+# point, rail, doorway, the gravity switch or the contract terminal, and leave room to
+# stand at them and hold their rails; the
 # dressing of both halls is out of their doorways and the hatch, and off their
 # rails; the cargo ladder can be gripped all the way up; the spares land on their
 # shelf, in sight of the door and with a clear walk to them; the artillery

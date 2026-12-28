@@ -8,6 +8,12 @@ const ROOMS: Array[String] = ["bridge", "corridor", "artillery_port", "artillery
 ## The palette may share a value with these: the crew's own color choices.
 const OTHER_PALETTES: Array[String] = ["res://scripts/ship/ship_kit.gd", "res://scripts/player/crew_look.gd"]
 
+## Where players look from on the bridge: the door, the middle, both sides, the two seats,
+## the desk, the ladder's platform, and in front of each of the desk's wings.
+const BRIDGE_EYES: Array[Vector3] = [Vector3(0, 1.6, -7.6), Vector3(0, 1.6, -9), Vector3(-3, 1.6, -9), Vector3(3.2, 1.6, -10.4),
+	Vector3(-0.94, 1.3, -11.15), Vector3(0.95, 1.3, -11.15), Vector3(0.4, 1.6, -11.75), Vector3(0, 5.1, -8.0),
+	Vector3(-1.67, 1.6, -11.56), Vector3(1.67, 1.6, -11.56)]
+
 var _failures := 0
 
 
@@ -33,7 +39,7 @@ func _run() -> void:
 	await _check_lighting()
 	_check_palette("res://scripts")
 	if _failures == 0:
-		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, the lever and the clip hide nothing, the contract terminal is clear of the ways past it, both halls, the ladder and the spares shelf are clear, the artillery rooms mirror each other, the crew rooms are alike, the engines and the stabilizer show every state, the electrical room is closed off with a clear way in and window, every upgrade takes its mount's place, every room dims in an alarm, one palette" % ROOMS.size())
+		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, the lever, the clip and the desk's wings hide nothing, the contract terminal is clear of the ways past it, both halls, the ladder and the spares shelf are clear, the artillery rooms mirror each other, the crew rooms are alike, the engines and the stabilizer show every state, the electrical room is closed off with a clear way in and window, every upgrade takes its mount's place, every room dims in an alarm, one palette" % ROOMS.size())
 	quit(1 if _failures else 0)
 
 
@@ -192,6 +198,7 @@ func _check_bridge() -> void:
 	_check_sky(pane)
 	await _check_clip(ship, console, screen, pane)
 	await _check_lever(ship, console, screen, pane)
+	_check_wings(ship, console, screen, pane)
 	ship.free()
 
 
@@ -242,7 +249,7 @@ func _check_sky(pane: MeshInstance3D) -> void:
 
 ## The clip on the desk, with a docket on it, hides no part of the screen that text can
 ## fill and none of the window, from anywhere on the bridge a player would look from.
-## It's clear of the desk's knobs and the alarm lamp.
+## It's clear of the yoke's mount and the alarm lamp.
 func _check_clip(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInstance3D) -> void:
 	var clip: Node3D = console.get_node("DocketClip")
 	var docket: Node3D = load("res://scenes/items/docket.tscn").instantiate()
@@ -261,10 +268,13 @@ func _check_clip(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInsta
 	var parts := _parts_of([clip, docket])
 	_check(parts.size() >= 10, "only %d parts of the clip and docket were found" % parts.size())
 	_check_hides_nothing("the clip", parts, _to_see(console, screen, pane))
+	var yoke := _parts_of([console.get_node("Desk/MountYoke")])
+	_check_hides_nothing("the yoke's mount", yoke, _to_see(console, screen, pane))
 	var lamp: MeshInstance3D = console.get_node("AlarmLamp")
 	var desk: TriangleMesh = (console.get_node("Desk") as MeshInstance3D).mesh.generate_triangle_mesh()
 	var desk_edge := (console.get_node("CollisionShape3D") as CollisionShape3D).global_position.z + 0.95 / 2.0
 	for part in parts:
+		_check(not yoke.any(func(other: AABB) -> bool: return part.grow(0.03).intersects(other)), "the clip crowds the yoke's mount")
 		_check(not part.grow(0.03).intersects(lamp.global_transform * lamp.get_aabb()), "the clip crowds the alarm lamp")
 		_check(part.end.z < desk_edge, "the clip hangs off the desk")
 		for i in 9:
@@ -272,12 +282,12 @@ func _check_clip(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInsta
 				var at := console.global_transform.affine_inverse() * (part.position + part.size * Vector3(i / 8.0, 0, j / 8.0))
 				_check(desk.intersect_segment(Vector3(at.x, 1.045, at.z), Vector3(at.x, 1.3, at.z)).is_empty(), "the clip is on top of something on the desk")
 	docket.free()
-	print("  clip: with a docket on it, clear of the screen, the window, the knobs and the lamp")
+	print("  clip: with a docket on it, clear of the screen, the window, the yoke's mount and the lamp")
 
 
 ## The lever at the desk's port end, forward and back, hides none of the screen, the
 ## docket or the window. It's inside its collision shape but for the tips of its travel,
-## clear of the knobs, and in reach from between the seats.
+## clear of the yoke's mount, and in reach from between the seats.
 func _check_lever(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInstance3D) -> void:
 	var lever: Node3D = console.get_node("FlightLever")
 	var clip: Node3D = console.get_node("DocketClip")
@@ -301,7 +311,7 @@ func _check_lever(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInst
 		for part in parts:
 			_check(solid.grow(0.03).encloses(part), "the lever sticks out of its shape: %s, %s" % [part, solid])
 			_check(part.position.x > console.global_position.x - 1.35, "the lever hangs off the desk")
-			_check(part.end.x < console.global_position.x - 1.03, "the lever crowds the knobs")
+			_check(part.end.x < console.global_position.x - 0.85, "the lever crowds the yoke's mount")
 	_check(handle[1].z < handle[0].z - 0.1, "the lever doesn't go forward to leave")
 	var hit := ship.get_world_3d().direct_space_state.intersect_ray(
 		PhysicsRayQueryParameters3D.create(Vector3(0, 1.6, -11.8), solid.get_center(), 1))
@@ -309,7 +319,111 @@ func _check_lever(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInst
 		"the lever is out of reach from between the seats")
 	ship_state.phase = 0
 	ship_state.contract_id = ""
-	print("  lever: forward and back, clear of the screen, the window, the docket and the knobs, and in reach")
+	print("  lever: forward and back, clear of the screen, the window, the docket and the yoke's mount, and in reach")
+
+
+## The desk's wings, with their rails and mounts, hide none of the window's middle pane,
+## the screen or the docket. They keep clear of the spawn points, the other rails, the
+## ways in, the gravity switch and the contract terminal. There's room to stand all
+## along each one, its rail can be held, and nothing can get stuck behind its inner end.
+func _check_wings(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInstance3D) -> void:
+	const MOUNTS := {
+		"WingPort": ["MountStarChart", "MountHeadingWheels", "MountLaunchKey"],
+		"WingStarboard": ["MountSignalScope", "MountBurnGauge", "MountLaunchKey"],
+	}
+	const RAILS: Array[String] = ["DeskRailPort", "DeskRailStarboard"]
+	# From past the wings' outer ends the middle pane shows over their screens.
+	const ACROSS: Array[Vector3] = [Vector3(-3.6, 1.6, -11.6), Vector3(3.6, 1.6, -11.6), Vector3(-3.6, 1.6, -12), Vector3(3.6, 1.6, -12)]
+	const DOORS: Array[Vector3] = [Vector3(0, 1, -7.15), Vector3(0, 4.5, -7.15)]  # To the corridor and the crew hall.
+	var see := _to_see(console, screen, pane).filter(func(point: Array) -> bool: return point[0] != "the window")
+	var half: Vector2 = pane.PANE / 2.0
+	for i in 13:
+		for j in 9:
+			var at := half * Vector2(i / 6.0 - 1.0, j / 4.0 - 1.0)
+			if absf(at.x) + absf(at.y) <= half.x + half.y - pane.CORNER:  # Its corners are cut off.
+				see.append(["the middle pane", pane.global_transform * Vector3(at.x, at.y, 0)])
+	var clip: Node3D = console.get_node("DocketClip")
+	for x: float in [-0.14, 0.0, 0.14]:
+		for y: float in [-0.17, 0.0, 0.17]:
+			see.append(["the docket", clip.global_transform * Vector3(x, y, 0.03)])
+	var space := ship.get_world_3d().direct_space_state
+	var stand := PhysicsShapeQueryParameters3D.new()
+	stand.shape = CapsuleShape3D.new()
+	(stand.shape as CapsuleShape3D).radius = 0.35
+	(stand.shape as CapsuleShape3D).height = 1.8
+	stand.collision_mask = 1
+	var terminal: Node3D = ship.get_node("ContractTerminal")
+	var closest := {}
+	for i in 2:
+		var wing: Node3D = console.get_node(NodePath(MOUNTS.keys()[i]))
+		var rail: Node3D = ship.get_node("Rails").get_node(NodePath(RAILS[i]))
+		for name: String in MOUNTS[wing.name]:
+			var mount := wing.get_node_or_null("Desk/" + name) as Node3D
+			if _check(mount != null and mount.is_visible_in_tree(), "%s has no %s" % [wing.name, name]):
+				var place := wing.global_transform.affine_inverse() * mount.global_position
+				_check(absf(place.x) < 0.9 and absf(place.z) < 0.4 and place.y >= wing.TOP, "%s isn't on %s" % [name, wing.name])
+		var meshes := wing.find_children("*", "MeshInstance3D", true, false) + rail.find_children("*", "MeshInstance3D", true, false)
+		_check(meshes.size() >= 6, "only %d parts of %s were found" % [meshes.size(), wing.name])
+		for mesh: MeshInstance3D in meshes:
+			var model := mesh.mesh.generate_triangle_mesh()
+			var inside := mesh.global_transform.affine_inverse()
+			for eyes: Vector3 in BRIDGE_EYES + ACROSS:
+				for point: Array in see:
+					if eyes in ACROSS and point[0] != "the middle pane":
+						continue
+					if not _check(model.intersect_segment(inside * eyes, inside * (point[1] as Vector3)).is_empty(),
+							"%s hides %s from %s, at %s" % [wing.name, point[0], eyes, point[1]]):
+						break
+
+		# How far each of these is from the wing, and how far it has to be.
+		var near: Array = [["the gravity switch", ship.get_node("GravitySwitchBridge").global_position, 1.5]]
+		for door in DOORS:
+			near.append(["a doorway", door, 2.0])
+		for spawn: Node3D in ship.get_node("SpawnPoints").get_children():
+			near.append(["a spawn point", spawn.global_position + Vector3.UP * 0.9, 1.0])
+		for other: Node3D in ship.get_node("Rails").get_children():
+			if other.name in RAILS:
+				continue
+			for j in 41:
+				near.append(["a rail", other.global_position + other.axis() * other.length * lerpf(-0.5, 0.5, j / 40.0), 0.5])
+		for shape: CollisionShape3D in terminal.find_children("*", "CollisionShape3D", false, false):
+			for x: float in [-0.5, 0.0, 0.5]:
+				for y: float in [-0.5, 0.0, 0.5]:
+					for z: float in [-0.5, 0.0, 0.5]:
+						near.append(["the contract terminal", shape.global_transform * (shape.shape.size * Vector3(x, y, z)), 0.9])
+		for thing: Array in near:
+			var gap := _wing_gap(wing, thing[1])
+			closest[thing[0]] = minf(gap, closest.get(thing[0], INF))
+			_check(gap > thing[2], "%s is %.2f m from %s, at %s" % [wing.name, gap, thing[0], thing[1]])
+
+		for along: float in [-0.7, -0.35, 0.0, 0.2, 0.4]:
+			stand.transform.origin = wing.global_transform * Vector3(-wing.side * along, 0.95, 0.93)
+			for hit in space.intersect_shape(stand, 4):
+				_check(false, "%s leaves no room to stand at %s" % [hit.collider.get_path(), stand.transform.origin])
+		for j in 21:
+			var at: Vector3 = rail.global_position + rail.axis() * rail.length * lerpf(-0.48, 0.48, j / 20.0)
+			var gap := _wing_gap(wing, at)
+			_check(gap > rail.RADIUS + 0.03 and gap < 0.15, "%s is %.2f m from its wing" % [rail.name, gap])
+			var eyes := at + (Vector3.UP + wing.global_basis.z).normalized() * 0.75
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(eyes, at, 1))
+			_check(not hit.is_empty() and hit.collider == rail, "%s can't be held at %s" % [rail.name, at])
+		var corner := PhysicsPointQueryParameters3D.new()
+		corner.collision_mask = 1
+		for y: float in [0.1, 0.9]:
+			corner.position = Vector3(wing.side * 1.5, y, -12.95)
+			_check(not space.intersect_point(corner).is_empty(), "things can get stuck between the desk and %s" % wing.name)
+	var gaps: Array = closest.keys().map(func(what: String) -> String: return "%s %.2f m" % [what, closest[what]])
+	print("  wings: they hide none of the middle pane, the screen or the docket. Closest: %s" % ", ".join(gaps))
+
+
+## How far `at` is from the nearest of a wing's boxes. 0 inside one.
+func _wing_gap(wing: Node3D, at: Vector3) -> float:
+	var gap := INF
+	for shape: CollisionShape3D in wing.find_children("*", "CollisionShape3D", false, false):
+		if shape.shape is BoxShape3D:
+			var out := (shape.global_transform.affine_inverse() * at).abs() - (shape.shape as BoxShape3D).size / 2.0
+			gap = minf(gap, out.max(Vector3.ZERO).length())
+	return gap
 
 
 ## The boxes of everything these draw.
@@ -336,10 +450,8 @@ func _to_see(console: Node3D, screen: Label3D, pane: MeshInstance3D) -> Array:
 
 ## Whether every point shows past `parts` from where players look from on the bridge.
 func _check_hides_nothing(name: String, parts: Array[AABB], seen: Array) -> void:
-	const EYES: Array[Vector3] = [Vector3(0, 1.6, -7.6), Vector3(0, 1.6, -9), Vector3(-3, 1.6, -9), Vector3(3.2, 1.6, -10.4),
-		Vector3(-1.15, 1.3, -11.4), Vector3(1.2, 1.3, -11.4), Vector3(0.55, 1.6, -11.75), Vector3(0, 5.1, -8.0)]
 	for part in parts:
-		for eyes in EYES:
+		for eyes in BRIDGE_EYES:
 			for point: Array in seen:
 				if not _check(not part.intersects_segment(eyes, point[1]), "%s hides %s from %s, at %s" % [name, point[0], eyes, point[1]]):
 					return
@@ -373,16 +485,18 @@ func _check_terminal() -> void:
 		for i in 21:
 			var at: Vector3 = rail.global_position + rail.axis() * rail.length * lerpf(-0.5, 0.5, i / 20.0)
 			_check(not solid.grow(0.6).has_point(at), "the terminal crowds %s" % rail.name)
-	# Between the seats and the terminal, from beside the console to the aft wall.
+	# Between the seats and the terminal, from in front of the desk's wing or beside it
+	# to the aft wall.
 	var space := ship.get_world_3d().direct_space_state
 	var walk := PhysicsShapeQueryParameters3D.new()
 	walk.shape = CapsuleShape3D.new()
 	(walk.shape as CapsuleShape3D).radius = 0.35
 	(walk.shape as CapsuleShape3D).height = 1.8
 	walk.collision_mask = 1
-	walk.motion = Vector3(0, 0, 5.2)
-	for x: float in [2.0, 2.6, 3.2, 3.7]:
-		walk.transform.origin = Vector3(x, 0.95, -13.0)
+	for from: Array in [[2.0, -11.0], [2.6, -10.75], [3.2, -11.2], [3.7, -13.0]]:
+		var x: float = from[0]
+		walk.transform.origin = Vector3(x, 0.95, from[1])
+		walk.motion = Vector3(0, 0, -7.8 - from[1])
 		_check(space.intersect_shape(walk, 1).is_empty() and space.cast_motion(walk)[0] == 1.0, "the way past the terminal is blocked at x %.1f" % x)
 	print("  terminal: in its mount's place, clear of the bay, doors, spawns, rails and the way past")
 	ship.free()
@@ -839,7 +953,9 @@ func _check_upgrades() -> void:
 	var mounts := ship.find_children("Mount*", "Node3D", true, false).filter(func(m: Node) -> bool: return "upgrade" in m)
 	var empty := mounts.filter(func(m: Node) -> bool: return m.upgrade == "").map(func(m: Node) -> String: return String(m.name))
 	empty.sort()
-	_check(empty == ["MountYourStuffHere", "MountYourStuffHere", "MountYourStuffHere", "MountYourStuffHere"],
+	_check(empty == ["MountBurnGauge", "MountFlightComputer", "MountHeadingWheels", "MountLaunchKey", "MountLaunchKey",
+		"MountSignalScope", "MountStarChart", "MountYoke",
+		"MountYourStuffHere", "MountYourStuffHere", "MountYourStuffHere", "MountYourStuffHere"],
 		"the mounts without an upgrade are %s" % [empty])
 	mounts = mounts.filter(func(m: Node) -> bool: return m.upgrade != "")
 	for mount: Node3D in mounts:
