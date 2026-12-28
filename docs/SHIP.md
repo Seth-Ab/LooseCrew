@@ -1,6 +1,6 @@
 # Jerry-Rig ship design
 
-Status: the kit of parts is built ([`ship_kit.gd`](../scripts/ship/ship_kit.gd), shown in `scenes/ship/kit_preview.tscn`) and each room has its own scene in `scenes/ship/rooms/`. The bridge ladder and the observation deck (without its fitted-out decor) are built too, every room is dressed and lit, and the hull is plated. The day-one ship has been [compared with the design page](#compared-with-the-design-page) view by view. How each part works in the game is in [PLAN.md](./PLAN.md) (M2 decisions). Tickets [#27](https://github.com/Seth-Ab/LooseCrew/issues/27) to [#50](https://github.com/Seth-Ab/LooseCrew/issues/50) build this design.
+Status: the kit of parts is built ([`ship_kit.gd`](../scripts/ship/ship_kit.gd), shown in `scenes/ship/kit_preview.tscn`) and each room has its own scene in `scenes/ship/rooms/`. The bridge ladder and the observation deck (without its fitted-out decor) are built too, every room is dressed and lit, and the hull is plated. The [upgrades](#where-upgrades-go) replace their empty mounts when they're fitted. The day-one ship has been [compared with the design page](#compared-with-the-design-page) view by view. How each part works in the game is in [PLAN.md](./PLAN.md) (M2 decisions). Tickets [#27](https://github.com/Seth-Ab/LooseCrew/issues/27) to [#50](https://github.com/Seth-Ab/LooseCrew/issues/50) build this design.
 
 The Jerry-Rig is what you get when a crew can't afford a ship but can afford parts of several. **Many ships, one hull:** nothing matches and everything holds. It starts bare and working. Every upgrade has a marked empty mount from day one, so the crew can see what's missing, and the ship fills up as they earn it.
 
@@ -56,6 +56,7 @@ A few things use one of these colors, or one close to it, for something else on 
 
 - **An item's band** shows its state, not what it is: amber loose, green secured, and the holder's color in someone's hand. The state labels and socket lamps use the same colors, brighter than the ship's.
 - **A stabilizer gauge** below half is orange, as on the design page. It's a warning there, not a way through.
+- **The cargo winch's hook** is yellow and one of the switchboard's plugs is green, as on the design page, though you can't hold or use either yet.
 - **Orange edges** on the bridge ladder's platform and the observation deck mark where you step or float off, so they are ways through. The hull's window brow is the "outer window trim" above.
 - **Donor brass** (shells, pipes, a pilot seat, a pot) and **plum** are near orange and lilac but browner and duller. Navy panels are darker than air blue.
 
@@ -142,6 +143,8 @@ Donor colors, one per room, for the ship its panels came from:
 - **No upright rail by the observation deck's open end.** The page has one on the engine room's starboard wall. It's removed for now (see the observation deck above).
 - **The engine pods** are eight-sided, like the hull shapes they cover, not round.
 - **Spinning rings and thruster guards cast no shadow.** A moving shadow made every light near it redraw each frame.
+- **The fuel pump** is flatter and 25 cm higher than on the page, where it sits on the engine room's starboard rail and narrows the way past the stabilizer.
+- **Call boxes and camera screens** have no model on the page. The game has a small bone box with a speaker, and a frame of four dark screens.
 - The differences listed under each room above: the bridge's and crew hall's open bays, the corridor's end signs, the cargo ladder's plate and slope, and the starboard pod's collar.
 
 **Still missing, because the thing itself isn't built:**
@@ -149,9 +152,7 @@ Donor colors, one per room, for the ship its panels came from:
 | What the page shows | Comes with |
 | --- | --- |
 | Stars and a planet round the ship from outside (black for now, the menu's view too) | M3's travel, which drives the sky from `ShipState` |
-| The fuel pump | M3, [#49](https://github.com/Seth-Ab/LooseCrew/issues/49) |
 | The spare coil on the utility shelf, and controls that work on the stabilizer | [#45](https://github.com/Seth-Ab/LooseCrew/issues/45) |
-| Call boxes, switchboard, emergency battery and cargo winch in place of their empty mounts | M4, [#46](https://github.com/Seth-Ab/LooseCrew/issues/46) |
 | The guns, inside and out, and the sensor dish | [#47](https://github.com/Seth-Ab/LooseCrew/issues/47) |
 | Rugs, made beds, posters, plants and lights in the crew rooms, and the observation deck's rug and scope | [#48](https://github.com/Seth-Ab/LooseCrew/issues/48) |
 
@@ -207,6 +208,8 @@ It needs three kinds of upkeep. It is only as good as its worst part, so its sta
 These numbers are placeholders too.
 
 ## Where upgrades go
+
+Built so far: the models of the call boxes, their switchboard, the fuel cells, the fuel pump, the battery, the better stabilizer, the winch and the camera screens. `--upgrades=all` on the host fits them, or `--upgrades=winch,battery` some of them ([`ship_upgrades.gd`](../scripts/ship/ship_upgrades.gd) lists the ids). Apart from the fuel cells, which hold gas, they don't do anything yet.
 
 | Where | Upgrade | Place | Milestone |
 | --- | --- | --- | --- |

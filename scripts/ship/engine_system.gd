@@ -31,8 +31,7 @@ var state := {}
 
 var _ports: Array[HoseSocket] = []
 var _shown := []
-# How a session starts, from --engine-preset and --fuel. Fuel below 0 means as much
-# as the preset has.
+# How a session starts, from --engine-preset and --fuel. Fuel below 0 means full.
 var _start_preset := "day-one"
 var _start_fuel := -1.0
 # Host: the session's hoses are in place.
@@ -56,6 +55,7 @@ func _ready() -> void:
 		reel.setup_reel(i, Transform3D(Basis.IDENTITY, _view.rack.to_global(HoseRack.reel(i))))
 		add_child(reel)
 	multiplayer.peer_connected.connect(_on_peer_connected)
+	ShipUpgrades.find(get_tree()).changed.connect(_on_upgrades_changed)
 	Network.session_ended.connect(func(_reason: String) -> void: reset())
 	reset()
 
@@ -158,13 +158,31 @@ func describe_shown() -> String:
 
 # --- Host --------------------------------------------------------------------------
 
-## Host only, once the session's items are spawned: plugs in the hoses that start
-## that way. The others wait on their reels.
+## Host only, once the session's items are spawned and its upgrades are fitted:
+## fills every cell (or as --fuel says) and plugs in the hoses that start that way.
+## The others wait on their reels.
 func host_start() -> void:
+	state.cells = _cells()
+	state.fuel = capacity() if _start_fuel < 0.0 else minf(_start_fuel, capacity())
 	for hose: Item in get_tree().get_nodes_in_group("items"):
 		if hose is FuelHose and state.bays[hose.number - 1].hose:
 			hose.host_secure(_ports[hose.number - 1])
 	_started = true
+	_apply_state.rpc(state)
+
+
+## What the session started with, or more if they've been bought since.
+func _cells() -> int:
+	return maxi(EngineView.PRESETS[_start_preset].cells, ShipUpgrades.find(get_tree()).fuel_cells())
+
+
+## Host: a fuel cell fitted during a session comes empty, and one taken out takes
+## the gas that no longer fits.
+func _on_upgrades_changed() -> void:
+	if not _started or not multiplayer.is_server() or not Network.is_in_session() or state.cells == _cells():
+		return
+	state.cells = _cells()
+	state.fuel = minf(state.fuel, capacity())
 	_apply_state.rpc(state)
 
 

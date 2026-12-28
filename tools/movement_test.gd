@@ -62,6 +62,7 @@ const MOVE_KEYS: Array[String] = ["move_forward", "move_right", "move_back", "mo
 ## "railing" (optional): "starts" to walk into a railing from, facing "yaw",
 ## staying in "deck", and a floor area "under" the deck that must have "headroom"
 ## (m) clear of anything solid.
+## "under_upgraded" is that area when every upgrade is fitted.
 ## "sealed_from" (optional): eye positions that must see only the ship's inside.
 ## "stabilizer" (optional): the gravity stabilizer's path under Main, "stand"
 ## (feet) to work its controls from, and "aisle": [feet, yaw, the z to walk to],
@@ -125,6 +126,8 @@ const WORLDS := {
 		"open_space": [Vector3(3.5, 3.6, 8.05), PI / 2.0],
 		# Facing +z, near the rail's starboard end: the rail is 3.2 m long, and D slides about 2.7 m to -x.
 		"rail_slide": [Vector3(1.3, 0.05, 10.9), PI, "EngineRailStern"],
+		# Facing starboard, so D slides aft, past the fuel pump at z 6.2, and A back.
+		"rail_slide_upgraded": [Vector3(5.97, 0.05, 5.3), -PI / 2.0, "EngineRailStarboard"],
 		# Engine room, under the observation deck, facing the port wall forward of the recycler.
 		"hook_reel": [Vector3(0.5, 0.5, 6.0), PI / 2.0],
 		# Engine room, forward of the gas tank, facing the bow down the hall to the bridge.
@@ -172,6 +175,7 @@ const WORLDS := {
 			"yaw": PI,
 			"deck": AABB(Vector3(-6.85, 3.4, 4.15), Vector3(12.35, 1.5, 2.27)),
 			"under": AABB(Vector3(-6.7, 0.0, 4.9), Vector3(9.6, 0.0, 1.5)),  # To the stabilizer.
+			"under_upgraded": AABB(Vector3(-6.1, 0.0, 4.9), Vector3(9.0, 0.0, 1.5)),  # Clear of the battery.
 			"headroom": 3.2,
 		},
 		# Push off the engine room floor beside the stabilizer, up past the deck's
@@ -235,6 +239,7 @@ var _phases: Array = []
 var _run_name := ""  # The world, and the engine preset if there's one.
 var _world := "test_room"
 var _preset := ""
+var _upgraded := false  # --upgrades=all
 var W: Dictionary  # WORLDS[_world]
 var _phase := -1
 var _phase_t := 0.0
@@ -257,12 +262,16 @@ func _initialize() -> void:
 			_world = arg.trim_prefix("--world=")
 		elif arg.begins_with("--engine-preset="):
 			_preset = arg.trim_prefix("--engine-preset=")
+		elif arg == "--upgrades=all":
+			_upgraded = true
 	if not WORLDS.has(_world):
 		printerr("FAIL: no movement config for world '%s'" % _world)
 		quit(1)
 		return
 	W = WORLDS[_world]
 	_run_name = _world if _preset == "" else "%s, %s engines" % [_world, _preset]
+	if _upgraded:
+		_run_name += ", all upgrades"
 	print("WORLD %s" % _run_name)
 	_phases = [
 		["ladder climb and mantle (gravity on)", 8.0, _phase_ladder.bind(W)],
@@ -287,6 +296,8 @@ func _initialize() -> void:
 		["no jetpack: WASD, Ctrl and Q do nothing while drifting, Space still pulses", 3.0,
 			_phase_no_jetpack],
 	]
+	if _upgraded:
+		_phases.append(["slide along the rail under the fuel pump (zero-g)", 6.0, _phase_rail_slide.bind(false, "rail_slide_upgraded")])
 	if W.has("engine_reach"):
 		_phases.append(["engines: every port and the hose rack are in reach, standing (gravity on)", 8.0, _phase_engine_reach])
 	if W.has("stabilizer"):
@@ -665,7 +676,7 @@ func _phase_railing(_delta: float) -> bool:
 	if _d.is_empty():
 		_set_gravity(true)
 		var space := _player.get_world_3d().direct_space_state
-		var under: AABB = railing.under
+		var under: AABB = railing.under_upgraded if _upgraded else railing.under
 		for i in 25:
 			for j in 5:
 				var from := under.position + under.size * Vector3(i / 24.0, 0, j / 4.0) + Vector3.UP * 1.0
@@ -896,8 +907,8 @@ func _phase_thruster(_delta: float) -> bool:
 ## Grip a horizontal rail across the view. W must not move the player along it.
 ## D must slide them right along it at about CLIMB_SPEED, and A left, without
 ## losing the rail.
-func _phase_rail_slide(_delta: float, gravity: bool) -> bool:
-	var slide: Array = W.rail_slide
+func _phase_rail_slide(_delta: float, gravity: bool, place := "rail_slide") -> bool:
+	var slide: Array = W[place]
 	if _d.is_empty():
 		_set_gravity(gravity)
 		_teleport(slide[0], slide[1], 0.0)

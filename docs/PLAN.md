@@ -185,6 +185,10 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - **The clip checks only that the job is still on offer.** If the engines changed after printing, the docket still takes a job that's now too far. Whether the ship can leave is for travel to check.
 - **A docket never clips itself.** Other sockets catch a loose item that drifts close. The desk's clip doesn't, because that would take a job nobody meant to take, or take it back as soon as it's given up.
 
+- **Upgrades are a set of ids the host owns** (#46). `ShipUpgrades` (`scripts/ship/ship_upgrades.gd`) holds which are fitted, sends the whole set reliably on every change and to a peer when it connects, and refuses unknown ids. Each fitted part takes the place of its empty mount, and gives it back when it's removed. They're only looks so far, and none offers anything to use. Until there's a shipyard, the host's `--upgrades=ID,...` or `--upgrades=all` fits them. `tools/upgrades_test.sh` covers it with a host, a client and a late joiner.
+- **The contract terminal isn't an upgrade.** A crew can't take its first job without it, so every ship has it from the start (#72).
+- **A fuel cell bought during a game comes empty.** A session starts with every fitted cell full (unless `--fuel` says otherwise). One that's taken out takes the gas that no longer fits. The shipyard can still sell gas with it.
+
 - **Settings belong to the computer, not the crew** (#80). The `Settings` autoload keeps them in `user://settings.json`, apart from the crew look, and nothing about them is sent to other players. Esc opens them in a session, where it used to only free the mouse.
 - **UI scale grows with the window.** 100% covers the same share of any 16:9 window from 1280×720 up, so text no longer shrinks at higher resolutions. It never leaves the menus less room than 853×480, so the biggest scale does less in small windows.
 - **The game never changes the desktop's resolution.** Windowed, the resolution setting is the window's size. Borderless and fullscreen cover the screen, and the setting is the resolution the ship is drawn at, with the UI still sharp.

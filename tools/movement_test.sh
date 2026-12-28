@@ -30,7 +30,8 @@
 # It runs once in the M1 test room (12 m shaft) and once aboard the Jerry-Rig
 # (the shaft from the main deck up through the hatch to the crew deck), and then
 # runs the engine room and exterior phases again with every thruster and fuel cell
-# fitted (--engine-preset=fitted).
+# fitted (--engine-preset=fitted). Last, it runs every phase aboard the Jerry-Rig with
+# every upgrade fitted (--upgrades=all).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
@@ -39,11 +40,14 @@ LOG_DIR="$(mktemp -d)"
 
 fail() { echo "FAIL: $1 (logs in $LOG_DIR)"; exit 1; }
 
-for run in test_room jerry_rig jerry_rig:fitted; do
+for run in test_room jerry_rig jerry_rig:fitted jerry_rig:upgrades; do
 	world="${run%%:*}"
 	PRESET=()
 	NAME="$world"
-	if [ "$run" != "$world" ]; then
+	if [ "$run" = jerry_rig:upgrades ]; then
+		PRESET=(--upgrades=all)
+		NAME="$world, all upgrades"
+	elif [ "$run" != "$world" ]; then
 		PRESET=(--engine-preset="${run#*:}")
 		NAME="$world, ${run#*:} engines"
 	fi

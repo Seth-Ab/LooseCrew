@@ -101,10 +101,18 @@ class Wall:
 
 
 ## A marked place for a part the crew doesn't own yet. fit() swaps it for the
-## part, which is somebody else's node.
+## part: its own `part` if upgrade() gave it one, or else somebody else's node.
 class Mount extends Node3D:
+	## Which of ShipUpgrades' ids goes here, if any, and its model.
+	var upgrade := ""
+	var part: Node3D
+
 	func fit(fitted := true) -> void:
 		visible = not fitted
+		if part:
+			part.visible = fitted
+			for shape: CollisionShape3D in part.find_children("*", "CollisionShape3D", true, false):
+				shape.disabled = not fitted
 
 
 var _builder := CrewMesh.Builder.new()
@@ -522,6 +530,18 @@ func mount(text: String, size: Vector2, place: Transform3D) -> Mount:
 	out.add_child(lettering(text, at(0, 0, 0.034), Vector2(minf(size.x * 0.7, 1.0), 0.11), "pale", 500))
 	_nodes.append(out)
 	return out
+
+
+## Gives a mount the model of an upgrade, by its id in ShipUpgrades, which shows one
+## or the other. `part` is another kit's build(), in the same coordinates as this
+## one. It only collides while it's fitted.
+func upgrade(id: String, on: Mount, part: Node3D) -> void:
+	part.name = "Upgrade" + id.to_pascal_case()
+	on.upgrade = id
+	on.part = part
+	on.add_to_group("upgrade_mounts")
+	on.fit(false)
+	_nodes.append(part)
 
 
 # --- Furniture ----------------------------------------------------------------------

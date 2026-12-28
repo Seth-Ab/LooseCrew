@@ -7,7 +7,7 @@
 #   tools/ship_shots.sh [--stage=day-one|fitted] [--light=ship|alarm]
 #                       [--views=bridge,corridor,...] [--out=DIR] [--perf]
 #
-# --stage=fitted fits what exists so far: the engines and the better stabilizer.
+# --stage=fitted fits what exists so far: the engines and every upgrade.
 # Images go to DIR, or a new temporary directory. --perf saves none: it measures the
 # time to draw the engine room, the corridor and the menu's view (or --views) once at
 # 1600x900. Keep other programs quiet while it runs.
@@ -28,7 +28,7 @@ for arg in "$@"; do
 	esac
 done
 FLAGS=(--engine-preset="$STAGE" --settings=)  # The default settings, not the player's.
-[ "$STAGE" = day-one ] || FLAGS+=(--stabilizer-preset=better)
+[ "$STAGE" = day-one ] || FLAGS+=(--stabilizer-preset=better --upgrades=all)
 if [ "$SHOTS_PERF" = 0 ]; then
 	[ -n "$SHOTS_OUT" ] || SHOTS_OUT="$(mktemp -d)"
 	mkdir -p "$SHOTS_OUT"

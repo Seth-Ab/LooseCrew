@@ -11,7 +11,9 @@
 # rooms mirror each other and their gun rings' caps come off; the three crew
 # rooms are alike, with their way in and middle clear; the bays, the tank,
 # the hoses and the stern nozzles agree in every state; the gravity stabilizer
-# shows each kind of trouble; and no other script repeats a color from the ship's
+# shows each kind of trouble; every upgrade's model takes its empty mount's place and
+# gives it back, colliding only while it shows, and covers no rail or spawn point;
+# and no other script repeats a color from the ship's
 # palette. Every room has a warm light, which dims in an alarm and comes back, and
 # a red one. The hull's plates are one mesh that stays outside, without collision.
 set -euo pipefail
