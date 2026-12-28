@@ -254,8 +254,9 @@ var bot := false
 ##   "upgrades-host": fits and removes upgrades, tries what it can't, then
 ##             quits (host, for tools/upgrades_test.sh).
 ##   "travel", "travel-host", "travel-late", "travel-after", "travel-fitted": fly a
-##             contract, with everything that can stop it. (For tools/travel_test.sh,
-##             which says who does what. They wait for each other.)
+##             contract, with everything that can stop it.
+##   "knocks", "knocks-host", "knocks-late": fly through rocks. (All of these are for
+##             tools/travel_test.sh, which says who does what. They wait for each other.)
 ## Empty means just walk in a circle.
 var bot_script := ""
 ## Whether this player has a jetpack, a suit upgrade (see the header). The host
@@ -2469,6 +2470,48 @@ func _bot_steps() -> Array:
 				["a second with two", second, lever_at.bind(1, true)],
 				["a second with three again", second, lever_at.bind(0, true)],
 				["the ship to arrive", func() -> bool: return ship.phase == ShipState.Phase.ARRIVED, func() -> void: get_tree().quit()],
+			]
+		"knocks-host":
+			var ship := ShipState.find(get_tree())
+			var knocks := RockKnocks.find(get_tree())
+			var terminal := ContractTerminal.find(get_tree())
+			var clip := ItemSocket.find(get_tree(), "DocketClip")
+			return [
+				["the client to be there", _bot_told.bind("here"), func() -> void:
+					GameState.request_gravity(false)
+					terminal.printing.emit("recycler", terminal.get_node("DocketSlot"))
+					_bot_look_from(BOT_AT_TERMINAL, _bot_docket().get_node("Band"))],
+				["the docket in reach", _bot_aims_at_docket, _interact],
+				["the docket in hand", func() -> bool: return held_item() is Docket, func() -> void: _bot_look_from(BOT_AT_DESK, clip)],
+				["the clip in reach", _bot_aims_at.bind(clip), _interact],
+				["the client to hold on", _bot_told.bind("ready"), ship.request_leave],
+				["the first knock", func() -> bool: return knocks.hits == 1, func() -> void: pass],
+				["3 s of drifting", func() -> bool: return _bot_waited > 3.0, func() -> void: GameState.request_gravity(true)],
+				["the second knock", func() -> bool: return knocks.hits == 2, func() -> void: pass],
+				["the ship to arrive, and all to see things at rest", _bot_all_told.bind("rest", 2), func() -> void: get_tree().quit()],
+			]
+		"knocks", "knocks-late":
+			var ship := ShipState.find(get_tree())
+			var knocks := RockKnocks.find(get_tree())
+			var rest := ["things at rest after arriving", func() -> bool: return ship.phase == ShipState.Phase.ARRIVED and _bot_waited > 5.0,
+				func() -> void: _bot_tell("rest")]
+			if bot_script == "knocks-late":
+				return [
+					["the second knock", func() -> bool: return knocks.hits == 2, func() -> void: pass],
+					["the ship to arrive", func() -> bool: return ship.phase == ShipState.Phase.ARRIVED, func() -> void: pass],
+					rest,
+				]
+			return [
+				["the session", _bot_go, func() -> void: _bot_tell("here")],
+				["gravity to go off", func() -> bool: return not GameState.gravity_on, _bot_grip_floor.bind(Vector3(0.0, 0.05, -10.0))],
+				["a grip, at rest", func() -> bool: return is_gripping() and _bot_waited > 1.5, func() -> void: _bot_tell("ready")],
+				["the first knock", func() -> bool: return knocks.hits == 1, func() -> void: pass],
+				["the view to shake", func() -> bool: return _camera.h_offset != 0.0, func() -> void: pass],
+				["the view to be still", func() -> bool: return _camera.h_offset == 0.0 and _camera.v_offset == 0.0, func() -> void: pass],
+				["the second knock", func() -> bool: return knocks.hits == 2, func() -> void: pass],
+				["the last knock", func() -> bool: return knocks.hits == 3, func() -> void: pass],
+				["the ship to arrive", func() -> bool: return ship.phase == ShipState.Phase.ARRIVED, func() -> void: pass],
+				rest,
 			]
 		"bridge":
 			return [

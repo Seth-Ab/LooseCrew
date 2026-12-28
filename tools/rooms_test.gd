@@ -116,6 +116,7 @@ func _check_bridge() -> void:
 	var desk_top := desk.global_position.y + (desk.shape as BoxShape3D).size.y / 2.0
 	var air: Node = ship.get_node("LifeSupport")
 	var recycler: Node = ship.get_node("OxygenRecycler")
+	var knocks: Node = ship.get_node("RockKnocks")
 	# A stand-in for the systems M4 adds, with names as long as any planned.
 	var second: Node3D = load("res://scenes/ship/oxygen_recycler.tscn").instantiate()
 	second.system_name = "Gravity stabilizer"
@@ -138,6 +139,14 @@ func _check_bridge() -> void:
 			_check(screen.text.count("ALARM:") == failures, "the console doesn't show every failure " + what)
 			_check(level > 0.0 or screen.text.contains("EMPTY: USE AIR TANKS"), "the console doesn't say the air is out")
 			_check_fits(screen, panel, desk_top, what)
+			knocks.coming = true
+			knocks._left = 20.0
+			console._process(0.0)
+			_check(screen.text.begins_with("ROCKS IN 0:20"), "the console doesn't warn of rocks " + what)
+			_check(screen.text.count("ALARM:") == failures, "the rock warning hides a failure " + what)
+			_check_fits(screen, panel, desk_top, what + ", with rocks coming")
+			knocks.coming = false
+			console._process(0.0)
 	var most := screen.text.split("\n").size()
 	var ship_state: Node = ship.get_node("ShipState")
 	var parked: int = ship_state.phase
