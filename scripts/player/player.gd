@@ -2392,14 +2392,15 @@ func _bot_steps() -> Array:
 			]
 		"travel-late", "travel-after":
 			var ship := ShipState.find(get_tree())
+			# Long enough each time for the stars in the window to come to rest.
 			var steps := [
-				["the ship on its way, stopped", func() -> bool: return ship.is_travelling() and ship.speed <= 0.0 and _bot_waited > 1.5,
+				["the ship on its way, stopped", func() -> bool: return ship.is_travelling() and ship.speed <= 0.0 and _bot_waited > 3.5,
 					func() -> void: _bot_tell("late")],
 				["it to carry on", func() -> bool: return ship.speed > 0.0, func() -> void: pass],
 				["3 s of that", func() -> bool: return _bot_waited > 3.0, func() -> void: _bot_tell("moving")],
 			] if bot_script == "travel-late" else []
 			return steps + [
-				["the ship to arrive", func() -> bool: return ship.phase == ShipState.Phase.ARRIVED and _bot_waited > 1.5,
+				["the ship to arrive", func() -> bool: return ship.phase == ShipState.Phase.ARRIVED and _bot_waited > 3.5,
 					func() -> void: _bot_tell("after" if steps.is_empty() else "arrived")],
 				["the ship to be parked", func() -> bool: return ship.phase == ShipState.Phase.PARKED, func() -> void: _bot_tell("parked")],
 				["the ship to leave again", ship.is_travelling, func() -> void: _bot_tell("again")],
