@@ -1199,11 +1199,9 @@ func _pose_crew(delta: float) -> void:
 		or camera.global_position.distance_to(_head.global_position) > HIDE_DISTANCE
 
 
-## Where the right palm goes to hold `item`: its outer side, at hand height.
+## Where the right palm goes to hold `item`.
 func _palm_on(item: Item) -> Vector3:
-	var hand := hand_transform()
-	var out := (hand.basis.x * 0.8 + hand.basis.z * 0.6).normalized()
-	return hand.origin + out * item.grip_radius
+	return hand_transform() * item.palm_offset()
 
 
 ## Read by the HUD for the local player.

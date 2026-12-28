@@ -40,6 +40,11 @@ func pickup_hint() -> String:
 	return socket.take_hint(self) if socket is DocketClip else "take the docket for \"%s\"" % detail()
 
 
+## The foot of the paper is in the fist. From the side, the fingers went through it.
+func palm_offset() -> Vector3:
+	return Vector3(0, ABOVE - SIZE.y - 0.01, 0)
+
+
 func hold_hint() -> String:
 	return "E clip it to the pilot's desk or hand it over · G release"
 

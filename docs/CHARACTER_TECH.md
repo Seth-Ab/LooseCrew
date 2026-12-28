@@ -44,7 +44,7 @@ First match wins (`Player._pose_crew`).
 | Moving faster than 0.5 m/s | Walk |
 | Otherwise | Stand |
 
-Carrying is a layer on top: the right palm sits on the held item's side (`Item.grip_radius` out from its middle), and the left hand does any gripping. A blacked-out player moves to the bridge 1 s in, so crewmates see about a second of collapse where it happened and the rest on the bridge.
+Carrying is a layer on top: the right palm sits on the held item's side (`Item.palm_offset()`; a docket is held by its foot instead, because a fist on its side goes through the paper), and the left hand does any gripping. A blacked-out player moves to the bridge 1 s in, so crewmates see about a second of collapse where it happened and the rest on the bridge.
 
 ## Look data
 

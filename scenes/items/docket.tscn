@@ -54,7 +54,6 @@ angular_damp = 0.3
 script = ExtResource("1_docket")
 item_type = &"docket"
 display_name = "Docket"
-grip_radius = 0.1
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.05, 0)
