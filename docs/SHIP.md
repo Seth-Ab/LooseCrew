@@ -149,7 +149,6 @@ Donor colors, one per room, for the ship its panels came from:
 | What the page shows | Comes with |
 | --- | --- |
 | Stars and a planet round the ship from outside (black for now, the menu's view too) | M3's travel, which drives the sky from `ShipState` |
-| The contract terminal's paper docket and working lever | M3, [#73](https://github.com/Seth-Ab/LooseCrew/issues/73) |
 | The fuel pump | M3, [#49](https://github.com/Seth-Ab/LooseCrew/issues/49) |
 | The spare coil on the utility shelf, and controls that work on the stabilizer | [#45](https://github.com/Seth-Ab/LooseCrew/issues/45) |
 | Call boxes, switchboard, emergency battery and cargo winch in place of their empty mounts | M4, [#46](https://github.com/Seth-Ab/LooseCrew/issues/46) |

@@ -39,8 +39,9 @@ func _run() -> void:
 	_check_trips(board, engines)
 	_check_picks(board, engines)
 	await _check_screen(ship, board, engines)
+	await _check_dockets(ship, board)
 	if _failures == 0:
-		print("PASS: %d contracts load, %d trips match, %d picks each hold a gentle one in range, all their text fits the terminal's screen" % [
+		print("PASS: %d contracts load, %d trips match, %d picks each hold a gentle one in range, all their text fits the terminal's screen and their dockets" % [
 			board.catalog().size(), TRIPS.reduce(func(sum: int, t: Array) -> int: return sum + t[3].size(), 0), PICKS])
 	quit(1 if _failures else 0)
 
@@ -175,6 +176,32 @@ func _check_screen(ship: Node, board: Node, engines: Node) -> void:
 			"%d alarms show as: %s" % [failures, text])
 		_check_fits(screen, "%d alarms" % failures)
 	print("  terminal: %d pages and 3 alarms, all their text on the screen" % pages)
+
+
+## Every contract's docket says what it's for, inside the paper's edges.
+func _check_dockets(ship: Node, board: Node) -> void:
+	for def in board.catalog():
+		var docket: Node3D = load("res://scenes/items/docket.tscn").instantiate()
+		docket.contract_id = def.id
+		ship.add_child(docket)
+		for i in 3:
+			await process_frame
+		_check(docket.detail() == def.title, "%s's docket is called %s" % [def.id, docket.detail()])
+		var paper := Rect2(-docket.SIZE.x / 2.0, docket.ABOVE - docket.SIZE.y, docket.SIZE.x, docket.SIZE.y).grow(-0.008)
+		var below := INF
+		var said := ""
+		for part: String in ["Kind", "Title", "Place", "Pay", "Rule", "Foot"]:
+			var label: Label3D = docket.get_node(part)
+			said += label.text + "\n"
+			var box := label.transform * label.get_aabb()
+			var at := Rect2(box.position.x, box.position.y, box.size.x, box.size.y)
+			_check(box.size.y > 0.01 and paper.encloses(at), "%s's docket: '%s' runs off the paper, at %s" % [def.id, label.text, at])
+			_check(at.end.y <= below + 0.004, "%s's docket: '%s' is over the line above" % [def.id, label.text])
+			below = at.position.y
+		for want: String in [def.kind, def.title, def.place_name(), def.rule, def.pay_note.substr(1)]:
+			_check(want == "" or said.contains(want), "%s's docket doesn't say '%s'" % [def.id, want])
+		_check(def.pay <= 0 or said.contains(def.money(def.pay) + " cr"), "%s's docket doesn't say what it pays" % def.id)
+		docket.free()
 
 
 ## The screen's text once it has caught up.

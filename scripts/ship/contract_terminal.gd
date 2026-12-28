@@ -4,7 +4,10 @@ extends StaticBody3D
 ## the ContractBoard, one on a map or all in a list. E steps up to it. Then A/D show
 ## the previous or next offer, W/S the map or the list, and a tap of E steps away
 ## (Player reads those keys). One player uses it at a time, and everyone sees the
-## same offer and page. The lever does nothing yet.
+## same offer and page.
+##
+## Holding E pulls the lever, which prints a paper docket for the offer into the slot.
+## Clipping that to the pilot's desk is what takes the contract (Docket, DocketClip).
 ##
 ## Authority: the host owns who is using it and which page shows, and sends both as
 ## a reliable RPC on every change and to a peer when it connects. Everything a player
@@ -15,6 +18,9 @@ extends StaticBody3D
 ## Each peer draws the screen itself (ContractScreen) from replicated state, and only
 ## when something on it changes. While any ship system is down it shows the alarm.
 
+## Host only: print a docket for this contract into the slot (scripts/main.gd does).
+signal printing(contract_id: String, slot: ItemSocket)
+
 const PAGES: Array[String] = ["map", "list"]
 ## How far a user's eyes may be from the middle of the screen.
 const REACH := 3.0
@@ -22,12 +28,17 @@ const EYE_HEIGHT := 1.6
 ## The glass, in meters. Its middle bulges out this much.
 const GLASS := Vector2(1.32, 0.86)
 const BULGE := 0.045
+## How far the lever tips toward the user, when it prints and when it won't.
+const PULL := 0.9
+const STUCK := 0.12
 
 ## Replicated from the host: the peer using the terminal, or 0, and the page showing.
 var user := 0
 var page := PAGES[0]
 
 var _shown := {}
+var _lever: Node3D
+var _lever_tween: Tween
 
 @onready var screen: ContractScreen = $ScreenView/Screen
 @onready var _view: SubViewport = $ScreenView
@@ -40,6 +51,8 @@ func _ready() -> void:
 	glass.mesh = _make_glass()
 	(glass.material_override as ShaderMaterial).set_shader_parameter("screen", _view.get_texture())
 	add_child(_cabinet())
+	_lever = _make_lever()
+	add_child(_lever)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	Network.session_ended.connect(func(_reason: String) -> void: _set_state(0, PAGES[0]))
 
@@ -80,6 +93,30 @@ func request(what: String) -> void:
 		_rpc_request.rpc_id(1, what)
 
 
+## Pulls the lever for the contract this player is looking at. Safe to call on any peer.
+func request_docket(contract_id: String) -> void:
+	if multiplayer.is_server():
+		_rpc_docket(contract_id)
+	else:
+		_rpc_docket.rpc_id(1, contract_id)
+
+
+## Why the lever won't print a docket for this contract, or "". Every peer gets the
+## same answer from replicated state.
+func docket_problem(contract_id: String) -> String:
+	var board := ContractBoard.find(get_tree())
+	if board.state.taken != "":
+		return "take the docket off the pilot's desk first"
+	if not contract_id in board.state.offers:
+		return "that job isn't on offer"
+	match board.check(board.contract(contract_id)).reach:
+		ContractBoard.Reach.NO_THRUST:
+			return "no thrust, start a thruster first"
+		ContractBoard.Reach.TOO_FAR:
+			return "too far for this ship"
+	return ""
+
+
 # --- Host --------------------------------------------------------------------------
 
 @rpc("any_peer", "reliable")
@@ -106,6 +143,23 @@ func _rpc_request(what: String) -> void:
 		_:
 			if what in PAGES and what != page:
 				_apply_state.rpc(user, what)
+
+
+@rpc("any_peer", "reliable")
+func _rpc_docket(contract_id: String) -> void:
+	if not multiplayer.is_server() or not Network.is_in_session():
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	var peer := sender if sender != 0 else multiplayer.get_unique_id()
+	if peer != user or not _may_use(peer):
+		print("[terminal] denied %d a docket" % peer)
+		return
+	var problem := docket_problem(contract_id)
+	_pull_lever.rpc(problem == "")
+	if problem == "":
+		printing.emit(contract_id, $DocketSlot)
+	else:
+		print("[terminal] no docket for %s: %s" % [contract_id, problem])
 
 
 func _may_use(peer: int) -> bool:
@@ -135,6 +189,16 @@ func _on_peer_connected(peer_id: int) -> void:
 func _apply_state(p_user: int, p_page: String) -> void:
 	_set_state(p_user, p_page)
 	print("[terminal] %s" % describe())
+
+
+## Only a movement, so a peer that joins later doesn't need it.
+@rpc("authority", "call_local", "reliable")
+func _pull_lever(printed: bool) -> void:
+	if _lever_tween:
+		_lever_tween.kill()
+	_lever_tween = create_tween()
+	_lever_tween.tween_property(_lever, "rotation:x", PULL if printed else STUCK, 0.12)
+	_lever_tween.tween_property(_lever, "rotation:x", 0.0, 0.35 if printed else 0.1)
 
 
 func _set_state(p_user: int, p_page: String) -> void:
@@ -189,9 +253,17 @@ func _cabinet() -> Node3D:
 	kit.block("dark", Vector3(0.42, 0.024, 0.09), top * ShipKit.at(0.12, 0, 0), 0.01)
 	kit.block("ink", Vector3(0.34, 0.03, 0.022), top * ShipKit.at(0.12, 0, 0), 0.005)
 	kit.block("dark", Vector3(0.12, 0.03, 0.16), top * ShipKit.at(0.58, 0, 0), 0.012)
-	kit.cylinder("steel", 0.014, 0.13, top * ShipKit.at(0.58, 0.065, 0))
-	kit.capsule("grip", 0.026, 0.1, top * ShipKit.at(0.58, 0.14, 0, Vector3(0, 0, PI / 2.0)))
 	return kit.build("Cabinet")
+
+
+## The lever, turning about its foot.
+func _make_lever() -> Node3D:
+	var kit := ShipKit.new()
+	kit.cylinder("steel", 0.014, 0.13, ShipKit.at(0, 0.065, 0))
+	kit.capsule("grip", 0.026, 0.1, ShipKit.at(0, 0.14, 0, Vector3(0, 0, PI / 2.0)))
+	var lever := kit.build("Lever")
+	lever.position = Vector3(0.58, 0.98, 0.6)
+	return lever
 
 
 ## A tube's face: flat round the edge and bulging in the middle.

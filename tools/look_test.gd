@@ -124,8 +124,11 @@ func _check_body(main: Node) -> void:
 	_check(worst <= PALM_TOLERANCE, "carrying palm was %.3f m off the tank" % worst)
 	print("  carrying palm at most %.4f m off" % worst)
 
-	# Worn gear, then a blackout.
+	# Worn gear. It leaves the hand free for a docket.
 	_hold(item, 3)
+	await _check_docket(main, mate, body)
+
+	# The gear shows, and a blackout shuts the eyes.
 	mate.has_jetpack = true
 	await create_timer(0.1).timeout
 	_check(body._harness.visible and body._jetpack.visible, "worn gear doesn't show")
@@ -136,6 +139,48 @@ func _check_body(main: Node) -> void:
 	air._blackout_until_ms[2] = Time.get_ticks_msec() + 1000
 	await create_timer(0.2).timeout
 	_check(body._closed, "eyes open while blacked out")
+
+
+## A docket is thin, so the hand must hold it by the blank foot and not come through
+## the part with writing on it.
+func _check_docket(main: Node, mate: Node3D, body: Node3D) -> void:
+	main._print_docket("goats", main.find_child("DocketSlot", true, false))
+	var docket: Node3D = main.find_child("Docket1", true, false)
+	_hold(docket, 1)
+	var worst := 0.0
+	var highest := -1.0
+	for gravity: bool in [true, false]:
+		root.get_node("GameState").request_gravity(gravity)
+		mate.sync_gripping = not gravity
+		for pitch: float in [-0.6, 0.0, 0.6]:
+			mate.sync_head = Quaternion(Vector3.RIGHT, pitch)
+			await create_timer(0.7).timeout
+			worst = maxf(worst, body.limb_position(&"hand_r").distance_to(mate._palm_on(docket)))
+			for mesh: MeshInstance3D in body._limbs[&"hand_r"].end.find_children("*", "MeshInstance3D", true, false):
+				highest = maxf(highest, _highest_through(docket, mesh))
+	_check(worst <= PALM_TOLERANCE, "carrying palm was %.3f m off the docket" % worst)
+	var foot: Label3D = docket.get_node("Foot")
+	var written := foot.position.y - foot.font.get_multiline_string_size(foot.text, HORIZONTAL_ALIGNMENT_LEFT,
+		foot.width, foot.font_size).y * foot.pixel_size
+	_check(highest > -1.0, "the hand doesn't touch the docket")
+	_check(highest < written, "the hand comes through the docket at %.3f m, and its writing ends at %.3f" % [highest, written])
+	print("  hand on the docket up to %.3f m, below the writing at %.3f" % [highest, written])
+
+
+## How high up the docket's paper the mesh goes through it, or -1.
+func _highest_through(docket: Node3D, mesh: MeshInstance3D) -> float:
+	var to_paper := docket.global_transform.affine_inverse() * mesh.global_transform
+	var faces := mesh.mesh.get_faces()
+	var highest := -1.0
+	for i in faces.size():
+		var a := to_paper * faces[i]
+		var b := to_paper * faces[i + 1 if i % 3 < 2 else i - 2]
+		if a.z * b.z > 0.0 or is_equal_approx(a.z, b.z):
+			continue
+		var at := a.lerp(b, a.z / (a.z - b.z))
+		if absf(at.x) < docket.SIZE.x / 2.0 and at.y > docket.ABOVE - docket.SIZE.y and at.y < docket.ABOVE:
+			highest = maxf(highest, at.y)
+	return highest
 
 
 ## Host: puts the item in player 2's hand (HELD, 1) or on its back (WORN, 3).

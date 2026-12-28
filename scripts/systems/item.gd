@@ -154,6 +154,11 @@ func pickup_hint() -> String:
 	return "pick up %s (%s)" % [display_name, STATE_NAMES[state()]]
 
 
+## Where a crewmate's palm holds it, from the item's origin: its outer side.
+func palm_offset() -> Vector3:
+	return Vector3(0.8, 0, 0.6) * grip_radius
+
+
 ## What the HUD says can be done with it while the local player holds it.
 func hold_hint() -> String:
 	return "E socket/hand over · G release (hold to throw)"

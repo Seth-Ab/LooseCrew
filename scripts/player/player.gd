@@ -66,6 +66,9 @@ extends CharacterBody3D
 ##   Contracts:   E at the contract terminal on the bridge steps up to it, if
 ##                nobody else is using it. Then A/D show the previous or next
 ##                offer, W/S the map or the list, and a tap of E steps away.
+##                Holding E pulls the lever, which prints the offer's docket.
+##                Clip that to the pilot's desk to take the job, and take it
+##                off to give the job up (Docket).
 ##                The mouse still looks around. You stay where you are
 ##                meanwhile, with gravity off too. The host decides who uses it
 ##                (ContractTerminal), and an alarm or a blackout ends it.
@@ -138,6 +141,7 @@ const MANTLE_REACHES: Array[float] = [0.9, 1.2, 1.5]
 ## while the screen is black.
 const BLACKOUT_FADE_S := 1.0
 ## At the contract terminal, letting go of E this soon after pressing it steps away.
+## Holding it longer pulls the lever.
 const TAP_MS := 400
 const REMOTE_SMOOTHING := 15.0
 const REMOTE_SNAP_DISTANCE := 3.0
@@ -186,6 +190,8 @@ var bot := false
 ##             tools/gravity_test.sh).
 ##   "terminal", "terminal-late", "terminal-host": take turns at the contract
 ##             terminal (for tools/contract_test.sh, which says who does what).
+##   "docket", "docket-host", "docket-late": print, pass and clip a contract's
+##             docket (for tools/contract_test.sh, which says who does what).
 ##   "engines": works a thruster's lever and the fuel hoses, then quits with a
 ##             hose in its hand (client, for tools/engine_test.sh).
 ##   "engines-host": takes the hose the "engines" client also asks for, then
@@ -528,7 +534,8 @@ func _drive_terminal(terminal: ContractTerminal, event: InputEvent) -> bool:
 		_roll_right_blocked = event.is_action_pressed("roll_right")
 	elif event.is_action_released("interact"):
 		# The E that stepped up was pressed before, so letting go of it does nothing.
-		if _terminal_press_ms >= 0 and Time.get_ticks_msec() - _terminal_press_ms <= TAP_MS:
+		_pull_if_held(terminal)
+		if _terminal_press_ms >= 0:
 			terminal.request("leave")
 		_terminal_press_ms = -1
 	elif event.is_action_pressed("move_left"):
@@ -542,6 +549,13 @@ func _drive_terminal(terminal: ContractTerminal, event: InputEvent) -> bool:
 	else:
 		return false
 	return true
+
+
+## Pulls the lever, once, when E has been down for longer than a tap.
+func _pull_if_held(terminal: ContractTerminal) -> void:
+	if _terminal_press_ms >= 0 and Time.get_ticks_msec() - _terminal_press_ms > TAP_MS:
+		_terminal_press_ms = -1
+		terminal.request_docket(ContractBoard.find(get_tree()).state.showing)
 
 
 # --- Simulation (owning peer) ------------------------------------------------
@@ -568,6 +582,10 @@ func _physics_process(delta: float) -> void:
 	var at_terminal := using_terminal() != null
 	if at_terminal:
 		grip_held = false
+	if at_terminal and not input_locked:
+		_pull_if_held(using_terminal())
+	else:
+		_terminal_press_ms = -1
 	_grip_was_held = grip_held
 	_update_grab(grip_held)
 	if _gripping and not grip_held:
@@ -1019,7 +1037,8 @@ func interact_target() -> Object:
 	if not hit.is_empty() and _is_interactable(hit.collider):
 		return hit.collider
 	var mask := LAYER_ITEMS | (LAYER_PLAYERS if held_item() else 0)
-	hit = _sphere_cast(from, to, INTERACT_ASSIST_RADIUS, mask)
+	# What's in our own hand is near enough to the middle to get in the way.
+	hit = _sphere_cast(from, to, INTERACT_ASSIST_RADIUS, mask, held_item())
 	if not hit.is_empty() and _is_interactable(hit.collider):
 		return hit.collider
 	return null
@@ -1051,15 +1070,15 @@ func _ray(from: Vector3, to: Vector3, mask: int) -> Dictionary:
 
 
 ## Sweeps a sphere from `from` to `to` and returns {collider, position, normal}
-## for the first contact, or {}.
-func _sphere_cast(from: Vector3, to: Vector3, radius: float, mask: int) -> Dictionary:
+## for the first contact, or {}. It passes through `ignored`.
+func _sphere_cast(from: Vector3, to: Vector3, radius: float, mask: int, ignored: Item = null) -> Dictionary:
 	var space := get_world_3d().direct_space_state
 	var shape := SphereShape3D.new()
 	shape.radius = radius
 	var params := PhysicsShapeQueryParameters3D.new()
 	params.shape = shape
 	params.collision_mask = mask
-	params.exclude = [get_rid()]
+	params.exclude = [get_rid(), ignored.get_rid()] if ignored else [get_rid()]
 	params.transform = Transform3D(Basis.IDENTITY, from)
 	params.motion = to - from
 	var fractions := space.cast_motion(params)
@@ -1180,11 +1199,9 @@ func _pose_crew(delta: float) -> void:
 		or camera.global_position.distance_to(_head.global_position) > HIDE_DISTANCE
 
 
-## Where the right palm goes to hold `item`: its outer side, at hand height.
+## Where the right palm goes to hold `item`.
 func _palm_on(item: Item) -> Vector3:
-	var hand := hand_transform()
-	var out := (hand.basis.x * 0.8 + hand.basis.z * 0.6).normalized()
-	return hand.origin + out * item.grip_radius
+	return hand_transform() * item.palm_offset()
 
 
 ## Read by the HUD for the local player.
@@ -1216,6 +1233,8 @@ func hud_state() -> Dictionary:
 	if using_terminal():
 		hint = ""
 		status.append("Contract terminal · A/D offer · W map · S list · E step away")
+		var problem := using_terminal().docket_problem(ContractBoard.find(get_tree()).state.showing)
+		status.append("Hold E to print this job's docket" if problem == "" else "No docket: %s" % problem)
 	elif _gripping:
 		status.append("Gripping %s%s" % ["rail · WASD pull" if _grip_rail else "surface",
 			"" if GameState.gravity_on else " · hold Space to push"])
@@ -1244,7 +1263,9 @@ func hud_state() -> Dictionary:
 		status.append("Wearing %s (%s)%s" % [worn.display_name, worn.detail(),
 			"" if item or _free else " · E with empty hands to take it off"])
 	var charge := -1.0
-	if _push_charge >= 0.0:
+	if _terminal_press_ms >= 0:
+		charge = clampf(float(Time.get_ticks_msec() - _terminal_press_ms) / TAP_MS, 0.0, 1.0)
+	elif _push_charge >= 0.0:
 		charge = clampf(_push_charge / CHARGE_TIME_S, 0.0, 1.0)
 	elif _throw_charge >= 0.0:
 		charge = clampf(_throw_charge / CHARGE_TIME_S, 0.0, 1.0)
@@ -1460,6 +1481,90 @@ func _bot_steps() -> Array:
 				[26.0, func() -> void: _bot_key("interact")],
 				[36.0, func() -> void: get_tree().quit()],
 			]
+		# Also for tools/contract_test.sh, with recycler, goats, beacon and seeds on
+		# offer. "docket" runs 1 to 2 s behind the host. Late joiners arrive with the
+		# docket in the slot, in the host's hand and on the clip.
+		"docket":
+			var terminal := ContractTerminal.find(get_tree())
+			var at_desk := Vector3(0.55, 0.05, -11.75)
+			var step_up := func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)
+			var look_at_docket := func(from: Vector3) -> void: _bot_look_from(from, _bot_docket().get_node("Band"))
+			var hand := func() -> void: print("[bot] hand %s" % (held_item().name if held_item() else &"empty"))
+			return [
+				[0.5, step_up],
+				[0.7, func() -> void: terminal.request_docket("goats")],            # not at the terminal
+				[1.0, _interact],
+				[1.5, func() -> void: _bot_key("move_left")],                       # round to seeds
+				[2.0, func() -> void: _bot_press("interact", true)],                # too far
+				[2.7, func() -> void: _bot_press("interact", false)],
+				[3.0, func() -> void: terminal.request_docket("drums")],            # not on offer
+				[3.3, func() -> void: _bot_key("move_right")],                      # recycler
+				[3.8, func() -> void: _bot_press("interact", true)],                # Docket1
+				[4.5, func() -> void: _bot_press("interact", false)],
+				[4.8, func() -> void: _bot_key("move_right")],                      # goats
+				[5.3, func() -> void: _bot_press("interact", true)],                # Docket2, for the one in the slot
+				[6.0, func() -> void: _bot_press("interact", false)],
+				[6.4, func() -> void: _bot_key("interact")],                        # step away
+				[11.0, func() -> void: look_at_docket.call(BOT_AT_TERMINAL)],
+				[11.3, _interact],
+				[12.0, func() -> void: _bot_look_from(Vector3(0.1, 0.05, -10.2), find(get_tree(), 1)._head)],
+				[12.6, _interact],                                                  # hand it to the host
+				# The host clips it, so the lever won't print.
+				[19.5, step_up],
+				[20.0, _interact],
+				[20.5, func() -> void: _bot_press("interact", true)],
+				[21.2, func() -> void: _bot_press("interact", false)],
+				[21.5, func() -> void: _bot_key("interact")],
+				[23.5, func() -> void: look_at_docket.call(at_desk)],
+				[24.0, _interact],                                                  # give goats up
+				# Gravity is off now. Print over the docket in this hand.
+				[26.5, step_up],
+				[27.0, _interact],
+				[27.5, func() -> void: _bot_key("move_right")],                     # beacon
+				[27.8, hand],
+				[28.0, func() -> void: _bot_press("interact", true)],               # Docket3
+				[28.7, func() -> void: _bot_press("interact", false)],
+				[29.0, hand],
+				[29.2, func() -> void: _bot_key("interact")],
+				[29.6, func() -> void: look_at_docket.call(BOT_AT_TERMINAL)],
+				[29.9, _interact],
+				[30.5, func() -> void: _bot_docket().request_release(hand_transform(), Vector3(-0.2, 0.1, 0.1))],
+				[31.0, step_up],
+				[31.3, _interact],
+				[31.8, func() -> void: _bot_press("interact", true)],               # Docket4, for a loose one
+				[32.5, func() -> void: _bot_press("interact", false)],
+				[32.8, func() -> void: _bot_key("interact")],
+				[33.2, func() -> void: look_at_docket.call(BOT_AT_TERMINAL)],
+				[33.5, _interact],
+				[34.5, func() -> void: get_tree().quit()],                          # leave with it in hand
+			]
+		"docket-host":
+			var terminal := ContractTerminal.find(get_tree())
+			var clip := ItemSocket.find(get_tree(), "DocketClip")
+			return [
+				[0.5, func() -> void: _bot_teleport(Vector3(0.1, 0.05, -11.6))],
+				[19.0, func() -> void: _bot_look_from(Vector3(0.55, 0.05, -11.75), clip)],
+				[19.3, _interact],                                                  # take goats
+				[20.0, func() -> void: _bot_teleport(Vector3(-0.6, 0.05, -10.6))],
+				[27.0, func() -> void: GameState.request_gravity(false)],
+				# With the thruster off the lever won't print, but the clip still works.
+				[37.0, func() -> void: _bot_teleport(Vector3(-3.6, 0.05, 8.6))],
+				[37.5, func() -> void: EngineSystem.find(get_tree()).request_lever(0, false)],
+				[37.8, func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)],
+				[38.1, _interact],
+				[38.4, func() -> void: _bot_press("interact", true)],
+				[39.1, func() -> void: _bot_press("interact", false)],
+				[39.4, func() -> void: _bot_key("interact")],
+				[39.8, func() -> void: _bot_look_from(Vector3(_bot_docket().position.x, 0.05, _bot_docket().position.z + 0.8), _bot_docket().get_node("Band"))],
+				[40.1, _interact],
+				[40.5, func() -> void: _bot_look_from(Vector3(0.55, 0.05, -11.75), clip)],
+				[40.8, _interact],
+				[43.0, func() -> void: get_tree().quit()],
+			]
+		"docket-late":
+			return [
+				[3.0, func() -> void: get_tree().quit()],
+			]
 		"bridge":
 			return [
 				[30.0, func() -> void: get_tree().quit()],
@@ -1532,11 +1637,23 @@ func _bot_steps() -> Array:
 
 ## A tap of a key, through the same code as a real one.
 func _bot_key(action: StringName) -> void:
-	for down: bool in [true, false]:
-		var event := InputEventAction.new()
-		event.action = action
-		event.pressed = down
-		_unhandled_input(event)
+	_bot_press(action, true)
+	_bot_press(action, false)
+
+
+func _bot_press(action: StringName, down: bool) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = down
+	_unhandled_input(event)
+
+
+## The one docket there is, or null.
+func _bot_docket() -> Docket:
+	for item in get_tree().get_nodes_in_group("items"):
+		if item is Docket:
+			return item
+	return null
 
 
 func _bot_take(board: ContractBoard, id: String) -> void:
