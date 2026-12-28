@@ -23,7 +23,7 @@ extends SceneTree
 const DEFAULT_PORT := 24612
 ## How fast each push of a zero-g route launches (m/s), whatever PUSH_MAX_SPEED is.
 const ROUTE_PUSH_SPEED := 3.0
-const OVERALL_TIMEOUT_S := 150.0  # The Jerry-Rig takes about 85 s. Each phase has its own limit too.
+const OVERALL_TIMEOUT_S := 180.0  # The Jerry-Rig takes about 110 s. Each phase has its own limit too.
 const ROOM_MARGIN := 0.05
 const STILL_SPEED := 0.1
 ## The even-movement phase: the frame rates it draws at, how long each move settles
@@ -36,6 +36,13 @@ const EVEN_SETTLE_S := 0.45
 const EVEN_WATCH_S := 0.3
 const EVEN_TOLERANCE := 0.1
 const VIEW_TOLERANCE := 0.005
+## Climbs onto a deck to watch (_phase_mantle): the frame rate, and what happens.
+## "gravity off" and "black out" happen that many ticks into the climb.
+const MANTLES: Array[Dictionary] = [
+	{"fps": 60}, {"fps": 120, "item": true}, {"fps": 144, "let_go": true},
+	{"fps": 60, "gravity off": 1}, {"fps": 60, "gravity off": 7}, {"fps": 60, "gravity off": 12},
+	{"fps": 60, "gravity off": 16}, {"fps": 60, "gravity off": 20}, {"fps": 60, "black out": 10},
+]
 const MOVE_KEYS: Array[String] = ["move_forward", "move_right", "move_back", "move_left"]
 
 ## Per world: the regions the player's feet must stay in, where each phase
@@ -275,6 +282,8 @@ func _initialize() -> void:
 	print("WORLD %s" % _run_name)
 	_phases = [
 		["ladder climb and mantle (gravity on)", 8.0, _phase_ladder.bind(W)],
+		["the climb onto the deck: smooth, item in hand, gravity off and a blackout partway", 20.0,
+			_phase_mantle.bind(W)],
 		["no push off the ladder with gravity on, nor from a charge started in zero-g", 8.0,
 			_phase_no_push.bind(W)],
 		["floor grip holds still under WASD and stores no speed (zero-g)", 6.0, _phase_floor_grip],
@@ -310,6 +319,8 @@ func _initialize() -> void:
 	if W.has("bridge_climb"):
 		_phases.append(["bridge ladder: climb and mantle onto the platform (gravity on)", 8.0,
 			_phase_ladder.bind(W.bridge_climb)])
+		_phases.append(["bridge ladder: the climb onto the platform: smooth, item in hand, gravity off and a blackout partway", 20.0,
+			_phase_mantle.bind(W.bridge_climb)])
 		_phases.append(["bridge ladder: no push off it with gravity on", 8.0, _phase_no_push.bind(W.bridge_climb)])
 		_phases.append(["bridge ladder: from the crew hall back down (gravity on)", 10.0, _phase_descent])
 	if W.has("zero_g_route"):
@@ -397,7 +408,7 @@ func _next_phase() -> void:
 # The first call has _d empty, which is where setup happens.
 
 ## Gravity on: grip the shaft ladder with W held, climb at CLIMB_SPEED, then
-## step onto the upper deck at the top.
+## climb onto the upper deck at the top.
 func _phase_ladder(_delta: float, climb: Dictionary) -> bool:
 	if _d.is_empty():
 		_set_gravity(true)
@@ -415,10 +426,16 @@ func _phase_ladder(_delta: float, climb: Dictionary) -> bool:
 				_d.stage = "climb"
 				_d.waiting = "the climb to reach y=%.1f" % climb.climb_timed.y
 		"climb":
+			if _player._mantle:
+				if not _d.has("t8"):
+					return _fail("mantled at y=%.2f before the climb was measured" % pos.y)
+				_d.stage = "mantle"
+				_d.mantle_t = _phase_t
+				_d.last = pos
+				_d.waiting = "the end of the climb onto the deck"
+				return false
 			if not _player.is_gripping():
-				if pos.y < climb.deck_floor_y - 1.0:
-					return _fail("let go of the ladder at y=%.2f" % pos.y)
-				return _check_mantle(pos, climb)
+				return _fail("let go of the ladder at y=%.2f" % pos.y)
 			if pos.y >= climb.climb_timed.x and not _d.has("t3"):
 				_d.t3 = _phase_t
 			if pos.y >= climb.climb_timed.y and not _d.has("t8"):
@@ -428,6 +445,11 @@ func _phase_ladder(_delta: float, climb: Dictionary) -> bool:
 				print("  climb speed %.2f m/s (CLIMB_SPEED %.1f)" % [speed, P.CLIMB_SPEED])
 				_d.t8 = _phase_t
 				_d.waiting = "the mantle at the top"
+		"mantle":
+			if not _check_mantle_tick(pos):
+				return false
+			if _player._mantle == null:
+				return _check_mantle(pos, climb)
 		"standing":
 			if pos.y < climb.deck_floor_y - 0.15:
 				return _fail("fell back off the deck to y=%.2f" % pos.y)
@@ -438,21 +460,137 @@ func _phase_ladder(_delta: float, climb: Dictionary) -> bool:
 	return false
 
 
+## No tick of the climb may move the feet further than its top speed allows.
+func _check_mantle_tick(pos: Vector3) -> bool:
+	var moved: float = pos.distance_to(_d.last)
+	_d.last = pos
+	_d.fastest = maxf(_d.get("fastest", 0.0), moved)
+	if moved > P.MANTLE_SPEED / Engine.physics_ticks_per_second + 0.001:
+		return _fail("moved %.2f m in one tick of the climb onto the deck" % moved)
+	return true
+
+
 func _check_mantle(pos: Vector3, climb: Dictionary) -> bool:
-	if not _d.has("t8"):
-		return _fail("mantled at y=%.2f before the climb was measured" % pos.y)
 	if absf(pos.y - climb.deck_floor_y) > 0.2:
 		return _fail("mantle put the feet at y=%.2f, expected ~%.1f" % [pos.y, climb.deck_floor_y])
 	if not climb.mantle_area.has_point(pos):
 		return _fail("mantle put the feet at %s, inside a wall or off the deck (expected in %s)" % [
 			_fmt(pos), climb.mantle_area])
-	print("  mantled onto the deck at %s" % _fmt(pos))
+	var took: float = _phase_t - _d.mantle_t
+	print("  mantled onto the deck at %s in %.2f s, at most %.3f m a tick" % [_fmt(pos), took, _d.fastest])
+	if took < 0.25 or took > 0.45:
+		return _fail("the climb onto the deck took %.2f s, expected 0.3 to 0.4" % took)
 	Input.action_release("move_forward")
 	Input.action_release("grip")
 	_d.stage = "standing"
 	_d.mantle_t = _phase_t
 	_d.waiting = "the player to settle on the deck"
 	return false
+
+
+## Climb onto the deck again and again, once per entry of MANTLES, looking around
+## meanwhile. The drawn view must keep moving, by no more than the climb's top speed
+## in any frame. The player must end up standing on the deck, or drifting clear of
+## everything solid if gravity went off, or where a blackout wakes them.
+func _phase_mantle(_delta: float, climb: Dictionary) -> bool:
+	if _d.is_empty():
+		_d.watcher = FrameWatcher.new()
+		_d.watcher.watch = _watch_mantle
+		_d.watcher.process_priority = 10000
+		root.add_child(_d.watcher)
+		_d.i = 0
+		_d.stage = "start"
+	var pos := _player.global_position
+	var case: Dictionary = MANTLES[_d.i]
+	match _d.stage:
+		"start":
+			_release_all()
+			Engine.max_fps = case.fps
+			if case.has("item"):
+				if _take_hook() == null:
+					return false
+			elif _player.held_item():
+				_player.held_item().request_release(_player.hand_transform(), Vector3.ZERO)
+			_set_gravity(true)
+			var foot: Vector3 = climb.ladder[0]
+			_teleport(Vector3(foot.x, climb.deck_floor_y - 2.2, foot.z), climb.ladder[1], 0.0)
+			Input.action_press("grip")
+			Input.action_press("move_forward")
+			_d.ticks = 0
+			_d.frames = 0
+			_d.erase("seen")
+			_d.stage = "climb"
+			_d.waiting = "the climb with %s" % case
+		"climb":
+			if _player._mantle:
+				_d.stage = "mantle"
+				_d.last = pos
+		"mantle":
+			_d.ticks += 1
+			if case.has("black out") and _d.ticks == case["black out"]:
+				_player.black_out(climb.ladder[0])
+				_release_all()
+			if _player.is_blacked_out():
+				_d.stage = "after"
+				_d.stage_t = _phase_t
+				return false
+			if not _check_mantle_tick(pos):
+				return false
+			_player.rotate_y(0.02)  # Looking around doesn't bend the climb.
+			if case.has("let_go") and _d.ticks == 3:
+				_release_all()
+			if case.has("gravity off") and _d.ticks == case["gravity off"]:
+				_set_gravity(false)
+			if _player._mantle == null:
+				# Not for a climb cut short, which draws only a few.
+				if _d.ticks > 15 and _d.frames < _d.ticks * case.fps / 60 * 0.5:
+					return _fail("drew only %d frames in %d ticks at %d fps" % [_d.frames, _d.ticks, case.fps])
+				if case.has("gravity off"):
+					if _player.velocity.length() > P.CLIMB_SPEED + 0.01:
+						return _fail("drifts off at %.2f m/s with %s" % [_player.velocity.length(), case])
+				elif not climb.mantle_area.has_point(pos):
+					return _fail("ended at %s with %s" % [_fmt(pos), case])
+				_release_all()
+				_d.stage = "after"
+				_d.stage_t = _phase_t
+		"after":
+			if case.has("gravity off") and not _player._fits(pos, false):
+				return _fail("in something solid at %s with %s" % [_fmt(pos), case])
+			var wait := 0.5 + (_blackout_s() if case.has("black out") else 0.0)
+			if _phase_t - _d.stage_t < wait:
+				return false
+			if case.has("black out"):
+				if _player.is_blacked_out() or pos.distance_to(climb.ladder[0]) > 0.1:
+					return _fail("woke up at %s, expected %s" % [_fmt(pos), _fmt(climb.ladder[0])])
+			elif case.has("gravity off"):
+				if _player.is_gripping() or _player._mantle:
+					return _fail("still holding on with %s" % case)
+			elif not _player.is_on_floor() or absf(pos.y - climb.deck_floor_y) > 0.1:
+				return _fail("not standing on the deck, at %s, with %s" % [_fmt(pos), case])
+			print("  %s: ended at %s" % [case, _fmt(pos)])
+			_d.i += 1
+			_d.stage = "start"
+			if _d.i == MANTLES.size():
+				Engine.max_fps = 0
+				_d.watcher.queue_free()
+				return true
+	return false
+
+
+func _blackout_s() -> float:
+	return load("res://scripts/ship/life_support.gd").BLACKOUT_S
+
+
+func _watch_mantle(delta: float) -> void:
+	if _done or _d.get("stage", "") != "mantle" or _player._mantle == null:
+		return
+	var at := _camera.global_position
+	if _d.has("seen"):
+		var speed := at.distance_to(_d.seen) / delta
+		_d.frames += 1
+		if speed > P.MANTLE_SPEED * (1.0 + EVEN_TOLERANCE) or speed < 1.0:
+			_fail("the view moved at %.1f m/s in a frame of the climb with %s" % [speed, MANTLES[_d.i]])
+	_d.seen = at
 
 
 ## Holding on partway up a ladder, looking up: Space held for a full charge and

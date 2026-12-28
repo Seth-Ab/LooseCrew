@@ -38,6 +38,7 @@ Closes #
 | --- | --- | --- |
 | `tools/smoke_test.sh` | | |
 | `tools/movement_test.sh` | | n/a |
+| `tools/mantle_test.sh` | | |
 | `tools/session_test.sh` | | |
 | `tools/emergency_test.sh` | | |
 | `tools/gravity_test.sh` | | |

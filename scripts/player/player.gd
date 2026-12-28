@@ -33,7 +33,8 @@ extends CharacterBody3D
 ##                A/D slide you left and right along a rail across your view.
 ##                W/S move you along a ladder or a rail that runs away from
 ##                you (W toward where you look, or up a ladder in front of
-##                you).
+##                you). With gravity on, W at the top of a ladder climbs onto
+##                the deck. That short climb (_start_mantle()) finishes by itself.
 ##   Items:       E picks up, puts into a socket you're looking at, hands to a
 ##                player you're looking at, or uses a switch. G releases the
 ##                held item to drift. Hold G for a harder throw.
@@ -137,6 +138,16 @@ const ROLL_SPEED := deg_to_rad(90.0)
 const UPRIGHT_S := 0.5
 ## How far ahead to look for a ledge to climb onto from a rail.
 const MANTLE_REACHES: Array[float] = [0.9, 1.2, 1.5]
+## The climb onto that ledge: its top speed (m/s), how fast it gets there and
+## slows down (m/s²), and how round the corner from up to forward is (m).
+const MANTLE_SPEED := 8.4
+const MANTLE_ACCEL := 80.0
+const MANTLE_CORNER := 0.3
+## How far above the ledge to carry the feet, the lowest that's clear: a hatch
+## has a raised rim.
+const MANTLE_LIFTS: Array[float] = [0.0, 0.1, 0.2]
+## The hand stays where it held the ladder until it's this far from the eyes.
+const MANTLE_LET_GO := 1.0
 ## Fade out and back in around a blackout. The move to the bridge happens
 ## while the screen is black.
 const BLACKOUT_FADE_S := 1.0
@@ -196,6 +207,8 @@ var bot := false
 ##             hose in its hand (client, for tools/engine_test.sh).
 ##   "engines-host": takes the hose the "engines" client also asks for, then
 ##             quits (host, for tools/engine_test.sh).
+##   "mantle": climbs onto the test room's upper deck three times, then quits
+##             (client, for tools/mantle_test.sh).
 ##   "upgrades": tries to fit an upgrade itself, which only the host can
 ##             (client, for tools/upgrades_test.sh).
 ##   "upgrades-host": fits and removes upgrades, tries what it can't, then
@@ -241,6 +254,12 @@ var _grab_item: Item
 var _grab_armed := true
 var _hand_was_full := false
 var _regrip_timer := 0.0
+# The climb onto a deck: the path of the feet, or null, how far along it they
+# are, how fast they go, and the last place on it clear of everything solid.
+var _mantle: Curve3D
+var _mantle_at := 0.0
+var _mantle_speed := 0.0
+var _mantle_safe := Vector3.ZERO
 var _push_charge := -1.0
 var _throw_charge := -1.0
 var _thruster_timer := 0.0
@@ -399,6 +418,7 @@ func is_blacked_out() -> bool:
 func black_out(wake_at: Vector3) -> void:
 	_blackout_t = 0.0
 	_wake_at = wake_at
+	_mantle = null
 	_release_grip()
 	_throw_charge = -1.0
 
@@ -594,10 +614,17 @@ func _physics_process(delta: float) -> void:
 	_update_grab(grip_held)
 	if _gripping and not grip_held:
 		_release_grip()
-	elif grip_held and not _gripping and _grab_item == null and _regrip_timer <= 0.0:
+	elif grip_held and not _gripping and _mantle == null and _grab_item == null and _regrip_timer <= 0.0:
 		_try_catch()
 	var reel_hook := _update_hook(_bot_use if bot else _pressed("use_item"))
 	_update_orientation()
+
+	if _gripping and _mantle == null and GameState.gravity_on and _move_input().y < -0.5:
+		_start_mantle()
+	if _mantle:
+		_mantle_tick(delta)
+		_end_tick()
+		return
 
 	motion_mode = MOTION_MODE_GROUNDED if GameState.gravity_on else MOTION_MODE_FLOATING
 	if _gripping:
@@ -812,9 +839,6 @@ func _grip_move(delta: float) -> void:
 			climb = axis * signf(along) * CLIMB_SPEED * minf(input.length(), 1.0)
 		_grip_point = _grip_rail.closest_point(eyes + climb * delta)
 
-	if GameState.gravity_on and forward > 0.5 and _try_mantle():
-		return
-
 	var offset := eyes - _grip_point
 	var dist := offset.length()
 	var spring := Vector3.ZERO
@@ -872,12 +896,12 @@ func _reel(delta: float, hook: GrapplingHook) -> void:
 
 
 ## With gravity on, at the top of a ladder: if nothing is under the feet and
-## there's floor just ahead, below the eyes, with room to stand, step onto it
-## and let go.
-func _try_mantle() -> bool:
+## there's floor just ahead, below the eyes, with room to stand and a clear way
+## there, start climbing onto it (_mantle_tick() does the rest).
+func _start_mantle() -> void:
 	var feet := global_position
 	if not _ray(feet + Vector3.UP * 0.1, feet + Vector3.DOWN * 0.3, LAYER_WORLD).is_empty():
-		return false  # Standing on something already: just walk.
+		return  # Standing on something already: just walk.
 	var ahead := -global_basis.z
 	ahead.y = 0.0
 	ahead = ahead.normalized()
@@ -890,7 +914,7 @@ func _try_mantle() -> bool:
 		# The ledge must be on our side of any wall. (CSG collision is a hollow
 		# shell, so a probe inside a wall would find the floor under it.)
 		if not _ray(eyes, probe, LAYER_WORLD).is_empty():
-			return false
+			return
 		var hit := _ray(probe, probe + Vector3.DOWN * 2.5, LAYER_WORLD)
 		if hit.is_empty() or hit.normal.y < 0.7 or hit.collider is GripRail:
 			continue
@@ -905,12 +929,98 @@ func _try_mantle() -> bool:
 		params.transform = Transform3D(Basis.IDENTITY, target + Vector3.UP * 0.9)
 		if not get_world_3d().direct_space_state.intersect_shape(params, 1).is_empty():
 			continue
-		global_position = target
+		_mantle = _mantle_path(feet, target)
+		if _mantle:
+			_mantle_at = 0.0
+			_mantle_speed = clampf(velocity.y, 0.0, MANTLE_SPEED)
+			_mantle_safe = feet
+			_push_charge = -1.0
+			return
+
+
+## The way for the feet from `from` to over `to`: up, round a corner, and forward.
+## Null if the ship is in the way.
+func _mantle_path(from: Vector3, to: Vector3) -> Curve3D:
+	for lift: float in MANTLE_LIFTS:
+		var top := Vector3(from.x, maxf(from.y, to.y + lift), from.z)
+		var end := Vector3(to.x, top.y, to.z)
+		var ahead := (end - top).normalized()
+		var corner := minf(MANTLE_CORNER, top.y - from.y)
+		var path := Curve3D.new()
+		path.bake_interval = 0.02
+		path.add_point(from)
+		if corner > 0.01:
+			# Handles this long make the corner close to a quarter circle.
+			var handle := corner * 0.55
+			path.add_point(top + Vector3.DOWN * corner, Vector3.ZERO, Vector3.UP * handle)
+			path.add_point(top + ahead * corner, -ahead * handle)
+		path.add_point(end)
+		var length := path.get_baked_length()
+		var steps := ceili(length / 0.1)
+		var clear := true
+		for i in range(1, steps + 1):
+			if not _fits(path.sample_baked(length * i / steps), true):
+				clear = false
+				break
+		if clear:
+			return path
+	return null
+
+
+## One tick of the climb. It speeds up from the climbing speed and slows to a
+## stop, or to a walk while W is held. The path was clear of the ship when it
+## started, and the uprights of the ladder don't stop it. If gravity goes off, it
+## ends as soon as the body is clear of them, and the player drifts on from there.
+func _mantle_tick(delta: float) -> void:
+	var left := _mantle.get_baked_length() - _mantle_at
+	var walking := _move_input().y < -0.5
+	var end_speed := WALK_SPEED if walking else 0.0
+	_mantle_speed = minf(minf(_mantle_speed + MANTLE_ACCEL * delta, MANTLE_SPEED),
+		sqrt(end_speed * end_speed + 2.0 * MANTLE_ACCEL * left))
+	_mantle_at += minf(_mantle_speed * delta, left)
+	var to := _mantle.sample_baked(_mantle_at)
+	if not _fits(to, true):
+		# Something is in the way after all.
+		global_position = _mantle_safe
 		velocity = Vector3.ZERO
+		_end_mantle()
+		return
+	velocity = (to - global_position) / delta
+	global_position = to
+	if _fits(to, false):
+		_mantle_safe = to
+		if not GameState.gravity_on:
+			velocity = velocity.limit_length(CLIMB_SPEED)
+			_end_mantle()
+			return
+	if _gripping and _camera.global_position.distance_to(_grip_point) > MANTLE_LET_GO:
 		_release_grip()
-		_regrip_timer = REGRIP_COOLDOWN_S
-		return true
-	return false
+	if _mantle_at >= _mantle.get_baked_length() - 0.001:
+		velocity = velocity.limit_length(end_speed)
+		_end_mantle()
+
+
+func _end_mantle() -> void:
+	_mantle = null
+	_release_grip()
+	_regrip_timer = REGRIP_COOLDOWN_S
+
+
+## Whether the body, a little slimmer so that touching a wall is fine, is clear of
+## the ship with its feet at `feet`. `past_rails` ignores rails.
+func _fits(feet: Vector3, past_rails: bool) -> bool:
+	var body: CapsuleShape3D = $CollisionShape3D.shape
+	var slim := CapsuleShape3D.new()
+	slim.radius = body.radius - 0.03
+	slim.height = body.height - 0.06
+	var params := PhysicsShapeQueryParameters3D.new()
+	params.shape = slim
+	params.collision_mask = LAYER_WORLD
+	params.transform = Transform3D(Basis.IDENTITY, feet + Vector3.UP * body.height * 0.5)
+	for hit in get_world_3d().direct_space_state.intersect_shape(params):
+		if not (past_rails and hit.collider is GripRail):
+			return false
+	return true
 
 
 func _try_catch() -> void:
@@ -1312,6 +1422,20 @@ func _bot_steps() -> Array:
 				[16.5, func() -> void: _bot_teleport(Vector3(-2.0, 1.0, 0.0))],
 				[17.0, func() -> void: _bot_item().request_release(hand_transform(), Vector3(0.3, 0, 0))],
 				[32.0, func() -> void: get_tree().quit()],                         # host quits
+			]
+		"mantle":
+			var climb := func() -> void:
+				_bot_aim(Vector3(18.2, 9.8, 0.1), -PI / 2.0)
+				_bot_grip = true
+				_bot_move = Vector2(0, -1)
+			var stop := func() -> void:
+				_bot_grip = false
+				_bot_move = Vector2.ZERO
+			return [
+				[1.0, climb], [2.0, stop],
+				[3.0, climb], [4.0, stop],
+				[5.0, climb], [6.0, stop],
+				[8.0, func() -> void: get_tree().quit()],
 			]
 		"holder":
 			return [
