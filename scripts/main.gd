@@ -38,6 +38,7 @@ const ITEM_SCENES := {
 	"Cartridge": preload("res://scenes/items/recycler_cartridge.tscn"),
 	"GrapplingHook": preload("res://scenes/items/grappling_hook.tscn"),
 	"FuelHose": preload("res://scenes/items/fuel_hose.tscn"),
+	"Docket": preload("res://scenes/items/docket.tscn"),  # Printed, not placed by a marker.
 }
 const WORLDS := {
 	"jerry_rig": "res://scenes/ship/jerry_rig.tscn",
@@ -56,6 +57,8 @@ var _fail_recycler_after := -1.0
 var _jetpack := false
 ## scenes/main.tscn starts with the default world loaded.
 var _world_name := DEFAULT_WORLD
+# How many dockets this host has printed. Each gets its own name.
+var _dockets := 0
 
 @onready var _players: Node3D = $Players
 @onready var _player_spawner: MultiplayerSpawner = $PlayerSpawner
@@ -237,6 +240,24 @@ func _spawn_items() -> void:
 				push_warning("No socket %s for spawn marker %s" % [marker.get_meta("socket"), marker.name])
 
 
+## Host only. Puts the docket for a contract in the terminal's slot, and removes the
+## one printed before, wherever it is. Its state is set before it's spawned, so it
+## reaches every peer with the docket.
+func _print_docket(contract_id: String, slot: ItemSocket) -> void:
+	for old in _items.get_children():
+		if old is Docket:
+			_items.remove_child(old)
+			old.queue_free()
+	_dockets += 1
+	var docket: Docket = ITEM_SCENES["Docket"].instantiate()
+	docket.name = "Docket%d" % _dockets
+	docket.contract_id = contract_id
+	docket.net_state = Item.State.SECURED
+	docket.net_socket = slot.name
+	docket.transform = slot.mount_transform()
+	_items.add_child(docket, true)
+
+
 func _despawn_player(peer_id: int) -> void:
 	var player := _players.get_node_or_null(str(peer_id))
 	if player:
@@ -253,6 +274,9 @@ func _on_session_started() -> void:
 		var board := ContractBoard.find(get_tree())
 		if board:
 			board.host_start()
+		var terminal := ContractTerminal.find(get_tree())
+		if terminal and not terminal.printing.is_connected(_print_docket):
+			terminal.printing.connect(_print_docket)
 		if _fail_recycler_after >= 0.0:
 			get_tree().create_timer(_fail_recycler_after).timeout.connect(_fail_recyclers)
 

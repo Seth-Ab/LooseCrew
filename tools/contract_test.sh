@@ -35,9 +35,26 @@
 #
 # Checks: the host's states and refusals come in that order, both clients get exactly
 # the states the host sent, the same text is on every peer's screen (the alarm, then
-# the same offer as before it), and the client doesn't drift. Pass --latency=MS to
-# run
-# both with simulated delay. The second session runs beside the first, on PORT + 500.
+# the same offer as before it), and the client doesn't drift.
+#
+# Then a third session about the docket, which offers recycler, goats, beacon, seeds:
+#   client (--bot-docket)        asks for a docket away from the terminal, for one too
+#                                far and for one not on offer (all refused), prints
+#                                two, hands the second to the host, is refused another
+#                                while it's clipped, and takes it off the desk. With
+#                                gravity off it prints over the one in its hand and
+#                                over a loose one, and quits holding the last.
+#   host (--bot-docket-host)     clips the docket at 19 s, turns gravity off, shuts the
+#                                thruster off, is refused for lack of thrust, clips the
+#                                docket the client dropped, and quits at 43 s.
+#   slot, hand (--bot-docket-late), clip   join with the docket in the slot, in the
+#                                host's hand and on the clip. clip stays to the end.
+#
+# Checks: what the host does comes in that order, and the client and every late joiner
+# see each docket, where it goes and the taken contract exactly as the host does.
+#
+# Pass --latency=MS to run all three with simulated delay. They run side by side, on
+# PORT, PORT + 500 and PORT + 1000.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
@@ -82,7 +99,11 @@ finish() {  # finish: wait for every instance, then look for errors in the logs
 }
 OFFER=--contracts=recycler,goats,beacon,inspector
 run host --host --bot-contracts-host "$OFFER"
+SESSION_PORT=$((PORT + 1000))
+run host3 --host --bot-docket-host --contracts=recycler,goats,beacon,seeds
 sleep 1
+run client3 --join=127.0.0.1 --bot-docket --quit-on-end
+SESSION_PORT="$PORT"
 run client --join=127.0.0.1 --bot-contracts --quit-on-end
 SESSION_PORT=$((PORT + 500))
 run host2 --host --bot-terminal-host "$OFFER"
@@ -90,9 +111,16 @@ sleep 1
 run client2 --join=127.0.0.1 --bot-terminal --quit-on-end
 sleep 7
 run late2 --join=127.0.0.1 --bot-terminal-late --quit-on-end
+SESSION_PORT=$((PORT + 1000))
+run slot3 --join=127.0.0.1 --bot-docket-late --quit-on-end
 sleep "$((LATE_JOIN_AT - 9))"
 SESSION_PORT="$PORT"
 run late --join=127.0.0.1 --quit-on-end
+SESSION_PORT=$((PORT + 1000))
+sleep 3.5
+run hand3 --join=127.0.0.1 --bot-docket-late --quit-on-end
+sleep 6
+run clip3 --join=127.0.0.1 --quit-on-end
 finish
 H="$LOG_DIR/host.log"
 C="$LOG_DIR/client.log"
@@ -222,8 +250,70 @@ awk -v me="user $CLIENT " -v player="[main] player $CLIENT " '
 	using && visit == 2 && index($0, player) == 1 && ++seen > 2 { sub(/ roll.*/, ""); if (count++ && $0 != at) moved = 1; at = $0 }
 	END { if (moved || count < 3) { print count " samples, last " at; exit 1 } }' "$C" || fail "the client drifted while using the terminal"
 
+# --- The docket ---
+H="$LOG_DIR/host3.log"
+C="$LOG_DIR/client3.log"
+CLIENT="$(peer "$C")"
+[ -n "$CLIENT" ] || fail "the client never connected to the third session"
+# dockets LOG: the dockets, the taken contract each time it changes, and the refusals.
+dockets() {
+	{ grep -E "^\[(docket|contracts|terminal)\]" "$1" || true; } | sed -n -e "s/$CLIENT/client/;s/by 1$/by host/" \
+		-e 's/^\[terminal\] \(denied .* a docket\)/\1/p;s/^\[terminal\] \(no docket\)/\1/p;s/^\[docket\] //p;s/^\[contracts\] .* taken \([a-z]*\):.*/taken \1/p' \
+		| awk '/^taken/ { if ($0 == last) next; last = $0 } { print }'
+}
+cat >"$LOG_DIR/want.dockets" <<EOF
+taken none
+denied client a docket
+no docket for seeds: too far for this ship
+no docket for drums: that job isn't on offer
+Docket1 for recycler secured in DocketSlot
+Docket1 gone
+Docket2 for goats secured in DocketSlot
+Docket2 for goats held by client
+Docket2 for goats held by host
+taken goats
+Docket2 for goats secured in DocketClip
+no docket for goats: take the docket off the pilot's desk first
+taken none
+Docket2 for goats held by client
+Docket2 gone
+Docket3 for beacon secured in DocketSlot
+Docket3 for beacon held by client
+Docket3 for beacon loose
+Docket3 gone
+Docket4 for beacon secured in DocketSlot
+Docket4 for beacon held by client
+Docket4 for beacon loose
+no docket for beacon: no thrust, start a thruster first
+Docket4 for beacon held by host
+taken beacon
+Docket4 for beacon secured in DocketClip
+Docket4 gone
+EOF
+diff "$LOG_DIR/want.dockets" <(dockets "$H") || fail "the dockets aren't the expected ones (<)"
+# A peer hears of a docket and the contract it takes in either order, so compare those apart.
+where() { dockets "$1" | grep "^Docket" || true; }
+takes() { dockets "$1" | grep "^taken" || true; }
+from_line() { awk -v from="$1" '$0 == from { go = 1 } go'; }
+# The client quits holding Docket4.
+diff <(where "$H" | sed '/^Docket4 for beacon held by client/q') <(where "$C" | sed '$d') || fail "the client's dockets aren't the host's (<)"
+diff <(takes "$H" | sed '$d') <(takes "$C") || fail "the client's taken contracts aren't the host's (<)"
+[ "$(grep "^\[bot\] hand" "$C" | tr '\n' ',')" = "[bot] hand Docket2,[bot] hand empty," ] || fail "printing didn't empty the client's hand"
+# Each late joiner starts with the docket where it is, for the right contract, and the right taken one.
+for late in "slot3|Docket2 for goats secured in DocketSlot|none" "hand3|Docket2 for goats held by host|none" \
+		"clip3|Docket2 for goats secured in DocketClip|goats"; do
+	IFS='|' read -r name docket taken <<<"$late"
+	[ "$(where "$LOG_DIR/$name.log" | sed -n 1p)" = "$docket" ] || fail "$name started with: $(where "$LOG_DIR/$name.log" | sed -n 1p)"
+	[ "$(takes "$LOG_DIR/$name.log" | sed -n 1p)" = "taken $taken" ] || fail "$name started with: $(takes "$LOG_DIR/$name.log" | sed -n 1p)"
+done
+L="$LOG_DIR/clip3.log"
+diff <(where "$H" | from_line "Docket2 for goats secured in DocketClip") <(where "$L") || fail "the late joiner's dockets aren't the host's (<)"
+diff <(takes "$H" | from_line "taken goats") <(takes "$L") || fail "the late joiner's taken contracts aren't the host's (<)"
+grep -q "item Docket4 .*secured in DocketClip, A voice on the beacon" "$L" || fail "the late joiner's docket doesn't say what it's for"
+
 echo "PASS: contracts match on every peer:"
 echo "      stepped through the offers, twice at once and round both ends; took goats, gave it up, took inspector; refused one not on offer, a second one and a client's own"
 echo "      shutting the thruster off left no thrust on every peer; the late joiner got: $LATE_GOT"
 echo "      the terminal: one user at a time, freed by stepping away, moving off, an alarm, a blackout and leaving; the same screen on every peer; no drifting in zero-g"
+echo "      the docket: printed, handed over, clipped and taken off, with gravity on and off; refused 5 ways; a new one replaces one in the slot, in a hand or loose; 3 late joiners see it in the slot, a hand and on the clip"
 rm -rf "$LOG_DIR"

@@ -148,7 +148,7 @@ func _check_bridge() -> void:
 	print("  console: %d lines at most, all inside the screen" % screen.text.split("\n").size())
 
 	var space := ship.get_world_3d().direct_space_state
-	var pane := ship.get_node("Rooms/Bridge/WindowView") as Node3D
+	var pane := ship.get_node("Rooms/Bridge/WindowView") as MeshInstance3D
 	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(0, 1.6, -9), pane.global_position + Vector3(0, 0, 0.1), 1))
 	_check(hit.is_empty(), "%s hides the middle pane from (0, 0, -9)" % (hit.collider.name if hit else &""))
 	var body := PhysicsShapeQueryParameters3D.new()
@@ -159,7 +159,57 @@ func _check_bridge() -> void:
 	for spawn: Node3D in ship.get_node("SpawnPoints").get_children():
 		body.transform.origin = spawn.global_position + Vector3.UP * 0.9
 		_check(space.intersect_shape(body, 1).is_empty(), "%s is inside something" % spawn.name)
+	await _check_clip(ship, console, screen, pane)
 	ship.free()
+
+
+## The clip on the desk, with a docket on it, hides no part of the screen that text can
+## fill and none of the window, from anywhere on the bridge a player would look from.
+## It's clear of the desk's knobs and the alarm lamp.
+func _check_clip(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInstance3D) -> void:
+	const EYES: Array[Vector3] = [Vector3(0, 1.6, -7.6), Vector3(0, 1.6, -9), Vector3(-3, 1.6, -9), Vector3(3.2, 1.6, -10.4),
+		Vector3(-1.15, 1.3, -11.4), Vector3(1.2, 1.3, -11.4), Vector3(0.55, 1.6, -11.75), Vector3(0, 5.1, -8.0)]
+	var clip: Node3D = console.get_node("DocketClip")
+	var docket: Node3D = load("res://scenes/items/docket.tscn").instantiate()
+	docket.contract_id = "recycler"
+	docket.net_state = docket.State.SECURED
+	docket.net_socket = clip.name
+	ship.add_child(docket)
+	for i in 3:
+		await process_frame
+	_check(docket.global_transform.is_equal_approx(clip.mount_transform()), "the docket isn't on the clip")
+	_check(not docket.get_node("StateLabel").visible, "the clipped docket's label floats over the console")
+	var parts: Array[AABB] = []
+	for node: Node3D in [clip, docket]:
+		for part: VisualInstance3D in node.find_children("*", "VisualInstance3D", true, false):
+			if part.is_visible_in_tree():
+				parts.append(part.global_transform * part.get_aabb())
+	_check(parts.size() >= 10, "only %d parts of the clip and docket were found" % parts.size())
+	var seen: Array = []
+	for i in 21:
+		for j in 9:
+			var on_screen: Vector2 = console.TEXT_AREA * Vector2(i / 20.0 - 0.5, j / 8.0 - 0.5)
+			seen.append(["the console's screen", screen.global_transform * Vector3(on_screen.x, on_screen.y, 0)])
+			var box := pane.get_aabb()
+			seen.append(["the window", pane.global_transform * (box.position + box.size * Vector3(i / 20.0, j / 8.0, 0.5))])
+	for part in parts:
+		for eyes in EYES:
+			for point: Array in seen:
+				if not _check(not part.intersects_segment(eyes, point[1]), "the clip hides %s from %s, at %s" % [point[0], eyes, point[1]]):
+					docket.free()
+					return
+	var lamp: MeshInstance3D = console.get_node("AlarmLamp")
+	var desk: TriangleMesh = (console.get_node("Desk") as MeshInstance3D).mesh.generate_triangle_mesh()
+	var desk_edge := (console.get_node("CollisionShape3D") as CollisionShape3D).global_position.z + 0.95 / 2.0
+	for part in parts:
+		_check(not part.grow(0.03).intersects(lamp.global_transform * lamp.get_aabb()), "the clip crowds the alarm lamp")
+		_check(part.end.z < desk_edge, "the clip hangs off the desk")
+		for i in 9:
+			for j in 9:
+				var at := console.global_transform.affine_inverse() * (part.position + part.size * Vector3(i / 8.0, 0, j / 8.0))
+				_check(desk.intersect_segment(Vector3(at.x, 1.045, at.z), Vector3(at.x, 1.3, at.z)).is_empty(), "the clip is on top of something on the desk")
+	docket.free()
+	print("  clip: with a docket on it, clear of the screen, the window, the knobs and the lamp")
 
 
 ## The contract terminal stands where its mount was, with its screen at eye height,
