@@ -40,6 +40,7 @@ Status: the items are ideas until they have a ticket. The ones marked "built" ha
 7. **It isn't an `Item`.** `Item` is for things you carry, such as tanks. A placed decoration can't be loose, even one that floats a little when gravity fails.
 8. **It draws a state and never decides one.** The host will own what's on and where things are.
 9. **It casts no shadow if it moves**, and nothing sets a resting mesh's transform every frame.
+10. **An item that lights up has one small light at most**: no shadow, 1.5 m of reach, and no exterior layer in its cull mask. In an alarm it goes dark, whatever `on` says. Copy `clamp_lamp.gd`.
 
 ## Adding one to the game
 
@@ -93,7 +94,7 @@ Any finished job. The general pool. It also fills in once you own everything fro
 | ★ Poster: "Hauling Is Honest Work" | Wall | brick |  | Old union print, folded in eight for years. | #99, built |
 | ★ Wall shelf from a cargo pallet | Wall | wood |  | Holds other pieces. Take it down and they come along. |  |
 | ★ Woven rug | Floor | teal |  | Hides one floor tile you'd rather not think about. |  |
-| ★ Clamp lamp | Top | slate | Used | Light on, light off. Off by itself in an alarm. | #101 |
+| ★ Clamp lamp | Top | slate | Used | Light on, light off. Off by itself in an alarm. | #101, built |
 | ★ Worn paperbacks | Top | navy |  | "Recycler Repair for Beginners", spine cracked at page nine. |  |
 | ★ Jar of loose bolts | Top | steel | Zero-g | From something. The bolts spread out and float in zero-g. |  |
 | ★ Corkboard | Wall | brass |  | Receipts, a crew list and one unpaid fine. |  |

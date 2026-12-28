@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/cosmetics/clamp_lamp.gd" id="1_lamp"]
+
+[node name="ClampLamp" type="Node3D"]
+script = ExtResource("1_lamp")
