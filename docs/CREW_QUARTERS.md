@@ -4,6 +4,8 @@ Status: proposal. Nothing here is built. Building it is M4 work in [PLAN.md](./P
 
 Your room is yours, and it fills up with what your crew has been through. Every finished contract sends each crew member a wrapped parcel holding one piece of decor they don't have. You unwrap it, and it lives in the locker in your room until you put it up. You decorate in first person, standing in the room, and only you can rearrange it. Decor never helps or hurts the ship, never gets lost, and never stops you from running to an alarm.
 
+**Decided:** each member has their own room to decorate, and the locker already in it stores the pieces that aren't on show. [ROOM_ITEMS.md](./ROOM_ITEMS.md) lists every piece.
+
 Numbers marked * are placeholders to tune in play.
 
 ## The loop
