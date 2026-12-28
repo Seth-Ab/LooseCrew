@@ -3,9 +3,10 @@
 # In one process, without a session: every CosmeticDef has all its fields, a known
 # surface and pool, a file named after its id and an id of its own; its model
 # builds, fits inside its size, draws every state without an error, and collides
-# only if it's furniture; the same checks catch a bad item of each kind; every
-# contract pays from a known pool; and the preview scene shows every item and its
-# keys change the state.
+# only if it's furniture; the pilot mug floats near its spot without gravity and
+# settles back on it exactly, then stays still; the same checks catch a bad item
+# of each kind; every contract pays from a known pool; and the preview scene shows
+# every item and its keys change the state.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
