@@ -41,6 +41,7 @@ const COLORS := {
 	"teal": Color("#3f8f8c"), "bone": Color("#ddd5c2"), "olive": Color("#7b8055"),
 	"navy": Color("#40598c"), "plum": Color("#7d5f8c"), "tug": Color("#687a97"),
 	"brass": Color("#b08a4a"),
+	"brick": Color("#a5533f"),  # Room items (docs/ROOM_ITEMS.md).
 	# The engines: see scripts/ship/engine_bay.gd and gas_tank.gd.
 	"alloy": Color("#dfe3e8"), "hose": Color("#8b4a69"), "fuel_top": Color("#ffb3d6"),
 	"unlit": Color("#5b616c"), "cold": Color("#2b3340"),
@@ -234,6 +235,11 @@ func torus(tint: String, radius: float, thickness: float, place: Transform3D, ma
 func tube(tint: String, radius: float, points: PackedVector3Array, place := Transform3D.IDENTITY,
 		material: Material = GLOSS) -> void:
 	_add(tint, CrewMesh.tube(points, radius, false, maxi(8, points.size() * 5), 7), place, material)
+
+
+## Any other shape: its vertices, normals and indices, as the Geometry section makes them.
+func shape(tint: String, arrays: Array, place := Transform3D.IDENTITY, material: Material = MATTE) -> void:
+	_add(tint, arrays, place, material)
 
 
 ## Anything else that goes with the dressing, such as lettering().

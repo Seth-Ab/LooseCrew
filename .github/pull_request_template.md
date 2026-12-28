@@ -47,6 +47,7 @@ Closes #
 | `tools/look_test.sh` | | |
 | `tools/settings_test.sh` | | |
 | `tools/rooms_test.sh` | | n/a |
+| `tools/cosmetics_test.sh` | | n/a |
 | New tests (name them) | | |
 
 Manual checks done (for example `tools/run_two.sh`, two machines):
