@@ -62,6 +62,20 @@ func place_name() -> String:
 	return PLACES.get(place, place)
 
 
+## 1100 as "1,100".
+static func money(value: int) -> String:
+	if value == UNKNOWN:
+		return "?"
+	return "%d,%03d" % [value / 1000, value % 1000] if value >= 1000 else str(value)
+
+
+## The pay for a line of text, for example "950 cr, plus a tip, maybe".
+func pay_text() -> String:
+	if pay <= 0:
+		return pay_note.left(1).to_upper() + pay_note.substr(1)
+	return "%s cr" % money(pay) + (", " + pay_note if pay_note != "" else "")
+
+
 func is_gentle() -> bool:
 	return danger != UNKNOWN and danger <= GENTLE_DANGER
 

@@ -131,13 +131,6 @@ static func _known(value: int) -> String:
 	return "?" if value == ContractDef.UNKNOWN else str(value)
 
 
-## 1100 as "1,100".
-static func _money(value: int) -> String:
-	if value == ContractDef.UNKNOWN:
-		return "?"
-	return "%d,%03d" % [value / 1000, value % 1000] if value >= 1000 else str(value)
-
-
 static func _minutes(trip: Dictionary) -> String:
 	return "?" if is_inf(trip.minutes) else str(roundi(trip.minutes))
 
@@ -152,7 +145,7 @@ func _draw_details(def: ContractDef, trip: Dictionary) -> void:
 	if _state.taken == def.id:
 		_write_plate("TAKEN", Vector2(SIZE.x - MARGIN - 90, TOP), 90)
 	y = _write(def.title, Vector2(x, y), width, LARGE, "bright")
-	var pay := "%s cr" % _money(def.pay)
+	var pay := "%s cr" % ContractDef.money(def.pay)
 	_write(pay, Vector2(x, y - 4), width, HUGE, "bright")
 	if def.pay_note != "":
 		var after := x + FONT.get_string_size(pay, HORIZONTAL_ALIGNMENT_LEFT, -1, HUGE).x + 18.0
@@ -327,7 +320,7 @@ func _draw_list() -> void:
 		var taken: bool = _state.taken == def.id
 		_write(def.title + (" (TAKEN)" if taken else ""), Vector2(x, y + 8), COLUMNS[0] - x, 32, tint)
 		_write("%s. %s" % [def.place_name(), range_text(def, trip)], Vector2(x, y + 58), COLUMNS[0] - x, SMALL, tint)
-		var values: Array[String] = [_minutes(trip), _known(def.danger), _money(def.pay)]
+		var values: Array[String] = [_minutes(trip), _known(def.danger), ContractDef.money(def.pay)]
 		for j in 3:
 			_write(values[j], Vector2(COLUMNS[j], y + 8), ends[j] - COLUMNS[j], 32, tint)
 		y += ROW

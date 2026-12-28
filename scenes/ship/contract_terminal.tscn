@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ship/contract_terminal.gd" id="1_terminal"]
 [ext_resource type="Script" path="res://scripts/ship/contract_screen.gd" id="2_screen"]
 [ext_resource type="Shader" path="res://scripts/ship/contract_screen.gdshader" id="3_tube"]
+[ext_resource type="Script" path="res://scripts/systems/item_socket.gd" id="4_socket"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_case"]
 size = Vector3(1.5, 1.24, 0.5)
@@ -50,3 +51,18 @@ script = ExtResource("2_screen")
 position = Vector3(0, 1.57, 0.497)
 material_override = SubResource("Mat_tube")
 cast_shadow = 0
+
+[node name="DocketSlot" type="StaticBody3D" parent="."]
+position = Vector3(0.12, 0.98, 0.6)
+rotation = Vector3(-0.25, 0, 0)
+script = ExtResource("4_socket")
+accepted_type = &""
+
+[node name="Mount" type="Marker3D" parent="DocketSlot"]
+position = Vector3(0, -0.03, 0)
+
+[node name="Lamp" type="MeshInstance3D" parent="DocketSlot"]
+visible = false
+
+[node name="Label" type="Label3D" parent="DocketSlot"]
+visible = false

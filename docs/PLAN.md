@@ -151,7 +151,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 
 ### M3: One complete voyage
 
-- [x] Contract terminal aboard the ship that offers several jobs (#72). Taking one with a paper docket is #73.
+- [x] Contract terminal aboard the ship that offers several jobs (#72). The crew takes one by clipping its printed docket to the pilot's desk (#73).
 - [ ] Route chart with at least two routes that differ in fuel cost, hazards and services.
 - [ ] Travel phase driven by `ShipState`, with the window view moving.
 - [ ] The scripted first contract: deliver the replacement recycler, then have the ship's own recycler fail halfway. The three outcomes are full pay, repair, or using the customer's part for reduced pay.
@@ -180,6 +180,10 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - **Range counts the gas aboard, not the size of the tank.** A fuel stop, where a contract allows one, adds a full tank. Where that stop is, and whether the ship can reach it, waits for the route chart. Trip time follows SHIP.md's rule, in `EngineSystem.trip_minutes()`, for the travel phase (#43) to share.
 - **The contract terminal** (#72). One player uses it at a time and everyone sees the same offer and page, because the host owns both. You stay where you were standing when you step up, and with gravity off you're held there. An alarm, a blackout, leaving the game or being moved out of reach steps you away. With no thruster running, every offer says "Too far for this ship" and its gas line says the engines are off.
 - **The screen's alarm is red**, not green, because green means "working" everywhere else aboard. It's part of the screen's palette, so other tube colors can have their own.
+- **A job is taken by hand** (#73). Holding E at the terminal pulls its lever, which prints a paper docket into the slot. The docket is an item: anyone can take it, hand it over or lose it. Clipping it to the pilot's desk takes the contract, and taking it off gives the contract up. The host does both as part of moving the docket, so the paper and the contract always agree.
+- **There's one docket at a time.** Printing another removes the one before, even out of someone's hand, so a lost docket never matters. The lever won't print while a job is taken, for one that's too far, or with no thrust, and the HUD says which. A fuel stop counts as in range.
+- **The clip checks only that the job is still on offer.** If the engines changed after printing, the docket still takes a job that's now too far. Whether the ship can leave is for travel to check.
+- **A docket never clips itself.** Other sockets catch a loose item that drifts close. The desk's clip doesn't, because that would take a job nobody meant to take, or take it back as soon as it's given up.
 
 - **Upgrades are a set of ids the host owns** (#46). `ShipUpgrades` (`scripts/ship/ship_upgrades.gd`) holds which are fitted, sends the whole set reliably on every change and to a peer when it connects, and refuses unknown ids. Each fitted part takes the place of its empty mount, and gives it back when it's removed. They're only looks so far, and none offers anything to use. Until there's a shipyard, the host's `--upgrades=ID,...` or `--upgrades=all` fits them. `tools/upgrades_test.sh` covers it with a host, a client and a late joiner.
 - **The contract terminal isn't an upgrade.** A crew can't take its first job without it, so every ship has it from the start (#72).
@@ -195,6 +199,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - Do the hoses get in the way in zero-g, or look wrong when their holder is on the far side of the tank?
 - Do players find the settings on Esc? Is the text comfortable at 100%, and do the mouse sensitivity and field of view go far enough both ways?
 - Do players find the contract terminal, and can they compare two offers without being told how? Can someone read it over the user's shoulder? Does staying where you stood feel right, or should stepping up move you in front of it?
+- Do new players find the lever (hold E), and work out that the docket goes on the pilot's desk? Does taking a job this way feel like a moment or a chore? Can they read the paper in the hand and on the desk, in both gravity states?
 - Is 9 m of hose enough, and is it clear why a hose left your hand at the end of it?
 
 ### M4: Repeat voyages
