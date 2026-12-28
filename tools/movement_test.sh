@@ -26,6 +26,8 @@
 # On the observation deck it walks into the railing, checks the headroom below,
 # and in zero-g goes over the railing both ways, and into the electrical room and out.
 # It walks from the crew hall round the hatch to the lounge and back.
+# On the bridge it walks from one wing of the pilot's desk to the other, behind the
+# seats, and in zero-g drifts to each wing's rail and holds it.
 # It walks past the gravity stabilizer to the starboard wall, and its controls must
 # be in reach.
 # Standing on the engine room floor, every thruster port and hose reel must be in

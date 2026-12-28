@@ -526,11 +526,18 @@ func big_letters(tint: String, text: String, font: Font, size: Vector2, place: T
 func mount(text: String, size: Vector2, place: Transform3D) -> Mount:
 	var kit := ShipKit.new()
 	kit.panel("dark", size, Transform3D.IDENTITY, 0.03, 0.04)
+	# Smaller corners and no bolts on a small one, so its name stays clear.
+	var small := minf(1.0, minf(size.x, size.y) / 0.6)
+	var mark := 0.16 * small
+	var line := 0.035 * small
+	var edge := 0.05 * small
+	var far := edge + (mark - line) / 2.0
 	for x: float in [-1.0, 1.0]:
 		for y: float in [-1.0, 1.0]:
-			kit.panel("pale", Vector2(0.16, 0.035), at(x * (size.x / 2.0 - 0.11), y * (size.y / 2.0 - 0.05), 0.03), 0.012, 0.004)
-			kit.panel("pale", Vector2(0.035, 0.16), at(x * (size.x / 2.0 - 0.05), y * (size.y / 2.0 - 0.11), 0.03), 0.012, 0.004)
-	kit._bolts(at(0, 0, 0.035), size, 0.17)
+			kit.panel("pale", Vector2(mark, line), at(x * (size.x / 2.0 - far), y * (size.y / 2.0 - edge), 0.03), 0.012, 0.004)
+			kit.panel("pale", Vector2(line, mark), at(x * (size.x / 2.0 - edge), y * (size.y / 2.0 - far), 0.03), 0.012, 0.004)
+	if small == 1.0:
+		kit._bolts(at(0, 0, 0.035), size, 0.17)
 	var out := Mount.new()
 	out.name = "Mount" + text.to_pascal_case()
 	out.transform = place

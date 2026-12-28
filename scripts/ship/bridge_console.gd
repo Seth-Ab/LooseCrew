@@ -6,6 +6,9 @@ extends StaticBody3D
 ## (OxygenRecycler, LifeSupport, ShipState), so every peer reads the same.
 ## Sensor upgrades (thermal, oxygen readers, cameras) come later.
 ##
+## It's the middle of the wraparound pilot's desk. The wings are DeskWing. The yoke and
+## the flight computer have empty mounts here, under Desk.
+##
 ## The screen is sunk into the desk so it doesn't hide the window. The text is
 ## as large as fits it, so one emergency reads bigger than two.
 
@@ -95,10 +98,8 @@ func _desk() -> Node3D:
 	kit.block("teal", Vector3(2.4, 0.9, 0.62), ShipKit.at(0, 0.47, -0.06))
 	kit.block("panel", Vector3(2.7, 0.12, 0.95), ShipKit.at(0, 0.98, -0.02))
 	kit.block("bone", Vector3(0.5, 0.5, 0.06), ShipKit.at(-0.7, 0.5, 0.27))
-	kit.panel("dark", Vector2(0.62, 0.5), ShipKit.at(0.55, 0.5, 0.25), 0.03)
-	var knobs: Array[String] = ["bone", "brass", "plum", "steel"]
-	for i in 9:
-		kit.cylinder(knobs[i % 4], 0.028, 0.05, ShipKit.at(-1.0 + i * 0.13, 1.05, 0.28))
+	kit.mount("Flight computer", Vector2(0.76, 0.56), ShipKit.at(0.55, 0.5, 0.25))
+	kit.mount("Yoke", Vector2(0.5, 0.3), ShipKit.at(-0.5, 1.04, 0.27, Vector3(-PI / 2.0, 0, 0)))
 	kit.block("frame", Vector3(2.12, 0.86, 0.1), ShipKit.at(0, 1.3, -0.18, Vector3(-0.42, 0, 0)), 0.05)
 	return kit.build("Desk")
 

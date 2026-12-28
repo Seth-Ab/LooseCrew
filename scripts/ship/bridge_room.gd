@@ -19,8 +19,8 @@ func _ready() -> void:
 	_walls(kit)
 	_loft(kit)
 	kit.block("frame", Vector3(6.3, 1.34, 0.06), ShipKit.at(0, 1.9, -13.82))
-	_seat(kit, "brass", ShipKit.at(-1.15, 0, -11.45, Vector3(0, 0.12, 0)), true)
-	_seat(kit, "plum", ShipKit.at(1.2, 0, -11.5, Vector3(0, -0.15, 0)))
+	_seat(kit, "brass", ShipKit.at(-0.94, 0, -11.12, Vector3(0, 0.12, 0)), true)
+	_seat(kit, "plum", ShipKit.at(0.95, 0, -11.12, Vector3(0, -0.15, 0)))
 	kit.shelf(Vector2(1.2, 0.62), ShipKit.at(-4.52, 0, -8.2, Vector3(0, PI / 2.0, 0)))
 	# A cable that came loose from the port wall.
 	kit.tube("dark", 0.03, [Vector3(-4.8, 2.45, -13), Vector3(-4.7, 2.2, -11.5), Vector3(-4.72, 2.4, -10),

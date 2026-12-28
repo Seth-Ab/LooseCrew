@@ -8,6 +8,10 @@ extends SceneTree
 ## docs/design/jerry-rig/view.js.
 const ROOMS := {
 	"bridge": [Vector3(0, 1.6, -7.9), Vector3(0, 1.35, -13)],
+	# Not on the design page: the desk from the port seat, and each wing from where its user stands.
+	"pilot": [Vector3(-0.94, 1.35, -11.2), Vector3(-0.1, 1.2, -13)],
+	"wing-port": [Vector3(-1.67, 1.6, -11.56), Vector3(-2.35, 1.05, -12.35)],
+	"wing-starboard": [Vector3(1.67, 1.6, -11.56), Vector3(2.35, 1.05, -12.35)],
 	"ladder": [Vector3(0.35, 1.6, -11.75), Vector3(-0.35, 3.1, -7.2)],
 	"corridor": [Vector3(0, 1.6, 2.35), Vector3(0, 1.42, -4)],
 	"artport": [Vector3(-2.05, 1.6, -4.0), Vector3(-6.8, 1.35, -4.7)],

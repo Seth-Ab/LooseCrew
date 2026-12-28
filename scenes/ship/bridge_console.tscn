@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ship/bridge_console.gd" id="1_console"]
 [ext_resource type="Script" path="res://scripts/ship/docket_clip.gd" id="2_clip"]
 [ext_resource type="Script" path="res://scripts/ship/flight_lever.gd" id="3_lever"]
+[ext_resource type="Script" path="res://scripts/ship/desk_wing.gd" id="4_wing"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_desk"]
 size = Vector3(2.7, 1.04, 0.95)
@@ -87,3 +88,14 @@ script = ExtResource("3_lever")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="FlightLever"]
 position = Vector3(0, 0.13, 0)
 shape = SubResource("BoxShape3D_lever")
+
+[node name="WingPort" type="StaticBody3D" parent="."]
+position = Vector3(-2.25, 0, 0.35)
+rotation_degrees = Vector3(0, 40, 0)
+script = ExtResource("4_wing")
+
+[node name="WingStarboard" type="StaticBody3D" parent="."]
+position = Vector3(2.25, 0, 0.35)
+rotation_degrees = Vector3(0, -40, 0)
+script = ExtResource("4_wing")
+side = 1

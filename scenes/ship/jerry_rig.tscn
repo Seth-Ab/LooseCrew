@@ -607,6 +607,16 @@ position = Vector3(1.25, 4.5, -7.68)
 rotation_degrees = Vector3(90, 0, 0)
 length = 0.98
 
+[node name="DeskRailPort" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(-2.049, 0.95, -11.792)
+rotation_degrees = Vector3(0, 40, 90)
+length = 1.44
+
+[node name="DeskRailStarboard" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(2.049, 0.95, -11.792)
+rotation_degrees = Vector3(0, -40, 90)
+length = 1.44
+
 [node name="BridgeConsole" parent="." instance=ExtResource("3_console")]
 position = Vector3(0, 0, -12.6)
 

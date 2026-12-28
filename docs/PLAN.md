@@ -160,7 +160,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - [ ] Route chart with at least two routes that differ in fuel cost, hazards and services, on the pilot's desk (#126). It comes with:
   - [x] A star map that knows where the ship is, with depots that refuel it (#123).
   - [x] Buttons, dials and number wheels worked by hand (#124).
-  - [ ] The wraparound pilot's desk (#125).
+  - [x] The wraparound pilot's desk (#125).
   - [ ] Rocky lanes that knock the ship and its loose items (#127).
 - [ ] Trips burn gas, take the new flight times and can run dry (#43).
 - [x] Travel phase driven by `ShipState`, with the window view moving. (Trips run from leaving to arriving, #117. The stars stream past the bridge window, #118.)
@@ -225,6 +225,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 
 - **The route chart goes on the pilot's desk** (#126). The contract terminal's map stays a picture.
 - **The bridge keeps its size and gets a wraparound desk** (#125) in the retro look, with physical controls: the chart on the left wing, the helm in the middle, signal and burn on the right wing. A longer bridge only comes up again if the playtest finds the desk cramped.
+- **The desk's wings are 1.8 × 0.8 m, centered at (±2.25, −12.25) and turned 40°** (#125), each with a grab rail along its front edge. That's about 10 cm off the mock-up, so that someone fits between the seats and each wing. The seats moved about 40 cm, inward and aft, and still leave the status screen in view from the door. The numbers are placeholders to tune in play. The chart, heading wheels, scope, burn gauge, launch keys, yoke and flight computer have empty mounts, and only the status screen, the clip and the lever work. The gap behind each wing's inner end is filled in, so nothing gets stuck there.
 - **A course is plotted by hand** (#126), one leg at a time: one player reads a heading from the code book, another sets it on three number wheels. One player can do both.
 - **Distances are measured from where the ship is** (#123), not from a fixed start.
 - **The ship refuels at any depot on its route** (#123), free until there are funds.
@@ -243,7 +244,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - Do new players find the lever (hold E), and work out that the docket goes on the pilot's desk? Does taking a job this way feel like a moment or a chore? Can they read the paper in the hand and on the desk, in both gravity states?
 - On the way, can people tell from the bridge window that they're moving, and that more thrust is faster? Does it make anyone uncomfortable, near the window or after a few minutes? Is the planet leaving and coming back clear?
 - Is 9 m of hose enough, and is it clear why a hose left your hand at the end of it?
-- Once the desk and the chart are in: is plotting a course fun, and would it still be the tenth time? Does a leg take under 30 seconds once you know how, and do people talk to each other? Is there room for three at the desk? Do crews tie things down after a rock warning?
+- Once the desk and the chart are in: is plotting a course fun, and would it still be the tenth time? Does a leg take under 30 seconds once you know how, and do people talk to each other? Is there room for three at the desk, or do the seats get in the way? Do crews tie things down after a rock warning?
 
 ### M4: Repeat voyages
 

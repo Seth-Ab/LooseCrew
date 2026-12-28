@@ -79,6 +79,8 @@ const MOVE_KEYS: Array[String] = ["move_forward", "move_right", "move_back", "mo
 ## the way past it.
 ## "engine_reach" (optional): the path under Main of an EngineView, and where to
 ## stand (feet) to reach each bay's port and the hose rack.
+## "lounge" and "desk" (optional): a deck's height "deck_y" and the places to walk to on
+## it ("walk", x and z). A desk also has the "rails" to drift to.
 ## "solid" (optional): things nobody can pass through: [name, its two ends seen from
 ## above (x and z), the feet positions to move at the middle of it from, and the
 ## heights to throw items at it from]. "solid_upgraded" is more of them, there when
@@ -242,6 +244,13 @@ const WORLDS := {
 			"walk": [Vector2(0.0, -3.0), Vector2(0.6, -0.6), Vector2(5.1, -0.6), Vector2(5.1, 1.6), Vector2(5.1, -0.6), Vector2(0.6, 0.6), Vector2(0.6, 2.4)],
 			"tops": [["the table", Vector2(5.85, 2.6), 0.785], ["the aft stool", Vector2(4.9, 2.9), 0.465], ["the fore stool", Vector2(5.9, 1.75), 0.465]],
 		},
+		# From where the chart's user stands, behind the seats, to where the signal's
+		# does, and back. Then each wing's rail, and where to drift to it from (feet).
+		"desk": {
+			"deck_y": 0.0,
+			"walk": [Vector2(-1.67, -11.5), Vector2(-1.75, -10.35), Vector2(1.75, -10.35), Vector2(1.67, -11.5), Vector2(1.75, -10.35), Vector2(-1.75, -10.35)],
+			"rails": [["DeskRailPort", Vector3(-1.2, 0.5, -9.4)], ["DeskRailStarboard", Vector3(1.2, 0.5, -9.4)]],
+		},
 		# The bridge ladder from the bridge, from under the platform, and close to
 		# the wall on both sides. A height between two rungs, and one at a rung.
 		"solid": [
@@ -362,7 +371,10 @@ func _initialize() -> void:
 	if W.has("railing"):
 		_phases.append(["observation deck: the railing holds, with headroom below (gravity on)", 20.0, _phase_railing])
 	if W.has("lounge"):
-		_phases.append(["crew deck: walk round the hatch to the lounge and back (gravity on)", 15.0, _phase_lounge])
+		_phases.append(["crew deck: walk round the hatch to the lounge and back (gravity on)", 15.0, _phase_walk.bind(W.lounge)])
+	if W.has("desk"):
+		_phases.append(["pilot's desk: from one wing to the other, behind the seats (gravity on)", 10.0, _phase_walk.bind(W.desk)])
+		_phases.append(["pilot's desk: drift to each wing's rail and hold it (zero-g)", 12.0, _phase_desk_rails])
 	if W.has("doorways"):
 		_phases.append(["walk through every doorway and back (gravity on)", 30.0, _phase_doorways])
 	_phases.append(["grappling hook: fire at a wall, coast, fire again and reel in (zero-g)", 10.0,
@@ -2063,13 +2075,57 @@ func _phase_stabilizer(_delta: float) -> bool:
 	return true
 
 
+## Drift at the grab rail of each of the desk's wings from the middle of the bridge,
+## holding Grip: the hand must catch that rail and nothing before it, and stop there.
+func _phase_desk_rails(_delta: float) -> bool:
+	const SPEED := 1.5
+	var rails: Array = W.desk.rails
+	if _d.is_empty():
+		_set_gravity(false)
+		_d.next = -1
+	if _d.next < 0 or _d.get("done", false):
+		_d.next += 1
+		if _d.next == rails.size():
+			return true
+		_d.done = false
+		_d.erase("caught_t")
+		Input.action_release("grip")
+		_teleport(rails[_d.next][1], 0.0, 0.0)
+		_d.waiting = "a grip on %s" % rails[_d.next][0]
+		return false
+	var rail: Node3D = root.get_node("Main/World/Rails/" + rails[_d.next][0])
+	if not _player.is_gripping():
+		if _d.has("caught_t"):
+			return _fail("lost the grip on %s" % rail.name)
+		var to: Vector3 = rail.global_position - _camera.global_position
+		_player.reset_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
+		if not Input.is_action_pressed("grip"):
+			Input.action_press("grip")
+			_player.velocity = to.normalized() * SPEED
+		return false
+	if _player._grip_rail != rail:
+		return _fail("caught %s instead of %s" % [_player._grip_rail.name if _player._grip_rail else "a surface", rail.name])
+	if not _d.has("caught_t"):
+		_d.caught_t = _phase_t
+	# The hand catches it from further away than it holds, and pulls the body in first.
+	if _phase_t < _d.caught_t + 0.6 or _player.velocity.length() > STILL_SPEED:
+		if _phase_t > _d.caught_t + 3.0:
+			return _fail("still moving at %.2f m/s on %s" % [_player.velocity.length(), rail.name])
+		return false
+	var reach: float = _camera.global_position.distance_to(_player._grip_point)
+	if reach > P.HOLD_DISTANCE + 0.3:
+		return _fail("stopped %.2f m from %s, hold distance %.2f" % [reach, rail.name, P.HOLD_DISTANCE])
+	print("  held %s at %s" % [rail.name, _fmt(_player.global_position)])
+	_d.done = true
+	return false
+
+
 ## Walk each leg in turn, looking where it leads.
-func _phase_lounge(_delta: float) -> bool:
-	var config: Dictionary = W.lounge
+func _phase_walk(_delta: float, config: Dictionary) -> bool:
 	var walk: Array = config.walk
 	if _d.is_empty():
 		_set_gravity(true)
-		for top: Array in config.tops:
+		for top: Array in config.get("tops", []):
 			var over := Vector3(top[1].x, config.deck_y + 1.5, top[1].y)
 			var hit := _player.get_world_3d().direct_space_state.intersect_ray(
 				PhysicsRayQueryParameters3D.create(over, over + Vector3.DOWN * 2.0, P.LAYER_WORLD))
@@ -2083,7 +2139,7 @@ func _phase_lounge(_delta: float) -> bool:
 	var to: Vector2 = walk[_d.next] - Vector2(pos.x, pos.z)
 	_d.waiting = "the walk to %s, from %s" % [walk[_d.next], _fmt(pos)]
 	if pos.y < config.deck_y - 0.1:
-		return _fail("fell through the hatch at %s" % _fmt(pos))
+		return _fail("fell through the floor at %s" % _fmt(pos))
 	if to.length() < 0.15:
 		_d.next += 1
 		if _d.next == walk.size():

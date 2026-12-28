@@ -197,8 +197,8 @@ const LAYER_ITEMS := 4
 const BOT_AT_TERMINAL := Vector3(3.2, 0.05, -10.4)
 const BOT_BESIDE_TERMINAL := Vector3(3.2, 0.05, -9.8)
 const BOT_AT_THRUSTER := Vector3(-3.6, 0.05, 8.6)
-const BOT_AT_DESK := Vector3(0.55, 0.05, -11.75)
-const BOT_AT_LEVER := Vector3(-0.45, 0.05, -11.75)
+const BOT_AT_DESK := Vector3(0.4, 0.05, -11.75)
+const BOT_AT_LEVER := Vector3(-0.4, 0.05, -11.75)
 ## How long a waiting bot step waits before the bot gives up, says so and quits.
 const BOT_WAIT_LIMIT_S := 30.0
 
