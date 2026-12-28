@@ -157,7 +157,12 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 ### M3: One complete voyage
 
 - [x] Contract terminal aboard the ship that offers several jobs (#72). The crew takes one by clipping its printed docket to the pilot's desk (#73).
-- [ ] Route chart with at least two routes that differ in fuel cost, hazards and services.
+- [ ] Route chart with at least two routes that differ in fuel cost, hazards and services, on the pilot's desk (#126). It comes with:
+  - [ ] A star map that knows where the ship is, with depots that refuel it (#123).
+  - [x] Buttons, dials and number wheels worked by hand (#124).
+  - [ ] The wraparound pilot's desk (#125).
+  - [ ] Rocky lanes that knock the ship and its loose items (#127).
+- [ ] Trips burn gas, take the new flight times and can run dry (#43).
 - [x] Travel phase driven by `ShipState`, with the window view moving. (Trips run from leaving to arriving, #117. The stars stream past the bridge window, #118.)
 - [ ] The scripted first contract: deliver the replacement recycler, then have the ship's own recycler fail halfway. The three outcomes are full pay, repair, or using the customer's part for reduced pay.
 - [ ] Docking, payout and funds.
@@ -180,7 +185,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - **Only travelling uses gas**, which comes with the travel phase. Parked, a running thruster costs nothing. (Trips are in, and burning gas comes with #43.)
 - **A stopped thruster isn't a ship failure.** No alarm, only the bay's lamp, the hose losing its color and the nozzle outside going dark.
 - **Replication.** The whole engine state goes out as one reliable RPC on every change, and to a peer when it connects. Where the hoses are travels with the items. Each peer draws a hose where it sees the item, so your own hand is predicted, and a thruster starts when the host says so. `tools/engine_test.sh` covers it with a host, a client and a late joiner.
-- **Contracts on offer** (#71). The owner decided on 2026-12-26: four or five contracts are offered at a time. The crew takes one by clipping a paper docket to the pilot's desk (#73). The terminal's screen is green at first, and other colors are unlocked later (#72). Its map is a picture at first, and becomes a real route chart later.
+- **Contracts on offer** (#71). The owner decided on 2026-12-26: four or five contracts are offered at a time. The crew takes one by clipping a paper docket to the pilot's desk (#73). The terminal's screen is green at first, and other colors are unlocked later (#72). Its map is a picture and stays one: the route chart goes on the pilot's desk (#122).
 - **How offers are picked.** The host picks them when a session starts, and one is always gentle (danger 1 or 2) and in range of the ship as it is. If nothing is, for example with no gas, the nearest gentle one is offered anyway. New offers after a contract ends come with payouts. `ContractBoard` (`scripts/systems/contract_board.gd`) holds the offers, and `assets/contracts/` holds the first ten contracts, with placeholder text and numbers.
 - **Range counts the gas aboard, not the size of the tank.** A fuel stop, where a contract allows one, adds a full tank. Where that stop is, and whether the ship can reach it, waits for the route chart. Trip time follows SHIP.md's rule, in `EngineSystem.trip_minutes()`, for the travel phase (#43) to share.
 - **The contract terminal** (#72). One player uses it at a time and everyone sees the same offer and page, because the host owns both. You stay where you were standing when you step up, and with gravity off you're held there. An alarm, a blackout, leaving the game or being moved out of reach steps you away. With no thruster running, every offer says "Too far for this ship" and its gas line says the engines are off.
@@ -211,6 +216,18 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - **UI scale grows with the window.** 100% covers the same share of any 16:9 window from 1280×720 up, so text no longer shrinks at higher resolutions. It never leaves the menus less room than 853×480, so the biggest scale does less in small windows.
 - **The game never changes the desktop's resolution.** Windowed, the resolution setting is the window's size. Borderless and fullscreen cover the screen, and the setting is the resolution the ship is drawn at, with the UI still sharp.
 
+**How a trip works** (#122). The crew decided this on 2026-12-28, after trying the [trip planning page](https://claude.ai/artifact/3r5x23BotF2bHwy81PE7YQ). The tickets named here build it, and the launch games and flying by hand are under M4.
+
+- **The route chart goes on the pilot's desk** (#126). The contract terminal's map stays a picture.
+- **The bridge keeps its size and gets a wraparound desk** (#125) in the retro look, with physical controls: the chart on the left wing, the helm in the middle, signal and burn on the right wing. A longer bridge only comes up again if the playtest finds the desk cramped.
+- **A course is plotted by hand** (#126), one leg at a time: one player reads a heading from the code book, another sets it on three number wheels. One player can do both.
+- **Distances are measured from where the ship is** (#123), not from a fixed start.
+- **The ship refuels at any depot on its route** (#123), free until there are funds.
+- **Flying takes half the time per parsec it did** (#43): 1 minute × distance ÷ thrust, and at least 4 minutes a leg. The first delivery is then about 6 minutes of flying.
+- **Out of gas, the ship drifts to a stop and keeps its progress** (#43). The crew switches to thriftier thrusters or pays for a tow, which is free until there are funds.
+- **Rocky lanes knock the ship and throw loose items** (#127), after a warning on the bridge. That makes the short route a gamble before anyone can steer.
+- **The desk's lever and the trips from #117 stay** until the launch keys replace the lever in M4 (#129). Until flying by hand, the ship flies itself.
+
 **Playtest:** the contract takes about 10–15 minutes, and each of the three outcomes is reachable and makes sense to players.
 
 - Give nobody instructions about the engines. Do new players work out hose, then lever? Do they expect the lever to need turning on after connecting a hose?
@@ -221,6 +238,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - Do new players find the lever (hold E), and work out that the docket goes on the pilot's desk? Does taking a job this way feel like a moment or a chore? Can they read the paper in the hand and on the desk, in both gravity states?
 - On the way, can people tell from the bridge window that they're moving, and that more thrust is faster? Does it make anyone uncomfortable, near the window or after a few minutes? Is the planet leaving and coming back clear?
 - Is 9 m of hose enough, and is it clear why a hose left your hand at the end of it?
+- Once the desk and the chart are in: is plotting a course fun, and would it still be the tenth time? Does a leg take under 30 seconds once you know how, and do people talk to each other? Is there room for three at the desk? Do crews tie things down after a rock warning?
 
 ### M4: Repeat voyages
 
@@ -233,13 +251,44 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - [ ] Move and place room-specific items within each room, saved with the ship.
 - [ ] Communications unlocks, in order: communication centers with placeable call boxes (the bridge calls a box and its voice plays from the box, crew can only listen), then two-way box communication, then shipwide push-to-talk walkie-talkies (one speaker per channel, starting with one channel). The host decides who holds a channel.
 - [ ] Bridge management upgrades: thermal sensors and oxygen readers.
+- [ ] Launch games: setting up a trip is a set of short games at the pilot's desk, building on M3's chart.
+  - [ ] A result for each game, with its own bonus and penalty, starting with the heading (#128).
+  - [ ] Two launch keys turned together, which replace the lever (#129).
+  - [ ] Tuning the signal with two dials (#130).
+  - [ ] Balancing the burn between the desk and the engine room (#131).
+- [ ] Launch upgrades: the skip panel (#132), then the flight computer (#133).
+- [ ] Physical controls on the contract terminal, once the desk's feel good (#134).
+- [ ] Flying by hand, last in M4: steering from the yoke (#135), dodging rocks (#136) and docking (#137).
+
+**Decisions so far** (#122, decided by the crew on 2026-12-28 along with [how a trip works](#m3-one-complete-voyage)):
+
+- **A trip is set up with four short games:** heading, signal, burn and launch keys. Every one must be done before the ship leaves, until an upgrade allows skipping. One player can do them all.
+- **Doing a game well earns a bonus, and skipping it costs something related to it.** Done but not done well changes nothing. **Every number here is a placeholder** to tune in play:
+
+  | Game | Done well | Skipped |
+  | --- | --- | --- |
+  | Heading (#126, #128) | 5% less gas | The ship follows the old marked lanes, 20% further |
+  | Signal (#130) | 5% less gas, and twice the warning before a knock | No warning before knocks, and a minute's wait outside the depot |
+  | Burn (#131) | 5% less gas | 15% more gas |
+  | Launch keys (#129) | The first leg is 10% quicker | The first leg is 10% slower, and a knock throws loose items |
+
+- **Penalties count before leaving** (#128). The check that the ship can reach its destination includes them, so skipping never strands a crew that was allowed to leave.
+- **One player can still launch alone** (#129), as decided in #117, by holding one key for longer. That earns no bonus.
+- **The skip panel** (#132) lets the crew skip any game and take its penalty. Placeholder price: 600 cr.
+- **The flight computer** (#133, settles #98) plays one game of the crew's choice each trip at an average level, with no bonus and no penalty. It does that game rather than recommending settings, and it doesn't fly the ship. It goes in a bay under the helm with a slot for the docket, and the desk's clip stays as a backup. It comes after the skip panel. Placeholder price: 1,500 cr.
+- **The contract terminal gets physical controls** (#134) only once the playtest says the desk's feel good. Until then it keeps its keys.
+- **Flying by hand comes last in M4** (#135). WASD steers and the mouse looks around. The ship stays in its lane, so steering doesn't change the route. With nobody at the yoke it holds its course, but doesn't dodge.
+- **A clean flight earns extra pay** (#136): 10% more, also a placeholder, for a trip with no hits, once there are payouts.
+- **Docking by hand** (#137) replaces M3's automatic docking. If nobody does it, the ship docks itself slowly. Skipping it with the skip panel costs a docking fee.
 
 **Playtest:** two players can keep up, and three players can each find useful work.
+
+- Play the launch games before adding flight. Which one do crews skip first? If everyone skips the same one, change it or cut it.
 
 ### M5: Combat
 
 - [ ] One enemy encounter.
-- [ ] Pilot evasion controls.
+- [ ] Pilot evasion controls, building on M4's yoke (#135).
 - [ ] One gun in its artillery room with physical reloading: eject the spent shell and load the next one. Swappable laser canisters are the alternative to try.
 - [ ] The second gun in the other artillery room, once the first one plays well.
 - [ ] Normal failures can still happen during combat.
@@ -256,7 +305,6 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 
 ## Open questions to settle in play
 
-- How much control does the pilot have between route choices?
 - Which grips feel natural on a mouse?
 - How much information belongs on the bridge versus at the failing machine?
 - How is a player recognized as the same crew member across sessions? A Steam ID works once GodotSteam is in, but LAN/ENet testing needs a stand-in such as a local profile.

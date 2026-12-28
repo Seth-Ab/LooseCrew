@@ -111,7 +111,7 @@ A 12-minute quest might go like this*:
 
 Beats belong to the quest, not to the clock. A faster ship meets the same problems in less time.
 
-That fixes a real hole in the current numbers: a fully fitted ship reaches the depot in [one minute](./SHIP.md#engines-and-fuel). If trouble came per minute, buying good engines would delete the game. This way, speed is a choice. Slow gives you time between problems but wears the ship. Fast is over quickly and never lets you breathe.
+That fixes a real hole in the current numbers: a fully fitted ship reaches the depot in [one minute](./SHIP.md#engines-and-fuel), and in four with the times decided since ([#43](https://github.com/Seth-Ab/LooseCrew/issues/43)). If trouble came per minute, buying good engines would delete the game. This way, speed is a choice. Slow gives you time between problems but wears the ship. Fast is over quickly and never lets you breathe.
 
 ## Working with your hands
 
@@ -238,7 +238,8 @@ Quests are offered on a chunky retro computer on the bridge's starboard wall, in
 - **Four or five contracts at a time.** You cycle through them one by one, or see them in a list.
 - **A paper docket.** Pulling the yellow lever prints one. It's a real item, and the job is only taken once somebody clips it to the pilot's desk.
 - **A green screen to start.** Other screen colors, such as amber and full color, are unlocked later.
-- **The map is a picture at first.** It shows where the job goes and where you'd refuel. It becomes a real route chart later, once more of the game exists.
+- **The map is a picture, and stays one.** It shows where the job goes and where you'd refuel. The real route chart goes on the pilot's desk ([#126](https://github.com/Seth-Ab/LooseCrew/issues/126)).
+- **Physical controls later.** The terminal gets buttons and a dial like the desk's, once those feel good ([#134](https://github.com/Seth-Ab/LooseCrew/issues/134)).
 
 **Proposed:**
 
@@ -276,9 +277,9 @@ A pool to build quests from. The more of these exist, the less any quest repeats
 - **No leg longer than 15 minutes** without a stop, a choice or an arrival. The game saves at every stop, so nobody is trapped by a long one.
 - The time includes loading and docking, but not the time between quests.
 
-**The travel numbers don't fit this yet.** With SHIP.md's formula (2 minutes × distance ÷ thrust):
+**Decided:** trips take half the time per parsec, and at least 4 minutes a leg. The game still uses the old formula (2 minutes × distance ÷ thrust), which doesn't fit the lengths above:
 
-| Trip | Engines | Now | At half the time* |
+| Trip | Engines | Now | Decided |
 | --- | --- | --- | --- |
 | Depot, 6 pc | Day one | 12 min | 6 min |
 | Beacon, 12 pc | Day one | 24 min | 12 min |
@@ -286,7 +287,7 @@ A pool to build quests from. The more of these exist, the less any quest repeats
 | Survey, 60 pc | Two efficient, one refuel | 40 min | 20 min |
 | Depot, 6 pc | All four fitted | 1 min | 4 min, the minimum |
 
-A first rescue that's 24 minutes each way is too long. I'd halve the time per parsec, and make 4 minutes* the shortest leg instead of 1, so every trip has room for something to happen. [Issue 43](https://github.com/Seth-Ab/LooseCrew/issues/43) already asks for this to be tuned.
+A first rescue that's 24 minutes each way is too long, and the 4-minute minimum leaves every leg room for something to happen. [Issue 43](https://github.com/Seth-Ab/LooseCrew/issues/43) builds this, and the M3 playtest tunes it.
 
 ## When a quest goes wrong
 
@@ -346,17 +347,15 @@ Under the ship's rules, the host picks each quest's beats and owns every step of
 | Can the crew lose the ship for good? | No. Lose the pay, keep the ship. |
 | Is calm time allowed, or should there always be a threat? | Allowed, about a third of each quest*. |
 | Story: none, a light thread, or a campaign? | A light thread about the ship's parts, built last. |
-| Halve travel time, with a 4-minute minimum? | Yes, then tune it in the M3 playtest. |
+| Halve travel time, with a 4-minute minimum? | **Decided:** yes, at least 4 minutes a leg. Tune it in the M3 playtest. |
 | What do players see: quest, contract or job? | "Job". It's short and fits haulers. "Contract" can stay in the docs. |
 
 ## What this changes elsewhere
 
-None of these has been edited.
+None of these has been edited. Travel times, the route chart and steering in M4 were on this list and are now settled in [PLAN.md](./PLAN.md#m3-one-complete-voyage) (#122).
 
 | Where | Now | Would change to |
 | --- | --- | --- |
-| SHIP.md and issue 43 | 2 minutes per parsec per thrust, at least 1 minute | 1 minute, at least 4 |
-| PLAN.md, M3 | A route chart with at least two routes that differ in fuel, hazards and services | The terminal starts with a picture map, and choosing between routes comes later. Decide whether that leaves M3 |
 | SHIP.md, upgrades | One contract terminal | Add screen colors as later unlocks |
 | PLAN.md, M3 | A shipyard sells an upgrade | The crew fits it by hand while parked |
 | PLAN.md, M4 | Nothing about time between contracts | Add parked time: the snag list, real fixes and building upgrades |
@@ -364,6 +363,5 @@ None of these has been edited.
 | PLAN.md, M1 follow-up | Two-handed items, once the single grip feels good | Needed for Haul, so it comes before the hull repair |
 | [Issue 45](https://github.com/Seth-Ab/LooseCrew/issues/45) | Grease and alignment are one press each with a cooldown | Pump strokes and a wheel you turn |
 | [Issue 44](https://github.com/Seth-Ab/LooseCrew/issues/44) | A failed stabilizer won't run until it's repaired | A kick gives about a minute of gravity |
-| PLAN.md, M5 | Pilot evasion comes with combat | Simple rock dodging comes in M4, so the bridge has something to do |
 | IDEA.md | No story | Add the thread, if you want it |
 | [CREW_QUARTERS.md](./CREW_QUARTERS.md) | Nothing goes wrong between contracts | No change. Quests keep that promise |
