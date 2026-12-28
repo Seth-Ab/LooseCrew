@@ -278,6 +278,7 @@ func _initialize() -> void:
 		["no push off the ladder with gravity on, nor from a charge started in zero-g", 8.0,
 			_phase_no_push.bind(W)],
 		["floor grip holds still under WASD and stores no speed (zero-g)", 6.0, _phase_floor_grip],
+		["a tap of Space pushes off at the lowest speed (zero-g)", 4.0, _phase_push_tap],
 		["charged push up the shaft and catch", 8.0, _phase_push],
 		["thruster pulse and cooldown", 5.0, _phase_thruster],
 		["the view and loose items move evenly at %s fps" % ", ".join(DRAWN_FPS), 20.0, _phase_even_frames],
@@ -771,6 +772,35 @@ func _phase_floor_grip(_delta: float) -> bool:
 				var moved: float = _player.global_position.distance_to(_d.release_pos)
 				if moved > STILL_SPEED:
 					return _fail("drifted %.2f m after letting go of the floor" % moved)
+				return true
+	return false
+
+
+## Gravity off: tap Space while gripping the shaft floor, looking up. The launch
+## is PUSH_MIN_SPEED plus at most the few ticks the tap charged for.
+func _phase_push_tap(_delta: float) -> bool:
+	if _d.is_empty():
+		_set_gravity(false)
+		_teleport(W.shaft_floor[0], W.shaft_floor[1], deg_to_rad(-80.0))
+		Input.action_press("grip")
+		_d.stage = "catch"
+		_d.waiting = "a floor grip"
+	match _d.stage:
+		"catch":
+			if _player.is_gripping():
+				_head.rotation.x = deg_to_rad(85.0)  # look up the shaft
+				Input.action_press("push")
+				_d.stage = "tap"
+				_d.tap_t = _phase_t
+				_d.waiting = "the launch"
+		"tap":
+			if _phase_t > _d.tap_t:
+				Input.action_release("push")
+			if not _player.is_gripping():
+				var speed := _player.velocity.length()
+				if speed < P.PUSH_MIN_SPEED - 0.01 or speed > P.PUSH_MIN_SPEED + 0.25:
+					return _fail("a tap pushed off at %.2f m/s, expected ~%.1f" % [speed, P.PUSH_MIN_SPEED])
+				print("  a tap pushed off at %.2f m/s (PUSH_MIN_SPEED %.1f)" % [speed, P.PUSH_MIN_SPEED])
 				return true
 	return false
 
