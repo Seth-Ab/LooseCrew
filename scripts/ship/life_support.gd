@@ -179,6 +179,7 @@ func _host_black_out(player: Player) -> void:
 	var held := player.held_item()
 	if held:
 		held.host_drop()
+	player.grab.host_end_link("blackout")
 	_apply_black_out.rpc(peer, _next_respawn())
 
 
