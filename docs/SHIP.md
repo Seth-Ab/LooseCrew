@@ -171,7 +171,7 @@ The ship has four thruster bays and one shared gas tank.
 - **Hoses.** They pull out of a rack on the tank and plug into a thruster by hand. No hose, no thrust. Each one reaches 9 m from its reel, and winds back when it's let go.
 - **Levers.** Each thruster has its own socket, lamp and yellow shut-off lever, all at hand height. A thruster runs when it's fitted, its hose is in, its lever is on and there's gas.
 - **The trade-off.** Shutting some off gets you further. Running more gets you there sooner.
-- **Gas is used by travelling only:** gas = distance × the total use of the running thrusters. Trip time in minutes = 2 × distance ÷ their total thrust, and at least 1.
+- **Gas is used by travelling only:** gas = distance × the total use of the running thrusters. Trip time in minutes = 2 × distance ÷ their total thrust, and at least 1. **Decided, not built yet:** 1 × distance ÷ thrust, and at least 4 for each leg ([#43](https://github.com/Seth-Ab/LooseCrew/issues/43)).
 
 | Thruster | Gas per parsec | Thrust | Character |
 | --- | --- | --- | --- |
@@ -220,6 +220,8 @@ Built so far: the models of the call boxes, their switchboard, the fuel cells, t
 | Outside | Port gun (twin barrels) and starboard gun (single) | Gun mounts, capped on day one | M5 |
 | Outside | Sensor dish (proposal) | Roof, behind the aerial | M4 |
 | Bridge | Call box switchboard | Aft wall, by the door | M4 |
+| Bridge | Skip panel ([#132](https://github.com/Seth-Ab/LooseCrew/issues/132)) | A guarded switch by each launch game | M4 |
+| Bridge | Flight computer ([#133](https://github.com/Seth-Ab/LooseCrew/issues/133)) | Bay under the helm | M4 |
 | Artillery rooms | Call boxes | Forward wall | M4 |
 | Engine room | Three more thrusters, and better ones | Four bays on the stern wall | M3 |
 | Engine room | Two more fuel cells | Either side of the first tank | M3 |
