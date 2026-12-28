@@ -562,14 +562,32 @@ rotation_degrees = Vector3(0, 0, 90)
 length = 12.3
 
 [node name="BridgeLadderAft" parent="Rails" instance=ExtResource("1_rail")]
-position = Vector3(-1.6, 2.45, -7.4)
+position = Vector3(-1.6, 2.45, -7.25)
 length = 4.7
-blocks_bodies = false
+rungs = 12
+rung_reach = -0.475
+rung_start = 0.04
 
 [node name="BridgeLadderFore" parent="Rails" instance=ExtResource("1_rail")]
-position = Vector3(-1.6, 2.45, -8)
+position = Vector3(-1.6, 2.45, -8.2)
+length = 4.7
+rungs = 12
+rung_reach = 0.475
+rung_start = 0.04
+
+[node name="BridgeLadderAftCatch" parent="Rails" instance=ExtResource("1_rail")]
+visible = false
+position = Vector3(-1.6, 2.45, -7.25)
 length = 4.7
 blocks_bodies = false
+catch_radius = 0.2
+
+[node name="BridgeLadderForeCatch" parent="Rails" instance=ExtResource("1_rail")]
+visible = false
+position = Vector3(-1.6, 2.45, -8.2)
+length = 4.7
+blocks_bodies = false
+catch_radius = 0.2
 
 [node name="BridgePlatformRailFore" parent="Rails" instance=ExtResource("1_rail")]
 position = Vector3(-0.1, 4.5, -8.2)
