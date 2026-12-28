@@ -9,7 +9,6 @@ kind = "Rush"
 title = "Hot dinner for forty"
 client_line = "They're already sitting down."
 place = "depot"
-parsecs = 6.0
 pay = 900
 pay_note = "drops 60 a minute"
 danger = 4

@@ -9,7 +9,6 @@ kind = "Distress call"
 title = "A voice on the beacon"
 client_line = "...anyone... still two of us... bring a..."
 place = "beacon"
-parsecs = 12.0
 pay = -1
 pay_note = "pay unknown"
 danger = -1

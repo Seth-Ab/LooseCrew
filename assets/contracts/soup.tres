@@ -9,7 +9,6 @@ kind = "Personal call"
 title = "One last dinner service"
 client_line = "You kept my mug on the shelf."
 place = "relay"
-parsecs = 9.0
 pay_note = "pays in soup"
 danger = 1
 awkwardness = 2

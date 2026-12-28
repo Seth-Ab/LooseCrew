@@ -9,7 +9,6 @@ kind = "Live cargo"
 title = "Eleven goats"
 client_line = "Count them again when you arrive."
 place = "relay"
-parsecs = 9.0
 pay = 800
 danger = 2
 awkwardness = 5

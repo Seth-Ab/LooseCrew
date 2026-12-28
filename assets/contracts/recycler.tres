@@ -9,7 +9,6 @@ kind = "Delivery"
 title = "Somebody else's recycler"
 client_line = "It should fit any ship. Please don't check."
 place = "depot"
-parsecs = 6.0
 pay = 400
 danger = 2
 awkwardness = 1

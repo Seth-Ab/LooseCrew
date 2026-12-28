@@ -29,14 +29,14 @@ const SUN := Vector2(252, 380)
 const TILT := 0.78
 const RINGS: Array[float] = [62.0, 104.0, 148.0, 192.0, 232.0]
 const MAP_WIDTH := 508.0
-const SHIP := Vector2(1, 215)  # Its ring and the angle round it.
-const FUEL_STOP := "depot"
-## Every place in ContractDef.PLACES: its ring, the angle round it in degrees, its
+## Every place on the star map (StarMap): its ring, the angle round it in degrees, its
 ## size, and "band" or "ring" for the ones that aren't plain.
 const SPOTS := {
+	"berth": [1, 215.0, 9.0, ""],
+	"lantern": [4, 305.0, 9.0, ""],
 	"depot": [1, 48.0, 20.0, ""],
 	"relay": [2, 152.0, 15.0, ""],
-	"beacon": [2, 262.0, 10.0, ""],
+	"beacon": [2, 280.0, 10.0, ""],
 	"yard": [3, 338.0, 23.0, "ring"],
 	"colony": [3, 98.0, 36.0, "band"],
 	"survey": [4, 222.0, 19.0, ""],
@@ -60,17 +60,19 @@ func text() -> String:
 
 
 ## What a trip check means for this ship.
-static func range_text(def: ContractDef, trip: Dictionary) -> String:
+static func range_text(trip: Dictionary) -> String:
 	match trip.reach:
 		ContractBoard.Reach.IN_RANGE:
 			return "In range"
 		ContractBoard.Reach.FUEL_STOP:
-			return "In range, %d fuel stop%s" % [def.fuel_stops, "" if def.fuel_stops == 1 else "s"]
+			return "In range, %d fuel stop%s" % [trip.stops.size(), "" if trip.stops.size() == 1 else "s"]
+		ContractBoard.Reach.HERE:
+			return "The ship is there"
 	return "Too far for this ship"
 
 
 static func _in_range(trip: Dictionary) -> bool:
-	return trip.reach in [ContractBoard.Reach.IN_RANGE, ContractBoard.Reach.FUEL_STOP]
+	return trip.reach in [ContractBoard.Reach.IN_RANGE, ContractBoard.Reach.FUEL_STOP, ContractBoard.Reach.HERE]
 
 
 func _draw() -> void:
@@ -152,9 +154,9 @@ func _draw_details(def: ContractDef, trip: Dictionary) -> void:
 		_write(def.pay_note, Vector2(after, y + 18), SIZE.x - MARGIN - after, 22, "mid")
 	y += FONT.get_height(HUGE) - 6.0
 	if _in_range(trip):
-		y = _write(range_text(def, trip), Vector2(x, y), width, SMALL, "bright")
+		y = _write(range_text(trip), Vector2(x, y), width, SMALL, "bright")
 	else:
-		_write_plate(range_text(def, trip), Vector2(x + 8, y), width - 8)
+		_write_plate(range_text(trip), Vector2(x + 8, y), width - 8)
 		y += FONT.get_height(SMALL)
 	y += 5.0
 	var minutes := _minutes(trip)
@@ -165,7 +167,7 @@ func _draw_details(def: ContractDef, trip: Dictionary) -> void:
 		y += FONT.get_height(SMALL) - 1.0
 	y += 5.0
 	var gas := "engines off" if trip.reach == ContractBoard.Reach.NO_THRUST else "needs %d" % ceili(trip.gas)
-	for line: Array in [["To", "%s, %d pc" % [def.place_name(), roundi(def.parsecs)]],
+	for line: Array in [["To", "%s, %d pc" % [def.place_name(), roundi(trip.parsecs)]],
 			["Gas", "%s, you hold %d" % [gas, floori(_state.fuel)]], ["Cargo", def.cargo], ["Rule", def.rule],
 			["Room", def.reward_pool + " piece"]]:
 		_write(line[0], Vector2(x, y), 96, DETAIL, "mid")
@@ -190,6 +192,10 @@ func _draw_bar(label: String, value: int, reading: String, at: Vector2, width: f
 
 # --- The map -------------------------------------------------------------------------------
 
+func _spot_of(place: String) -> Vector2:
+	return _spot(SPOTS[place][0], SPOTS[place][1])
+
+
 func _spot(ring: int, degrees: float) -> Vector2:
 	return SUN + Vector2.from_angle(deg_to_rad(degrees)) * RINGS[ring] * Vector2(1.0, TILT)
 
@@ -209,28 +215,28 @@ func _draw_map(def: ContractDef, trip: Dictionary) -> void:
 	draw_circle(SUN, 40.0, palette.shade)
 	_draw_ball(SUN, 32.0, "bright", "mid")
 
-	var ship := _spot(int(SHIP.x), SHIP.y)
-	var goal := _spot(to[0], to[1])
-	var stop := _spot(SPOTS[FUEL_STOP][0], SPOTS[FUEL_STOP][1])
-	var refuel: bool = trip.reach == ContractBoard.Reach.FUEL_STOP and def.place != FUEL_STOP
+	var ship := _spot_of(trip.route[0])
+	var goal := _spot_of(def.place)
 	# Far ones first, so near ones cover them.
 	var places := SPOTS.keys()
 	places.sort_custom(func(a: String, b: String) -> bool:
-		return _spot(SPOTS[a][0], SPOTS[a][1]).y < _spot(SPOTS[b][0], SPOTS[b][1]).y)
+		return _spot_of(a).y < _spot_of(b).y)
 	for place: String in places:
-		_draw_planet(_spot(SPOTS[place][0], SPOTS[place][1]), SPOTS[place][2], SPOTS[place][3])
+		_draw_planet(_spot_of(place), SPOTS[place][2], SPOTS[place][3])
 	var near := _in_range(trip)
-	if refuel:
-		_draw_route(ship, stop, near)
-		_draw_route(stop, goal, near)
-	else:
-		_draw_route(ship, goal, near)
+	var last := ship
+	for place: String in trip.stops:
+		_draw_route(last, _spot_of(place), near)
+		last = _spot_of(place)
+	if last != goal:
+		_draw_route(last, goal, near)
 	draw_arc(goal, to[2] + 9.0, 0.0, TAU, 40, palette.bright, 3.0)
 	draw_colored_polygon(PackedVector2Array([ship + Vector2(-13, 10), ship + Vector2(0, -15), ship + Vector2(13, 10),
 		ship + Vector2(0, 4)]), palette.bright)
-	_label("You", ship, 12.0)
-	if refuel:
-		_label("Refuel", stop, SPOTS[FUEL_STOP][2])
+	if ship != goal:
+		_label("You", ship, maxf(12.0, SPOTS[trip.route[0]][2]))
+	for place: String in trip.stops:
+		_label("Refuel", _spot_of(place), SPOTS[place][2])
 	_label(def.place_name(), goal, to[2] + 11.0, true)
 
 
@@ -319,7 +325,7 @@ func _draw_list() -> void:
 		var x := MARGIN + 6.0
 		var taken: bool = _state.taken == def.id
 		_write(def.title + (" (TAKEN)" if taken else ""), Vector2(x, y + 8), COLUMNS[0] - x, 32, tint)
-		_write("%s. %s" % [def.place_name(), range_text(def, trip)], Vector2(x, y + 58), COLUMNS[0] - x, SMALL, tint)
+		_write("%s. %s" % [def.place_name(), range_text(trip)], Vector2(x, y + 58), COLUMNS[0] - x, SMALL, tint)
 		var values: Array[String] = [_minutes(trip), _known(def.danger), ContractDef.money(def.pay)]
 		for j in 3:
 			_write(values[j], Vector2(COLUMNS[j], y + 8), ends[j] - COLUMNS[j], 32, tint)
