@@ -184,6 +184,7 @@ func _check_dockets(ship: Node, board: Node) -> void:
 		var docket: Node3D = load("res://scenes/items/docket.tscn").instantiate()
 		docket.contract_id = def.id
 		ship.add_child(docket)
+		docket.freeze = true  # Falling, it would be drawn between two ticks, a little off its place.
 		for i in 3:
 			await process_frame
 		_check(docket.detail() == def.title, "%s's docket is called %s" % [def.id, docket.detail()])
