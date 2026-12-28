@@ -9,7 +9,7 @@ extends Node3D
 ## A state is a Dictionary:
 ##     {"grease", "align", "coil": 0 to 100, how good each part still is,
 ##      "failed": broken down, so it stands still even if gravity is on,
-##      "mk2": the better model}
+##      "mk2": the better model, whether or not the upgrade is fitted (for presets)}
 
 const PRESETS := {
 	"day-one": {"grease": 62.0, "align": 78.0, "coil": 70.0, "failed": false, "mk2": false},
@@ -48,6 +48,7 @@ var state := {}
 var spin := 0.0
 
 var _time := 0.0
+var _upgraded := false
 var _shown: Node3D
 var _gyro: Node3D
 var _rings: Array[Node3D] = []
@@ -79,6 +80,17 @@ func show_state(to: Dictionary) -> void:
 	_stand(kit)
 	_shown = kit.build("Shown")
 	add_child(_shown)
+
+
+## ShipUpgrades fits the better model, whatever state the machine is in.
+func fit_mk2(fitted: bool) -> void:
+	if _upgraded != fitted:
+		_upgraded = fitted
+		show_state(state)
+
+
+func is_mk2() -> bool:
+	return _upgraded or state.mk2
 
 
 func is_running() -> bool:
@@ -124,7 +136,7 @@ func _frame(kit: ShipKit) -> void:
 		kit.tube("teal" if i == 1 else "frame", 0.05, [out * 0.8 + Vector3.UP * 0.3, out * 0.98 + Vector3.UP * 0.9,
 			out * 0.98 + Vector3.UP * 2.3, out * 0.55 + Vector3.UP * 3.1], Transform3D.IDENTITY, ShipKit.MATTE)
 	kit.torus("frame", 1.0, 0.035, ShipKit.at(0, 0.92, 0), ShipKit.MATTE)
-	if state.mk2:
+	if is_mk2():
 		for angle: float in [0.35, -0.35]:
 			var at := Vector3(0.95 * cos(angle), 1.5, 0.95 * sin(angle))
 			kit.capsule("bone", 0.12, 0.8, Transform3D(Basis.IDENTITY, at), ShipKit.MATTE)

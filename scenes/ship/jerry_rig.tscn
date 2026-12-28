@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/oxygen_recycler.tscn" id="4_recycler"]
 [ext_resource type="Script" path="res://scripts/ship/life_support.gd" id="6_life"]
 [ext_resource type="Script" path="res://scripts/ship/engine_system.gd" id="9_engines"]
+[ext_resource type="Script" path="res://scripts/ship/ship_upgrades.gd" id="11_upgrades"]
 [ext_resource type="Script" path="res://scripts/systems/contract_board.gd" id="10_contracts"]
 [ext_resource type="PackedScene" path="res://scenes/ship/jerry_rig_exterior.tscn" id="7_exterior"]
 [ext_resource type="PackedScene" path="res://scenes/ship/rooms/bridge.tscn" id="room_bridge"]
@@ -592,6 +593,9 @@ rotation_degrees = Vector3(0, 90, 0)
 
 [node name="GravitySwitchEngine" parent="." instance=ExtResource("2_switch")]
 position = Vector3(-2.5, 1.3, 4.15)
+
+[node name="ShipUpgrades" type="Node" parent="."]
+script = ExtResource("11_upgrades")
 
 [node name="EngineSystem" type="Node" parent="."]
 script = ExtResource("9_engines")

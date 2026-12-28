@@ -176,6 +176,10 @@ var bot := false
 ##             hose in its hand (client, for tools/engine_test.sh).
 ##   "engines-host": takes the hose the "engines" client also asks for, then
 ##             quits (host, for tools/engine_test.sh).
+##   "upgrades": tries to fit an upgrade itself, which only the host can
+##             (client, for tools/upgrades_test.sh).
+##   "upgrades-host": fits and removes upgrades, tries what it can't, then
+##             quits (host, for tools/upgrades_test.sh).
 ## Empty means just walk in a circle.
 var bot_script := ""
 ## Whether this player has a jetpack, a suit upgrade (see the header). The host
@@ -1333,6 +1337,24 @@ func _bot_steps() -> Array:
 				[9.5, func() -> void: _bot_take(board, "inspector")],
 				[18.0, func() -> void: get_tree().quit()],
 			]
+		"upgrades":
+			return [
+				[4.0, func() -> void: _bot_upgrade("fit", "switchboard")],          # only the host can
+			]
+		"upgrades-host":
+			return [
+				[8.0, func() -> void: _bot_upgrade("fit", "warp_drive")],           # no such thing
+				[8.2, func() -> void: _bot_upgrade("fit", "fuel_cell_2")],
+				[8.4, func() -> void: _bot_upgrade("fit", "battery")],              # has it already
+				[8.6, func() -> void: _bot_upgrade("fit", "camera_screens")],
+				[9.0, func() -> void: _bot_upgrade("remove", "winch")],
+				[9.2, func() -> void: _bot_upgrade("remove", "winch")],             # gone already
+				[15.0, func() -> void: _bot_upgrade("fit", "stabilizer_mk2")],      # with the late joiner there
+				[15.2, func() -> void: _bot_upgrade("fit", "call_box")],
+				[15.4, func() -> void: _bot_upgrade("remove", "fuel_cell_2")],
+				[15.6, func() -> void: _bot_upgrade("remove", "battery")],
+				[20.0, func() -> void: get_tree().quit()],
+			]
 		"bridge":
 			return [
 				[30.0, func() -> void: get_tree().quit()],
@@ -1405,6 +1427,11 @@ func _bot_steps() -> Array:
 
 func _bot_take(board: ContractBoard, id: String) -> void:
 	print("[bot] take %s: %s" % [id, board.host_take(id)])
+
+
+func _bot_upgrade(action: String, id: String) -> void:
+	var upgrades := ShipUpgrades.find(get_tree())
+	print("[bot] %s %s: %s" % [action, id, upgrades.host_fit(id) if action == "fit" else upgrades.host_remove(id)])
 
 
 func _bot_teleport(at: Vector3) -> void:

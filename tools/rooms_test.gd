@@ -26,11 +26,12 @@ func _run() -> void:
 	await _check_crew_rooms()
 	await _check_engines()
 	await _check_stabilizer()
+	await _check_upgrades()
 	await _check_plates()
 	await _check_lighting()
 	_check_palette("res://scripts")
 	if _failures == 0:
-		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, both halls, the ladder and the spares shelf are clear, the artillery rooms mirror each other, the crew rooms are alike, the engines and the stabilizer show every state, every room dims in an alarm, one palette" % ROOMS.size())
+		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, both halls, the ladder and the spares shelf are clear, the artillery rooms mirror each other, the crew rooms are alike, the engines and the stabilizer show every state, every upgrade takes its mount's place, every room dims in an alarm, one palette" % ROOMS.size())
 	quit(1 if _failures else 0)
 
 
@@ -510,6 +511,74 @@ func _check_stabilizer() -> void:
 			for surface in node.mesh.get_surface_count():
 				_check(_bad_triangles(node.mesh.surface_get_arrays(surface)) == 0, "%s has triangles facing the wrong way (%s)" % [node.name, preset])
 	print("  stabilizer: %d states shown" % view.PRESETS.size())
+	ship.free()
+
+
+## Every upgrade has a place in the ship. Its mount or its model shows, never both,
+## and the model only collides while it shows. Fitted, no model covers a rail, a
+## doorway's way through, an item's or a player's spawn point, or offers anything to use.
+func _check_upgrades() -> void:
+	const EYES := 0.75  # How far a player's eyes are from a rail they hold.
+	var ship: Node3D = load("res://scenes/ship/jerry_rig.tscn").instantiate()
+	root.add_child(ship)
+	for i in 5:
+		await physics_frame
+	var upgrades: Node = ship.get_node("ShipUpgrades")
+	var mounts := ship.find_children("Mount*", "Node3D", true, false).filter(func(m: Node) -> bool: return "upgrade" in m)
+	var empty := mounts.filter(func(m: Node) -> bool: return m.upgrade == "").map(func(m: Node) -> String: return String(m.name))
+	empty.sort()
+	_check(empty == ["MountContractTerminal", "MountYourStuffHere", "MountYourStuffHere", "MountYourStuffHere", "MountYourStuffHere"],
+		"the mounts without an upgrade are %s" % [empty])
+	mounts = mounts.filter(func(m: Node) -> bool: return m.upgrade != "")
+	for mount: Node3D in mounts:
+		_check(mount.upgrade in upgrades.IDS, "%s is for %s, which isn't an upgrade" % [mount.name, mount.upgrade])
+	for id: String in upgrades.IDS:
+		var count := mounts.filter(func(m: Node) -> bool: return m.upgrade == id).size()
+		var wanted := 2 if id == "call_box" else 0 if id.begins_with("fuel_cell") or id == "stabilizer_mk2" else 1
+		_check(count == wanted, "%s has %d mounts, not %d" % [id, count, wanted])
+
+	var stabilizer: Node3D = ship.get_node("Rooms/EngineRoom/GravityStabilizer")
+	var space := ship.get_world_3d().direct_space_state
+	for fitted: Array in [[], upgrades.IDS, []]:
+		upgrades._set_fitted(PackedStringArray(fitted))
+		await physics_frame
+		await physics_frame
+		var all := not fitted.is_empty()
+		_check(stabilizer.is_mk2() == all and _has_tint(stabilizer.get_node("Shown"), "bone") == all, "the stabilizer is the wrong model")
+		for mount: Node3D in mounts:
+			var part: Node3D = mount.part
+			_check(mount.is_visible_in_tree() != all and part.is_visible_in_tree() == all, "%s shows wrong with %s fitted" % [mount.name, fitted])
+			for shape: CollisionShape3D in part.find_children("*", "CollisionShape3D", true, false):
+				var inside := PhysicsPointQueryParameters3D.new()
+				inside.position = shape.global_position
+				inside.collision_mask = 1
+				var hits := space.intersect_point(inside).map(func(hit: Dictionary) -> Node: return hit.collider)
+				_check((shape.get_parent() in hits) == all, "%s collides wrong with %s fitted" % [part.name, fitted])
+		if not all:
+			continue
+		for mount: Node3D in mounts:
+			var part: MeshInstance3D = mount.part
+			for surface in part.mesh.get_surface_count():
+				_check(_bad_triangles(part.mesh.surface_get_arrays(surface)) == 0, "%s has triangles facing the wrong way" % part.name)
+			for node: Node in [part] + part.find_children("*", "", true, false):
+				_check(not node.has_method("interact") and not node is Area3D, "%s offers something to use" % part.name)
+			var model: TriangleMesh = part.mesh.generate_triangle_mesh()
+			var box := part.global_transform * part.get_aabb()
+			for rail: Node3D in ship.get_node("Rails").get_children():
+				# All round the rail, as thick as its collision, and from a holder's eyes.
+				for i in 41:
+					var at: Vector3 = rail.global_position + rail.axis() * rail.length * lerpf(-0.5, 0.5, i / 40.0)
+					_check(not box.grow(rail.RADIUS * 2.0).has_point(at), "%s is on %s at %s" % [part.name, rail.name, at])
+					for j in 16:
+						var out := Vector3.UP.rotated(Vector3.RIGHT, j * TAU / 16.0) if absf(rail.axis().x) > 0.5 \
+							else Vector3.UP.rotated(Vector3.BACK, j * TAU / 16.0) if absf(rail.axis().z) > 0.5 \
+							else Vector3.BACK.rotated(Vector3.UP, j * TAU / 16.0)
+						# Not from right above or below, where nobody holds a rail from.
+						_check(absf(out.y) > 0.6 or model.intersect_segment(at + out * EYES, at).is_empty(),
+							"%s hides %s at %s" % [part.name, rail.name, at])
+			for marker: Node3D in ship.get_node("ItemSpawns").get_children() + ship.get_node("SpawnPoints").get_children():
+				_check(not box.grow(0.3).has_point(marker.global_position), "%s is on %s" % [part.name, marker.name])
+	print("  upgrades: %d mounts, each with its model, clear of the rails and spawn points" % mounts.size())
 	ship.free()
 
 
