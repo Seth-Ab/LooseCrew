@@ -158,7 +158,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 
 - [x] Contract terminal aboard the ship that offers several jobs (#72). The crew takes one by clipping its printed docket to the pilot's desk (#73).
 - [ ] Route chart with at least two routes that differ in fuel cost, hazards and services, on the pilot's desk (#126). It comes with:
-  - [ ] A star map that knows where the ship is, with depots that refuel it (#123).
+  - [x] A star map that knows where the ship is, with depots that refuel it (#123).
   - [x] Buttons, dials and number wheels worked by hand (#124).
   - [ ] The wraparound pilot's desk (#125).
   - [ ] Rocky lanes that knock the ship and its loose items (#127).
@@ -197,9 +197,9 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - **The lever takes holding E for 0.8 s**, twice as long as the terminal's, because the ship can't turn back. The host refuses, and says why, with no docket clipped, with no thrust, when the contract is too far, and when the ship has already left or arrived. A contract that needs a fuel stop can leave. An alarm doesn't stop anyone from leaving.
 - **The speed follows the thrusters**: the route's length over `EngineSystem.trip_minutes()`, without the handling minutes. With none running the ship stops where it is and carries on when one runs again. Trips don't burn gas yet (#43).
 - **After arriving, taking the docket off parks the ship**, and the crew can pick another job. Docking and payouts will replace that (#43).
-- **The ship has a place on a star map** (#123). `assets/star_map.tres` holds the places, the lanes between them with their lengths and rocks, and which places have fuel. A session starts at Berth 9, from where every contract is as far as it was when distances were fixed. After arriving, distances count from there. Names, lanes and lengths are placeholders. It's what the route chart will show, and the chart itself is still to come.
-- **There are two ways to the depot:** 6 parsecs through rocks, or 10 clear ones by Lantern Stop, a waypoint with fuel. Rocks don't do anything yet.
-- **Until there's a chart, the ship takes the shortest route in reach**, which can be a longer one with a fuel stop. A route never visits a place twice, so the ship won't go back for fuel. During a trip, distances still count from where it left.
+- **The ship has a place on a star map** (#123). `assets/star_map.tres` holds the places, the lanes between them with their lengths and rocks, and which places have fuel. A session starts at Berth 9, from where every contract is as far as it was when distances were fixed. After arriving, distances count from there. Names, lanes and lengths are placeholders. It's what the route chart on the pilot's desk (#126) will show.
+- **There are two ways to the depot:** 6 parsecs through rocks, or 10 clear ones by Lantern Stop, a waypoint with fuel. Rocks don't do anything until #127.
+- **Until there's a chart (#126), the ship takes the shortest route in reach**, which can be a longer one with a fuel stop. A route never visits a place twice, so the ship won't go back for fuel. During a trip, distances still count from where it left.
 - **Fuel is free and fills the tank on the way.** Every place but Old Relay, Beacon 12 and The Far Survey has some. The ship doesn't stop for it. Paying for it comes with funds.
 - **The lever and the terminal refuse a job at the place the ship is already at.** Docking and pay (#43) will decide what such a job is.
 - **The stars stream past the bridge window** (#118). They spread slowly out from the middle, as they would flying forward, and never move sideways together, which would look like the room turning. Each peer works it out from `ShipState`'s speed, so nothing is sent and the windows don't match star for star. A change of speed takes 2 s.
