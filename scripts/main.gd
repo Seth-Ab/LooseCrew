@@ -56,6 +56,7 @@ var _bot_script := ""
 var _log_players := false
 var _quit_on_end := false
 var _log_timer := 0.0
+var _logged := {}  # What _log_changes() printed last, by kind.
 var _fail_recycler_after := -1.0
 var _jetpack := false
 ## scenes/main.tscn starts with the default world loaded.
@@ -349,6 +350,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not _log_players:
 		return
+	_log_changes()
 	_log_timer += delta
 	if _log_timer < LOG_INTERVAL_S:
 		return
@@ -375,15 +377,9 @@ func _process(delta: float) -> void:
 	if engines and Network.is_in_session():
 		print("[main] engines %s t=%.3f" % [engines.describe(), now])
 		print("[main] engines drawn %s t=%.3f" % [engines.describe_shown(), now])
-	var board := ContractBoard.find(get_tree())
-	if board and Network.is_in_session():
-		print("[main] contracts %s t=%.3f" % [board.describe(), now])
 	var upgrades := ShipUpgrades.find(get_tree())
 	if upgrades and Network.is_in_session():
 		print("[main] upgrades %s, shown %s t=%.3f" % [upgrades.describe(), upgrades.describe_shown(), now])
-	var terminal := ContractTerminal.find(get_tree())
-	if terminal and Network.is_in_session():
-		print("[main] terminal %s: %s" % [terminal.describe(), terminal.screen.text().replace("\n", " ")])
 	var screen := get_node_or_null("World/BridgeConsole/Screen") as Label3D
 	if screen and Network.is_in_session():
 		print("[main] console %s t=%.3f" % [screen.text.replace("\n", " | "), now])
@@ -391,3 +387,21 @@ func _process(delta: float) -> void:
 		print("[main] stabilizer spin %.2f" % stabilizer.spin)
 	for peer_id in Network.pings_ms:
 		print("[main] ping to %d: %d ms" % [peer_id, Network.pings_ms[peer_id]])
+
+
+## Prints the contracts on offer and the contract terminal's screen in the first frame
+## that shows something new, so a log has everything this peer showed, however briefly.
+func _log_changes() -> void:
+	if not Network.is_in_session():
+		return
+	var board := ContractBoard.find(get_tree())
+	var terminal := ContractTerminal.find(get_tree())
+	var now := {}
+	if board:
+		now.contracts = board.describe()
+	if terminal:
+		now.terminal = "%s: %s" % [terminal.describe(), terminal.screen.text().replace("\n", " ")]
+	for kind: String in now:
+		if _logged.get(kind) != now[kind]:
+			print("[main] %s %s" % [kind, now[kind]])
+	_logged = now

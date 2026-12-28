@@ -7,15 +7,23 @@
 # every contract's text fits both pages of the terminal's screen.
 # A host without --contracts then puts up a random four or five.
 #
-# Then a host and two clients. The host offers recycler, goats, beacon, inspector.
-#   host (--bot-contracts-host)  tries to take a contract that isn't on offer, takes
-#                                goats, tries a second one, gives goats up, takes
-#                                inspector, and quits at 20 s.
+# Then three sessions, each with a host and its clients. Nothing in them happens at a
+# fixed time. A bot takes each step once it sees what the step needs, and bots tell each
+# other what they've seen (by the name in their look), so nobody moves on before a slow
+# peer has caught up. This script starts a late joiner when the host's log says that
+# what it should find is there. Whoever waits too long says for what, and the test fails
+# with that.
+#
+# First, a host and two clients. The host offers recycler, goats, beacon, inspector.
 #   client (--bot-contracts)     at the contract terminal, steps through the offers, twice at once and round
 #                                both ends, tries to take one itself (refused), and
 #                                goes and shuts thruster 1 off, which leaves the
-#                                terminal, and later turns it on again.
-#   late                         joins at 12 s, with inspector taken and no thrust.
+#                                terminal. With late there it shows one more offer and
+#                                turns the thruster on again.
+#   host (--bot-contracts-host)  once the thruster is off, tries to take a contract that
+#                                isn't on offer, takes goats, tries a second one, gives
+#                                goats up, takes inspector, and quits at the end.
+#   late (--bot-contracts-late)  joins with inspector taken and no thrust.
 #
 # Checks: the host's states come in that order, both clients get exactly the states
 # the host sent, and every peer works out the same gas, minutes and reach.
@@ -26,16 +34,16 @@
 #                                away again. At the end it takes over from late.
 #   host (--bot-terminal-host)   is refused while the client is there, turns gravity
 #                                off, fails and repairs the recycler, blacks out late
-#                                and steps up in its place, and quits at 36 s.
-#   late (--bot-terminal-late)   joins at 8 s with the client at the list. It's
-#                                refused and can't browse, steps up once the client
+#                                and steps up in its place, and quits at the end.
+#   late (--bot-terminal-late)   joins with the client at the list for the second time.
+#                                It's refused and can't browse, steps up once the client
 #                                has left, is sent away by the alarm, can't browse
 #                                during it, steps up again after the repair and after
 #                                its blackout, and quits while using the terminal.
 #
 # Checks: the host's states and refusals come in that order, both clients get exactly
-# the states the host sent, the same text is on every peer's screen (the alarm, then
-# the same offer as before it), and the client doesn't drift.
+# the states the host sent, the same text is on every peer's screen (the list, the
+# alarm, then the same offer as before it), and the client doesn't drift.
 #
 # Then a third session about the docket, which offers recycler, goats, beacon, seeds:
 #   client (--bot-docket)        asks for a docket away from the terminal, for one too
@@ -44,11 +52,12 @@
 #                                while it's clipped, and takes it off the desk. With
 #                                gravity off it prints over the one in its hand and
 #                                over a loose one, and quits holding the last.
-#   host (--bot-docket-host)     clips the docket at 19 s, turns gravity off, shuts the
+#   host (--bot-docket-host)     clips the docket, turns gravity off, shuts the
 #                                thruster off, is refused for lack of thrust, clips the
-#                                docket the client dropped, and quits at 43 s.
-#   slot, hand (--bot-docket-late), clip   join with the docket in the slot, in the
-#                                host's hand and on the clip. clip stays to the end.
+#                                docket the client dropped, and quits.
+#   slot, hand (--bot-docket-late), clip (--bot-docket-watch)   join with the docket in
+#                                the slot, in the host's hand and on the clip. The first
+#                                two leave when it moves on. clip stays to the end.
 #
 # Checks: what the host does comes in that order, and the client and every late joiner
 # see each docket, where it goes and the taken contract exactly as the host does.
@@ -60,8 +69,8 @@ cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
 PORT="${PORT:-24635}"
 LOG_DIR="$(mktemp -d)"
-LATE_JOIN_AT=12
-WATCHDOG_S=60
+LOG_WAIT_S=45      # for a line in the host's log. A bot gives up a step after 30 s.
+WATCHDOG_S=150     # for a whole session, if a bot can't even give up
 
 fail() { echo "FAIL: $1 (logs in $LOG_DIR)"; exit 1; }
 
@@ -77,51 +86,96 @@ OFFERS="$(sed -n 's/^\[contracts\] \([a-z,]*\) showing .*/\1/p' "$LOG_DIR/random
 [[ "$OFFERS" =~ ^[a-z]+(,[a-z]+){3,4}$ ]] || fail "a host without --contracts offered: $OFFERS"
 
 EXTRA_ARGS=("$@")
-PIDS=()
-SESSION_PORT="$PORT"
+# Each session runs in a subshell of its own, with its own SESSION_PORT and PIDS.
 run() {  # run NAME ARGS...: start one headless instance logging to NAME.log
 	local name="$1"; shift
+	: >"$LOG_DIR/$name.log"  # So that it's there to read at once.
 	"$GODOT" --headless --path . -- --port="$SESSION_PORT" --world=jerry_rig --log-players "$@" \
 		${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} >"$LOG_DIR/$name.log" 2>&1 &
 	PIDS+=($!)
+	NAMES+=("$name")
+	LOGS+=("$LOG_DIR/$name.log")
 }
-finish() {  # finish: wait for every instance, then look for errors in the logs
-	( sleep "$WATCHDOG_S"; touch "$LOG_DIR/watchdog"; kill "${PIDS[@]}" 2>/dev/null ) &
-	local watchdog=$!
-	for pid in "${PIDS[@]}"; do wait "$pid" || true; done
-	kill "$watchdog" 2>/dev/null || true
-	wait "$watchdog" 2>/dev/null || true
-	PIDS=()
-	[ ! -e "$LOG_DIR/watchdog" ] || fail "an instance was still running after ${WATCHDOG_S} s"
-	if grep -E "SCRIPT ERROR|ERROR:" "$LOG_DIR"/*.log; then
-		fail "errors in logs"
-	fi
+stop() {  # stop MESSAGE: end this session, saying why
+	local name
+	# Before the kill, which makes Godot log errors about shutting down.
+	grep -HE "SCRIPT ERROR|ERROR:" "${LOGS[@]}" >>"$LOG_DIR/stopped" 2>/dev/null || true
+	for name in "${NAMES[@]}"; do
+		[ "$name" = "${NAMES[0]}" ] || grep -q "connected as peer" "$LOG_DIR/$name.log" || echo "$name never connected to port $SESSION_PORT" >>"$LOG_DIR/stopped"
+	done
+	echo "$1" >>"$LOG_DIR/stopped"
+	kill "${PIDS[@]}" 2>/dev/null || true
+	exit 1
+}
+# gave_up: the steps bots in this session gave up on, for example "client2: terminal gave up ...".
+gave_up() {
+	local name
+	for name in "${NAMES[@]}"; do
+		sed -n "s/^\[bot\] \(.* gave up at step .*\)/$name: \1/p" "$LOG_DIR/$name.log"
+	done
+}
+wait_for() {  # wait_for LOG COUNT PATTERN WHAT: until COUNT lines of a log match
+	local deadline=$((SECONDS + LOG_WAIT_S))
+	while [ "$(grep -cE "$3" "$LOG_DIR/$1.log" || true)" -lt "$2" ]; do
+		[ -z "$(gave_up)" ] || stop "$(gave_up)"
+		kill -0 "${PIDS[0]}" 2>/dev/null || stop "$1 ended before this came: $4"
+		[ "$SECONDS" -lt "$deadline" ] || stop "$1 didn't get to this in $LOG_WAIT_S s: $4"
+		sleep 0.2
+	done
+}
+finish() {  # finish: wait for every instance of the session
+	local deadline=$((SECONDS + WATCHDOG_S)) pid
+	for pid in "${PIDS[@]}"; do
+		while kill -0 "$pid" 2>/dev/null; do
+			[ "$SECONDS" -lt "$deadline" ] || stop "an instance was still running after $WATCHDOG_S s"
+			[ -z "$(gave_up)" ] || stop "$(gave_up)"
+			sleep 0.5
+		done
+	done
+	[ -z "$(gave_up)" ] || stop "$(gave_up)"
 }
 OFFER=--contracts=recycler,goats,beacon,inspector
-run host --host --bot-contracts-host "$OFFER"
-SESSION_PORT=$((PORT + 1000))
-run host3 --host --bot-docket-host --contracts=recycler,goats,beacon,seeds
-sleep 1
-run client3 --join=127.0.0.1 --bot-docket --quit-on-end
-SESSION_PORT="$PORT"
-run client --join=127.0.0.1 --bot-contracts --quit-on-end
-SESSION_PORT=$((PORT + 500))
-run host2 --host --bot-terminal-host "$OFFER"
-sleep 1
-run client2 --join=127.0.0.1 --bot-terminal --quit-on-end
-sleep 7
-run late2 --join=127.0.0.1 --bot-terminal-late --quit-on-end
-SESSION_PORT=$((PORT + 1000))
-run slot3 --join=127.0.0.1 --bot-docket-late --quit-on-end
-sleep "$((LATE_JOIN_AT - 9))"
-SESSION_PORT="$PORT"
-run late --join=127.0.0.1 --quit-on-end
-SESSION_PORT=$((PORT + 1000))
-sleep 3.5
-run hand3 --join=127.0.0.1 --bot-docket-late --quit-on-end
-sleep 6
-run clip3 --join=127.0.0.1 --quit-on-end
-finish
+offers_session() {
+	run host --host --bot-contracts-host "$OFFER"
+	wait_for host 1 "^\[net\] hosting" "hosting"
+	run client --join=127.0.0.1 --bot-contracts --quit-on-end
+	wait_for host 1 "^\[contracts\] .* taken inspector" "inspector taken, for the late joiner to find"
+	run late --join=127.0.0.1 --bot-contracts-late --quit-on-end
+	finish
+}
+terminal_session() {
+	run host2 --host --bot-terminal-host "$OFFER"
+	wait_for host2 1 "^\[net\] hosting" "hosting"
+	run client2 --join=127.0.0.1 --bot-terminal --quit-on-end
+	wait_for host2 2 "^\[terminal\] user [1-9][0-9]* page list" "the client at the list a second time, for the late joiner to find"
+	run late2 --join=127.0.0.1 --bot-terminal-late --quit-on-end
+	finish
+}
+docket_session() {
+	run host3 --host --bot-docket-host --contracts=recycler,goats,beacon,seeds
+	wait_for host3 1 "^\[net\] hosting" "hosting"
+	run client3 --join=127.0.0.1 --bot-docket --quit-on-end
+	wait_for host3 1 "^\[docket\] Docket2 .* secured in DocketSlot" "Docket2 in the slot, for a late joiner to find"
+	run slot3 --join=127.0.0.1 --bot-docket-late --quit-on-end
+	wait_for host3 1 "^\[docket\] Docket2 .* held by 1$" "Docket2 in the host's hand, for a late joiner to find"
+	run hand3 --join=127.0.0.1 --bot-docket-late --quit-on-end
+	wait_for host3 1 "^\[docket\] Docket2 .* secured in DocketClip" "Docket2 on the clip, for a late joiner to find"
+	run clip3 --join=127.0.0.1 --bot-docket-watch --quit-on-end
+	finish
+}
+SESSIONS=()
+session() {  # session PORT FUNCTION: run one in the background
+	( PIDS=(); NAMES=(); LOGS=(); SESSION_PORT="$1"; "$2" ) &
+	SESSIONS+=($!)
+}
+session "$PORT" offers_session
+session "$((PORT + 500))" terminal_session
+session "$((PORT + 1000))" docket_session
+for pid in "${SESSIONS[@]}"; do wait "$pid" || true; done
+[ ! -e "$LOG_DIR/stopped" ] || fail "$(cat "$LOG_DIR/stopped")"
+if grep -E "SCRIPT ERROR|ERROR:" "$LOG_DIR"/*.log; then
+	fail "errors in logs"
+fi
 H="$LOG_DIR/host.log"
 C="$LOG_DIR/client.log"
 L="$LOG_DIR/late.log"
@@ -149,7 +203,7 @@ EOF
 states() { grep "^\[contracts\]" "$1" || true; }
 diff "$LOG_DIR/want.states" <(states "$H") || fail "the host's contracts aren't the expected ones (<)"
 # A joining peer can hear of the contracts before the engines, so its first line may
-# have other trip numbers. The once-a-second lines below check those.
+# have other trip numbers. The lines below check those.
 no_trip() { sed 's/: .*//'; }
 diff <(states "$H" | no_trip) <(states "$C" | no_trip) || fail "the client's contracts aren't the host's (<)"
 diff <(states "$H" | tail -n 2 | no_trip) <(states "$L" | no_trip) || fail "the late joiner's contracts aren't the host's (<)"
@@ -163,8 +217,8 @@ diff - <(grep "^\[bot\] take" "$H") <<EOF || fail "the host could take the wrong
 EOF
 [ "$(grep "^\[bot\] take" "$C")" = "[bot] take recycler: false" ] || fail "a client took a contract itself"
 
-# What each peer works out once a second, before the end: the lever is on again.
-last_line() { awk '/session ended/ { exit } /\[main\] contracts/ { sub(/ t=.*/, ""); last = $0 } END { print last }' "$1"; }
+# What each peer works out, logged when it changes. At the end the lever is on again.
+last_line() { awk '/session ended/ { exit } /\[main\] contracts/ { last = $0 } END { print last }' "$1"; }
 for name in host client late; do
 	[ "$(last_line "$LOG_DIR/$name.log")" = "[main] contracts $ALL showing recycler taken inspector: $NEAR" ] \
 		|| fail "$name ended up with: $(last_line "$LOG_DIR/$name.log")"
@@ -226,7 +280,7 @@ diff <(heard "$H" | from_first client) <(heard "$C" | from_first client) || fail
 diff <(heard "$H" | from_first late | sed '/^user nobody/{x;s/^/n/;/^n\{4\}$/{x;q;};x;}' | sed '$d') <(heard "$L" | from_first late) \
 	|| fail "the late joiner's terminal isn't the host's (<)"
 
-# What each peer's screen says, once a second.
+# What each peer's screen says, logged when it changes.
 screens() { sed -n 's/^\[main\] terminal user [0-9]* page [a-z]*: //p' "$1" | uniq; }
 for name in host2 client2 late2; do
 	screens "$LOG_DIR/$name.log" >"$LOG_DIR/$name.screens"
@@ -309,7 +363,7 @@ done
 L="$LOG_DIR/clip3.log"
 diff <(where "$H" | from_line "Docket2 for goats secured in DocketClip") <(where "$L") || fail "the late joiner's dockets aren't the host's (<)"
 diff <(takes "$H" | from_line "taken goats") <(takes "$L") || fail "the late joiner's taken contracts aren't the host's (<)"
-grep -q "item Docket4 .*secured in DocketClip, A voice on the beacon" "$L" || fail "the late joiner's docket doesn't say what it's for"
+grep -q "^\[bot\] sees Docket4 .*secured in DocketClip, A voice on the beacon" "$L" || fail "the late joiner's docket doesn't say what it's for"
 
 echo "PASS: contracts match on every peer:"
 echo "      stepped through the offers, twice at once and round both ends; took goats, gave it up, took inspector; refused one not on offer, a second one and a client's own"
