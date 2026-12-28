@@ -23,7 +23,7 @@ extends SceneTree
 const DEFAULT_PORT := 24612
 ## How fast each push of a zero-g route launches (m/s), whatever PUSH_MAX_SPEED is.
 const ROUTE_PUSH_SPEED := 3.0
-const OVERALL_TIMEOUT_S := 180.0  # The Jerry-Rig takes about 110 s. Each phase has its own limit too.
+const OVERALL_TIMEOUT_S := 300.0  # The Jerry-Rig takes about 195 s with every upgrade. Each phase has its own limit too.
 const ROOM_MARGIN := 0.05
 const STILL_SPEED := 0.1
 ## The even-movement phase: the frame rates it draws at, how long each move settles
@@ -40,8 +40,11 @@ const VIEW_TOLERANCE := 0.005
 ## "gravity off" and "black out" happen that many ticks into the climb.
 const MANTLES: Array[Dictionary] = [
 	{"fps": 60}, {"fps": 120, "item": true}, {"fps": 144, "let_go": true},
-	{"fps": 60, "gravity off": 1}, {"fps": 60, "gravity off": 7}, {"fps": 60, "gravity off": 12},
-	{"fps": 60, "gravity off": 16}, {"fps": 60, "gravity off": 20}, {"fps": 60, "black out": 10},
+	{"fps": 60, "gravity off": 1}, {"fps": 60, "gravity off": 4}, {"fps": 60, "gravity off": 7},
+	# Going over the edge, past the rungs and between the uprights.
+	{"fps": 60, "gravity off": 9}, {"fps": 60, "gravity off": 10}, {"fps": 60, "gravity off": 11},
+	{"fps": 60, "gravity off": 12}, {"fps": 60, "gravity off": 13}, {"fps": 60, "gravity off": 14},
+	{"fps": 60, "gravity off": 16}, {"fps": 60, "black out": 10},
 ]
 const MOVE_KEYS: Array[String] = ["move_forward", "move_right", "move_back", "move_left"]
 
@@ -76,6 +79,10 @@ const MOVE_KEYS: Array[String] = ["move_forward", "move_right", "move_back", "mo
 ## the way past it.
 ## "engine_reach" (optional): the path under Main of an EngineView, and where to
 ## stand (feet) to reach each bay's port and the hose rack.
+## "solid" (optional): things nobody can pass through: [name, its two ends seen from
+## above (x and z), the feet positions to move at the middle of it from, and the
+## heights to throw items at it from]. "solid_upgraded" is more of them, there when
+## every upgrade is fitted.
 ## "exterior" (optional): the exterior hull's path under Main, and
 ## "exterior_probe": [from, to] for a ray from outside that must hit it.
 const WORLDS := {
@@ -169,7 +176,8 @@ const WORLDS := {
 			"start": [Vector3(-2.05, 0.05, -7.7), -PI / 2.0],
 			"pull_to_y": 3.75,
 			"legs": [
-				[Vector3(-0.1, 4.5, -8.2), AABB(Vector3(-1.5, 3.4, -8.3), Vector3(2.8, 1.4, 1.2)), true],
+				# Right through, past the uprights: the push to the crew hall needs the run.
+				[Vector3(-0.1, 4.5, -8.2), AABB(Vector3(-1.1, 3.4, -8.3), Vector3(2.4, 1.4, 1.2)), true],
 				[Vector3(0.0, 5.4, -5.0), AABB(Vector3(-1.4, 3.4, -6.6), Vector3(2.8, 1.4, 4.0)), true],
 				[Vector3(-0.1, 4.9, -8.2), AABB(Vector3(-1.5, 3.4, -8.3), Vector3(2.8, 1.4, 1.2)), true],
 				[Vector3(-3.0, 4.9, -7.7), AABB(Vector3(-3.2, 2.8, -8.6), Vector3(1.2, 2.0, 1.6)), false],
@@ -229,6 +237,18 @@ const WORLDS := {
 			"walk": [Vector2(0.0, -3.0), Vector2(0.6, -0.6), Vector2(5.1, -0.6), Vector2(5.1, 1.6), Vector2(5.1, -0.6), Vector2(0.6, 0.6), Vector2(0.6, 2.4)],
 			"tops": [["the table", Vector2(5.85, 2.6), 0.785], ["the aft stool", Vector2(4.9, 2.9), 0.465], ["the fore stool", Vector2(5.9, 1.75), 0.465]],
 		},
+		# The bridge ladder from the bridge, from under the platform, and close to
+		# the wall on both sides. A height between two rungs, and one at a rung.
+		"solid": [
+			["the bridge ladder", Vector2(-1.6, -8.2), Vector2(-1.6, -7.25),
+				[Vector3(-2.7, 0.05, -7.7), Vector3(-0.5, 0.05, -7.7), Vector3(-2.7, 0.05, -7.5),
+				Vector3(-0.5, 0.05, -7.5), Vector3(-2.7, 1.4, -8.0), Vector3(-0.5, 1.4, -8.0)], [1.19, 1.34]],
+		],
+		# The hook, and the cable over it.
+		"solid_upgraded": [
+			["the winch", Vector2(4.95, 0.6), Vector2(4.95, 0.6),
+				[Vector3(3.8, 0.05, 0.6), Vector3(4.95, 0.05, 1.8), Vector3(4.95, 0.8, 1.8)], [1.37, 1.9]],
+		],
 		# scenes/ship/jerry_rig_exterior.tscn. The probe comes down onto the
 		# spine over the crew deck.
 		"exterior": "World/Exterior",
@@ -282,7 +302,7 @@ func _initialize() -> void:
 	print("WORLD %s" % _run_name)
 	_phases = [
 		["ladder climb and mantle (gravity on)", 8.0, _phase_ladder.bind(W)],
-		["the climb onto the deck: smooth, item in hand, gravity off and a blackout partway", 20.0,
+		["the climb onto the deck: smooth, item in hand, gravity off and a blackout partway", 30.0,
 			_phase_mantle.bind(W)],
 		["no push off the ladder with gravity on, nor from a charge started in zero-g", 8.0,
 			_phase_no_push.bind(W)],
@@ -319,13 +339,18 @@ func _initialize() -> void:
 	if W.has("bridge_climb"):
 		_phases.append(["bridge ladder: climb and mantle onto the platform (gravity on)", 8.0,
 			_phase_ladder.bind(W.bridge_climb)])
-		_phases.append(["bridge ladder: the climb onto the platform: smooth, item in hand, gravity off and a blackout partway", 20.0,
+		_phases.append(["bridge ladder: the climb onto the platform: smooth, item in hand, gravity off and a blackout partway", 30.0,
 			_phase_mantle.bind(W.bridge_climb)])
 		_phases.append(["bridge ladder: no push off it with gravity on", 8.0, _phase_no_push.bind(W.bridge_climb)])
 		_phases.append(["bridge ladder: from the crew hall back down (gravity on)", 10.0, _phase_descent])
 	if W.has("zero_g_route"):
 		_phases.append(["bridge ladder: pull up, through to the crew hall and back (zero-g)", 20.0,
 			_phase_zero_g_route.bind(W.zero_g_route)])
+	if W.has("solid"):
+		var solid: Array = W.solid + (W.solid_upgraded if _upgraded else [])
+		for gravity: bool in [true, false]:
+			_phases.append(["nobody passes through %s (%s)" % [" or ".join(solid.map(func(thing: Array) -> String: return thing[0])),
+				"gravity on" if gravity else "zero-g"], 25.0, _phase_solid.bind(gravity, solid)])
 	if W.has("deck_route"):
 		_phases.append(["observation deck: round the open end and over the railing (zero-g)", 30.0,
 			_phase_zero_g_route.bind(W.deck_route)])
@@ -565,6 +590,9 @@ func _phase_mantle(_delta: float, climb: Dictionary) -> bool:
 			elif case.has("gravity off"):
 				if _player.is_gripping() or _player._mantle:
 					return _fail("still holding on with %s" % case)
+				var ahead := Vector3.FORWARD.rotated(Vector3.UP, climb.ladder[1]) * 0.3
+				if _player.test_move(_player.global_transform, ahead) and _player.test_move(_player.global_transform, -ahead):
+					return _fail("stuck at %s with %s" % [_fmt(pos), case])
 			elif not _player.is_on_floor() or absf(pos.y - climb.deck_floor_y) > 0.1:
 				return _fail("not standing on the deck, at %s, with %s" % [_fmt(pos), case])
 			print("  %s: ended at %s" % [case, _fmt(pos)])
@@ -806,6 +834,108 @@ func _phase_zero_g_route(_delta: float, route: Dictionary) -> bool:
 				_d.stage = "rest"
 				_d.stage_t = _phase_t
 	return false
+
+
+## Move at each solid thing from each of its starts, walking or adrift, then away
+## again: the body must reach it, never get into it and come away freely. Then
+## items are thrown at it, end on and side on, which must stay on their side of it.
+func _phase_solid(_delta: float, gravity: bool, things: Array) -> bool:
+	const TOWARD_S := 0.5
+	const AWAY_S := 0.35
+	const THROW_S := 0.35
+	const THROWN: Array[String] = ["AirTank1", "Cartridge2"]
+	if _d.is_empty():
+		_set_gravity(gravity)
+		_d.runs = []
+		for thing: Array in things:
+			var middle: Vector2 = (thing[1] + thing[2]) / 2.0
+			for start: Vector3 in thing[3]:
+				# Straight at a ladder, at whatever part of it is in front of the start.
+				var to := Geometry2D.get_closest_point_to_segment(Vector2(start.x, start.z), thing[1], thing[2])
+				_d.runs.append({"thing": thing, "from": start, "to": to})
+			for item_name in THROWN:
+				for height: float in thing[4]:
+					for end_on: bool in [false, true]:
+						for side: float in [-1.0, 1.0]:
+							_d.runs.append({"thing": thing, "item": item_name, "end_on": end_on, "to": middle,
+								"from": Vector3(middle.x + side * 0.7, height, middle.y)})
+		_d.i = -1
+		_d.stage = "next"
+	var t: float = _phase_t - _d.get("stage_t", 0.0)
+	if _d.stage != "next":
+		var run: Dictionary = _d.runs[_d.i]
+		var body: Node3D = _d.item if run.has("item") else _player
+		var at := Vector2(body.global_position.x, body.global_position.z)
+		var from := Vector2(run.from.x, run.from.z)
+		var dir: Vector2 = (run.to - from).normalized()
+		var nearest := Geometry2D.get_closest_point_to_segment(at, run.thing[1], run.thing[2])
+		var off := at.distance_to(nearest)
+		_d.closest = minf(_d.closest, off)
+		if run.has("item"):
+			# Past it, within its width: it went through. Beside it is a miss.
+			if (at - run.to).dot(dir) > 0.0 and absf((at - nearest).dot(dir.orthogonal())) < 0.02:
+				return _fail("%s went through %s at %s" % [run.item, run.thing[0], _fmt(body.global_position)])
+			if t > THROW_S:
+				if _d.closest > 0.4:
+					return _fail("%s never reached %s (%.2f m)" % [run.item, run.thing[0], _d.closest])
+				_d.stage = "next"
+		else:
+			if off < 0.33:
+				return _fail("the player got into %s: %.2f m from it at %s" % [run.thing[0], off, _fmt(_player.global_position)])
+			if _d.stage == "toward" and t > TOWARD_S:
+				if _d.closest > 0.5:
+					return _fail("never reached %s from %s (%.2f m)" % [run.thing[0], _fmt(run.from), _d.closest])
+				Input.action_release("move_forward")
+				if gravity:
+					Input.action_press("move_back")
+				else:
+					_player.velocity = Vector3(-dir.x, 0.0, -dir.y) * 3.0
+				_d.left_from = at
+				_d.stage = "away"
+				_d.stage_t = _phase_t
+			elif _d.stage == "away" and t > AWAY_S:
+				Input.action_release("move_back")
+				if (at - _d.left_from).dot(-dir) < 0.6:
+					return _fail("stuck at %s, at %s" % [run.thing[0], _fmt(_player.global_position)])
+				_d.stage = "next"
+	if _d.stage == "next":
+		_d.i += 1
+		if _d.i == _d.runs.size():
+			print("  %d walks or drifts and throws all stopped" % _d.runs.size())
+			return true
+		var run: Dictionary = _d.runs[_d.i]
+		var dir: Vector2 = (run.to - Vector2(run.from.x, run.from.z)).normalized()
+		_d.closest = INF
+		_d.stage_t = _phase_t
+		_d.waiting = "%s at %s" % [run.get("item", "the player"), run.thing[0]]
+		if run.has("item"):
+			_d.item = root.get_node_or_null("Main/Items/" + run.item)
+			if _d.item == null:
+				return _fail("no %s under Main/Items" % run.item)
+			if not _throw(_d.item, run.from, Vector3(dir.x, 0.0, dir.y), run.end_on):
+				return false
+			_d.stage = "thrown"
+		else:
+			_teleport(run.from, atan2(-dir.x, -dir.y), 0.0)
+			if gravity:
+				Input.action_press("move_forward")
+			else:
+				_player.velocity = Vector3(dir.x, 0.0, dir.y) * 3.0
+			_d.stage = "toward"
+	return false
+
+
+## The player, out of the way, takes `item` and throws it from `from`, upright or
+## with its long side along the throw.
+func _throw(item: Node3D, from: Vector3, dir: Vector3, end_on: bool) -> bool:
+	_teleport(from - dir * 1.2 + Vector3.DOWN * from.y, atan2(-dir.x, -dir.z), 0.0)
+	item.global_position = _camera.global_position - _camera.global_basis.z * 0.5
+	item.request_pickup()
+	if _player.held_item() != item:
+		return _fail("the host didn't hand %s to the player" % item.name)
+	var turn := Basis(Quaternion(Vector3.UP, dir)) if end_on else Basis.IDENTITY
+	item.request_release(Transform3D(turn, from), dir * P.THROW_MAX_SPEED)
+	return true
 
 
 ## Gravity on: from each start, walk at the railing for a while. The feet must

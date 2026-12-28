@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CosmeticDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/cosmetic_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://scenes/ship/cosmetics/union_poster.tscn" id="2_model"]
+
+[resource]
+script = ExtResource("1_def")
+id = "union_poster"
+name = "Poster: \"Hauling Is Honest Work\""
+note = "Old union print, folded in eight for years."
+surface = "wall"
+pool = "General"
+size = Vector3(0.6, 0.85, 0.08)
+model = ExtResource("2_model")

@@ -1,9 +1,11 @@
 extends Node3D
 ## The way between the bridge and the crew deck: a small platform high on the
 ## bridge's aft wall, level with the opening at the fore end of the crew hall,
-## with a ladder off its port end. The rails you hold (the ladder's uprights and
-## the guard rails) are under Rails in jerry_rig.tscn, and the raised ceiling and
-## the opening are under Hull. Only the platform itself collides.
+## with a ladder off its port end. The ladder (its uprights carry the rungs) and
+## the guard rails are under Rails in jerry_rig.tscn, and the raised ceiling and
+## the opening are under Hull. Only the platform itself collides here. The ladder's
+## uprights stand 0.95 m apart, so a player fits between them above the platform, and
+## the fore one is in line with the guard rail.
 
 const DECK_Y := 3.5
 const PORT := -1.5
@@ -12,14 +14,13 @@ const Z := -7.7
 const DEPTH := 1.1
 const THICKNESS := 0.18
 const LADDER_X := -1.6
-const RUNGS := 9
-const RUNG_SPACING := 0.39
+const UPRIGHTS: Array[float] = [-7.25, -8.2]
 
 
 func _ready() -> void:
 	var kit := ShipKit.new()
 	_platform(kit)
-	_ladder(kit)
+	_brackets(kit)
 	kit.doorway(ShipKit.at(0, DECK_Y, -7), 1.5, 0.44)
 	# The hall's floor carries on through the wall.
 	kit.panel("floor", Vector2(1.5, 0.31), ShipKit.at(0, DECK_Y, -6.995, Vector3(-PI / 2.0, 0, 0)), 0.004, 0.002)
@@ -59,8 +60,7 @@ func _platform(kit: ShipKit) -> void:
 		kit.block("frame", Vector3(0.09, 0.09, 1.15), ShipKit.at(brace, DECK_Y - 0.5, -7.56, Vector3(0.78, 0, 0)), 0.02)
 
 
-func _ladder(kit: ShipKit) -> void:
-	for i in RUNGS:
-		kit.cylinder("steel", 0.026, 0.6, ShipKit.at(LADDER_X, 0.35 + i * RUNG_SPACING, Z, Vector3(PI / 2.0, 0, 0)))
-	for z: float in [-7.4, -8.0]:
+## What holds the ladder's uprights to the platform.
+func _brackets(kit: ShipKit) -> void:
+	for z in UPRIGHTS:
 		kit.block("dark", Vector3(0.16, 0.06, 0.05), ShipKit.at(LADDER_X + 0.06, 3.42, z), 0.01)
