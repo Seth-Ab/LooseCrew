@@ -60,6 +60,8 @@ Each item is three files. Nothing needs registering.
 | `floats`, `usable` | On if "Does" says **Zero-g** or **Used** |
 | `model` | The scene |
 
+An item that floats moves a child of its model in `_process()`, and turns `_process()` off once it's back at rest. Its own node stays where the item was placed. `pilot_mug.gd` shows how, and `_check_pilot_mug()` in `tools/cosmetics_test.gd` how to test it.
+
 Then look at it beside a crewmate, and run the test:
 
 ```sh
@@ -77,7 +79,7 @@ Brought from home. You choose one of three when you first open your locker. No j
 | --- | --- | --- | --- | --- | --- |
 | ★ Patchwork quilt | Bedding | plum |  | Made by someone who worried about you being cold in space. |  |
 | ★ Cactus in a food tin | Top | brick |  | The only crew member that never asks for air. |  |
-| ★ Mug: "World's Okayest Pilot" | Top | bone | Zero-g | Lifts off the desk when gravity goes. | #100 |
+| ★ Mug: "World's Okayest Pilot" | Top | bone | Zero-g | Lifts off the desk when gravity goes. | #100, built |
 | Family photo | Wall | wood |  | Somebody's thumb is over the corner. |  |
 | House key on a nail | Wall | steel | Zero-g | Fits nothing aboard. It swings to point at nothing in zero-g. |  |
 | Travel clock | Top | brass | Used | Still set to a time zone light-years behind you. |  |

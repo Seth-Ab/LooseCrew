@@ -16,6 +16,7 @@ func _run() -> void:
 	var defs := CosmeticDef.load_catalog()
 	_check_catalog(defs)
 	_check_catches()
+	_check_pilot_mug()
 	await _check_clamp_lamp()
 	await _check_preview(defs)
 	if _failures == 0:
@@ -180,6 +181,88 @@ func _pack(node: Node) -> PackedScene:
 	scene.pack(node)
 	node.free()
 	return scene
+
+
+## The pilot mug floats without gravity, stays near its spot and settles back on it.
+## Nothing here waits for a frame, so only _run_mug() moves it.
+func _check_pilot_mug() -> void:
+	const NEAR := 0.35 / 2.0
+	var scene: PackedScene = load("res://scenes/ship/cosmetics/pilot_mug.tscn")
+	var on := {"gravity": true, "on": false, "alarm": false}
+	var off := {"gravity": false, "on": false, "alarm": false}
+	var mug: CosmeticModel = scene.instantiate()
+	var twin: CosmeticModel = scene.instantiate()
+	for model: CosmeticModel in [mug, twin]:
+		root.add_child(model)
+		model.show_state(on)
+	var rest := _points(mug)
+	_check(not mug.is_processing(), "the mug moves while it rests")
+	_check(is_zero_approx(_lowest(rest)), "the mug doesn't stand on its surface")
+
+	mug.show_state(off)
+	_check(_points(mug) == rest, "the mug jumps when gravity fails")
+	_run_mug(mug, 2.0)
+	var height := _lowest(_points(mug))
+	_check(height > 0.08 and height < 0.16, "the mug is %.3f m up 2 s after gravity fails" % height)
+	# Longer than it takes to turn right round.
+	var furthest := 0.0
+	for i in 160:
+		_run_mug(mug, 0.25)
+		var points := _points(mug)
+		for point in points:
+			furthest = maxf(furthest, Vector2(point.x, point.z).length())
+		if not _check(_lowest(points) > 0.05, "the mug sinks back while gravity is off"):
+			break
+	_check(furthest < NEAR, "the mug gets %.3f m from its spot" % furthest)
+
+	# Gravity comes and goes at awkward moments: on the way up, on the way down and
+	# at any point of a turn. The mug never jumps, and always ends where it began.
+	for wait: float in [0.0, 0.3, 0.9, 7.0, 13.0]:
+		mug.show_state(off)
+		_run_mug(mug, wait)
+		for state: Dictionary in [on, off, on]:
+			var before := _points(mug)
+			mug.show_state(state)
+			var after := _points(mug)
+			var jump := 0.0
+			for i in before.size():
+				jump = maxf(jump, before[i].distance_to(after[i]))
+			_check(jump < 0.001, "the mug jumps %.3f m as gravity changes after %.1f s" % [jump, wait])
+			_run_mug(mug, 0.2)
+		_run_mug(mug, 0.8)
+		_check(_points(mug) == rest, "the mug isn't back upright on its spot 1 s after gravity returns (off for %.1f s)" % wait)
+		_check(not mug.is_processing(), "the mug still moves 1 s after gravity returns")
+	# Its twin only saw the gravity go once.
+	twin.show_state(off)
+	_run_mug(twin, 5.0)
+	twin.show_state(on)
+	_run_mug(twin, 1.0)
+	_check(_points(twin) == _points(mug), "two mugs rest in different places")
+
+	var late: CosmeticModel = scene.instantiate()
+	root.add_child(late)
+	late.show_state(off)
+	_check(_lowest(_points(late)) > 0.08, "a mug that joins without gravity isn't afloat")
+	_check(late.is_processing(), "a mug that joins without gravity doesn't move")
+	late.show_state(on)
+	_run_mug(late, 1.0)
+	_check(_points(late) == rest, "a mug that joined without gravity settles somewhere else")
+	print("  pilot_mug floats %.3f m up, within %.3f m of its spot, and settles back" % [height, furthest])
+	for model: CosmeticModel in [mug, twin, late]:
+		model.free()
+
+
+func _run_mug(mug: CosmeticModel, seconds: float) -> void:
+	for i in roundi(seconds * 60.0):
+		if mug.is_processing():
+			mug._process(1.0 / 60.0)
+
+
+func _lowest(points: PackedVector3Array) -> float:
+	var lowest := INF
+	for point in points:
+		lowest = minf(lowest, point.y)
+	return lowest
 
 
 ## The preview shows every item on its surface, and its keys reach the models.
