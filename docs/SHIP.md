@@ -83,6 +83,8 @@ Donor colors, one per room, for the ship its panels came from:
 | Plum | `#7d5f8c` | `Color(0.490, 0.373, 0.549)` | Crew 1 |
 | Brass | `#b08a4a` | `Color(0.690, 0.541, 0.290)` | Crew 2, pipes |
 
+Room items also use brick, `#a5533f` (`Color(0.647, 0.325, 0.247)`). See [ROOM_ITEMS.md](./ROOM_ITEMS.md).
+
 `ship.js` draws the engine room's panels in a lighter slate, `#687a97` (`Color(0.408, 0.478, 0.592)`), than the `#56657d` its color list gives. Pick one by eye when building the kit. The remaining small colors (dark metal, steel, tape, hull grays) are at the top of `ship.js`.
 
 ## The rooms

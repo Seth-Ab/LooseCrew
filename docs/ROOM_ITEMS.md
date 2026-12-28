@@ -4,7 +4,7 @@ The list of every decoration a crew member can put in their room. Add new ones h
 
 The look of each item comes from the **[LooseCrew room items](https://claude.ai/artifact/3YtomHctxnhDXVxQtDva7S)** page, which has a small drawing of all 122. This list was copied from its version `1798261450-42e0`. **If the two differ, this file wins.** How rooms, parcels and placing work is in [CREW_QUARTERS.md](./CREW_QUARTERS.md).
 
-Status: the items are ideas until they have a ticket. None is built yet.
+Status: the items are ideas until they have a ticket. The ones marked "built" have a model, but nothing places them in the game yet ([#16](https://github.com/Seth-Ab/LooseCrew/issues/16)).
 
 ## Decided
 
@@ -23,11 +23,11 @@ Status: the items are ideas until they have a ticket. None is built yet.
 | Column | Meaning |
 | --- | --- |
 | Goes on | **Wall**, **Floor**, **Ceiling**, **Top** (a shelf, a desk, the locker's top), **Bedding** (one set per bunk) or **Furniture** (stands on the floor, and you bump into it) |
-| Color | Its main color. Names are from `ShipKit.COLORS`, except the three below |
+| Color | Its main color. Names are from `ShipKit.COLORS`, except the two below |
 | Does | **Used**: someone can switch or play it. **Zero-g**: it moves when gravity fails. Blank: neither |
 | ★ | Proposed for the first version |
 
-`brick` (`#a5533f`), `wood` (`#80604a`) and `leaf` (`#5c7f55`) aren't in `ShipKit.COLORS` yet. The first item to need one adds it there.
+`wood` (`#80604a`) and `leaf` (`#5c7f55`) aren't in `ShipKit.COLORS` yet. The first item to need one adds it there.
 
 ## Rules for making one
 
@@ -40,6 +40,31 @@ Status: the items are ideas until they have a ticket. None is built yet.
 7. **It isn't an `Item`.** `Item` is for things you carry, such as tanks. A placed decoration can't be loose, even one that floats a little when gravity fails.
 8. **It draws a state and never decides one.** The host will own what's on and where things are.
 9. **It casts no shadow if it moves**, and nothing sets a resting mesh's transform every frame.
+
+## Adding one to the game
+
+Each item is three files. Nothing needs registering.
+
+1. **The model's script**, `scripts/ship/cosmetics/<id>.gd`. It extends `CosmeticModel` and builds the item with `ShipKit` in `_ready()`. The origin is where the item touches its surface, and +Z faces the room. For a wall item that's the middle of its back, for a ceiling item the middle of its top, and for anything else the middle of its base. If the item reacts to gravity, being switched on or an alarm, override `show_state()`.
+2. **Its scene**, `scenes/ship/cosmetics/<id>.tscn`: one `Node3D` with that script.
+3. **Its definition**, `assets/cosmetics/<id>.tres`, a `CosmeticDef`. Copy `union_poster.tres` and change every field:
+
+| Field | What goes in it |
+| --- | --- |
+| `id` | The file's name, such as `union_poster` |
+| `name`, `note` | From the tables below |
+| `surface` | "Goes on", in lower case: `wall`, `floor`, `ceiling`, `top`, `bedding` or `furniture` |
+| `pool` | The table it's in: `Home`, `General`, `Depot`, `Rescue`, `Shipyard`, `Colony`, `Deep survey` or `Story trophy` |
+| `size` | Width, height and depth in meters, at rest with gravity on. The model must fit inside |
+| `floats`, `usable` | On if "Does" says **Zero-g** or **Used** |
+| `model` | The scene |
+
+Then look at it beside a crewmate, and run the test:
+
+```sh
+godot --path . scenes/ship/cosmetic_preview.tscn  # arrows: change item, move closer; G gravity, O on, L alarm
+tools/cosmetics_test.sh
+```
 
 ## The items
 
@@ -65,7 +90,7 @@ Any finished job. The general pool. It also fills in once you own everything fro
 
 | Item | Goes on | Color | Does | Notes | Ticket |
 | --- | --- | --- | --- | --- | --- |
-| ★ Poster: "Hauling Is Honest Work" | Wall | brick |  | Old union print, folded in eight for years. | #99 |
+| ★ Poster: "Hauling Is Honest Work" | Wall | brick |  | Old union print, folded in eight for years. | #99, built |
 | ★ Wall shelf from a cargo pallet | Wall | wood |  | Holds other pieces. Take it down and they come along. |  |
 | ★ Woven rug | Floor | teal |  | Hides one floor tile you'd rather not think about. |  |
 | ★ Clamp lamp | Top | slate | Used | Light on, light off. Off by itself in an alarm. | #101 |
