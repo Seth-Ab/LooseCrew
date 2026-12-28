@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/contract_terminal.gd" id="1_terminal"]
+[ext_resource type="Script" path="res://scripts/ship/contract_screen.gd" id="2_screen"]
+[ext_resource type="Shader" path="res://scripts/ship/contract_screen.gdshader" id="3_tube"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_case"]
+size = Vector3(1.5, 1.24, 0.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_console"]
+size = Vector3(1.5, 0.12, 0.7)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_stand"]
+size = Vector3(1.16, 0.86, 0.44)
+
+[sub_resource type="ShaderMaterial" id="Mat_tube"]
+resource_local_to_scene = true
+shader = ExtResource("3_tube")
+
+[node name="ContractTerminal" type="StaticBody3D"]
+script = ExtResource("1_terminal")
+
+[node name="CaseShape" type="CollisionShape3D" parent="."]
+position = Vector3(0, 1.53, 0.25)
+shape = SubResource("BoxShape3D_case")
+
+[node name="ConsoleShape" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.92, 0.36)
+shape = SubResource("BoxShape3D_console")
+
+[node name="StandShape" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.43, 0.22)
+shape = SubResource("BoxShape3D_stand")
+
+[node name="ScreenView" type="SubViewport" parent="."]
+disable_3d = true
+msaa_2d = 2
+gui_disable_input = true
+render_target_update_mode = 0
+
+[node name="Screen" type="Control" parent="ScreenView"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("2_screen")
+
+[node name="Glass" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.57, 0.497)
+material_override = SubResource("Mat_tube")
+cast_shadow = 0

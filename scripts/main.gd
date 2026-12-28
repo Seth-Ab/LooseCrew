@@ -355,6 +355,9 @@ func _process(delta: float) -> void:
 	var upgrades := ShipUpgrades.find(get_tree())
 	if upgrades and Network.is_in_session():
 		print("[main] upgrades %s, shown %s t=%.3f" % [upgrades.describe(), upgrades.describe_shown(), now])
+	var terminal := ContractTerminal.find(get_tree())
+	if terminal and Network.is_in_session():
+		print("[main] terminal %s: %s" % [terminal.describe(), terminal.screen.text().replace("\n", " ")])
 	var screen := get_node_or_null("World/BridgeConsole/Screen") as Label3D
 	if screen and Network.is_in_session():
 		print("[main] console %s t=%.3f" % [screen.text.replace("\n", " | "), now])

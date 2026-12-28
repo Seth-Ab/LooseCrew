@@ -166,18 +166,10 @@ func host_give_up() -> bool:
 	return true
 
 
-## Ask the host to show the next offer (1) or the one before (-1), round and round.
-## It's a step and not an id, so two quick presses under latency count twice. Safe
-## to call on any peer.
-func request_step(by: int) -> void:
-	if multiplayer.is_server():
-		_rpc_step(by)
-	else:
-		_rpc_step.rpc_id(1, by)
-
-
-@rpc("any_peer", "reliable")
-func _rpc_step(by: int) -> void:
+## Host only. Shows the next offer (1) or the one before (-1), round and round. It's
+## a step and not an id, so two quick presses under latency count twice. Players ask
+## for it at the terminal (ContractTerminal), which checks who is using it.
+func host_step(by: int) -> void:
 	if not _is_host() or state.offers.is_empty() or by == 0:
 		return
 	var at: int = state.offers.find(state.showing) + signi(by)
