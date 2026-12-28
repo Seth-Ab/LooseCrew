@@ -108,6 +108,21 @@ func seconds_left() -> float:
 	return (trip_parsecs() - covered_now()) / speed if speed > 0.0 else INF
 
 
+## Seconds until it's out of the rocky lane it's in, at this speed. INF while it's
+## stopped there, and 0 if it isn't in one.
+func rocks_left() -> float:
+	if not is_travelling():
+		return 0.0
+	var end := 0.0
+	for leg in MAP.legs(route):
+		end += leg.parsecs
+		if covered_now() < end:
+			if not leg.rocks:
+				return 0.0
+			return (end - covered_now()) / speed if speed > 0.0 else INF
+	return 0.0
+
+
 ## Why the ship can't leave, or "". Every peer works it out from replicated state.
 func leave_problem() -> String:
 	match phase:

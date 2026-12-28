@@ -10,7 +10,8 @@ extends Node
 ##                     --jetpack, --look=SLOT:ID,..., --locker,
 ##                     --engine-preset=NAME, --fuel=N, --stabilizer-preset=NAME,
 ##                     --contracts=ID,..., --upgrades=ID,...|all,
-##                     --settings=PATH, --travel-scale=X
+##                     --settings=PATH, --travel-scale=X,
+##                     --knocks=FIRST,WARNING,GAP
 ## --world picks a scene from WORLDS (default jerry_rig). Every peer in a
 ## session must use the same one. The --bot-* flags pick a scripted sequence
 ## for the local player (see the end of scripts/player/player.gd).
@@ -19,6 +20,9 @@ extends Node
 ## SECONDS after the session starts (default 0), like the F6 debug key.
 ## --air-scale (host) scales LifeSupport's air durations, for tests.
 ## --travel-scale (host) makes trips X times faster (ShipState), for tests.
+## --knocks (host) sets when rocks knock the ship (RockKnocks), for tests: seconds from
+## entering a rocky lane to the first warning, from a warning to its knock, and from a
+## knock to the next warning.
 ## --jetpack (host) gives every player a jetpack, until the shipyard sells it.
 ## --look plays with that look instead of the saved one (see CrewLook), for
 ## example --look=name:Moss,suit_color:teal. --locker opens the crew locker.
@@ -126,6 +130,12 @@ func _apply_command_line() -> void:
 				LifeSupport.time_scale = maxf(value.to_float(), 0.01)
 			"--travel-scale":
 				ShipState.travel_scale = maxf(value.to_float(), 0.01)
+			"--knocks":
+				var times := value.split_floats(",")
+				if times.size() == 3:
+					RockKnocks.fixed_times = times
+				else:
+					push_warning("--knocks needs FIRST,WARNING,GAP, not '%s'" % value)
 			"--jetpack":
 				_jetpack = true
 			"--look":
