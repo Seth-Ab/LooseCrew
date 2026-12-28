@@ -11,6 +11,7 @@ The game runs aboard the Jerry-Rig (`scenes/ship/jerry_rig.tscn`), a small ship 
 - `docs/IDEA.md` is the game concept. It is the source of truth for design intent.
 - `docs/CHARACTER.md` is the crew character design and `docs/CHARACTER_TECH.md` is how it's built.
 - `docs/SHIP.md` is the Jerry-Rig's ship design (rooms, kit of parts, colors, engines, gravity stabilizer). The kit of parts is built, the rooms aren't dressed yet. `docs/design/jerry-rig/` is a pinned copy of the interactive page it comes from: don't edit it.
+- `docs/QUESTS.md` (what contracts are, how trips are paced, repairs and upgrades by hand) and `docs/CREW_QUARTERS.md` (crew rooms and decor) are proposals. Only what they mark **Decided** is settled. Where they differ from `docs/IDEA.md`, `docs/PLAN.md` or `docs/SHIP.md`, those win until the owner agrees to the change.
 - `docs/PLAN.md` is the implementation plan, with milestones M0–M5. Each milestone ends with a playtest that must pass before the next one starts. Keep its checkboxes up to date as work lands.
 
 ## Engine and commands
