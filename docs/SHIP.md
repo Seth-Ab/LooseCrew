@@ -17,7 +17,7 @@ Three kinds of statement are mixed in the design, and this page marks them:
 Rooms, doorways, rails and item spots stay where they are, with these exceptions:
 
 - A **bridge ladder** joins the crew deck to the bridge.
-- An **observation deck** opens off the crew-deck hall into the top half of the engine room.
+- An **observation deck** opens off the crew-deck hall into the top half of the engine room, with a small **electrical room** at its starboard end.
 - The **engine room** loses its engine block (done) and gains four thruster bays, a gas tank and the gravity stabilizer. Its stern handrail splits into three.
 - The handrail across the aft end of the crew hall becomes upright rails beside the new doorway.
 
@@ -57,7 +57,7 @@ A few things use one of these colors, or one close to it, for something else on 
 - **An item's band** shows its state, not what it is: amber loose, green secured, and the holder's color in someone's hand. The state labels and socket lamps use the same colors, brighter than the ship's.
 - **A stabilizer gauge** below half is orange, as on the design page. It's a warning there, not a way through.
 - **The cargo winch's hook** is yellow and one of the switchboard's plugs is green, as on the design page, though you can't hold or use either yet.
-- **Orange edges** on the bridge ladder's platform and the observation deck mark where you step or float off, so they are ways through. The hull's window brow is the "outer window trim" above.
+- **The orange edge** on the bridge ladder's platform marks where you step or float off, so it's a way through. The hull's window brow is the "outer window trim" above.
 - **Donor brass** (shells, pipes, a pilot seat, a pot) and **plum** are near orange and lilac but browner and duller. Navy panels are darker than air blue.
 
 Shared by every room:
@@ -118,10 +118,12 @@ Room items also use brick, `#a5533f` (`Color(0.647, 0.325, 0.247)`). See [ROOM_I
 | Crew 2 | A sleeper ship | Brass |
 | Crew 3 | A sleeper ship | Teal |
 | Observation deck | A balcony over the engine | None: seats in plum and teal |
+| Electrical room | A corner of the balcony, walled off later | None: cabinets in teal, bone, slate and plum |
 
 - **Crew-deck hall.** The same hallway upstairs, opening into a small common space round the hatch. A crate table and two stools are the lounge. The open bay is beside the camera screens' mount, not behind it as on the design page. There are two ways down: the hatch to cargo and the ladder to the bridge.
 - **Crew rooms.** Bunk, locker, nothing else. The bare rooms are the point: crew members fill them as they finish jobs. All three have the same layout, so nobody gets a worse room, and a marked wall space shows where the first cosmetic goes.
-- **Observation deck.** Somewhere to sit and watch the engines, and a second way between decks when gravity fails. The starboard end is open, with an orange edge: float up from the engine room there, or over the railing anywhere. The upright rail that ran up the starboard wall past the open end was removed for now (#79), to try how the way up feels without it. Until the crew settles on another way up, push off the floor. The deck stops short of the engines, so the rest of the room keeps its full 6.5 m height.
+- **Observation deck.** Somewhere to sit and watch the engines, and a second way between decks when gravity fails. In zero-g, go over the railing: it stays open to the engine room all along. The deck stops short of the engines, so the rest of the room keeps its full 6.5 m height.
+- **Electrical room.** Behind a door at the deck's starboard end, 2.8 × 2.25 m, so two people fit. A switchboard with three cabinets of breakers (one is out, and taped over), a cable tray and two server racks. A small window looks down over the engines and whoever is working on them. Nothing in it works yet, so nothing is yellow but the rail. The cabinets are pale, so they don't look like the emergency battery.
 
 ### Outside
 
@@ -142,7 +144,7 @@ Room items also use brick, `#a5533f` (`Color(0.647, 0.325, 0.247)`). See [ROOM_I
 - **The bridge console's text** is larger and in capitals, so it reads from the ladder platform. The stars in the window are bigger and there are more of them.
 - **Props.** The utility room has a pot and a mug with a handle where the page has plain shapes. The shell racks have a guard bar. The bunks have a folded blanket, and the lockers have handles.
 - **An extra sign,** "Crew deck", hangs over the observation deck's doorway.
-- **No upright rail by the observation deck's open end.** The page has one on the engine room's starboard wall. It's removed for now (see the observation deck above).
+- **The electrical room.** The page has the observation deck's open end there, with an upright rail on the engine room's starboard wall. The crew asked for the room instead (#97), so `tools/ship_shots.sh` has its own viewpoints for it.
 - **The engine pods** are eight-sided, like the hull shapes they cover, not round.
 - **Spinning rings and thruster guards cast no shadow.** A moving shadow made every light near it redraw each frame.
 - **The fuel pump** is flatter and 25 cm higher than on the page, where it sits on the engine room's starboard rail and narrows the way past the stabilizer.

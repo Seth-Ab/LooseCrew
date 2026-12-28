@@ -4,7 +4,7 @@ extends SceneTree
 const ROOMS_DIR := "res://scenes/ship/rooms/"
 ## Every room, by its scene's file name. The ship has each under Rooms.
 const ROOMS: Array[String] = ["bridge", "corridor", "artillery_port", "artillery_starboard", "utility",
-	"cargo", "engine_room", "crew_deck", "crew_1", "crew_2", "crew_3"]
+	"cargo", "engine_room", "electrical", "crew_deck", "crew_1", "crew_2", "crew_3"]
 ## The palette may share a value with these: the crew's own color choices.
 const OTHER_PALETTES: Array[String] = ["res://scripts/ship/ship_kit.gd", "res://scripts/player/crew_look.gd"]
 
@@ -27,12 +27,13 @@ func _run() -> void:
 	await _check_crew_rooms()
 	await _check_engines()
 	await _check_stabilizer()
+	await _check_electrical()
 	await _check_upgrades()
 	await _check_plates()
 	await _check_lighting()
 	_check_palette("res://scripts")
 	if _failures == 0:
-		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, the contract terminal is clear of the ways past it, both halls, the ladder and the spares shelf are clear, the artillery rooms mirror each other, the crew rooms are alike, the engines and the stabilizer show every state, every upgrade takes its mount's place, every room dims in an alarm, one palette" % ROOMS.size())
+		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, the contract terminal is clear of the ways past it, both halls, the ladder and the spares shelf are clear, the artillery rooms mirror each other, the crew rooms are alike, the engines and the stabilizer show every state, the electrical room is closed off with a clear way in and window, every upgrade takes its mount's place, every room dims in an alarm, one palette" % ROOMS.size())
 	quit(1 if _failures else 0)
 
 
@@ -605,6 +606,92 @@ func _check_stabilizer() -> void:
 			for surface in node.mesh.get_surface_count():
 				_check(_bad_triangles(node.mesh.surface_get_arrays(surface)) == 0, "%s has triangles facing the wrong way (%s)" % [node.name, preset])
 	print("  stabilizer: %d states shown" % view.PRESETS.size())
+	ship.free()
+
+
+## The electrical room is closed off but for its doorway: two players fit, one can walk
+## in and turn, its rail can be reached, and the engines and the crew on the floor below
+## show through the window, which is solid. Nothing in it can be used.
+func _check_electrical() -> void:
+	const DECK_Y := 3.5
+	var ship: Node3D = load("res://scenes/ship/jerry_rig.tscn").instantiate()
+	root.add_child(ship)
+	for i in 5:
+		await physics_frame
+	var room: Node3D = ship.get_node("Rooms/Electrical/Room")
+	var box: AABB = room.ROOM
+	var space := ship.get_world_3d().direct_space_state
+	var dressing: MeshInstance3D = room.get_node("Dressing")
+	var looks := dressing.mesh.generate_triangle_mesh()
+	for surface in dressing.mesh.get_surface_count():
+		_check(_bad_triangles(dressing.mesh.surface_get_arrays(surface)) == 0, "the electrical room has triangles facing the wrong way")
+	_check(not _has_tint(dressing, "brass"), "the electrical room has brass, like the emergency battery")
+	for node: Node in room.find_children("*", "", true, false):
+		_check(not node.has_method("interact") and not node is Area3D, "%s in the electrical room offers something to use" % node.name)
+
+	# In through the doorway, carrying something, and room for two.
+	var player := PhysicsShapeQueryParameters3D.new()
+	player.shape = CapsuleShape3D.new()
+	(player.shape as CapsuleShape3D).radius = 0.35
+	(player.shape as CapsuleShape3D).height = 1.8
+	player.collision_mask = 1
+	for z: float in [-0.15, 0.0, 0.15]:
+		player.transform.origin = Vector3(3.0, DECK_Y + 0.95, room.DOOR.x + z)
+		player.motion = Vector3(2.4, 0, 0)
+		_check(space.cast_motion(player)[0] == 1.0, "something is in the electrical room's doorway")
+	player.motion = Vector3.ZERO
+	for at: Vector2 in [Vector2(4.6, 5.3), Vector2(5.5, 5.3), Vector2(4.6, 5.9), Vector2(5.4, 5.9)]:
+		player.transform.origin = Vector3(at.x, DECK_Y + 0.95, at.y)
+		_check(space.intersect_shape(player, 1).is_empty(), "there's no room to stand at %s in the electrical room" % at)
+
+	# From the middle, nothing gets out except through the doorway, not even a cartridge.
+	var ball := PhysicsShapeQueryParameters3D.new()
+	ball.shape = SphereShape3D.new()
+	(ball.shape as SphereShape3D).radius = 0.05
+	ball.collision_mask = 1
+	var from := Vector3(5.2, 5.0, 5.5)
+	var out := 0
+	for i in 3000:
+		var y := 1.0 - 2.0 * (i + 0.5) / 3000.0
+		var turn := i * PI * (3.0 - sqrt(5.0))
+		ball.transform.origin = from
+		ball.motion = Vector3(cos(turn) * sqrt(1.0 - y * y), y, sin(turn) * sqrt(1.0 - y * y)) * 5.0
+		var end := from + ball.motion * space.cast_motion(ball)[0]
+		if box.grow(0.01).has_point(end):
+			continue
+		var at_wall := from + (end - from) * inverse_lerp(from.x, end.x, room.DECK_WALL) if end.x < room.DECK_WALL else end
+		_check(absf(at_wall.z - room.DOOR.x) < room.DOOR.y / 2.0 + 0.05 and at_wall.y < DECK_Y + ShipKit.DOOR_HEIGHT + 0.05
+			and at_wall.x < box.position.x, "there's a way out of the electrical room at %s" % at_wall)
+		out += 1
+	_check(out > 0, "the electrical room's doorway is shut")
+	# And nothing comes up past the deck's edges from below, anywhere at this end.
+	for i in 15:
+		for j in 12:
+			ball.transform.origin = Vector3(lerpf(3.8, 6.78, i / 14.0), 3.0, lerpf(4.22, 6.4, j / 11.0))
+			ball.motion = Vector3.UP * 2.0
+			if space.intersect_shape(ball, 1).is_empty():  # Not in the stabilizer.
+				_check(space.cast_motion(ball)[0] < 0.5, "there's a way up past the deck at %s" % ball.transform.origin)
+
+	# Through the window: every bay on this side, and a head on the floor by the tank.
+	var pane: Rect2 = room.WINDOW
+	var middle := Vector3(pane.get_center().x, pane.get_center().y, room.AFT_WALL)
+	for side: float in [-1.0, 1.0]:
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(middle + Vector3(0, 0, side * 0.4), middle - Vector3(0, 0, side * 0.4), 1))
+		_check(not hit.is_empty() and absf(hit.position.z - room.AFT_WALL) < 0.03, "the window isn't solid")
+	var glass: MeshInstance3D = room.get_node("Glass")
+	_check((glass.material_override as StandardMaterial3D).albedo_color.a < 0.3, "the window isn't see-through")
+	for seen: Array in [["bay 2", Vector3(3.6, 1.7, 11.0)], ["bay 4", Vector3(3.6, 5.3, 11.0)], ["a crewmate below", Vector3(4.6, 1.6, 9.0)]]:
+		var eyes := Vector3(5.1, DECK_Y + 1.6, 6.0)
+		_check(looks.intersect_segment(eyes, seen[1]).is_empty() and looks.intersect_segment(seen[1], eyes).is_empty(),
+			"%s doesn't show through the electrical room's window" % seen[0])
+
+	var rail: Node3D = ship.get_node("Rails/ElectricalRail")
+	for i in 21:
+		var at: Vector3 = rail.global_position + rail.axis() * rail.length * lerpf(-0.49, 0.49, i / 20.0)
+		var eyes := Vector3(5.2, 5.1, 5.4)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(eyes, at, 1))
+		_check(hit.get("collider") == rail and looks.intersect_segment(eyes, at).is_empty(), "ElectricalRail can't be reached at %s" % at)
+	print("  electrical room: closed but for its doorway, with the engines and the crew below in its window")
 	ship.free()
 
 

@@ -60,7 +60,7 @@ func _walls(kit: ShipKit) -> void:
 	var aft := ShipKit.wall(ROOM, "aft")
 	var port := ShipKit.wall(ROOM, "port")
 	var starboard := ShipKit.wall(ROOM, "starboard")
-	_wall(kit, fore, "dDx..pDd", "pDppppxp", [fore.span(-1.0, 1.0)], [fore.span(-0.85, 0.85)])
+	_wall(kit, fore, "dDx..pDd", "pDpppxpp", [fore.span(-1.0, 1.0)], [fore.span(-0.85, 0.85)])
 	_wall(kit, aft, "dDbpxDpd", "pxDppbDp")
 	_wall(kit, port, "DpxpD", "pDpbp")
 	_wall(kit, starboard, "DpbxD", "xpDpp")

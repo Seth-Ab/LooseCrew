@@ -24,7 +24,7 @@
 # both sides, and throws a tank and a cartridge at it: none may get through or stuck.
 # With every upgrade fitted, the cargo winch's hook and cable get the same.
 # On the observation deck it walks into the railing, checks the headroom below,
-# and in zero-g goes up round the open end and over the railing both ways.
+# and in zero-g goes over the railing both ways, and into the electrical room and out.
 # It walks from the crew hall round the hatch to the lounge and back.
 # It walks past the gravity stabilizer to the starboard wall, and its controls must
 # be in reach.
