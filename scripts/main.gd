@@ -10,7 +10,7 @@ extends Node
 ##                     --jetpack, --look=SLOT:ID,..., --locker,
 ##                     --engine-preset=NAME, --fuel=N, --stabilizer-preset=NAME,
 ##                     --contracts=ID,..., --upgrades=ID,...|all,
-##                     --settings=PATH
+##                     --settings=PATH, --travel-scale=X
 ## --world picks a scene from WORLDS (default jerry_rig). Every peer in a
 ## session must use the same one. The --bot-* flags pick a scripted sequence
 ## for the local player (see the end of scripts/player/player.gd).
@@ -18,6 +18,7 @@ extends Node
 ## cleanup has been logged. --fail-recycler (host) fails the oxygen recycler
 ## SECONDS after the session starts (default 0), like the F6 debug key.
 ## --air-scale (host) scales LifeSupport's air durations, for tests.
+## --travel-scale (host) makes trips X times faster (ShipState), for tests.
 ## --jetpack (host) gives every player a jetpack, until the shipyard sells it.
 ## --look plays with that look instead of the saved one (see CrewLook), for
 ## example --look=name:Moss,suit_color:teal. --locker opens the crew locker.
@@ -123,6 +124,8 @@ func _apply_command_line() -> void:
 				_fail_recycler_after = maxf(value.to_float(), 0.0)
 			"--air-scale":
 				LifeSupport.time_scale = maxf(value.to_float(), 0.01)
+			"--travel-scale":
+				ShipState.travel_scale = maxf(value.to_float(), 0.01)
 			"--jetpack":
 				_jetpack = true
 			"--look":
@@ -322,6 +325,9 @@ func _after_session_end() -> void:
 	print("[main] after session end: %d players, %d items, menu %s" % [
 		_players.get_child_count(), _items.get_child_count(),
 		"shown" if $MainMenu.visible else "hidden"])
+	var ship := ShipState.find(get_tree())
+	if ship:
+		print("[main] trip after session end: %s" % ship.describe())
 	if _quit_on_end:
 		get_tree().quit()
 
@@ -383,6 +389,9 @@ func _process(delta: float) -> void:
 	var upgrades := ShipUpgrades.find(get_tree())
 	if upgrades and Network.is_in_session():
 		print("[main] upgrades %s, shown %s t=%.3f" % [upgrades.describe(), upgrades.describe_shown(), now])
+	var ship := ShipState.find(get_tree())
+	if ship and Network.is_in_session():
+		print("[main] trip %s t=%.3f" % [ship.describe(), now])
 	var screen := get_node_or_null("World/BridgeConsole/Screen") as Label3D
 	if screen and Network.is_in_session():
 		print("[main] console %s t=%.3f" % [screen.text.replace("\n", " | "), now])

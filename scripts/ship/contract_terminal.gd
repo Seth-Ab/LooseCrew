@@ -105,6 +105,8 @@ func request_docket(contract_id: String) -> void:
 ## same answer from replicated state.
 func docket_problem(contract_id: String) -> String:
 	var board := ContractBoard.find(get_tree())
+	if ShipState.find(get_tree()).is_travelling():
+		return "the ship is on its way"
 	if board.state.taken != "":
 		return "take the docket off the pilot's desk first"
 	if not contract_id in board.state.offers:

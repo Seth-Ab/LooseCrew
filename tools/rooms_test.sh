@@ -4,7 +4,9 @@
 # every room scene loads and is in the ship once, at its origin; every kit piece
 # builds facing the right way, with one surface per material and collision only
 # on furniture; the bridge console's text fits its screen with up to two failures,
-# with the middle window pane visible over it and every spawn point clear; the
+# and with a trip to every place, with the middle window pane visible over it and
+# every spawn point clear; the lever on the desk, forward and back, hides none of the
+# screen, the docket or the window, and is in reach from between the seats; the
 # dressing of both halls is out of their doorways and the hatch, and off their
 # rails; the cargo ladder can be gripped all the way up; the spares land on their
 # shelf, in sight of the door and with a clear walk to them; the artillery

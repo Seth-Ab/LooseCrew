@@ -40,6 +40,12 @@ func accepts(item: Item) -> bool:
 	return item.item_type == accepted_type
 
 
+## Whether what's in it is locked in. The host refuses to let it be taken then, and
+## the HUD gives the take hint as a reason and not as something E does.
+func is_locked() -> bool:
+	return false
+
+
 ## Host only: the item the host has secured here, if any.
 func host_occupant() -> Item:
 	for item: Item in get_tree().get_nodes_in_group("items"):

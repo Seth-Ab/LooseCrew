@@ -3,7 +3,7 @@ extends MeshInstance3D
 ## The view through the bridge window: five eight-sided panes that show one
 ## continuous picture. Each pane's UVs are its place in the whole window, so
 ## replacing the material changes the view everywhere at once. For now it's a
-## still sky (window_view.gdshader); M3's ShipState will drive it.
+## still sky (window_view.gdshader); ShipState will drive it (#118).
 
 const PANE := Vector2(1.1, 1.02)
 const CORNER := 0.24

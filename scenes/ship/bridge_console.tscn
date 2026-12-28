@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/ship/bridge_console.gd" id="1_console"]
 [ext_resource type="Script" path="res://scripts/ship/docket_clip.gd" id="2_clip"]
+[ext_resource type="Script" path="res://scripts/ship/flight_lever.gd" id="3_lever"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_desk"]
 size = Vector3(2.7, 1.04, 0.95)
@@ -27,6 +28,9 @@ size = Vector3(0.28, 0.34, 0.04)
 [sub_resource type="SphereMesh" id="SphereMesh_clip_lamp"]
 radius = 0.01
 height = 0.02
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lever"]
+size = Vector3(0.2, 0.26, 0.3)
 
 [node name="BridgeConsole" type="StaticBody3D"]
 script = ExtResource("1_console")
@@ -75,3 +79,11 @@ mesh = SubResource("SphereMesh_clip_lamp")
 
 [node name="Label" type="Label3D" parent="DocketClip"]
 visible = false
+
+[node name="FlightLever" type="StaticBody3D" parent="."]
+position = Vector3(-1.2, 1.04, 0.1)
+script = ExtResource("3_lever")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FlightLever"]
+position = Vector3(0, 0.13, 0)
+shape = SubResource("BoxShape3D_lever")
