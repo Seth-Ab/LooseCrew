@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="StarMap" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/star_map.gd" id="1_map"]
+
+[resource]
+script = ExtResource("1_map")
+start = "berth"
+others = Dictionary[String, String]({
+"berth": "Berth 9",
+"lantern": "Lantern Stop"
+})
+fuel = Array[String](["berth", "lantern", "depot", "yard", "colony"])
+lanes = Array[Dictionary]([{
+"between": ["berth", "depot"],
+"parsecs": 6.0,
+"rocks": true
+}, {
+"between": ["berth", "lantern"],
+"parsecs": 7.0,
+"rocks": false
+}, {
+"between": ["lantern", "depot"],
+"parsecs": 3.0,
+"rocks": false
+}, {
+"between": ["berth", "relay"],
+"parsecs": 9.0,
+"rocks": false
+}, {
+"between": ["berth", "beacon"],
+"parsecs": 12.0,
+"rocks": false
+}, {
+"between": ["relay", "beacon"],
+"parsecs": 5.0,
+"rocks": true
+}, {
+"between": ["lantern", "yard"],
+"parsecs": 13.0,
+"rocks": false
+}, {
+"between": ["yard", "colony"],
+"parsecs": 16.0,
+"rocks": true
+}, {
+"between": ["colony", "survey"],
+"parsecs": 24.0,
+"rocks": false
+}])

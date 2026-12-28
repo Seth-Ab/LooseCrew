@@ -2,15 +2,15 @@ class_name ContractDef
 extends Resource
 ## One contract the crew can be offered. Each is a .tres file in CATALOG_DIR, and
 ## ContractBoard offers a few of them at a time. Everything here is the same for
-## every ship. What this ship can do with it (gas, range, minutes) is
-## ContractBoard.check(). Text and numbers are placeholders.
+## every ship. How far it is depends on where the ship is (StarMap), and what this ship
+## can do with it (gas, range, minutes) is ContractBoard.check(). Text and numbers are placeholders.
 
 const CATALOG_DIR := "res://assets/contracts/"
 ## For pay, danger or awkwardness the client won't or can't tell.
 const UNKNOWN := -1
 ## The highest danger that still counts as a gentle contract.
 const GENTLE_DANGER := 2
-## Every place a contract can go to, by id.
+## Every place a contract can go to, by id. Where they are is in assets/star_map.tres.
 const PLACES := {
 	"depot": "Halfway Depot",
 	"relay": "Old Relay",
@@ -26,7 +26,6 @@ const PLACES := {
 @export var client_line := ""
 ## An id from PLACES.
 @export var place := ""
-@export var parsecs := 0.0
 ## In crew funds, or UNKNOWN. Contracts that pay nothing or don't say need a pay_note.
 @export var pay := 0
 @export var pay_note := ""
@@ -40,8 +39,6 @@ const PLACES := {
 @export var rule := ""
 ## Which room items it can pay.
 @export var reward_pool := ""
-## How many times it allows refuelling on the way.
-@export var fuel_stops := 0
 
 
 ## Every contract in CATALOG_DIR, by file name.
@@ -88,8 +85,6 @@ func problems() -> PackedStringArray:
 			found.append("no %s" % field)
 	if not PLACES.has(place):
 		found.append("unknown place '%s'" % place)
-	if parsecs <= 0.0:
-		found.append("parsecs is %s" % parsecs)
 	if pay < UNKNOWN:
 		found.append("pay is %d" % pay)
 	elif pay <= 0 and pay_note == "":
@@ -100,6 +95,4 @@ func problems() -> PackedStringArray:
 			found.append("%s is %d" % [field, value])
 	if handling_minutes <= 0.0:
 		found.append("handling_minutes is %s" % handling_minutes)
-	if fuel_stops < 0:
-		found.append("fuel_stops is %d" % fuel_stops)
 	return found

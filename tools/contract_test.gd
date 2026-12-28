@@ -1,9 +1,11 @@
 extends SceneTree
-## Checks the contract catalog, the random offers, the trip numbers and what the
+## Checks the contract catalog, the star map, the random offers, the trip numbers and what the
 ## contract terminal's screen says aboard the Jerry-Rig, without a session. Run by contract_test.sh.
 
 const PICKS := 500
-const REACH := ["in range", "fuel stop", "too far", "no thrust"]
+const REACH := ["in range", "fuel stop", "too far", "no thrust", "here"]
+## How far each place is from where a session starts.
+const DISTANCES := {"depot": 6.0, "relay": 9.0, "beacon": 12.0, "yard": 20.0, "colony": 36.0, "survey": 60.0}
 ## Worked out by hand: engines, gas (-1 for full), thrusters shut off, then for each
 ## contract its reach, gas and minutes.
 ## Day one is a scrap thruster (3 gas per parsec, thrust 1) and 40 gas. Fitted is two
@@ -13,13 +15,25 @@ const TRIPS := [
 		"beacon": ["in range", 36.0, 34.0], "inspector": ["fuel stop", 60.0, 55.0],
 		"seeds": ["too far", 108.0, 80.0], "listening": ["too far", 180.0, 136.0]}],
 	["day-one", 18.0, [], {"recycler": ["in range", 18.0, 18.0], "goats": ["too far", 27.0, 26.0],
-		"inspector": ["too far", 60.0, 55.0]}],
+		"inspector": ["fuel stop", 66.0, 59.0]}],  # By the depot, 22 parsecs.
 	["day-one", -1.0, [0], {"recycler": ["no thrust", 0.0, INF], "inspector": ["no thrust", 0.0, INF]}],
 	["day-one", 0.0, [], {"recycler": ["no thrust", 0.0, INF]}],
 	["fitted", -1.0, [], {"recycler": ["in range", 86.4, 7.0], "goats": ["too far", 129.6, 9.3846],
 		"inspector": ["too far", 288.0, 18.0769]}],
 	["fitted", -1.0, [0, 1], {"recycler": ["in range", 14.4, 10.0], "seeds": ["in range", 86.4, 32.0],
 		"listening": ["fuel stop", 144.0, 56.0]}],
+]
+## The same from other places: place, engines, gas, then for each contract its reach,
+## parsecs, gas, minutes and where it must refuel.
+const TRIPS_FROM := [
+	["yard", "day-one", -1.0, {"inspector": ["here", 0.0, 0.0, 15.0, ""], "recycler": ["fuel stop", 16.0, 48.0, 38.0, "lantern"],
+		"goats": ["fuel stop", 29.0, 87.0, 66.0, "lantern berth"], "seeds": ["too far", 16.0, 48.0, 40.0, ""],
+		"listening": ["too far", 40.0, 120.0, 96.0, ""]}],
+	["depot", "day-one", -1.0, {"recycler": ["here", 0.0, 0.0, 6.0, ""], "goats": ["fuel stop", 15.0, 45.0, 38.0, "berth"],
+		"inspector": ["fuel stop", 16.0, 48.0, 47.0, "lantern"]}],
+	["relay", "day-one", -1.0, {"beacon": ["in range", 5.0, 15.0, 20.0, ""], "recycler": ["fuel stop", 15.0, 45.0, 36.0, "berth"]}],
+	# The rocky 6 parsecs to the depot are out of reach, and so is everything else.
+	["berth", "day-one", 15.0, {"recycler": ["too far", 6.0, 18.0, 18.0, ""]}],
 ]
 
 var _failures := 0
@@ -36,12 +50,15 @@ func _run() -> void:
 	var board: Node = ship.get_node("ContractBoard")
 	var engines: Node = ship.get_node("EngineSystem")
 	_check_catalog(board)
+	var ship_state: Node = ship.get_node("ShipState")
+	_check_map(ship_state, board)
 	_check_trips(board, engines)
+	_check_trips_from(ship_state, board, engines)
 	_check_picks(board, engines)
 	await _check_screen(ship, board, engines)
 	await _check_dockets(ship, board)
 	if _failures == 0:
-		print("PASS: %d contracts load, %d trips match, %d picks each hold a gentle one in range, all their text fits the terminal's screen and their dockets" % [
+		print("PASS: %d contracts load, %d trips match, %d picks each hold a gentle one in range, the map holds together, all their text fits the terminal's screen and their dockets" % [
 			board.catalog().size(), TRIPS.reduce(func(sum: int, t: Array) -> int: return sum + t[3].size(), 0), PICKS])
 	quit(1 if _failures else 0)
 
@@ -56,23 +73,64 @@ func _check_catalog(board: Node) -> void:
 	var defs: Array = board.catalog()
 	_check(defs.size() >= 10, "the catalog has %d contracts" % defs.size())
 	var ids := {}
-	var distances := {}
 	for def in defs:
 		for problem: String in def.problems():
 			_check(false, "%s: %s" % [def.resource_path.get_file(), problem])
 		_check(not ids.has(def.id), "two contracts have the id %s" % def.id)
 		_check(def.resource_path.get_file() == def.id + ".tres", "%s has the id %s" % [def.resource_path, def.id])
 		ids[def.id] = true
-		_check(distances.get(def.place, def.parsecs) == def.parsecs, "%s is at two distances" % def.place)
-		distances[def.place] = def.parsecs
 	# The check itself: a blank contract and each bad value are caught.
 	var blank: Resource = defs[0].get_script().new()
-	_check(blank.problems().size() == 13, "a blank contract has only these problems: %s" % ", ".join(blank.problems()))
-	for bad: Array in [["id", " "], ["place", "nowhere"], ["parsecs", -1.0], ["pay", -2], ["danger", 6],
-			["awkwardness", 0], ["handling_minutes", 0.0], ["fuel_stops", -1]]:
+	_check(blank.problems().size() == 12, "a blank contract has only these problems: %s" % ", ".join(blank.problems()))
+	for bad: Array in [["id", " "], ["place", "nowhere"], ["pay", -2], ["danger", 6],
+			["awkwardness", 0], ["handling_minutes", 0.0]]:
 		var def: Resource = board.contract("recycler").duplicate()
 		def.set(bad[0], bad[1])
 		_check(def.problems().size() == 1, "%s = %s isn't caught" % bad)
+
+
+## The map is whole, every place is as far from the start as it should be, and there are
+## two different ways to the depot. A broken map of each kind is caught.
+func _check_map(ship_state: Node, board: Node) -> void:
+	var map: Resource = ship_state.MAP
+	for problem: String in map.problems():
+		_check(false, "star_map.tres: " + problem)
+	_check(ship_state.place == map.start and ship_state.route.is_empty(), "the ship isn't at the start")
+	_check(DISTANCES.size() == board.contract("recycler").PLACES.size(), "not every place has a distance to check")
+	for place: String in DISTANCES:
+		var length: float = map.parsecs(map.routes(map.start, place)[0])
+		_check(length == DISTANCES[place], "%s is %s parsecs from the start" % [place, length])
+	for def in board.catalog():
+		_check(board.check(def).parsecs == DISTANCES[def.place], "%s is %s parsecs off" % [def.id, board.check(def).parsecs])
+	_check(not map.others.is_empty(), "there's no waypoint")
+	var ways: Array = map.routes(map.start, "depot")
+	_check(ways.size() >= 2 and map.parsecs(ways[0]) < map.parsecs(ways[1]) and map.has_rocks(ways[0]) and not map.has_rocks(ways[1]),
+		"the ways to the depot aren't a short rocky one and a longer clear one: %s" % [ways])
+	for bad: Array in [["start", "nowhere"], ["fuel", ["nowhere"]], ["others", {}],
+			["lanes", map.lanes.slice(1) + [{"between": ["berth", "nowhere"], "parsecs": 1.0, "rocks": false}]],
+			["lanes", map.lanes + [{"between": ["depot", "berth"], "parsecs": 1.0, "rocks": false}]],
+			["lanes", map.lanes + [{"between": ["depot", "yard"], "parsecs": 0.0, "rocks": false}]],
+			["lanes", map.lanes + [{"between": ["depot", "yard"], "parsecs": 1.0}]],
+			["lanes", map.lanes.filter(func(lane: Dictionary) -> bool: return not "survey" in lane.between)]]:
+		var broken: Resource = map.get_script().new()
+		broken.start = bad[1] if bad[0] == "start" else map.start
+		for field: String in ["others", "fuel", "lanes"]:
+			broken.get(field).assign(bad[1] if bad[0] == field else map.get(field))
+		_check(not broken.problems().is_empty(), "%s = %s isn't caught" % bad)
+
+
+## Trips from other places than the start.
+func _check_trips_from(ship_state: Node, board: Node, engines: Node) -> void:
+	for from: Array in TRIPS_FROM:
+		ship_state.place = from[0]
+		engines.set_start(from[1], from[2])
+		for id: String in from[3]:
+			var want: Array = from[3][id]
+			var got: Dictionary = board.check(board.contract(id))
+			_check([REACH[got.reach], got.parsecs, " ".join(got.stops)] == [want[0], want[1], want[4]]
+					and absf(got.gas - want[2]) < 0.001 and absf(got.minutes - want[3]) < 0.001,
+				"%s from %s with %s, %s gas: %s, not %s" % [id, from[0], from[1], from[2], got, want])
+	ship_state.place = ship_state.MAP.start
 
 
 func _check_trips(board: Node, engines: Node) -> void:
@@ -120,14 +178,20 @@ func _check_picks(board: Node, engines: Node) -> void:
 ## Every contract's text fits the screen on both pages, whatever the engines do, and
 ## says the right things. The screen changes when the engines do.
 func _check_screen(ship: Node, board: Node, engines: Node) -> void:
-	const RANGES := ["In range", "In range, 1 fuel stop", "Too far for this ship", "Too far for this ship"]
+	const RANGES := ["In range", "In range, %d fuel stop", "Too far for this ship", "Too far for this ship", "The ship is there"]
+	var ship_state: Node = ship.get_node("ShipState")
+	var map: Resource = ship_state.MAP
 	var terminal: Node = ship.get_node("ContractTerminal")
 	var screen: Control = terminal.screen
-	for place: String in board.contract("recycler").PLACES:
+	for place: String in map.places():
 		_check(screen.SPOTS.has(place), "%s isn't on the terminal's map" % place)
 	var pages := 0
-	for start: Array in [["day-one", -1.0], ["day-one", 0.0], ["fitted", -1.0]]:
+	var starts := [["day-one", 0.0, map.start], ["fitted", -1.0, map.start]]
+	for place: String in map.places():
+		starts.append(["day-one", -1.0, place])
+	for start: Array in starts:
 		engines.set_start(start[0], start[1])
+		ship_state.place = start[2]
 		for def in board.catalog():
 			var others: Array = board.catalog().filter(func(d) -> bool: return d != def)
 			var ids: Array = [def.id] + others.slice(0, 4).map(func(d) -> String: return d.id)
@@ -138,18 +202,22 @@ func _check_screen(ship: Node, board: Node, engines: Node) -> void:
 					terminal.page = page
 					var text := await _drawn(screen)
 					pages += 1
-					var what := "%s's %s with %s, %s gas" % [def.id, page, start[0], start[1]]
+					var what := "%s's %s with %s, %s gas, from %s" % [def.id, page, start[0], start[1], start[2]]
 					_check_fits(screen, what)
-					var wanted: Array[String] = [def.title, def.place_name(), RANGES[trip.reach]]
+					var wanted: Array[String] = [def.title, def.place_name(),
+						RANGES[trip.reach] % trip.stops.size() if trip.reach == 1 else RANGES[trip.reach]]
 					if page == "map":
 						wanted.append_array([def.kind, def.cargo, def.rule, def.reward_pool, def.client_line, def.pay_note])
-						_check(text.contains("Refuel") == (trip.reach == 1 and def.place != "depot"), "%s: the fuel stop is wrong" % what)
+						_check(text.count("Refuel") == trip.stops.size(), "%s: the fuel stops are wrong" % what)
+						_check(text.contains("%d pc" % trip.parsecs), "%s doesn't say how far it is" % what)
+						_check(text.contains("| You |") == (trip.reach != 4), "%s: the ship's place is wrong" % what)
 					for part in wanted:
 						_check(part == "" or text.contains(part), "%s doesn't say '%s': %s" % [what, part, text])
 					_check(text.contains("TAKEN") == (taken != ""), "%s doesn't show whether it's taken" % what)
 					if def.pay == -1:
 						_check(text.count("?") >= (3 if page == "map" else 2), "%s doesn't show what's unknown: %s" % [what, text])
 
+	ship_state.place = map.start
 	engines.set_start("day-one", -1.0)
 	board.state = {"offers": ["recycler"], "showing": "recycler", "taken": ""}
 	terminal.page = "map"

@@ -7,15 +7,18 @@
 # joiners when the host's log says that what they should find is there.
 #
 # The host offers seeds, inspector and goats, and trips run at 100x (--travel-scale=100).
-# The inspector is 20 parsecs off and needs a fuel stop. On one scrap thruster that's
-# 40 minutes, so 24 s here, at 0.8333 parsecs/s.
+# The inspector is 20 parsecs off, by Lantern Stop. On one scrap thruster that's
+# 40 minutes, so 24 s here, at 0.8333 parsecs/s. The host starts with 25 gas, enough
+# for the 7 parsecs to Lantern Stop, which fills the tank for the other 13.
 #   client (--bot-travel)      holds E on the lever with no docket clipped, with one too
 #                              far, and with no thrust (all refused). A tap does nothing.
 #                              Then it leaves, is refused a second time, can't take the
 #                              docket off and asks for it anyway (refused), unhooks the
 #                              only thruster, connects it again, and repairs the
 #                              recycler. Once there it's refused the lever, takes the
-#                              docket off, clips it again and leaves again.
+#                              docket off, clips it again and is refused, because the
+#                              ship is there. Then it takes it off and leaves
+#                              for the goats, 29 parsecs from there.
 #   host (--bot-travel-host)   prints the dockets, stops and starts the thruster, turns
 #                              gravity off, fails the recycler on the way, and quits
 #                              with the ship on its second trip.
@@ -26,8 +29,9 @@
 # trip the host sent, and the same distance and time left. The trip takes 24 s, not
 # counting the stop. The console says the right thing on every peer, and the alarm
 # instead during it. The window is given ShipState's speed on every peer, its stars move
-# while the ship does and are still when it is. Nothing loose moves, with gravity off. Every peer's trip is reset
-# after the session.
+# while the ship does and are still when it is. Nothing loose moves, with gravity off.
+# The tank fills once, on the way, on every peer. After arriving, every peer measures
+# from there. Every peer's trip is reset after the session.
 #
 # Alongside, on PORT + 10, a host alone flies 6 parsecs with fitted-out engines
 # (--bot-travel-fitted) and shuts two of them off and on again on the way. The speed
@@ -74,7 +78,7 @@ wait_for() {  # wait_for PATTERN WHAT: until a line of the host's log matches
 		sleep 0.2
 	done
 }
-run host "$PORT" --host --bot-travel-host --contracts=seeds,inspector,goats --travel-scale=100
+run host "$PORT" --host --bot-travel-host --contracts=seeds,inspector,goats --travel-scale=100 --fuel=25
 run fitted "$((PORT + 10))" --host --bot-travel-fitted --contracts=recycler --travel-scale=10 --engine-preset=fitted
 wait_for "^\[net\] hosting" "hosting"
 run client "$PORT" --join=127.0.0.1 --bot-travel --quit-on-end
@@ -100,7 +104,7 @@ CLIENT="$(sed -n 's/.*connected as peer \([0-9]*\).*/\1/p' "$LOG_DIR/client.log"
 
 # trips LOG: each new phase, contract and speed a peer had, and the host's refusals.
 trips() {
-	sed -n -e "s/$CLIENT/client/" -e 's/^\[ship\] \(refused .*\)/\1/p' -e 's/^\[ship\] \(parked\) t=.*/\1/p' \
+	sed -n -e "s/$CLIENT/client/" -e 's/^\[ship\] \(refused .*\)/\1/p' -e 's/^\[ship\] \(parked at [a-z]*\) t=.*/\1/p' \
 		-e 's/^\[ship\] \([a-z]* [a-z]*\) .* speed \([0-9.]*\),.*/\1 \2/p' -e 's/^\[item\] \(Docket. denied .*\)/\1/p' "$1"
 }
 diff - <(trips "$H") <<END || fail "the host's trip isn't the expected one (<)"
@@ -114,14 +118,15 @@ travelling inspector 0.0000
 travelling inspector 0.8333
 arrived inspector 0.0000
 refused client: the ship has already arrived
-parked
-travelling inspector 0.8333
+parked at yard
+refused client: the ship is already there
+travelling goats 0.8333
 END
 moves() { trips "$1" | { grep -vE "^refused|denied" || true; }; }
 diff <(moves "$H") <(moves "$LOG_DIR/client.log") || fail "the client's trip isn't the host's (<)"
 diff <(moves "$H" | sed 1d) <(moves "$LOG_DIR/late.log") || fail "the late joiner's trip isn't the host's (<)"
 diff <(moves "$H" | sed 1,3d) <(moves "$LOG_DIR/after.log") || fail "the second late joiner's trip isn't the host's (<)"
-[ "$(grep -c "^\[ship\] can't leave" "$LOG_DIR/client.log")" -eq 5 ] || fail "the client wasn't told why each time"
+[ "$(grep -c "^\[ship\] can't leave" "$LOG_DIR/client.log")" -eq 6 ] || fail "the client wasn't told why each time"
 
 # How long it took, without the stop.
 TOOK="$(awk '/^\[ship\]/ && match($0, /t=[0-9.]+$/) {
@@ -130,6 +135,23 @@ TOOK="$(awk '/^\[ship\]/ && match($0, /t=[0-9.]+$/) {
 		moving = /travelling/ && !/speed 0\.0000/; from = t
 		if (/arrived/) { printf "%.2f", sum; exit } }' "$H")"
 awk -v took="$TOOK" 'BEGIN { exit !(took > 23.5 && took < 24.8) }' || fail "the trip took $TOOK s, not 24"
+# It filled up on the way, once, and every peer saw that.
+awk '/^\[ship\] travelling inspector/ { going = 1 } /^\[ship\] arrived/ { going = 0 }
+	/^\[engine\]/ && going && was ~ /^25\./ && $2 ~ /^40\./ { filled++ } /^\[engine\]/ { was = $2 }
+	/^\[main\] trip travelling inspector/ { split($5, at, "/")
+		if ((at[1] < 6.9 && was !~ /^25\./) || (at[1] > 7.9 && was !~ /^40\./)) { print at[1] " parsecs with " was; bad = 1 } }
+	END { exit bad || filled != 1 }' "$H" || fail "the ship didn't refuel at Lantern Stop"
+for name in client late; do
+	[ "$(sed -n 's/^\[engine\] \([0-9.]*\)\/40 gas.*/\1/p' "$LOG_DIR/$name.log" | uniq | tail -n 2 | tr '\n' ' ')" = "25.0 40.0 " ] || fail "$name didn't see the ship refuel"
+done
+# The routes, and where everyone measures from afterwards: the seeds are 16 parsecs from
+# the yard, and were 36 from the start.
+for name in host client late after; do
+	awk '/^\[ship\] travelling goats .* on yard>lantern>berth>relay/ { found = 1 } END { exit !found }' "$LOG_DIR/$name.log" || fail "$name didn't see the second route"
+	awk '/session ended/ { exit } /^\[main\] contracts/ { last = $0 } END { exit last !~ /showing seeds .*: 48\.0 gas 40\.0 min too far/ }' "$LOG_DIR/$name.log" \
+		|| fail "$name doesn't measure from where the ship is"
+done
+awk '/^\[main\] contracts .* showing seeds .*: 108\.0 gas 80\.0 min too far/ { found = 1 } END { exit !found }' "$LOG_DIR/client.log" || fail "the client didn't measure from the start"
 # It stopped and carried on at the same place.
 awk '/^\[ship\] travelling/ { split($4, at, "/"); if (++n == 2) stop = at[1]; if (n == 3) { exit !(stop > 0 && at[1] - stop < 0.05 && at[1] >= stop) } }' "$H" \
 	|| fail "the ship didn't carry on from where it stopped"
@@ -213,7 +235,7 @@ awk '/^\[game\] gravity off/ { go = 1 }
 
 # The host quits with the ship on its way. It logs nothing after that.
 for name in client late after; do
-	grep -q "^\[main\] trip after session end: parked$" "$LOG_DIR/$name.log" || fail "$name's trip wasn't reset"
+	grep -q "^\[main\] trip after session end: parked at berth$" "$LOG_DIR/$name.log" || fail "$name's trip wasn't reset"
 done
 
 # 6 parsecs on thrust 13 take the least there is, 1 minute. On 8 they take 1.5, on 3
@@ -228,8 +250,9 @@ arrived recycler 0.0000
 END
 
 echo "PASS: a trip matches on every peer:"
-echo "      left by holding the lever, refused 5 ways and told why; 40 minutes at 100x took $TOOK s and a stop"
+echo "      left by holding the lever, refused 6 ways and told why; 40 minutes at 100x took $TOOK s and a stop"
 echo "      the docket stayed locked until arriving; the recycler failed and was repaired on the way; nothing loose moved"
 echo "      the stars in every window moved with the ship and stopped with it"
+echo "      it refuelled at Lantern Stop on the way; afterwards every peer measured from Morrow Yard, and the next trip left from there"
 echo "      two late joiners found it stopped partway and arrived; every trip reset with the session; the speed follows the thrusters"
 rm -rf "$LOG_DIR"

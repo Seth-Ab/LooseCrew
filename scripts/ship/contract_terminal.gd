@@ -116,6 +116,8 @@ func docket_problem(contract_id: String) -> String:
 			return "no thrust, start a thruster first"
 		ContractBoard.Reach.TOO_FAR:
 			return "too far for this ship"
+		ContractBoard.Reach.HERE:
+			return "the ship is already there"
 	return ""
 
 

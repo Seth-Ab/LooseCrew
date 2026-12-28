@@ -153,7 +153,8 @@ func _check_bridge() -> void:
 	for def: Resource in ship.get_node("ContractBoard").catalog():
 		ship_state.contract_id = def.id
 		seen[def.place] = true
-		for trip: Array in [[1, def.parsecs / 36000.0, "600:00 LEFT"], [1, 0.0, "STOPPED: NO THRUST"], [2, 0.0, "ARRIVED AT"]]:
+		ship_state.route = ship_state.MAP.routes(ship_state.MAP.start, def.place)[0]
+		for trip: Array in [[1, ship_state.trip_parsecs() / 36000.0, "600:00 LEFT"], [1, 0.0, "STOPPED: NO THRUST"], [2, 0.0, "ARRIVED AT"]]:
 			ship_state.phase = trip[0]
 			ship_state.speed = trip[1]
 			console._process(0.0)
@@ -163,6 +164,7 @@ func _check_bridge() -> void:
 	_check(seen.size() == load("res://scripts/systems/contract_def.gd").PLACES.size(), "not every place has a contract to check the console with")
 	ship_state.phase = parked
 	ship_state.contract_id = ""
+	ship_state.route = PackedStringArray()
 	ship_state.speed = 0.0
 	print("  console: %d lines at most, and a trip to any of %d places, all inside the screen" % [most, seen.size()])
 

@@ -3,7 +3,9 @@
 #
 # First, without a session (contract_test.gd): every contract in assets/contracts/
 # loads and is complete, the random offers are four or five different ones with a
-# gentle one in range, gas, reach and minutes match numbers worked out by hand, and
+# gentle one in range, gas, reach and minutes match numbers worked out by hand,
+# from the start and from other places, the star map (assets/star_map.tres) holds
+# together with two ways to the depot, and
 # every contract's text fits both pages of the terminal's screen.
 # A host without --contracts then puts up a random four or five.
 #

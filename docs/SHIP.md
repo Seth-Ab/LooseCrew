@@ -180,6 +180,8 @@ The ship has four thruster bays and one shared gas tank.
 | Efficient | 1.2 | 1.5 | Sips gas, takes its time |
 | Heavy | 6 | 5 | Very fast, very thirsty |
 
+From where a session starts, by the shortest route on the star map (`assets/star_map.tres`):
+
 | Trip | Parsecs |
 | --- | --- |
 | Fuel depot | 6 |

@@ -2392,9 +2392,19 @@ func _bot_steps() -> Array:
 				["a second late joiner, and the docket in reach", func() -> bool: return _bot_told("after") and at_docket.call(), _interact],
 				["the ship to be parked", func() -> bool: return ship.phase == ShipState.Phase.PARKED and has_docket.call(),
 					func() -> void: _bot_tell("parked")],
-				# Leave again, so the host quits with the ship on its way.
 				["everyone to see it parked", func() -> bool: return _bot_told("leave") and _bot_aims_at(clip), _interact],
 				["inspector taken again", func() -> bool: return board.state.taken == "inspector", to_lever],
+				["the lever, for where the ship is", at_lever, press],
+				["to be told it's there", told_why.bind("the ship is already there"),
+					func() -> void: let_go.call(); to_clip.call()],
+				["Docket2 on the clip in reach", at_docket, _interact],
+				["inspector given up", func() -> bool: return board.state.taken == "" and has_docket.call(), func() -> void: _bot_tell("here")],
+				# Leave again from there, so the host quits with the ship on its way.
+				["the host to print goats", func() -> bool: return _bot_docket_word() == "3 slot", to_slot],
+				["Docket3 in reach", at_docket, _interact],
+				["Docket3 in hand", has_docket, to_clip],
+				["the clip in reach a last time", _bot_aims_at.bind(clip), _interact],
+				["goats taken", func() -> bool: return board.state.taken == "goats", to_lever],
 				["the lever a last time", at_lever, press],
 				["the ship to leave again", func() -> bool: return ship.is_travelling(), func() -> void: let_go.call(); _bot_tell("again")],
 			]
@@ -2417,6 +2427,7 @@ func _bot_steps() -> Array:
 					func() -> void: get_tree().get_first_node_in_group("ship_systems").host_fail()],
 				["the ship to arrive", func() -> bool: return ShipState.find(get_tree()).phase == ShipState.Phase.ARRIVED, func() -> void: pass],
 				["all to see it parked", _bot_all_told.bind("parked", 3), func() -> void: _bot_tell("leave")],
+				["the client to try leaving for here", _bot_told.bind("here"), print_docket.bind("goats")],
 				["all to see it leave again", _bot_all_told.bind("again", 3), func() -> void: get_tree().quit()],
 			]
 		"travel-late", "travel-after":

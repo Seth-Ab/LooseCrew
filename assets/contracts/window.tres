@@ -9,7 +9,6 @@ kind = "Fragile"
 title = "One very large window"
 client_line = "It's for a wall that's already been removed."
 place = "relay"
-parsecs = 9.0
 pay = 650
 danger = 2
 awkwardness = 4

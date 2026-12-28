@@ -108,6 +108,12 @@ func fuel_range() -> float:
 	return state.fuel / use if use > 0.0 else 0.0
 
 
+## How far a full tank would last, in parsecs. 0 when nothing runs.
+func full_range() -> float:
+	var use := gas_per_parsec()
+	return capacity() / use if use > 0.0 else 0.0
+
+
 ## How much gas the fitted cells hold when full.
 func capacity() -> float:
 	return state.cells * EngineView.CELL
@@ -183,6 +189,15 @@ func _on_upgrades_changed() -> void:
 		return
 	state.cells = _cells()
 	state.fuel = minf(state.fuel, capacity())
+	_apply_state.rpc(state)
+
+
+## Host only. Fills every cell, at a place with fuel (ShipState). It's free until there
+## are funds.
+func host_refuel() -> void:
+	if not _started or not multiplayer.is_server() or not Network.is_in_session() or state.fuel >= capacity():
+		return
+	state.fuel = capacity()
 	_apply_state.rpc(state)
 
 

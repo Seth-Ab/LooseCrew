@@ -6,8 +6,8 @@ extends Node
 ## Authority: the host picks the offers when the session starts and owns `state`.
 ## It sends the whole of it as a reliable RPC on every change, and to a peer when
 ## it connects. Contracts travel as ids, because every peer has the same catalog
-## (ContractDef). check() works from EngineSystem's replicated state, so every
-## peer gets the same answer without it being sent.
+## (ContractDef). check() works from what EngineSystem and ShipState replicate, so
+## every peer gets the same answer without it being sent.
 
 ## The state changed, on every peer.
 signal changed
@@ -15,13 +15,14 @@ signal changed
 signal taken_changed(id: String)
 
 ## Whether the ship, as it is now, can fly a contract.
-enum Reach { IN_RANGE, FUEL_STOP, TOO_FAR, NO_THRUST }
+enum Reach { IN_RANGE, FUEL_STOP, TOO_FAR, NO_THRUST, HERE }
 
 const REACH_NAMES := {
 	Reach.IN_RANGE: "in range",
 	Reach.FUEL_STOP: "in range with a fuel stop",
 	Reach.TOO_FAR: "too far",
 	Reach.NO_THRUST: "no thrust",
+	Reach.HERE: "already there",
 }
 const MIN_OFFERS := 4
 const MAX_OFFERS := 5
@@ -89,26 +90,35 @@ func taken() -> ContractDef:
 	return contract(state.taken)
 
 
-## What the ship can do with a contract as it is now: "reach" (a Reach), "gas" the
-## trip uses, and "minutes" with handling. With no thrust, gas is 0 and minutes INF.
-## A fuel stop fills the tank. Where the stop is waits for the route chart.
+## What the ship can do with a contract from where it is now, or during a trip from
+## where it left: "reach" (a Reach), "route" (see StarMap) and its "parsecs", "stops"
+## (the places it must refuel at), "gas" the trip uses, and "minutes" with handling.
+## With no thrust, gas is 0 and minutes INF. Until there's a chart to choose on, the
+## route is the shortest in reach, or the shortest of all if none is.
 func check(def: ContractDef) -> Dictionary:
 	var engines := EngineSystem.find(get_tree())
+	var map := ShipState.MAP
+	var ship := ShipState.find(get_tree())
+	var routes := map.routes(ship.measured_from(), def.place)
+	var trip := {"reach": Reach.NO_THRUST, "route": routes[0], "parsecs": map.parsecs(routes[0]),
+		"stops": PackedStringArray(), "gas": 0.0, "minutes": INF}
+	if routes[0].size() == 1:
+		# On the way it has left, but it could still go back.
+		return trip.merged({"reach": Reach.IN_RANGE if ship.is_travelling() else Reach.HERE, "minutes": def.handling_minutes}, true)
 	if engines == null or engines.thrust() <= 0.0:
-		return {"reach": Reach.NO_THRUST, "gas": 0.0, "minutes": INF}
-	var gas := engines.trip_gas(def.parsecs)
-	var fuel: float = engines.state.fuel
-	var reach := Reach.TOO_FAR
-	if _covers(fuel, gas):
-		reach = Reach.IN_RANGE
-	elif _covers(fuel + def.fuel_stops * engines.capacity(), gas):
-		reach = Reach.FUEL_STOP
-	return {"reach": reach, "gas": gas, "minutes": engines.trip_minutes(def.parsecs) + def.handling_minutes}
-
-
-## A trip that uses the very last of the gas still counts.
-static func _covers(fuel: float, gas: float) -> bool:
-	return fuel > gas or is_equal_approx(fuel, gas)
+		return trip
+	trip.reach = Reach.TOO_FAR
+	for route in routes:
+		var plan := map.plan(route, engines.fuel_range(), engines.full_range())
+		if plan.reached:
+			trip.reach = Reach.FUEL_STOP if plan.stops else Reach.IN_RANGE
+			trip.route = route
+			trip.parsecs = map.parsecs(route)
+			trip.stops = plan.stops
+			break
+	trip.gas = engines.trip_gas(trip.parsecs)
+	trip.minutes = engines.trip_minutes(trip.parsecs) + def.handling_minutes
+	return trip
 
 
 ## For logs, for example "recycler,goats,window,beacon showing goats taken none:
@@ -137,7 +147,7 @@ func pick_offers() -> Array[String]:
 	var gentle := _catalog.filter(func(def: ContractDef) -> bool: return def.is_gentle())
 	var near := gentle.filter(func(def: ContractDef) -> bool: return check(def).reach == Reach.IN_RANGE)
 	if near.is_empty():
-		gentle.sort_custom(func(a: ContractDef, b: ContractDef) -> bool: return a.parsecs < b.parsecs)
+		gentle.sort_custom(func(a: ContractDef, b: ContractDef) -> bool: return check(a).parsecs < check(b).parsecs)
 		near = [gentle[0]]
 	var sure: ContractDef = near.pick_random()
 	var others := _catalog.filter(func(def: ContractDef) -> bool: return def != sure)
