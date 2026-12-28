@@ -1463,11 +1463,15 @@ func _bot_steps() -> Array:
 				[22.0, func() -> void: _bot_teleport(Vector3(-5.0, 0.1, -0.1))],     # spares shelf
 				[22.5, func() -> void: _bot_named("AirTank2").request_pickup()],
 				[23.5, func() -> void: _bot_named("AirTank2").request_wear()],
-				[24.5, func() -> void: _bot_named("AirTank2").request_pickup()],
+				[25.0, func() -> void: _bot_named("AirTank2").request_pickup()],
 			]
 		"late":
 			return [
 				[1.0, func() -> void: _bot_teleport(Vector3(1.8, 0.1, 5.6))],       # engine room
+				# Wear a tank, then hold it until the blackout drops it.
+				[1.5, func() -> void: _bot_named("AirTank4").request_pickup()],
+				[2.5, func() -> void: _bot_named("AirTank4").request_wear()],
+				[4.0, func() -> void: _bot_named("AirTank4").request_pickup()],
 			]
 		"look":
 			return [
