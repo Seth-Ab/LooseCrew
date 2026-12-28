@@ -47,6 +47,7 @@ Closes #
 | `tools/contract_test.sh` | | |
 | `tools/travel_test.sh` | | |
 | `tools/upgrades_test.sh` | | |
+| `tools/controls_test.sh` | | |
 | `tools/look_test.sh` | | |
 | `tools/settings_test.sh` | | |
 | `tools/rooms_test.sh` | | n/a |

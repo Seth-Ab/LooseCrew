@@ -89,6 +89,10 @@ extends CharacterBody3D
 ##   Leaving:     hold E on the lever at the port end of the pilot's desk to
 ##                leave for the taken job's place (FlightLever). The docket is
 ##                then locked on the desk until the ship arrives.
+##   Controls:    tap E on a button or a switch, or hold E to turn a key
+##                (HandControl). Hold E on a dial or a number wheel and move the
+##                mouse to turn it (TurnControl): the view stays still meanwhile.
+##                Letting go of E, moving away, an alarm or a blackout ends it.
 ##   Air tanks:   E with a tank in hand (and nothing targeted) puts it on your
 ##                back, dropping the one you wore. E with empty hands (and
 ##                nothing targeted) takes the worn tank back into your hand.
@@ -611,7 +615,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_released("roll_right"):
 		_roll_right_blocked = false
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_turn(Settings.mouse_look(event.screen_relative) * MOUSE_SENSITIVITY)
+		_mouse_moved(event.screen_relative)
 	elif using_terminal() and _drive_terminal(using_terminal(), event):
 		pass
 	elif event.is_action_pressed("interact"):
@@ -622,11 +626,24 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.is_action_pressed("roll_right"):
 				_roll_right_blocked = true
 	elif event.is_action_released("interact"):
-		_hold_target = null
+		_end_hold()
 	elif event.is_action_pressed("drop") and held_item():
 		_throw_charge = 0.0
 	elif event.is_action_released("drop") and _throw_charge >= 0.0:
 		_throw()
+
+
+## The mouse turns the dial in hand, or else the view.
+func _mouse_moved(pixels: Vector2) -> void:
+	if turning():
+		turning().turn(pixels * Settings.values.mouse_sensitivity / 100.0)
+	else:
+		_turn(Settings.mouse_look(pixels) * MOUSE_SENSITIVITY)
+
+
+## The dial or number wheel this player is turning, or null.
+func turning() -> TurnControl:
+	return _hold_target as TurnControl
 
 
 ## The contract terminal, while this player is using it, or null.
@@ -667,7 +684,9 @@ func _pull_if_held(terminal: ContractTerminal) -> void:
 
 
 ## For something that takes holding E: calls its held() once E has been down for its
-## HOLD_MS. Letting go, looking away or losing the keys before that ends it.
+## HOLD_MS. Letting go, looking away or losing the keys before that ends it. A
+## HandControl hears of the end too (let_go()), and can end it itself (keeps_hold()).
+## A TurnControl has no HOLD_MS: it's held for as long as E is down.
 func hold_interact(target: Node) -> void:
 	_hold_target = target
 	_hold_ms = Time.get_ticks_msec()
@@ -676,12 +695,20 @@ func hold_interact(target: Node) -> void:
 func _update_hold() -> void:
 	if _hold_target == null:
 		return
-	if _keys_taken() or is_blacked_out() or interact_target() != _hold_target \
-			or not (bot or Input.is_action_pressed("interact")):
-		_hold_target = null
-	elif Time.get_ticks_msec() - _hold_ms >= _hold_target.HOLD_MS:
+	if _keys_taken() or is_blacked_out() or not (bot or Input.is_action_pressed("interact")) \
+			or (_hold_target is HandControl and not _hold_target.keeps_hold(self)) \
+			or (not turning() and interact_target() != _hold_target):
+		_end_hold()
+	elif not turning() and Time.get_ticks_msec() - _hold_ms >= _hold_target.HOLD_MS:
 		_hold_target.held()
-		_hold_target = null
+		_end_hold()
+
+
+func _end_hold() -> void:
+	var target := _hold_target
+	_hold_target = null
+	if target is HandControl:
+		target.let_go()
 
 
 # --- Simulation (owning peer) ------------------------------------------------
@@ -866,7 +893,7 @@ func _start_upright() -> void:
 func _roll_input() -> float:
 	if bot:
 		return _bot_roll
-	if input_locked:
+	if input_locked or turning():
 		return 0.0
 	var right := 0.0 if _roll_right_blocked else Input.get_action_strength("roll_right")
 	return Input.get_action_strength("roll_left") - right
@@ -1550,7 +1577,9 @@ func hud_state() -> Dictionary:
 		hint = "LMB: grab %s" % crew_name(grabs.peer_id())
 	elif target is Player and item:
 		hint = "E: hand %s to %s" % [item.display_name, crew_name(target.peer_id())]
-	elif target is FlightLever:
+	elif turning():
+		hint = turning().hold_hint()
+	elif target is FlightLever or target is HandControl:
 		hint = target.hold_hint()
 	elif target and target.has_method("interact_hint"):
 		var works: bool = not target.has_method("can_interact") or target.can_interact()
@@ -1601,7 +1630,7 @@ func hud_state() -> Dictionary:
 	var charge := -1.0
 	if _terminal_press_ms >= 0:
 		charge = clampf(float(Time.get_ticks_msec() - _terminal_press_ms) / TAP_MS, 0.0, 1.0)
-	elif _hold_target:
+	elif _hold_target and not turning():
 		charge = clampf(float(Time.get_ticks_msec() - _hold_ms) / _hold_target.HOLD_MS, 0.0, 1.0)
 	elif _push_charge >= 0.0:
 		charge = clampf(_push_charge / CHARGE_TIME_S, 0.0, 1.0)
