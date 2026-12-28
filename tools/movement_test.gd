@@ -70,9 +70,9 @@ const MOVE_KEYS: Array[String] = ["move_forward", "move_right", "move_back", "mo
 ## "deck_route" (optional): another such route. Without "pull_to_y" it starts by
 ## gripping the floor at "start", and nothing moves by hand.
 ## "railing" (optional): "starts" to walk into a railing from, facing "yaw",
-## staying in "deck", and a floor area "under" the deck that must have "headroom"
+## staying in "deck", and floor areas "under" the deck that must have "headroom"
 ## (m) clear of anything solid.
-## "under_upgraded" is that area when every upgrade is fitted.
+## "under_upgraded" is those areas when every upgrade is fitted.
 ## "sealed_from" (optional): eye positions that must see only the ship's inside.
 ## "stabilizer" (optional): the gravity stabilizer's path under Main, "stand"
 ## (feet) to work its controls from, and "aisle": [feet, yaw, the z to walk to],
@@ -161,6 +161,7 @@ const WORLDS := {
 			# Onto the platform, short of its guard rail.
 			["bridge ladder", Vector3(0.0, 3.55, -5.5), 0.0, 2.1],
 			["observation deck", Vector3(0.0, 3.55, 2.5), PI, 2.6],
+			["electrical room", Vector3(3.0, 3.55, 5.3), -PI / 2.0, 2.6],
 		],
 		"bridge_climb": {
 			"ladder": [Vector3(-2.05, 0.05, -7.7), -PI / 2.0],  # facing +x, at the rungs
@@ -186,29 +187,31 @@ const WORLDS := {
 		# The observation deck: walk into the railing at each x, facing the
 		# stern. Over "under", nothing solid is lower than "headroom".
 		"railing": {
-			"starts": [Vector3(-6.3, 3.55, 5.6), Vector3(-1.0, 3.55, 5.0), Vector3(1.5, 3.55, 5.0), Vector3(4.9, 3.55, 5.0)],
+			"starts": [Vector3(-6.3, 3.55, 5.6), Vector3(-1.0, 3.55, 5.0), Vector3(1.0, 3.55, 5.0), Vector3(3.3, 3.55, 5.0)],
 			"yaw": PI,
-			"deck": AABB(Vector3(-6.85, 3.4, 4.15), Vector3(12.35, 1.5, 2.27)),
-			"under": AABB(Vector3(-6.7, 0.0, 4.9), Vector3(9.6, 0.0, 1.5)),  # To the stabilizer.
-			"under_upgraded": AABB(Vector3(-6.1, 0.0, 4.9), Vector3(9.0, 0.0, 1.5)),  # Clear of the battery.
+			"deck": AABB(Vector3(-6.85, 3.4, 4.15), Vector3(10.8, 1.5, 2.27)),
+			# To the stabilizer, and past it to the starboard wall, under the electrical room.
+			"under": [AABB(Vector3(-6.7, 0.0, 4.9), Vector3(9.6, 0.0, 1.5)), AABB(Vector3(5.6, 0.0, 4.4), Vector3(1.0, 0.0, 2.0))],
+			# Clear of the battery and the fuel pump.
+			"under_upgraded": [AABB(Vector3(-6.1, 0.0, 4.9), Vector3(9.0, 0.0, 1.5)), AABB(Vector3(5.6, 0.0, 4.4), Vector3(0.85, 0.0, 2.0))],
 			"headroom": 3.2,
 		},
-		# Push off the engine room floor beside the stabilizer, up past the deck's
-		# open end to the ceiling, and in over the deck. Along the deck and over the
-		# railing and the gas tank to the stern, between the thruster bays, down to
-		# the floor, and back over the railing.
+		# Push off the engine room floor at the stern to the ceiling, in over the
+		# railing, and along it. In through the electrical room's doorway and
+		# out again, along the deck, and back over the railing and the gas tank to the
+		# stern, between the thruster bays, and down to the floor.
 		"deck_route": {
-			"start": [Vector3(6.15, 0.05, 5.3), -PI / 2.0],
+			"start": [Vector3(-1.2, 0.05, 10.3), 0.0],
 			"legs": [
-				[Vector3(6.15, 6.5, 5.3), AABB(Vector3(5.5, 3.4, 4.15), Vector3(1.35, 1.8, 2.27)), true],
-				[Vector3(3.6, 4.6, 6.42), AABB(Vector3(-6.85, 3.4, 4.15), Vector3(12.35, 1.8, 2.27)), true],
-				[Vector3(-2.5, 5.4, 4.15), AABB(Vector3(-6.85, 3.4, 4.15), Vector3(5.85, 1.8, 2.27)), true],
-				[Vector3(-2.6, 6.5, 5.6), AABB(Vector3(-6.85, 3.9, 4.15), Vector3(5.85, 1.3, 2.27)), true],
+				[Vector3(-1.2, 6.5, 9.6), AABB(Vector3(-2.45, 3.8, 8.0), Vector3(4.9, 1.4, 3.0)), true],
+				[Vector3(-1.6, 6.3, 4.15), AABB(Vector3(-6.85, 3.4, 4.15), Vector3(5.85, 1.8, 2.0)), true],
+				[Vector3(3.2, 4.6, 6.42), AABB(Vector3(2.2, 3.4, 4.8), Vector3(1.7, 1.8, 1.62)), true],
+				[Vector3(5.5, 5.3, 4.6), AABB(Vector3(4.6, 3.4, 4.4), Vector3(1.9, 0.9, 2.0)), true],
+				[Vector3(2.5, 5.1, 6.0), AABB(Vector3(-6.85, 3.4, 4.15), Vector3(10.6, 1.8, 2.27)), true],  # It slides a long way.
+				[Vector3(-2.6, 6.5, 5.9), AABB(Vector3(-6.85, 3.9, 4.15), Vector3(5.85, 1.3, 2.27)), true],
 				[Vector3(-0.8, 6.5, 5.6), AABB(Vector3(-2.4, 3.9, 4.15), Vector3(2.4, 1.3, 2.27)), true],
 				[Vector3(-1.2, 6.3, 11.85), AABB(Vector3(-2.45, 3.0, 9.5), Vector3(4.9, 2.2, 2.35)), true],
 				[Vector3(-1.2, 0.0, 10.3), AABB(Vector3(-2.45, -0.1, 9.06), Vector3(4.9, 1.2, 2.8)), true],
-				[Vector3(-1.2, 6.5, 9.6), AABB(Vector3(-2.45, 3.8, 8.0), Vector3(4.9, 1.4, 3.0)), true],
-				[Vector3(-1.6, 6.3, 4.15), AABB(Vector3(-6.85, 3.4, 4.15), Vector3(5.85, 1.8, 2.0)), true],
 			],
 		},
 		"sealed_from": [
@@ -217,7 +220,9 @@ const WORLDS := {
 			Vector3(3.0, 4.5, -9.5), Vector3(-2.35, 1.6, -7.7), Vector3(0.0, 1.6, -11.0),
 			# Round the observation deck's doorway, in it, and under the deck.
 			Vector3(0.0, 5.1, 2.5), Vector3(0.0, 5.1, 3.75), Vector3(-0.8, 3.6, 3.75), Vector3(0.8, 5.85, 3.75),
-			Vector3(0.0, 5.1, 5.2), Vector3(-6.5, 6.3, 4.4), Vector3(6.2, 4.5, 4.6), Vector3(0.0, 1.6, 5.2),
+			Vector3(0.0, 5.1, 5.2), Vector3(-6.5, 6.3, 4.4), Vector3(0.0, 1.6, 5.2),
+			# In the electrical room, at its window and in its corners, and under it.
+			Vector3(5.2, 5.1, 5.4), Vector3(5.1, 5.1, 6.3), Vector3(6.7, 3.6, 6.3), Vector3(4.15, 6.4, 6.3), Vector3(6.7, 5.9, 4.3), Vector3(6.2, 1.6, 4.6),
 		],
 		"stabilizer": {
 			"view": "World/Rooms/EngineRoom/GravityStabilizer",
@@ -352,7 +357,7 @@ func _initialize() -> void:
 			_phases.append(["nobody passes through %s (%s)" % [" or ".join(solid.map(func(thing: Array) -> String: return thing[0])),
 				"gravity on" if gravity else "zero-g"], 25.0, _phase_solid.bind(gravity, solid)])
 	if W.has("deck_route"):
-		_phases.append(["observation deck: round the open end and over the railing (zero-g)", 30.0,
+		_phases.append(["observation deck: over the railing, into the electrical room and back (zero-g)", 35.0,
 			_phase_zero_g_route.bind(W.deck_route)])
 	if W.has("railing"):
 		_phases.append(["observation deck: the railing holds, with headroom below (gravity on)", 20.0, _phase_railing])
@@ -945,13 +950,13 @@ func _phase_railing(_delta: float) -> bool:
 	if _d.is_empty():
 		_set_gravity(true)
 		var space := _player.get_world_3d().direct_space_state
-		var under: AABB = railing.under_upgraded if _upgraded else railing.under
-		for i in 25:
-			for j in 5:
-				var from := under.position + under.size * Vector3(i / 24.0, 0, j / 4.0) + Vector3.UP * 1.0
-				var up := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.UP * 6.0, P.LAYER_WORLD))
-				if up.is_empty() or up.position.y < railing.headroom or up.position.y > W.deck_floor_y:
-					return _fail("over %s the deck is %s" % [_fmt(from), "missing" if up.is_empty() else "at y=%.2f" % up.position.y])
+		for under: AABB in railing.under_upgraded if _upgraded else railing.under:
+			for i in 25:
+				for j in 5:
+					var from := under.position + under.size * Vector3(i / 24.0, 0, j / 4.0) + Vector3.UP * 1.0
+					var up := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.UP * 6.0, P.LAYER_WORLD))
+					if up.is_empty() or up.position.y < railing.headroom or up.position.y > W.deck_floor_y:
+						return _fail("over %s the deck is %s" % [_fmt(from), "missing" if up.is_empty() else "at y=%.2f" % up.position.y])
 		_d.i = -1
 		_d.stage_t = -INF
 		_d.waiting = "the walk into the railing"

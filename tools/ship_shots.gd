@@ -18,6 +18,11 @@ const ROOMS := {
 	"grav": [Vector3(1.0, 1.75, 6.5), Vector3(4.4, 1.55, 5.4)],
 	"crewhall": [Vector3(0, 5.1, -6.2), Vector3(0.9, 4.75, 2.6)],
 	"obs": [Vector3(-5.9, 5.1, 5.75), Vector3(2.4, 3.5, 8.6)],
+	# Not on the design page: the electrical room, its door, and the view from its window.
+	"electrical": [Vector3(4.35, 5.1, 6.1), Vector3(6.1, 4.75, 4.4)],
+	"electrical-door": [Vector3(0.6, 5.1, 5.6), Vector3(5.0, 4.8, 5.4)],
+	"electrical-window": [Vector3(5.1, 5.1, 5.75), Vector3(3.2, 2.9, 11.4)],
+	"electrical-below": [Vector3(2.4, 1.7, 10.6), Vector3(5.2, 4.0, 6.4)],
 	"crew1": [Vector3(-2.0, 5.1, -3.4), Vector3(-6.4, 4.35, -5.6)],
 	"crew2": [Vector3(-2.0, 5.1, 1.7), Vector3(-6.4, 4.35, -0.6)],
 	"crew3": [Vector3(2.0, 5.1, -3.4), Vector3(6.4, 4.35, -5.6)],

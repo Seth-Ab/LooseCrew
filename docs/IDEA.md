@@ -44,7 +44,7 @@ The first ship is **the Jerry-Rig**, a small ship for two or three people. It ha
 
 The Jerry-Rig has a fixed set of rooms:
 
-- **Engine room:** four thruster bays, the gas tank that feeds them, the gravity stabilizer and the other core ship systems. The crew connects each thruster to the tank with a hose. An observation deck looks out over it from the crew deck.
+- **Engine room:** four thruster bays, the gas tank that feeds them, the gravity stabilizer and the other core ship systems. The crew connects each thruster to the tank with a hose. An observation deck looks out over it from the crew deck, with a small electrical room at one end.
 - **Two artillery rooms:** one for each gun, possibly one gun on each side of the ship.
 - **Navigation room:** the bridge, with the navigation chart and the system management screens. A ladder leads straight up to the crew deck.
 - **Utility rooms:** storage, spares and cargo.

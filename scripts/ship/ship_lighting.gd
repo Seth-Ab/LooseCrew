@@ -25,6 +25,8 @@ const PLACES := {
 	"ArtilleryStarboard": AABB(Vector3(1.5, -0.2, -7), Vector3(5.5, 3.45, 5)),
 	"Utility": AABB(Vector3(-7, -0.2, -2), Vector3(5.5, 3.45, 6)),
 	"Cargo": AABB(Vector3(1.5, -0.2, -2), Vector3(5.5, 3.45, 6)),
+	# Inside the engine room's box, so it comes first.
+	"Electrical": AABB(Vector3(4, 3.25, 3.8), Vector3(3, 3.5, 2.66)),
 	"EngineRoom": AABB(Vector3(-7, -0.2, 3.8), Vector3(14, 7, 8.4)),
 	"Crew1": AABB(Vector3(-7, 3.25, -7), Vector3(5.5, 3.5, 5)),
 	"Crew2": AABB(Vector3(-7, 3.25, -2), Vector3(5.5, 3.5, 5.8)),
@@ -36,16 +38,17 @@ const PLACES := {
 ## Alarm lights cast no shadows, so they shine through walls and always stay on
 ## inside: turning them off by room makes the picture jump at the doorways.
 const UNSEEN := {
-	"Bridge": ["Crew2"],
-	"Corridor": ["CrewHall", "Crew1", "Crew2", "Crew3"],
-	"ArtilleryPort": ["CrewCommon", "CrewHall", "Crew1", "Crew2", "Crew3"],
-	"ArtilleryStarboard": ["CrewCommon", "CrewHall", "Crew1", "Crew2", "Crew3"],
-	"Utility": ["Ladder", "CrewCommon", "CrewHall", "Crew1", "Crew2", "Crew3"],
-	"Cargo": ["Ladder", "Crew3"],
+	"Bridge": ["Electrical", "Crew2"],
+	"Corridor": ["Electrical", "CrewHall", "Crew1", "Crew2", "Crew3"],
+	"ArtilleryPort": ["Electrical", "CrewCommon", "CrewHall", "Crew1", "Crew2", "Crew3"],
+	"ArtilleryStarboard": ["Electrical", "CrewCommon", "CrewHall", "Crew1", "Crew2", "Crew3"],
+	"Utility": ["Ladder", "Electrical", "CrewCommon", "CrewHall", "Crew1", "Crew2", "Crew3"],
+	"Cargo": ["Ladder", "Electrical", "Crew3"],
+	"Electrical": ["Bridge", "Ladder", "ArtilleryPort", "ArtilleryStarboard", "Cargo", "CrewHall", "Crew1", "Crew3"],
 	"EngineRoom": [],
-	"Crew1": ["Corridor", "ArtilleryPort", "ArtilleryStarboard", "Utility", "Crew2"],
-	"Crew2": ["Corridor", "ArtilleryPort", "ArtilleryStarboard", "Utility", "Crew1"],
-	"Crew3": ["Corridor", "ArtilleryPort", "ArtilleryStarboard", "Utility", "Cargo"],
+	"Crew1": ["Corridor", "ArtilleryPort", "ArtilleryStarboard", "Utility", "Electrical", "Crew2"],
+	"Crew2": ["Corridor", "ArtilleryPort", "ArtilleryStarboard", "Utility", "Electrical", "Crew1"],
+	"Crew3": ["Corridor", "ArtilleryPort", "ArtilleryStarboard", "Utility", "Electrical", "Cargo"],
 	"CrewDeck": ["ArtilleryPort", "ArtilleryStarboard", "Utility"],
 }
 

@@ -18,6 +18,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/rooms/utility.tscn" id="room_utility"]
 [ext_resource type="PackedScene" path="res://scenes/ship/rooms/cargo.tscn" id="room_cargo"]
 [ext_resource type="PackedScene" path="res://scenes/ship/rooms/engine_room.tscn" id="room_engine_room"]
+[ext_resource type="PackedScene" path="res://scenes/ship/rooms/electrical.tscn" id="room_electrical"]
 [ext_resource type="PackedScene" path="res://scenes/ship/rooms/crew_deck.tscn" id="room_crew_deck"]
 [ext_resource type="PackedScene" path="res://scenes/ship/rooms/crew_1.tscn" id="room_crew_1"]
 [ext_resource type="PackedScene" path="res://scenes/ship/rooms/crew_2.tscn" id="room_crew_2"]
@@ -442,6 +443,8 @@ material = SubResource("Mat_hatch")
 
 [node name="EngineRoom" parent="Rooms" instance=ExtResource("room_engine_room")]
 
+[node name="Electrical" parent="Rooms" instance=ExtResource("room_electrical")]
+
 [node name="CrewDeck" parent="Rooms" instance=ExtResource("room_crew_deck")]
 
 [node name="Crew1" parent="Rooms" instance=ExtResource("room_crew_1")]
@@ -557,9 +560,13 @@ position = Vector3(1.15, 4.8, 4.27)
 length = 2.2
 
 [node name="ObservationDeckRailing" parent="Rails" instance=ExtResource("1_rail")]
-position = Vector3(-0.63, 4.55, 6.42)
+position = Vector3(-1.45, 4.55, 6.42)
 rotation_degrees = Vector3(0, 0, 90)
-length = 12.3
+length = 10.7
+
+[node name="ElectricalRail" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(5.9, 4.9, 6.28)
+length = 1.8
 
 [node name="BridgeLadderAft" parent="Rails" instance=ExtResource("1_rail")]
 position = Vector3(-1.6, 2.45, -7.25)
