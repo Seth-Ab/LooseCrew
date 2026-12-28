@@ -332,9 +332,11 @@ func _deny(peer: int) -> void:
 	_rpc_denied.rpc_id(peer)
 
 
-## Items in `peer`'s hand. A worn item doesn't count.
+## What's in `peer`'s hand: items, and a crewmate they hold (CrewGrab). A worn item
+## doesn't count.
 func _holding_count(peer: int) -> int:
-	var count := 0
+	var player := Player.find(get_tree(), peer)
+	var count := 1 if player and player.grab.target != 0 else 0
 	for item: Item in get_tree().get_nodes_in_group("items"):
 		if item.net_state == State.HELD and item.net_holder == peer:
 			count += 1

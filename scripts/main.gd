@@ -49,6 +49,7 @@ const WORLDS := {
 }
 const DEFAULT_WORLD := "jerry_rig"
 const LOG_INTERVAL_S := 1.0
+const TOW_LOG_INTERVAL_S := 0.1
 const SESSION_END_CHECK_DELAY_S := 0.5
 
 var _bot := false
@@ -56,6 +57,7 @@ var _bot_script := ""
 var _log_players := false
 var _quit_on_end := false
 var _log_timer := 0.0
+var _tow_log_timer := 0.0
 var _logged := {}  # What _log_changes() printed last, by kind.
 var _fail_recycler_after := -1.0
 var _jetpack := false
@@ -351,6 +353,7 @@ func _process(delta: float) -> void:
 	if not _log_players:
 		return
 	_log_changes()
+	_log_tows(delta)
 	_log_timer += delta
 	if _log_timer < LOG_INTERVAL_S:
 		return
@@ -387,6 +390,22 @@ func _process(delta: float) -> void:
 		print("[main] stabilizer spin %.2f" % stabilizer.spin)
 	for peer_id in Network.pings_ms:
 		print("[main] ping to %d: %d ms" % [peer_id, Network.pings_ms[peer_id]])
+
+
+## Prints how far apart linked players (CrewGrab) are drawn, ten times a second.
+func _log_tows(delta: float) -> void:
+	_tow_log_timer += delta
+	if _tow_log_timer < TOW_LOG_INTERVAL_S:
+		return
+	_tow_log_timer = 0.0
+	for player: Player in _players.get_children():
+		var mate := player.grab.held()
+		if mate:
+			player.update_view(delta)
+			mate.update_view(delta)
+			print("[main] tow %s %s gap %.3f at %s t=%.3f" % [player.name, mate.name,
+				player.drawn_position().distance_to(mate.drawn_position()),
+				mate.drawn_position().snappedf(0.001), Time.get_unix_time_from_system()])
 
 
 ## Prints the contracts on offer and the contract terminal's screen in the first frame
