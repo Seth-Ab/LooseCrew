@@ -190,6 +190,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - **A fuel cell bought during a game comes empty.** A session starts with every fitted cell full (unless `--fuel` says otherwise). One that's taken out takes the gas that no longer fits. The shipyard can still sell gas with it.
 
 - **Settings belong to the computer, not the crew** (#80). The `Settings` autoload keeps them in `user://settings.json`, apart from the crew look, and nothing about them is sent to other players. Esc opens them in a session, where it used to only free the mouse.
+- **The field of view goes from 70 to 110 degrees** (#94), 80 by default. It stopped at 100 until the crew asked for more in the second playtest on 2026-12-27.
 - **UI scale grows with the window.** 100% covers the same share of any 16:9 window from 1280×720 up, so text no longer shrinks at higher resolutions. It never leaves the menus less room than 853×480, so the biggest scale does less in small windows.
 - **The game never changes the desktop's resolution.** Windowed, the resolution setting is the window's size. Borderless and fullscreen cover the screen, and the setting is the resolution the ship is drawn at, with the UI still sharp.
 
