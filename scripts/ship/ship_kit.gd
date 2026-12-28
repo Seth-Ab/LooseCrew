@@ -43,6 +43,7 @@ const COLORS := {
 	"navy": Color("#40598c"), "plum": Color("#7d5f8c"), "tug": Color("#687a97"),
 	"brass": Color("#b08a4a"),
 	"brick": Color("#a5533f"),  # Room items (docs/ROOM_ITEMS.md).
+	"slate": Color("#56657d"),  # Room items. The engine room's panels are "tug".
 	# The engines: see scripts/ship/engine_bay.gd and gas_tank.gd.
 	"alloy": Color("#dfe3e8"), "hose": Color("#8b4a69"), "fuel_top": Color("#ffb3d6"),
 	"unlit": Color("#5b616c"), "cold": Color("#2b3340"),

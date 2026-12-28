@@ -17,6 +17,7 @@ func _run() -> void:
 	_check_catalog(defs)
 	_check_catches()
 	_check_pilot_mug()
+	await _check_clamp_lamp()
 	await _check_preview(defs)
 	if _failures == 0:
 		print("PASS: %d room items are complete, build and fit their size, every kind of bad one is caught, the preview shows them all" % defs.size())
@@ -285,3 +286,80 @@ func _check_preview(defs: Array[CosmeticDef]) -> void:
 		_check(preview.state[key[1]] != before, "the preview's key for %s does nothing" % key[1])
 	await process_frame
 	preview.free()
+
+
+## Lit only when it's on with no alarm, with one small light, by its own state and
+## by the preview's keys.
+func _check_clamp_lamp() -> void:
+	var scene: PackedScene = load("res://scenes/ship/cosmetics/clamp_lamp.tscn")
+	var lamp: CosmeticModel = scene.instantiate()
+	root.add_child(lamp)
+	var lights := lamp.find_children("*", "Light3D", true, false)
+	if not _check(lights.size() == 1, "the clamp lamp has %d lights, not one" % lights.size()):
+		lamp.free()
+		return
+	var light: Light3D = lights[0]
+	_check(light is OmniLight3D and light.omni_range <= 1.5, "the clamp lamp's light reaches too far")
+	_check(not light.shadow_enabled, "the clamp lamp's light casts a shadow")
+	_check(light.light_cull_mask == 4294967293, "the clamp lamp's light doesn't leave out just the exterior's layer")
+	# Every mix, then on, an alarm, and the alarm over.
+	var states: Array[Dictionary] = []
+	for mix in 8:
+		states.append({"gravity": mix & 1 == 0, "on": mix & 2 != 0, "alarm": mix & 4 != 0})
+	for alarm: bool in [false, true, false]:
+		states.append({"gravity": true, "on": true, "alarm": alarm})
+	for state in states:
+		lamp.show_state(state)
+		var expected := "lit" if state.on and not state.alarm else "dark"
+		_check(_lamp_shows(lamp) == expected, "the clamp lamp is %s, not %s, with %s" % [_lamp_shows(lamp), expected, state])
+		var late: CosmeticModel = scene.instantiate()
+		root.add_child(late)
+		late.show_state(state)
+		_check(_looks(late) == _looks(lamp), "a clamp lamp built later looks different with %s" % state)
+		late.free()
+	lamp.free()
+
+	var preview: Node3D = load("res://scenes/ship/cosmetic_preview.tscn").instantiate()
+	root.add_child(preview)
+	await process_frame
+	lamp = null
+	for model: CosmeticModel in preview.models:
+		if model.scene_file_path == scene.resource_path:
+			lamp = model
+	if not _check(lamp != null, "the preview has no clamp lamp"):
+		preview.free()
+		return
+	var shown := PackedStringArray([_lamp_shows(lamp)])
+	for key: Key in [KEY_O, KEY_L, KEY_L, KEY_O]:
+		var press := InputEventKey.new()
+		press.keycode = key
+		press.pressed = true
+		root.push_input(press)
+		shown.append(_lamp_shows(lamp))
+	_check(shown == PackedStringArray(["dark", "lit", "dark", "lit", "dark"]),
+		"the preview's keys O, L, L, O show the clamp lamp %s" % ", ".join(shown))
+	preview.free()
+	print("  the clamp lamp is lit only when it's on with no alarm, and again after one")
+
+
+## "lit" or "dark", or "half lit" if its bulb and its light don't agree.
+func _lamp_shows(lamp: CosmeticModel) -> String:
+	var light: Light3D = lamp.find_children("*", "Light3D", true, false)[0]
+	var shines := light.is_visible_in_tree() and light.light_energy > 0.0
+	var glows := false
+	for mesh: MeshInstance3D in lamp.find_children("*", "MeshInstance3D", true, false):
+		for i in mesh.mesh.get_surface_count():
+			if mesh.is_visible_in_tree() and mesh.get_active_material(i) == ShipKit.GLOW:
+				glows = true
+	if shines != glows:
+		return "half lit"
+	return "lit" if shines else "dark"
+
+
+## What shows of a model: each visible part, where it is and, for a light, how bright.
+func _looks(model: CosmeticModel) -> Array:
+	var out := []
+	for node: Node3D in model.find_children("*", "VisualInstance3D", true, false):
+		if node.is_visible_in_tree():
+			out.append([node.name, node.global_transform, node.light_energy if node is Light3D else 0.0])
+	return out

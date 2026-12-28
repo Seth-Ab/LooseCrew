@@ -7,6 +7,7 @@
 # settles back on it exactly, then stays still; the same checks catch a bad item
 # of each kind; every contract pays from a known pool; and the preview scene shows
 # every item and its keys change the state.
+# The clamp lamp is lit only when it's on with no alarm, and has one small light.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
