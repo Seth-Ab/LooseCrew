@@ -1,7 +1,8 @@
 extends Node3D
 ## What the bridge is dressed with: the nose of a tour ship, with teal panels.
 ## The view through the window is its own node (WindowView), the console is
-## scenes/ship/bridge_console.tscn, and bridge_ladder.gd builds the platform and
+## scenes/ship/bridge_console.tscn, the contract terminal on the starboard wall is
+## scenes/ship/contract_terminal.tscn, and bridge_ladder.gd builds the platform and
 ## ladder. The seats and the tank shelf collide.
 
 const ROOM := AABB(Vector3(-4.85, 0, -13.85), Vector3(9.7, 3, 6.7))
@@ -24,7 +25,6 @@ func _ready() -> void:
 	# A cable that came loose from the port wall.
 	kit.tube("dark", 0.03, [Vector3(-4.8, 2.45, -13), Vector3(-4.7, 2.2, -11.5), Vector3(-4.72, 2.4, -10),
 		Vector3(-4.72, 2.1, -8.9)])
-	kit.mount("Contract terminal", Vector2(1.5, 1.1), ShipKit.at(4.79, 1.55, -10.4, Vector3(0, -PI / 2.0, 0)))
 	kit.mount("Call box switchboard", Vector2(1.2, 0.9), ShipKit.at(3.1, 1.6, -7.2, Vector3(0, PI, 0)))
 	kit.sign_plate("Aft to engine room", ShipKit.at(0, 2.74, -7.3, Vector3(0, PI, 0)), Vector2(1.5, 0.24))
 	add_child(kit.build("Dressing"))
@@ -38,7 +38,7 @@ func _walls(kit: ShipKit) -> void:
 	# The window interrupts the ribs like a doorway does.
 	kit.bays(fore, "d.....d", "teal", [fore.span(-3.15, 3.15)])
 	kit.bays(port, "dDpbd", "teal")
-	# The open bay is beside the contract terminal's mount, not behind it.
+	# The open bay is beside the contract terminal, not behind it.
 	kit.bays(starboard, "dxpDd", "teal")
 	kit.bays(aft, "dp....bd", "teal", [aft.span(-1.0, 1.0)])
 	for side: ShipKit.Wall in [fore, port, starboard]:

@@ -151,7 +151,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 
 ### M3: One complete voyage
 
-- [ ] Contract terminal aboard the ship that offers several jobs.
+- [x] Contract terminal aboard the ship that offers several jobs (#72). Taking one with a paper docket is #73.
 - [ ] Route chart with at least two routes that differ in fuel cost, hazards and services.
 - [ ] Travel phase driven by `ShipState`, with the window view moving.
 - [ ] The scripted first contract: deliver the replacement recycler, then have the ship's own recycler fail halfway. The three outcomes are full pay, repair, or using the customer's part for reduced pay.
@@ -178,6 +178,8 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - **Contracts on offer** (#71). The owner decided on 2026-12-26: four or five contracts are offered at a time. The crew takes one by clipping a paper docket to the pilot's desk (#73). The terminal's screen is green at first, and other colors are unlocked later (#72). Its map is a picture at first, and becomes a real route chart later.
 - **How offers are picked.** The host picks them when a session starts, and one is always gentle (danger 1 or 2) and in range of the ship as it is. If nothing is, for example with no gas, the nearest gentle one is offered anyway. New offers after a contract ends come with payouts. `ContractBoard` (`scripts/systems/contract_board.gd`) holds the offers, and `assets/contracts/` holds the first ten contracts, with placeholder text and numbers.
 - **Range counts the gas aboard, not the size of the tank.** A fuel stop, where a contract allows one, adds a full tank. Where that stop is, and whether the ship can reach it, waits for the route chart. Trip time follows SHIP.md's rule, in `EngineSystem.trip_minutes()`, for the travel phase (#43) to share.
+- **The contract terminal** (#72). One player uses it at a time and everyone sees the same offer and page, because the host owns both. You stay where you were standing when you step up, and with gravity off you're held there. An alarm, a blackout, leaving the game or being moved out of reach steps you away. With no thruster running, every offer says "Too far for this ship" and its gas line says the engines are off.
+- **The screen's alarm is red**, not green, because green means "working" everywhere else aboard. It's part of the screen's palette, so other tube colors can have their own.
 
 - **Settings belong to the computer, not the crew** (#80). The `Settings` autoload keeps them in `user://settings.json`, apart from the crew look, and nothing about them is sent to other players. Esc opens them in a session, where it used to only free the mouse.
 - **UI scale grows with the window.** 100% covers the same share of any 16:9 window from 1280×720 up, so text no longer shrinks at higher resolutions. It never leaves the menus less room than 853×480, so the biggest scale does less in small windows.
@@ -188,6 +190,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - Give nobody instructions about the engines. Do new players work out hose, then lever? Do they expect the lever to need turning on after connecting a hose?
 - Do the hoses get in the way in zero-g, or look wrong when their holder is on the far side of the tank?
 - Do players find the settings on Esc? Is the text comfortable at 100%, and do the mouse sensitivity and field of view go far enough both ways?
+- Do players find the contract terminal, and can they compare two offers without being told how? Can someone read it over the user's shoulder? Does staying where you stood feel right, or should stepping up move you in front of it?
 - Is 9 m of hose enough, and is it clear why a hose left your hand at the end of it?
 
 ### M4: Repeat voyages

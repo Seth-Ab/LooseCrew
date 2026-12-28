@@ -63,6 +63,12 @@ extends CharacterBody3D
 ##                holds you in place: the reel pulls only while you drift.
 ##                Use does nothing with gravity on. Dropping, throwing or
 ##                handing over the hook detaches it.
+##   Contracts:   E at the contract terminal on the bridge steps up to it, if
+##                nobody else is using it. Then A/D show the previous or next
+##                offer, W/S the map or the list, and a tap of E steps away.
+##                The mouse still looks around. You stay where you are
+##                meanwhile, with gravity off too. The host decides who uses it
+##                (ContractTerminal), and an alarm or a blackout ends it.
 ##   Air tanks:   E with a tank in hand (and nothing targeted) puts it on your
 ##                back, dropping the one you wore. E with empty hands (and
 ##                nothing targeted) takes the worn tank back into your hand.
@@ -131,6 +137,8 @@ const MANTLE_REACHES: Array[float] = [0.9, 1.2, 1.5]
 ## Fade out and back in around a blackout. The move to the bridge happens
 ## while the screen is black.
 const BLACKOUT_FADE_S := 1.0
+## At the contract terminal, letting go of E this soon after pressing it steps away.
+const TAP_MS := 400
 const REMOTE_SMOOTHING := 15.0
 const REMOTE_SNAP_DISTANCE := 3.0
 ## Hide a crewmate whose head is closer to the camera than this, so it doesn't
@@ -143,6 +151,10 @@ const STRIDE_LENGTH := 1.9
 const LAYER_WORLD := 1
 const LAYER_PLAYERS := 2
 const LAYER_ITEMS := 4
+
+## Where the bots stand to use the contract terminal: in front of it, and beside that.
+const BOT_AT_TERMINAL := Vector3(3.2, 0.05, -10.4)
+const BOT_BESIDE_TERMINAL := Vector3(3.2, 0.05, -9.8)
 
 ## When true, the local player walks in a circle by itself. Set by the --bot
 ## flag for headless smoke tests.
@@ -172,6 +184,8 @@ var bot := false
 ##             tools/emergency_test.sh).
 ##   "gravity": turns gravity off, then on again, then quits (host, for
 ##             tools/gravity_test.sh).
+##   "terminal", "terminal-late", "terminal-host": take turns at the contract
+##             terminal (for tools/contract_test.sh, which says who does what).
 ##   "engines": works a thruster's lever and the fuel hoses, then quits with a
 ##             hose in its hand (client, for tools/engine_test.sh).
 ##   "engines-host": takes the hose the "engines" client also asks for, then
@@ -248,6 +262,8 @@ var _upright_pitch := 0.0
 # Set when an E press interacted, so E doesn't also roll until it's let go.
 var _roll_right_blocked := false
 var _bot_roll := 0.0
+# When E went down at the contract terminal, or -1.
+var _terminal_press_ms := -1
 # How far the body follows the head's orientation: 0 upright, 1 free.
 var _body_follow := 0.0
 var _body_rest := Vector3.ZERO
@@ -484,7 +500,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_roll_right_blocked = false
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_turn(Settings.mouse_look(event.screen_relative) * MOUSE_SENSITIVITY)
+	elif using_terminal() and _drive_terminal(using_terminal(), event):
+		pass
 	elif event.is_action_pressed("interact"):
+		_terminal_press_ms = -1
 		# Jetpacking, E with nothing to act on rolls (roll_right) instead.
 		if not _free or _grab_item or interact_target():
 			_interact()
@@ -494,6 +513,35 @@ func _unhandled_input(event: InputEvent) -> void:
 		_throw_charge = 0.0
 	elif event.is_action_released("drop") and _throw_charge >= 0.0:
 		_throw()
+
+
+## The contract terminal, while this player is using it, or null.
+func using_terminal() -> ContractTerminal:
+	var terminal := ContractTerminal.find(get_tree())
+	return terminal if terminal and terminal.user == peer_id() else null
+
+
+## Turns a key into a request at the terminal. False if the key does nothing there.
+func _drive_terminal(terminal: ContractTerminal, event: InputEvent) -> bool:
+	if event.is_action_pressed("interact"):
+		_terminal_press_ms = Time.get_ticks_msec()
+		_roll_right_blocked = event.is_action_pressed("roll_right")
+	elif event.is_action_released("interact"):
+		# The E that stepped up was pressed before, so letting go of it does nothing.
+		if _terminal_press_ms >= 0 and Time.get_ticks_msec() - _terminal_press_ms <= TAP_MS:
+			terminal.request("leave")
+		_terminal_press_ms = -1
+	elif event.is_action_pressed("move_left"):
+		terminal.request("previous")
+	elif event.is_action_pressed("move_right"):
+		terminal.request("next")
+	elif event.is_action_pressed("move_forward"):
+		terminal.request("map")
+	elif event.is_action_pressed("move_back"):
+		terminal.request("list")
+	else:
+		return false
+	return true
 
 
 # --- Simulation (owning peer) ------------------------------------------------
@@ -517,6 +565,9 @@ func _physics_process(delta: float) -> void:
 	var grip_held := _bot_grip if bot else _pressed("grip")
 	if input_locked and not bot:
 		grip_held = _grip_was_held  # Hold on while the locker is open.
+	var at_terminal := using_terminal() != null
+	if at_terminal:
+		grip_held = false
 	_grip_was_held = grip_held
 	_update_grab(grip_held)
 	if _gripping and not grip_held:
@@ -531,6 +582,8 @@ func _physics_process(delta: float) -> void:
 		_grip_move(delta)
 	elif GameState.gravity_on:
 		_walk(delta)
+	elif at_terminal:
+		_hold_still(delta)
 	elif reel_hook:
 		_reel(delta, reel_hook)
 	elif has_jetpack:
@@ -566,17 +619,23 @@ func _blackout_tick(delta: float) -> void:
 		_blackout_t = -1.0
 
 
-## Input that reads as nothing while the locker is open.
+## Whether the keys don't move the player: a menu is open, or they drive the
+## contract terminal.
+func _keys_taken() -> bool:
+	return input_locked or using_terminal() != null
+
+
+## Input that reads as nothing while the keys are taken.
 func _pressed(action: StringName) -> bool:
-	return not input_locked and Input.is_action_pressed(action)
+	return not _keys_taken() and Input.is_action_pressed(action)
 
 
 func _just_pressed(action: StringName) -> bool:
-	return not input_locked and Input.is_action_just_pressed(action)
+	return not _keys_taken() and Input.is_action_just_pressed(action)
 
 
 func _move_input() -> Vector2:
-	if input_locked:
+	if _keys_taken():
 		return Vector2.ZERO
 	if bot:
 		var walking := bot_script == "" or (bot_script == "items" and _bot_time < 2.0)
@@ -598,10 +657,11 @@ func _turn(d: Vector2) -> void:
 		_head.rotation.x = clampf(_head.rotation.x - d.y, -MAX_PITCH, MAX_PITCH)
 
 
-## Free orientation while jetpacking (gravity off, not gripping). Leaving it
-## starts the ease back upright, and entering it stops that ease where it is.
+## Free orientation while jetpacking (gravity off, not gripping or using the contract
+## terminal). Leaving it starts the ease back upright, and entering it stops that
+## ease where it is.
 func _update_orientation() -> void:
-	var free := has_jetpack and not GameState.gravity_on and not _gripping
+	var free := has_jetpack and not GameState.gravity_on and not _gripping and using_terminal() == null
 	if free and not _free:
 		_upright_t = -1.0
 	elif _free and not free:
@@ -672,6 +732,12 @@ func _walk(delta: float) -> void:
 		velocity.y -= _gravity * delta
 	elif _just_pressed("push"):
 		velocity.y = JUMP_VELOCITY
+
+
+## Zero-g at the contract terminal: soak up the momentum, as a catch does, and stay.
+func _hold_still(delta: float) -> void:
+	_push_charge = -1.0
+	velocity *= exp(-CATCH_DAMPING * delta)
 
 
 func _drift(_delta: float) -> void:
@@ -1147,7 +1213,10 @@ func hud_state() -> Dictionary:
 		hint = "LMB: grip"
 
 	var status := PackedStringArray()
-	if _gripping:
+	if using_terminal():
+		hint = ""
+		status.append("Contract terminal · A/D offer · W map · S list · E step away")
+	elif _gripping:
 		status.append("Gripping %s%s" % ["rail · WASD pull" if _grip_rail else "surface",
 			"" if GameState.gravity_on else " · hold Space to push"])
 	elif not GameState.gravity_on and has_jetpack:
@@ -1312,16 +1381,22 @@ func _bot_steps() -> Array:
 		"contracts":
 			var board := ContractBoard.find(get_tree())
 			var engines := EngineSystem.find(get_tree())
+			var terminal := ContractTerminal.find(get_tree())
 			return [
-				[1.0, func() -> void: board.request_step(1)],                       # goats
-				[1.5, func() -> void: board.request_step(1); board.request_step(1)],  # past beacon to inspector
-				[2.5, func() -> void: board.request_step(1)],                       # round to recycler
-				[3.0, func() -> void: board.request_step(-1)],                      # and back to inspector
+				[0.2, func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)],
+				[0.6, func() -> void: _interact()],
+				[1.0, func() -> void: _bot_key("move_right")],                      # goats
+				[1.5, func() -> void: _bot_key("move_right"); _bot_key("move_right")],  # past beacon to inspector
+				[2.5, func() -> void: _bot_key("move_right")],                      # round to recycler
+				[3.0, func() -> void: _bot_key("move_left")],                       # and back to inspector
 				[3.5, func() -> void: _bot_take(board, "recycler")],                # only the host can
-				[4.0, func() -> void: _bot_teleport(Vector3(-3.6, 0.05, 8.6))],      # at thruster 1
+				[4.0, func() -> void: _bot_teleport(Vector3(-3.6, 0.05, 8.6))],      # at thruster 1, so out of the terminal's reach
 				[4.5, func() -> void: engines.request_lever(0, false)],
-				[12.5, func() -> void: board.request_step(1)],                      # with the late joiner there
-				[13.0, func() -> void: engines.request_lever(0, true)],
+				[12.0, func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)],
+				[12.5, func() -> void: _interact()],
+				[13.0, func() -> void: _bot_key("move_right")],                     # with the late joiner there
+				[14.0, func() -> void: _bot_teleport(Vector3(-3.6, 0.05, 8.6))],
+				[14.5, func() -> void: engines.request_lever(0, true)],
 			]
 		"contracts-host":
 			var board := ContractBoard.find(get_tree())
@@ -1331,7 +1406,59 @@ func _bot_steps() -> Array:
 				[8.4, func() -> void: _bot_take(board, "recycler")],                # already on one
 				[9.0, func() -> void: board.host_give_up()],
 				[9.5, func() -> void: _bot_take(board, "inspector")],
-				[18.0, func() -> void: get_tree().quit()],
+				[20.0, func() -> void: get_tree().quit()],
+			]
+		# Also for tools/contract_test.sh: three peers at one terminal. "terminal" runs
+		# 1 to 2 s behind the host, and "terminal-late" 8 to 9.5 s.
+		"terminal":
+			var glass: Node3D = ContractTerminal.find(get_tree()).glass
+			return [
+				[0.5, func() -> void: _bot_look_from(BOT_AT_TERMINAL, glass)],
+				[1.0, func() -> void: _interact()],
+				[1.5, func() -> void: _bot_key("move_right")],                      # goats
+				[2.0, func() -> void: _bot_key("move_back")],                       # list
+				[2.5, func() -> void: _bot_key("push")],                            # nothing
+				[4.0, func() -> void: _bot_key("interact")],                        # step away
+				# Gravity is off now. Step up while drifting.
+				[5.2, func() -> void: _bot_look_from(BOT_AT_TERMINAL + Vector3.UP * 0.3, glass); velocity = Vector3(0, 0.2, 0.3)],
+				[5.5, func() -> void: _interact()],
+				[11.2, func() -> void: _bot_key("interact")],
+				[11.4, func() -> void: _bot_teleport(Vector3(0, 0.1, -9.0))],
+				[28.0, func() -> void: _bot_look_from(BOT_AT_TERMINAL, glass)],
+				[31.0, func() -> void: _interact()],                                # the other client left
+				[31.8, func() -> void: _bot_key("move_right")],
+			]
+		"terminal-late":
+			var glass: Node3D = ContractTerminal.find(get_tree()).glass
+			return [
+				[0.5, func() -> void: _bot_look_from(BOT_BESIDE_TERMINAL, glass)],
+				[1.0, func() -> void: _interact()],                                 # the hint says it's taken
+				[1.5, func() -> void: ContractTerminal.find(get_tree()).request("use")],  # and the host does
+				[2.0, func() -> void: _bot_key("move_right"); ContractTerminal.find(get_tree()).request("next")],
+				[5.5, func() -> void: _interact()],
+				[6.0, func() -> void: _bot_key("move_right")],                      # beacon
+				[6.3, func() -> void: _bot_key("move_forward")],                    # map
+				[10.0, func() -> void: ContractTerminal.find(get_tree()).request("use")],  # in the alarm
+				[10.3, func() -> void: _bot_key("move_right"); ContractTerminal.find(get_tree()).request("next")],
+				[13.5, func() -> void: _interact()],                                # repaired
+				[20.0, func() -> void: _bot_look_from(BOT_BESIDE_TERMINAL, glass)],  # woke up on the bridge
+				[20.5, func() -> void: _interact()],
+				[21.5, func() -> void: get_tree().quit()],                          # leave while using it
+			]
+		"terminal-host":
+			var glass: Node3D = ContractTerminal.find(get_tree()).glass
+			var cartridge := func() -> RecyclerCartridge: return _bot_named("Cartridge1") as RecyclerCartridge
+			return [
+				[3.8, func() -> void: _bot_look_from(BOT_BESIDE_TERMINAL, glass)],
+				[4.4, func() -> void: ContractTerminal.find(get_tree()).request("use")],  # taken
+				[5.0, func() -> void: GameState.request_gravity(false)],
+				[17.0, func() -> void: cartridge.call().host_set_spent(true)],
+				[20.8, func() -> void: cartridge.call().host_set_spent(false)],
+				[24.0, func() -> void: LifeSupport.find(get_tree())._host_black_out(get_parent().get_child(2))],
+				[24.6, func() -> void: _bot_look_from(BOT_BESIDE_TERMINAL, glass)],
+				[25.0, func() -> void: _interact()],
+				[26.0, func() -> void: _bot_key("interact")],
+				[36.0, func() -> void: get_tree().quit()],
 			]
 		"bridge":
 			return [
@@ -1401,6 +1528,15 @@ func _bot_steps() -> Array:
 		[20.5, func() -> void: _bot_grip = false],
 		[21.0, func() -> void: _bot_item().request_pickup(true)],
 	]
+
+
+## A tap of a key, through the same code as a real one.
+func _bot_key(action: StringName) -> void:
+	for down: bool in [true, false]:
+		var event := InputEventAction.new()
+		event.action = action
+		event.pressed = down
+		_unhandled_input(event)
 
 
 func _bot_take(board: ContractBoard, id: String) -> void:
