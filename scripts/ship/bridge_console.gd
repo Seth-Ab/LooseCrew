@@ -2,8 +2,10 @@ extends StaticBody3D
 ## The base bridge console in the navigation room. It shows the alarm, which
 ## system failed and in which compartment, and the cabin air with the time left
 ## on it. With nothing failed it also shows the trip: where to, and the time left.
+## Before a knock (RockKnocks) its first line counts down to it, in an alarm too, and
+## with nothing failed the lamp flashes yellow.
 ## Everything it shows is host-authoritative state that has been replicated
-## (OxygenRecycler, LifeSupport, ShipState), so every peer reads the same.
+## (OxygenRecycler, LifeSupport, ShipState, RockKnocks), so every peer reads the same.
 ## Sensor upgrades (thermal, oxygen readers, cameras) come later.
 ##
 ## It's the middle of the wraparound pilot's desk. The wings are DeskWing. The yoke and
@@ -35,7 +37,9 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var failed := LifeSupport.failed_systems(get_tree())
 	var flash := fmod(Time.get_ticks_msec() / 1000.0, 1.0) < 0.5
-	var lines := PackedStringArray(["SHIP STATUS"])
+	var knocks := RockKnocks.find(get_tree())
+	var rocks := knocks != null and knocks.coming
+	var lines := PackedStringArray(["ROCKS IN %s  SECURE LOOSE ITEMS" % _clock(knocks.seconds_left()) if rocks else "SHIP STATUS"])
 	if failed.is_empty():
 		lines.append("ALL SYSTEMS NORMAL")
 		var trip := _trip()
@@ -62,11 +66,15 @@ func _process(_delta: float) -> void:
 	var ship := ShipState.find(get_tree())
 	if ship and ship.is_travelling() and ship.speed <= 0.0:
 		color = WARN_COLOR
+	if rocks:
+		color = WARN_COLOR
 	if not failed.is_empty():
 		color = ALARM_COLOR if flash else ALARM_FLASH_COLOR
 	_show("\n".join(lines))
 	_screen.modulate = color
 	var lamp := OK_COLOR if failed.is_empty() else (ALARM_COLOR if flash else Color(0.3, 0.05, 0.05))
+	if rocks and failed.is_empty():
+		lamp = WARN_COLOR if flash else Color(0.3, 0.2, 0.05)
 	_lamp_material.albedo_color = lamp
 	_lamp_material.emission = lamp
 

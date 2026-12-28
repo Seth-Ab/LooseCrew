@@ -37,6 +37,19 @@
 # (--bot-travel-fitted) and shuts two of them off and on again on the way. The speed
 # must follow.
 #
+# And on PORT + 5, a trip through rocks (RockKnocks): the 6 parsecs to the depot at 15x,
+# so 48 s. --knocks=2,12,3 warns 2 s in, hits 12 s later and warns again 3 s after that,
+# so knocks hit at about 14, 29 and 44 s, and the last warning would come too late.
+#   rocks-host (--bot-knocks-host)  turns gravity off, takes the job and leaves. It turns
+#                                   gravity on 3 s after the first knock.
+#   rocks-client (--bot-knocks)     holds on to the bridge floor for the first knock, and
+#                                   checks that its view shakes and stops.
+#   rocks-late (--bot-knocks-late)  joins once the second warning is out.
+# Every peer must get the same knocks at the same time, and count down to them on the
+# console. The knock moves every loose item, and nothing in a socket nor the player who
+# holds on. At the end everything lies in the same place for every peer. The other trips
+# run with --knocks=1,1,1 and must have none, because their lanes are clear.
+#
 # Pass --latency=MS to run it with simulated delay.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -69,23 +82,38 @@ check_bots() {
 		[ -z "$gave_up" ] || fail "$name: $gave_up"
 	done
 }
-wait_for() {  # wait_for PATTERN WHAT: until a line of the host's log matches
-	local deadline=$((SECONDS + LOG_WAIT_S))
-	while [ "$(grep -cE "$1" "$LOG_DIR/host.log" || true)" -lt 1 ]; do
+start_when() {  # start_when HOST PATTERN WHAT NAME PORT ARGS...: run NAME once a line of HOST's log matches
+	LEFT+=("$(printf '%s\x1f' "$@")")
+}
+start_all() {  # starts each of them as soon as it can, in any order
+	local deadline=$((SECONDS + LOG_WAIT_S)) i j pid waiting
+	while [ "${#LEFT[@]}" -gt 0 ]; do
 		check_bots
-		kill -0 "${PIDS[0]}" 2>/dev/null || fail "the host ended before: $2"
-		[ "$SECONDS" -lt "$deadline" ] || fail "the host didn't get to this in $LOG_WAIT_S s: $2"
+		for i in "${!LEFT[@]}"; do
+			IFS=$'\x1f' read -r -a waiting <<<"${LEFT[$i]}"
+			if [ "$(grep -cE "${waiting[1]}" "$LOG_DIR/${waiting[0]}.log" || true)" -ge 1 ]; then
+				unset "LEFT[$i]"
+				run "${waiting[@]:3}"
+				deadline=$((SECONDS + LOG_WAIT_S))
+				continue
+			fi
+			for j in "${!NAMES[@]}"; do [ "${NAMES[$j]}" != "${waiting[0]}" ] || pid="${PIDS[$j]}"; done
+			kill -0 "$pid" 2>/dev/null || fail "${waiting[0]} ended before: ${waiting[2]}"
+			[ "$SECONDS" -lt "$deadline" ] || fail "${waiting[0]} didn't get to this in $LOG_WAIT_S s: ${waiting[2]}"
+		done
 		sleep 0.2
 	done
 }
-run host "$PORT" --host --bot-travel-host --contracts=seeds,inspector,goats --travel-scale=100 --fuel=25
+LEFT=()
+run host "$PORT" --host --bot-travel-host --contracts=seeds,inspector,goats --travel-scale=100 --fuel=25 --knocks=1,1,1
 run fitted "$((PORT + 10))" --host --bot-travel-fitted --contracts=recycler --travel-scale=10 --engine-preset=fitted
-wait_for "^\[net\] hosting" "hosting"
-run client "$PORT" --join=127.0.0.1 --bot-travel --quit-on-end
-wait_for "^\[ship\] travelling .* speed 0\.0000" "the ship stopped on its way"
-run late "$PORT" --join=127.0.0.1 --bot-travel-late --quit-on-end
-wait_for "^\[ship\] arrived" "the ship arrived"
-run after "$PORT" --join=127.0.0.1 --bot-travel-after --quit-on-end
+run rocks-host "$((PORT + 5))" --host --bot-knocks-host --contracts=recycler --travel-scale=15 --knocks=2,12,3
+start_when host "^\[net\] hosting" "hosting" client "$PORT" --join=127.0.0.1 --bot-travel --quit-on-end
+start_when host "^\[ship\] travelling .* speed 0\.0000" "the ship stopped on its way" late "$PORT" --join=127.0.0.1 --bot-travel-late --quit-on-end
+start_when host "^\[ship\] arrived" "the ship arrived" after "$PORT" --join=127.0.0.1 --bot-travel-after --quit-on-end
+start_when rocks-host "^\[net\] hosting" "hosting" rocks-client "$((PORT + 5))" --join=127.0.0.1 --bot-knocks --quit-on-end
+start_when rocks-host "^\[knock\] 2 in " "the second warning" rocks-late "$((PORT + 5))" --join=127.0.0.1 --bot-knocks-late --quit-on-end
+start_all
 DEADLINE=$((SECONDS + WATCHDOG_S))
 for pid in "${PIDS[@]}"; do
 	while kill -0 "$pid" 2>/dev/null; do
@@ -249,10 +277,73 @@ travelling recycler 1.0000
 arrived recycler 0.0000
 END
 
+# The rocks. Only that trip has any.
+for name in host client late after; do
+	! grep "^\[knock\]" "$LOG_DIR/$name.log" || fail "$name had a knock in a clear lane"
+	awk '/^\[main\] console ROCKS/ { bad = 1 } END { exit bad }' "$LOG_DIR/$name.log" || fail "$name was warned of rocks in a clear lane"
+done
+RH="$LOG_DIR/rocks-host.log"
+hits() { sed -n 's/^\[knock\] \([0-9]* hit .*\) t=.*/\1/p' "$1"; }
+[ "$(sed -n 's/^\[knock\] \([0-9]* [a-z]*\) .*/\1/p' "$RH" | tr '\n' ',')" = "1 in,1 hit,2 in,2 hit,3 in,3 hit," ] || fail "the rocks didn't warn and hit three times"
+diff <(hits "$RH") <(hits "$LOG_DIR/rocks-client.log") || fail "the client's knocks aren't the host's (<)"
+diff <(hits "$RH" | sed 1d) <(hits "$LOG_DIR/rocks-late.log") || fail "the late joiner's knocks aren't the host's (<)"
+for name in rocks-client rocks-late; do
+	awk '/^\[knock\] [0-9]+ (in|hit) / { t = $0; sub(/.*t=/, "", t); key = $2 $3
+			if (NR == FNR) { at[key] = t; next }
+			off = t - at[key]; if ($3 == "hit" && (off < -0.1 || off > 0.6)) { print key ": " off " s after the host"; bad = 1 } }
+		END { exit bad }' "$RH" "$LOG_DIR/$name.log" || fail "$name's knocks hit at another time"
+done
+# The console counts down to each knock, on every peer, and says so nowhere else.
+for name in rocks-host rocks-client rocks-late; do
+	awk '
+		{ t = $0; sub(/.*t=/, "", t); t += 0 }
+		/^\[knock\] [0-9]+ hit/ { hit[++n] = t }
+		/^\[main\] console/ { m++; when[m] = t; rocks[m] = /console ROCKS IN 0:[0-9][0-9]  SECURE LOOSE ITEMS/
+			left[m] = 0; if (rocks[m]) { split($5, clock, ":"); left[m] = clock[2] } }
+		END {
+			for (i = 1; i <= m; i++) {
+				next_hit = 0
+				for (j = n; j >= 1; j--) if (hit[j] >= when[i]) next_hit = hit[j]
+				to = next_hit ? next_hit - when[i] : 1000
+				if (rocks[i]) { shown++; if (to - left[i] > 0.6 || to - left[i] < -1.6) { print "at " when[i] ": " left[i] " s, but it hit after " to; bad = 1 } }
+				else if (to > 0.2 && to < 11) { if (name == "rocks-late" && i < 3) continue; print "at " when[i] ": no warning " to " s before a knock"; bad = 1 }
+			}
+			if (shown < 12) { print shown + 0 " warnings shown"; bad = 1 }
+			exit bad
+		}' name="$name" "$LOG_DIR/$name.log" || fail "$name's console doesn't count down to the knocks"
+done
+# With gravity off, every loose item moves in the first knock and not before. What's in a
+# socket and the player holding on don't. The host logs all of them each second.
+CLIMBER="$(sed -n 's/.*connected as peer \([0-9]*\).*/\1/p' "$LOG_DIR/rocks-client.log" | sed -n 1p)"
+awk -v holder="$CLIMBER" '
+	/^\[knock\] 1 in/ { on = 1 } /^\[knock\] 1 hit/ { hit = 1 } /^\[game\] gravity on/ { exit }
+	on && /^\[main\] (item|grip|player)/ {
+		if ($2 != "item" && $3 != holder) next
+		if ($2 == "item" && !/\(.*(loose|secured)/) next
+		key = $2 " " $3; loose[key] = $2 == "item" && /: loose/
+		at = $0; sub(/^[^(]*\(/, "", at); sub(/\).*/, "", at); split(at, p, ", ")
+		if (!(key in x)) { x[key] = p[1]; y[key] = p[2]; z[key] = p[3] }
+		d = sqrt((p[1] - x[key]) ^ 2 + (p[2] - y[key]) ^ 2 + (p[3] - z[key]) ^ 2)
+		if (d > 0.05 && !(hit && loose[key])) { print key " moved " d " m"; bad = 1 }
+		if (hit && d > most[key]) most[key] = d
+		seen[key] = 1 }
+	END {
+		for (key in seen) if (loose[key]) { items++; if (most[key] < 0.3) { print key " moved only " most[key] + 0 " m"; bad = 1 } } else still++
+		if (items < 6 || still < 7 || !(("grip " holder) in seen)) { print items + 0 " loose, " still + 0 " held fast"; bad = 1 }
+		exit bad }' "$RH" || fail "the first knock moved the wrong things"
+# At rest at the end, in the same places.
+rest() { awk '/^\[main\] item/ { at = $0; sub(/^[^(]*\(/, "", at); sub(/\).*/, "", at); last[$3] = at } END { for (name in last) print name ", " last[name] }' "$1" | sort; }
+for name in rocks-client rocks-late; do
+	paste -d, <(rest "$RH") <(rest "$LOG_DIR/$name.log") | awk -F', *|,' '
+		{ d = sqrt(($2 - $6) ^ 2 + ($3 - $7) ^ 2 + ($4 - $8) ^ 2); if ($1 != $5 || d > 0.05) { print $0 ": " d " m apart"; bad = 1 } count++ }
+		END { exit bad || count < 12 }' || fail "$name has things in other places than the host"
+done
+
 echo "PASS: a trip matches on every peer:"
 echo "      left by holding the lever, refused 6 ways and told why; 40 minutes at 100x took $TOOK s and a stop"
 echo "      the docket stayed locked until arriving; the recycler failed and was repaired on the way; nothing loose moved"
 echo "      the stars in every window moved with the ship and stopped with it"
 echo "      it refuelled at Lantern Stop on the way; afterwards every peer measured from Morrow Yard, and the next trip left from there"
 echo "      two late joiners found it stopped partway and arrived; every trip reset with the session; the speed follows the thrusters"
+echo "      three knocks in a rocky lane, each after a warning on every console, threw the loose items and nothing else; clear lanes had none"
 rm -rf "$LOG_DIR"

@@ -161,7 +161,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
   - [x] A star map that knows where the ship is, with depots that refuel it (#123).
   - [x] Buttons, dials and number wheels worked by hand (#124).
   - [x] The wraparound pilot's desk (#125).
-  - [ ] Rocky lanes that knock the ship and its loose items (#127).
+  - [x] Rocky lanes that knock the ship and its loose items (#127).
 - [ ] Trips burn gas, take the new flight times and can run dry (#43).
 - [x] Travel phase driven by `ShipState`, with the window view moving. (Trips run from leaving to arriving, #117. The stars stream past the bridge window, #118.)
 - [ ] The scripted first contract: deliver the replacement recycler, then have the ship's own recycler fail halfway. The three outcomes are full pay, repair, or using the customer's part for reduced pay.
@@ -198,10 +198,13 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - **The speed follows the thrusters**: the route's length over `EngineSystem.trip_minutes()`, without the handling minutes. With none running the ship stops where it is and carries on when one runs again. Trips don't burn gas yet (#43).
 - **After arriving, taking the docket off parks the ship**, and the crew can pick another job. Docking and payouts will replace that (#43).
 - **The ship has a place on a star map** (#123). `assets/star_map.tres` holds the places, the lanes between them with their lengths and rocks, and which places have fuel. A session starts at Berth 9, from where every contract is as far as it was when distances were fixed. After arriving, distances count from there. Names, lanes and lengths are placeholders. It's what the route chart on the pilot's desk (#126) will show.
-- **There are two ways to the depot:** 6 parsecs through rocks, or 10 clear ones by Lantern Stop, a waypoint with fuel. Rocks don't do anything until #127.
+- **There are two ways to the depot:** 6 parsecs through rocks, or 10 clear ones by Lantern Stop, a waypoint with fuel. The rocks knock the ship (#127).
 - **Until there's a chart (#126), the ship takes the shortest route in reach**, which can be a longer one with a fuel stop. A route never visits a place twice, so the ship won't go back for fuel. During a trip, distances still count from where it left.
 - **Fuel is free and fills the tank on the way.** Every place but Old Relay, Beacon 12 and The Far Survey has some. The ship doesn't stop for it. Paying for it comes with funds.
 - **The lever and the terminal refuse a job at the place the ship is already at.** Docking and pay (#43) will decide what such a job is.
+- **Rocks knock the ship in a rocky lane** (#127). The bridge console's first line counts down the 20 s before each, in an alarm too, and its lamp flashes yellow. The host picks the times: the first warning is 10–25 s after entering the rocks, and the next 60–100 s after a knock, so even the quickest way through gets one. That's about 7 knocks on the way to the depot with one scrap thruster. All these numbers are placeholders.
+- **A knock throws loose items and shakes the view a little, and moves nothing else.** What's in a socket, a hand or on a back stays put, and so do players, whether they hold on or not. The shake never turns the view, so it doesn't spoil anyone's aim.
+- **A rock on its way hits even if the ship stops**, but a ship standing still gets no new ones. A warning only starts if the ship will still be in the rocks when it runs out. `tools/travel_test.sh` covers it with a host, a client and a late joiner.
 - **The stars stream past the bridge window** (#118). They spread slowly out from the middle, as they would flying forward, and never move sideways together, which would look like the room turning. Each peer works it out from `ShipState`'s speed, so nothing is sent and the windows don't match star for star. A change of speed takes 2 s.
 - **The stars have a top speed.** Fitted-out engines look about 3.6 times as fast as one scrap thruster, not 13 times, and no star crosses in less than 5 s at any speed, `--travel-scale`'s included. The numbers wait for the playtest.
 - **The planet in the window is wherever the ship is.** It drops out low to starboard in the first 4 s of a trip and comes back on arriving, the same planet everywhere for now. A ship stopped on its way has only still stars.
@@ -244,7 +247,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - Do new players find the lever (hold E), and work out that the docket goes on the pilot's desk? Does taking a job this way feel like a moment or a chore? Can they read the paper in the hand and on the desk, in both gravity states?
 - On the way, can people tell from the bridge window that they're moving, and that more thrust is faster? Does it make anyone uncomfortable, near the window or after a few minutes? Is the planet leaving and coming back clear?
 - Is 9 m of hose enough, and is it clear why a hose left your hand at the end of it?
-- Once the desk and the chart are in: is plotting a course fun, and would it still be the tenth time? Does a leg take under 30 seconds once you know how, and do people talk to each other? Is there room for three at the desk, or do the seats get in the way? Do crews tie things down after a rock warning?
+- Once the desk and the chart are in: is plotting a course fun, and would it still be the tenth time? Does a leg take under 30 seconds once you know how, and do people talk to each other? Is there room for three at the desk, or do the seats get in the way? Do crews tie things down after a rock warning, and does anyone away from the bridge hear of it? Are 20 s enough, are the knocks too many or too weak, and is the shake comfortable?
 
 ### M4: Repeat voyages
 
