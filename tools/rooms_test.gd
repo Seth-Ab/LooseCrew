@@ -178,6 +178,7 @@ func _check_bridge() -> void:
 	for spawn: Node3D in ship.get_node("SpawnPoints").get_children():
 		body.transform.origin = spawn.global_position + Vector3.UP * 0.9
 		_check(space.intersect_shape(body, 1).is_empty(), "%s is inside something" % spawn.name)
+	_check_sky(pane)
 	await _check_clip(ship, console, screen, pane)
 	await _check_lever(ship, console, screen, pane)
 	ship.free()
@@ -195,6 +196,37 @@ func _check_fits(screen: Label3D, panel: MeshInstance3D, desk_top: float, what: 
 		_check(glass.has_point(Vector3(on_glass.x, on_glass.y, 0)), "the console's text overflows its screen " + what)
 		_check(at.y > desk_top, "the desk hides the console's last line " + what)
 	_check(size.y / lines > 0.07, "the console's lines are only %.3f m apart %s" % [size.y / lines, what])
+
+
+## The stars in the window go faster the faster the ship does, but never too fast. They
+## ease in and out, and are quite still once the ship is.
+func _check_sky(pane: MeshInstance3D) -> void:
+	var sky := pane.material_override as ShaderMaterial
+	var last := 0.0
+	# One scrap thruster, two, fitted-out engines, and trips at 100x and 10000x.
+	for speed: float in [0.0083, 0.0167, 0.108, 10.8, 1080.0]:
+		var before: float = pane.travel
+		pane.show_trip(speed, true, 0.1)
+		_check(pane.flow - last < 0.1 * (pane.flow_for(speed) - last), "the stars jump to %.4f parsecs/s" % speed)
+		for i in 60:
+			pane.show_trip(speed, true, 0.1)
+		_check(pane.flow > last and pane.flow <= pane.MAX_FLOW, "the stars go at %.4f for %.4f parsecs/s, after %.4f" % [pane.flow, speed, last])
+		_check(pane.travel > before and is_equal_approx(sky.get_shader_parameter("travel"), pane.travel), "the picture doesn't move")
+		last = pane.flow
+	_check(pane.flow_for(0.108) > 3.0 * pane.flow_for(0.0083), "fitted-out engines don't look much faster than a scrap thruster")
+	_check(sky.get_shader_parameter("planet_away") == 1.0, "the planet is in the window during a trip")
+	pane.show_trip(0.0, true, 0.1)
+	_check(pane.flow > 0.9 * last, "the stars stop at once")
+	for i in 60:
+		pane.show_trip(0.0, true, 0.1)
+	var stopped: float = pane.travel
+	pane.show_trip(0.0, true, 0.1)
+	_check(pane.flow == 0.0 and pane.travel == stopped, "the stars still move when the ship has stopped")
+	_check(pane.planet_away == 1.0, "the planet is back while the ship is stopped on its way")
+	for i in 60:
+		pane.show_trip(0.0, false, 0.1)
+	_check(pane.travel == stopped and sky.get_shader_parameter("planet_away") == 0.0, "the sky isn't still, with its planet, after arriving")
+	print("  window: the stars follow the speed, up to a limit, and stop with the ship")
 
 
 ## The clip on the desk, with a docket on it, hides no part of the screen that text can

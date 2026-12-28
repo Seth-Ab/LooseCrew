@@ -25,7 +25,8 @@
 # Checks: the host's trip and refusals come in that order, every peer gets exactly the
 # trip the host sent, and the same distance and time left. The trip takes 24 s, not
 # counting the stop. The console says the right thing on every peer, and the alarm
-# instead during it. Nothing loose moves, with gravity off. Every peer's trip is reset
+# instead during it. The window is given ShipState's speed on every peer, its stars move
+# while the ship does and are still when it is. Nothing loose moves, with gravity off. Every peer's trip is reset
 # after the session.
 #
 # Alongside, on PORT + 10, a host alone flies 6 parsecs with fitted-out engines
@@ -168,6 +169,34 @@ for name in host client late after; do
 	console "$name" "ARRIVED AT MORROW YARD" "that the ship arrived"
 	awk '/^\[main\] console/ && /ALARM/ && /MORROW/ { bad = 1 } END { exit bad }' "$LOG_DIR/$name.log" || fail "$name's console showed the trip in an alarm"
 done
+# The window. Each second a peer logs its trip and then what the window was last given,
+# which can be a frame older than a change (a [ship] line). The stars take 2 s to
+# change speed (EASE_S) and the planet 4 s to go, so the rest is checked after that.
+for name in host client late after fitted; do
+	awk -v name="$name" '
+		function time(line) { sub(/.*t=/, "", line); return line + 0 }
+		/^\[ship\] [a-z]+( |$).* t=/ && !/refused/ { changed = time($0); same = 0 }
+		/^\[main\] trip [a-z]+ .*t=/ && !/after session/ {
+			phase = $3; speed = 0
+			if (match($0, /speed [0-9.]+/)) speed = substr($0, RSTART + 6, RLENGTH - 6) + 0
+		}
+		/^\[main\] window/ {
+			t = time($0); lines++
+			if ($4 + 0 != speed && t - changed > 0.1) { print "at " t ": given " $4 ", the ship does " speed; bad = 1 }
+			if (t - changed > 2.3) {
+				if ((speed > 0) != ($6 + 0 > 0)) { print "at " t ": flow " $6 " at speed " speed; bad = 1 }
+				if (same && (speed > 0) != ($8 != at)) { print "at " t ": the stars went from " at " to " $8 " at speed " speed; bad = 1 }
+				seen[phase (speed > 0 ? " moving" : " still")]++; same = 1; at = $8
+			}
+			if (t - changed > 4.3 && phase == "travelling" && $10 + 0 != 1) { print "at " t ": the planet is at " $10; bad = 1 }
+		}
+		END {
+			if (name == "fitted") exit bad || lines < 4
+			if (name != "after" && !(seen["travelling moving"] > 2 && seen["travelling still"])) { print "not seen moving and stopped"; bad = 1 }
+			if (!seen["arrived still"]) { print "not seen still after arriving"; bad = 1 }
+			exit bad
+		}' "$LOG_DIR/$name.log" || fail "$name's window doesn't follow the ship"
+done
 # It failed and was repaired between leaving and arriving.
 awk '/^\[ship\] travelling/ { going = 1 } /^\[ship\] arrived/ { going = 0 } going && /^\[recycler\] failed: cartridge spent/ { failed = 1 }
 	going && failed && /^\[recycler\] working/ { fixed = 1 } END { exit !fixed }' "$H" || fail "the recycler wasn't repaired on the way"
@@ -201,5 +230,6 @@ END
 echo "PASS: a trip matches on every peer:"
 echo "      left by holding the lever, refused 5 ways and told why; 40 minutes at 100x took $TOOK s and a stop"
 echo "      the docket stayed locked until arriving; the recycler failed and was repaired on the way; nothing loose moved"
+echo "      the stars in every window moved with the ship and stopped with it"
 echo "      two late joiners found it stopped partway and arrived; every trip reset with the session; the speed follows the thrusters"
 rm -rf "$LOG_DIR"

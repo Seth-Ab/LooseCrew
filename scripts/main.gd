@@ -392,6 +392,9 @@ func _process(delta: float) -> void:
 	var ship := ShipState.find(get_tree())
 	if ship and Network.is_in_session():
 		print("[main] trip %s t=%.3f" % [ship.describe(), now])
+	var window := get_node_or_null("World/Rooms/Bridge/WindowView")
+	if window and Network.is_in_session():
+		print("[main] window %s t=%.3f" % [window.describe(), now])
 	var screen := get_node_or_null("World/BridgeConsole/Screen") as Label3D
 	if screen and Network.is_in_session():
 		print("[main] console %s t=%.3f" % [screen.text.replace("\n", " | "), now])
