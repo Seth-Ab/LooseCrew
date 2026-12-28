@@ -75,7 +75,7 @@ func _values() -> void:
 		_write(bad)
 		_check(_settings.read(_file) == defaults, "damaged file %s gives the defaults" % [bad])
 	for pair: Array in [["mouse_sensitivity", [0, 1000, "fast", null, 50.5, true, 1e999]],
-			["invert_look", ["yes", 1, null]], ["field_of_view", [5, 170, []]],
+			["invert_look", ["yes", 1, null]], ["field_of_view", [5, 69, 111, 170, []]],
 			["ui_scale", [0, 95, 1000, {}]], ["window_mode", ["huge", 2, null]],
 			["resolution", ["1x1", "99999x99999", "1280", "axb", " 1280x720", 1280, "-1280x720"]],
 			["vsync", [0, "on"]], ["fps_limit", [-1, 1, 61]], ["render_scale", [0, 5, 900]]]:
@@ -86,7 +86,10 @@ func _values() -> void:
 			_check(read.invert_look == true if pair[0] == "vsync" else read.vsync == false,
 				"a bad %s leaves the others alone" % pair[0])
 
-	var new_values := {"mouse_sensitivity": 150, "invert_look": true, "field_of_view": 95,
+	_write("{\"field_of_view\": 111}")
+	_check(_settings.read(_file).field_of_view == 80, "a field of view above 110 in the file becomes the default")
+
+	var new_values := {"mouse_sensitivity": 150, "invert_look": true, "field_of_view": 110,
 		"ui_scale": 125, "vsync": false, "fps_limit": 60, "render_scale": 75}
 	_settings.change(new_values)
 	var window := {"window_mode": "fullscreen", "resolution": "1920x1080"}
@@ -101,6 +104,11 @@ func _values() -> void:
 	# Through the menu: a window change goes back by itself, and Esc undoes it too.
 	root.get_node("Main/MainMenu").settings_pressed.emit()
 	_check(_menu.visible and not root.get_node("Main/MainMenu").visible, "opens from the main menu")
+	var slider: HSlider = _menu._controls.field_of_view
+	for end: Array in [[-1000.0, 70], [1000.0, 110]]:
+		slider.value = end[0]
+		_check(_settings.values.field_of_view == end[1] and _menu._slider_texts.field_of_view.text == "%d°" % end[1],
+			"the field of view slider goes to %d" % end[1])
 	_menu._controls.window_mode.item_selected.emit(0)
 	_check(_settings.values.window_mode == "windowed" and _menu._confirm.visible, "asks to keep a window mode")
 	await _press("ui_cancel")
@@ -210,8 +218,8 @@ func _client() -> void:
 		await process_frame
 	var player: Node3D = get_first_node_in_group("local_player")
 	await _seconds(1.0)
-	_settings.change({"field_of_view": 95})
-	_check(is_equal_approx(player.get_node("Head/Camera3D").fov, 95.0), "the field of view changes at once")
+	_settings.change({"field_of_view": 110})
+	_check(is_equal_approx(player.get_node("Head/Camera3D").fov, 110.0), "the field of view changes at once")
 
 	var start := player.global_position
 	Input.action_press("move_forward")

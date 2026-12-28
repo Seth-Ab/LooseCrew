@@ -36,7 +36,7 @@ const DEFAULTS := {
 ## Settings with a lowest and highest value.
 const RANGES := {
 	"mouse_sensitivity": [10, 400],
-	"field_of_view": [70, 100],
+	"field_of_view": [70, 110],
 }
 ## Settings with a fixed list of values. An fps_limit of 0 is no limit.
 const CHOICES := {
