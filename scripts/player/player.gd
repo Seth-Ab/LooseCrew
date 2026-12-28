@@ -170,6 +170,10 @@ const LAYER_ITEMS := 4
 ## Where the bots stand to use the contract terminal: in front of it, and beside that.
 const BOT_AT_TERMINAL := Vector3(3.2, 0.05, -10.4)
 const BOT_BESIDE_TERMINAL := Vector3(3.2, 0.05, -9.8)
+const BOT_AT_THRUSTER := Vector3(-3.6, 0.05, 8.6)
+const BOT_AT_DESK := Vector3(0.55, 0.05, -11.75)
+## How long a waiting bot step waits before the bot gives up, says so and quits.
+const BOT_WAIT_LIMIT_S := 30.0
 
 ## When true, the local player walks in a circle by itself. Set by the --bot
 ## flag for headless smoke tests.
@@ -199,10 +203,14 @@ var bot := false
 ##             tools/emergency_test.sh).
 ##   "gravity": turns gravity off, then on again, then quits (host, for
 ##             tools/gravity_test.sh).
+##   "contracts", "contracts-late", "contracts-host": step through the offers,
+##             take one and stop a thruster.
 ##   "terminal", "terminal-late", "terminal-host": take turns at the contract
-##             terminal (for tools/contract_test.sh, which says who does what).
-##   "docket", "docket-host", "docket-late": print, pass and clip a contract's
-##             docket (for tools/contract_test.sh, which says who does what).
+##             terminal.
+##   "docket", "docket-host", "docket-late", "docket-watch": print, pass and clip
+##             a contract's docket. The last two watch it, and "docket-late" leaves
+##             when it's moved. (All of these are for tools/contract_test.sh, which
+##             says who does what. They wait for each other, not for fixed times.)
 ##   "engines": works a thruster's lever and the fuel hoses, then quits with a
 ##             hose in its hand (client, for tools/engine_test.sh).
 ##   "engines-host": takes the hose the "engines" client also asks for, then
@@ -265,6 +273,10 @@ var _throw_charge := -1.0
 var _thruster_timer := 0.0
 var _bot_time := 0.0
 var _bot_step := 0
+var _bot_waited := 0.0  # Since the last step.
+var _bot_step_frame := -1
+var _bot_host_sees := Vector3.INF  # Where the host last said it sees this player.
+var _bot_word := ""  # The docket the "docket-late" bot came for.
 var _bot_grip := false
 var _bot_move := Vector2.ZERO  # As _move_input() returns it: x right, y back.
 var _bot_use := false
@@ -1400,14 +1412,38 @@ func _bot_tick(delta: float) -> void:
 	if bot_script == "":
 		return
 	_bot_time += delta
+	_bot_waited += delta
 	var steps := _bot_steps()
+	if _bot_step < steps.size() and steps[_bot_step][0] is String:
+		_bot_wait_tick(steps[_bot_step])
+		return
 	while _bot_step < steps.size() and _bot_time >= steps[_bot_step][0]:
 		print("[bot] step %d" % _bot_step)
 		steps[_bot_step][1].call()
 		_bot_step += 1
 
 
-## [time since spawn, action] pairs for the current bot_script.
+## Takes a waiting step once what it waits for is true. At most one a frame, so what
+## each one changes is drawn and logged before the next.
+func _bot_wait_tick(step: Array) -> void:
+	if Network.is_in_session() and not _bot_arrived():
+		_bot_ask_host.rpc_id(1, global_position)
+	if Engine.get_process_frames() == _bot_step_frame:
+		return
+	if step[1].call():
+		print("[bot] step %d: %s" % [_bot_step, step[0]])
+		_bot_step_frame = Engine.get_process_frames()
+		_bot_step += 1
+		_bot_waited = 0.0
+		step[2].call()
+	elif _bot_waited > BOT_WAIT_LIMIT_S:
+		print("[bot] %s gave up at step %d, waiting for: %s" % [bot_script, _bot_step, step[0]])
+		_bot_step = 1 << 30
+		get_tree().quit()
+
+
+## Steps for the current bot_script, in order. Each is [time since spawn, action], or
+## [what it waits for, whether that's true, action], which takes as long as it takes.
 func _bot_steps() -> Array:
 	match bot_script:
 		"host":
@@ -1530,88 +1566,155 @@ func _bot_steps() -> Array:
 				[30.0, func() -> void: get_tree().quit()],
 			]
 		# For tools/contract_test.sh, whose host offers recycler, goats, beacon and
-		# inspector. The client's times run 1.5 to 2 s behind the host's.
+		# inspector. Every step waits for what it needs, and bots tell each other what
+		# they've seen (_bot_tell).
 		"contracts":
 			var board := ContractBoard.find(get_tree())
 			var engines := EngineSystem.find(get_tree())
 			var terminal := ContractTerminal.find(get_tree())
+			var shows := func(id: String) -> bool: return board.state.showing == id
+			var step_up := func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)
 			return [
-				[0.2, func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)],
-				[0.6, func() -> void: _interact()],
-				[1.0, func() -> void: _bot_key("move_right")],                      # goats
-				[1.5, func() -> void: _bot_key("move_right"); _bot_key("move_right")],  # past beacon to inspector
-				[2.5, func() -> void: _bot_key("move_right")],                      # round to recycler
-				[3.0, func() -> void: _bot_key("move_left")],                       # and back to inspector
-				[3.5, func() -> void: _bot_take(board, "recycler")],                # only the host can
-				[4.0, func() -> void: _bot_teleport(Vector3(-3.6, 0.05, 8.6))],      # at thruster 1, so out of the terminal's reach
-				[4.5, func() -> void: engines.request_lever(0, false)],
-				[12.0, func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)],
-				[12.5, func() -> void: _interact()],
-				[13.0, func() -> void: _bot_key("move_right")],                     # with the late joiner there
-				[14.0, func() -> void: _bot_teleport(Vector3(-3.6, 0.05, 8.6))],
-				[14.5, func() -> void: engines.request_lever(0, true)],
+				["the offers", shows.bind("recycler"), step_up],
+				["a free terminal in reach", _bot_can_step_up, _interact],
+				["its turn at the terminal", _bot_is_user, func() -> void: _bot_key("move_right")],
+				["goats to show", shows.bind("goats"), func() -> void: _bot_key("move_right"); _bot_key("move_right")],
+				["inspector to show, two on", shows.bind("inspector"), func() -> void: _bot_key("move_right")],
+				["recycler to show, round the end", shows.bind("recycler"), func() -> void: _bot_key("move_left")],
+				["inspector to show, back round the end", shows.bind("inspector"),
+					func() -> void: _bot_take(board, "recycler")],                  # only the host can
+				["its own try to take a contract", _bot_go, func() -> void: _bot_teleport(BOT_AT_THRUSTER)],  # out of the terminal's reach
+				["the host to see it at thruster 1", _bot_arrived, func() -> void: engines.request_lever(0, false)],
+				["the late joiner to see inspector taken and no thrust", _bot_told.bind("no thrust"), step_up],
+				["a free terminal in reach again", _bot_can_step_up, _interact],
+				["its second turn at the terminal", _bot_is_user, func() -> void: _bot_key("move_right")],
+				["recycler to show, with the late joiner there", shows.bind("recycler"),
+					func() -> void: _bot_teleport(BOT_AT_THRUSTER)],
+				["the host to see it at thruster 1 again", _bot_arrived, func() -> void: engines.request_lever(0, true)],
+				["thrust", func() -> bool: return engines.thrust() > 0.0, func() -> void: _bot_tell("thrust on")],
+			]
+		"contracts-late":
+			var board := ContractBoard.find(get_tree())
+			var engines := EngineSystem.find(get_tree())
+			return [
+				["inspector taken and no thrust",
+					func() -> bool: return board.state.taken == "inspector" and engines.thrust() <= 0.0,
+					func() -> void: _bot_tell("no thrust")],
+				["recycler to show, with thrust",
+					func() -> bool: return board.state.showing == "recycler" and engines.thrust() > 0.0,
+					func() -> void: _bot_tell("thrust on")],
 			]
 		"contracts-host":
 			var board := ContractBoard.find(get_tree())
+			var engines := EngineSystem.find(get_tree())
 			return [
-				[8.0, func() -> void: _bot_take(board, "drums")],                   # not on offer
-				[8.2, func() -> void: _bot_take(board, "goats")],
-				[8.4, func() -> void: _bot_take(board, "recycler")],                # already on one
-				[9.0, func() -> void: board.host_give_up()],
-				[9.5, func() -> void: _bot_take(board, "inspector")],
-				[20.0, func() -> void: get_tree().quit()],
+				["the client to shut thruster 1 off", func() -> bool: return engines.thrust() <= 0.0,
+					func() -> void: _bot_take(board, "drums")],                     # not on offer
+				["its next try", _bot_go, func() -> void: _bot_take(board, "goats")],
+				["goats taken", func() -> bool: return board.state.taken == "goats",
+					func() -> void: _bot_take(board, "recycler")],                  # already on one
+				["its try to take a second", _bot_go, func() -> void: board.host_give_up()],
+				["goats given up", func() -> bool: return board.state.taken == "",
+					func() -> void: _bot_take(board, "inspector")],
+				["both clients to see recycler with thrust", _bot_all_told.bind("thrust on", 2),
+					func() -> void: get_tree().quit()],
 			]
-		# Also for tools/contract_test.sh: three peers at one terminal. "terminal" runs
-		# 1 to 2 s behind the host, and "terminal-late" 8 to 9.5 s.
+		# Also for tools/contract_test.sh: three peers at one terminal.
 		"terminal":
-			var glass: Node3D = ContractTerminal.find(get_tree()).glass
+			var terminal := ContractTerminal.find(get_tree())
+			var board := ContractBoard.find(get_tree())
+			var step_up := func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)
 			return [
-				[0.5, func() -> void: _bot_look_from(BOT_AT_TERMINAL, glass)],
-				[1.0, func() -> void: _interact()],
-				[1.5, func() -> void: _bot_key("move_right")],                      # goats
-				[2.0, func() -> void: _bot_key("move_back")],                       # list
-				[2.5, func() -> void: _bot_key("push")],                            # nothing
-				[4.0, func() -> void: _bot_key("interact")],                        # step away
-				# Gravity is off now. Step up while drifting.
-				[5.2, func() -> void: _bot_look_from(BOT_AT_TERMINAL + Vector3.UP * 0.3, glass); velocity = Vector3(0, 0.2, 0.3)],
-				[5.5, func() -> void: _interact()],
-				[11.2, func() -> void: _bot_key("interact")],
-				[11.4, func() -> void: _bot_teleport(Vector3(0, 0.1, -9.0))],
-				[28.0, func() -> void: _bot_look_from(BOT_AT_TERMINAL, glass)],
-				[31.0, func() -> void: _interact()],                                # the other client left
-				[31.8, func() -> void: _bot_key("move_right")],
+				["the offers", func() -> bool: return board.state.showing == "recycler", step_up],
+				["a free terminal in reach", _bot_can_step_up, _interact],
+				["its turn at the terminal", _bot_is_user, func() -> void: _bot_key("move_right")],
+				["goats to show", func() -> bool: return board.state.showing == "goats", func() -> void: _bot_key("move_back")],
+				["the list", func() -> bool: return terminal.page == "list", func() -> void: _bot_key("push")],  # nothing
+				["the host to be refused", _bot_told.bind("refused"), func() -> void: _bot_key("interact")],  # step away
+				# Step up while drifting.
+				["gravity to go off", func() -> bool: return not GameState.gravity_on,
+					func() -> void: _bot_look_from(BOT_AT_TERMINAL + Vector3.UP * 0.3, terminal.glass); velocity = Vector3(0, 0.2, 0.3)],
+				["a free terminal in reach, drifting", _bot_can_step_up, _interact],
+				["its second turn at the terminal", _bot_is_user, func() -> void: pass],
+				# The test checks that it doesn't drift, from positions logged once a second.
+				["7 s without drifting", func() -> bool: return _bot_waited > 7.0, func() -> void: pass],
+				["the late joiner to be refused", _bot_told.bind("denied"), func() -> void: _bot_key("interact")],
+				["the terminal to be free", func() -> bool: return terminal.user != peer_id(),
+					func() -> void: _bot_teleport(Vector3(0, 0.1, -9.0))],
+				["its screen to show beacon in the list", _bot_screen_has.bind("3 of 4", " Min | Danger | Pay "),
+					func() -> void: _bot_tell("saw list")],
+				["its screen to show beacon on the map", _bot_screen_has.bind("3 of 4", "A voice on the beacon", "Cargo"),
+					func() -> void: _bot_tell("saw map")],
+				["its screen to show the alarm", _bot_screen_has.bind("Oxygen recycler failed"),
+					func() -> void: _bot_tell("saw alarm")],
+				["its screen to show beacon again", _bot_screen_has.bind("3 of 4", "A voice on the beacon", "Cargo"),
+					func() -> void: _bot_tell("saw repair")],
+				["the late joiner to leave", func() -> bool: return get_parent().get_child_count() == 2, step_up],
+				["a free terminal in reach at the end", _bot_can_step_up, _interact],
+				["its last turn at the terminal", _bot_is_user, func() -> void: _bot_key("move_right")],
+				["its screen to show inspector", _bot_screen_has.bind("4 of 4"), func() -> void: _bot_tell("saw last")],
 			]
 		"terminal-late":
-			var glass: Node3D = ContractTerminal.find(get_tree()).glass
+			var terminal := ContractTerminal.find(get_tree())
+			var step_up := func() -> void: _bot_look_from(BOT_BESIDE_TERMINAL, terminal.glass)
+			var browse := func() -> void: _bot_key("move_right"); terminal.request("next")
 			return [
-				[0.5, func() -> void: _bot_look_from(BOT_BESIDE_TERMINAL, glass)],
-				[1.0, func() -> void: _interact()],                                 # the hint says it's taken
-				[1.5, func() -> void: ContractTerminal.find(get_tree()).request("use")],  # and the host does
-				[2.0, func() -> void: _bot_key("move_right"); ContractTerminal.find(get_tree()).request("next")],
-				[5.5, func() -> void: _interact()],
-				[6.0, func() -> void: _bot_key("move_right")],                      # beacon
-				[6.3, func() -> void: _bot_key("move_forward")],                    # map
-				[10.0, func() -> void: ContractTerminal.find(get_tree()).request("use")],  # in the alarm
-				[10.3, func() -> void: _bot_key("move_right"); ContractTerminal.find(get_tree()).request("next")],
-				[13.5, func() -> void: _interact()],                                # repaired
-				[20.0, func() -> void: _bot_look_from(BOT_BESIDE_TERMINAL, glass)],  # woke up on the bridge
-				[20.5, func() -> void: _interact()],
-				[21.5, func() -> void: get_tree().quit()],                          # leave while using it
+				["the client at the terminal", func() -> bool: return terminal.user > 1, step_up],
+				["the terminal in reach", _bot_aims_at.bind(terminal), _interact],  # the hint says it's taken
+				["its first E", _bot_go, func() -> void: terminal.request("use")],  # and the host does
+				["its request", _bot_go, browse],
+				["its try to browse", _bot_go, func() -> void: _bot_tell("denied")],
+				["the client to leave the terminal", _bot_can_step_up, _interact],
+				["its turn at the terminal", _bot_is_user, func() -> void: _bot_key("move_right")],
+				["its screen to show beacon in the list", _bot_screen_has.bind("3 of 4", " Min | Danger | Pay "),
+					func() -> void: _bot_tell("saw list")],
+				["the others to see beacon in the list", _bot_all_told.bind("saw list", 2),
+					func() -> void: _bot_key("move_forward")],
+				["its screen to show beacon on the map", _bot_screen_has.bind("3 of 4", "A voice on the beacon", "Cargo"),
+					func() -> void: _bot_tell("saw map")],
+				["its screen to show the alarm, away from the terminal",
+					func() -> bool: return _bot_screen_has("Oxygen recycler failed") and terminal.user == 0,
+					func() -> void: terminal.request("use")],
+				["its request in the alarm", _bot_go, browse],
+				["its try to browse in the alarm", _bot_go, func() -> void: _bot_tell("saw alarm")],
+				["its screen to show beacon again", _bot_screen_has.bind("3 of 4", "A voice on the beacon", "Cargo"),
+					func() -> void: _bot_tell("saw repair")],
+				["a free terminal after the repair", _bot_can_step_up, _interact],
+				["the blackout", is_blacked_out, func() -> void: pass],
+				["to wake up", func() -> bool: return not is_blacked_out() \
+					and LifeSupport.find(get_tree()).breathing_of(peer_id())[0] != LifeSupport.Source.BLACKOUT, step_up],
+				["the host to have had its turn", _bot_told.bind("had turn"), func() -> void: pass],
+				["a free terminal after the host's turn", _bot_can_step_up, _interact],
+				["its last turn at the terminal", _bot_is_user, func() -> void: get_tree().quit()],  # leave while using it
 			]
 		"terminal-host":
-			var glass: Node3D = ContractTerminal.find(get_tree()).glass
+			var terminal := ContractTerminal.find(get_tree())
+			var step_up := func() -> void: _bot_look_from(BOT_BESIDE_TERMINAL, terminal.glass)
 			var cartridge := func() -> RecyclerCartridge: return _bot_named("Cartridge1") as RecyclerCartridge
 			return [
-				[3.8, func() -> void: _bot_look_from(BOT_BESIDE_TERMINAL, glass)],
-				[4.4, func() -> void: ContractTerminal.find(get_tree()).request("use")],  # taken
-				[5.0, func() -> void: GameState.request_gravity(false)],
-				[17.0, func() -> void: cartridge.call().host_set_spent(true)],
-				[20.8, func() -> void: cartridge.call().host_set_spent(false)],
-				[24.0, func() -> void: LifeSupport.find(get_tree())._host_black_out(get_parent().get_child(2))],
-				[24.6, func() -> void: _bot_look_from(BOT_BESIDE_TERMINAL, glass)],
-				[25.0, func() -> void: _interact()],
-				[26.0, func() -> void: _bot_key("interact")],
-				[36.0, func() -> void: get_tree().quit()],
+				["the client at the list", func() -> bool: return terminal.user > 1 and terminal.page == "list", step_up],
+				["the terminal in reach", _bot_aims_at.bind(terminal), func() -> void: terminal.request("use")],  # taken
+				["its request", _bot_go, func() -> void: _bot_tell("refused")],
+				["the client to step away", func() -> bool: return terminal.user == 0,
+					func() -> void: GameState.request_gravity(false)],
+				["its screen to show beacon in the list", _bot_screen_has.bind("3 of 4", " Min | Danger | Pay "),
+					func() -> void: _bot_tell("saw list")],
+				["every screen to show beacon on the map", func() -> bool:
+					return _bot_screen_has("3 of 4", "A voice on the beacon", "Cargo") and _bot_all_told("saw map", 2),
+					func() -> void: cartridge.call().host_set_spent(true)],
+				["every screen to show the alarm", func() -> bool:
+					return _bot_screen_has("Oxygen recycler failed") and _bot_all_told("saw alarm", 2),
+					func() -> void: cartridge.call().host_set_spent(false)],
+				["every screen to show beacon again, and the late joiner back at it", func() -> bool:
+					return _bot_screen_has("3 of 4", "A voice on the beacon", "Cargo") and _bot_all_told("saw repair", 2) \
+						and terminal.user == get_parent().get_child(2).peer_id(),
+					func() -> void: LifeSupport.find(get_tree())._host_black_out(get_parent().get_child(2))],
+				["the blackout to free the terminal", func() -> bool: return terminal.user == 0, step_up],
+				["a free terminal in reach", _bot_can_step_up, _interact],
+				["its turn at the terminal", _bot_is_user, func() -> void: _bot_key("interact")],
+				["the terminal to be free", func() -> bool: return terminal.user == 0, func() -> void: _bot_tell("had turn")],
+				["the client's screen and its own to show inspector", func() -> bool:
+					return _bot_screen_has("4 of 4") and _bot_told("saw last"), func() -> void: get_tree().quit()],
 			]
 		"upgrades":
 			return [
@@ -1632,89 +1735,129 @@ func _bot_steps() -> Array:
 				[20.0, func() -> void: get_tree().quit()],
 			]
 		# Also for tools/contract_test.sh, with recycler, goats, beacon and seeds on
-		# offer. "docket" runs 1 to 2 s behind the host. Late joiners arrive with the
-		# docket in the slot, in the host's hand and on the clip.
+		# offer. Bots that watch tell the others each place they see the docket in, such
+		# as "2 held" (_bot_docket_word), and the docket stays there until they have.
 		"docket":
 			var terminal := ContractTerminal.find(get_tree())
-			var at_desk := Vector3(0.55, 0.05, -11.75)
+			var board := ContractBoard.find(get_tree())
 			var step_up := func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)
 			var look_at_docket := func(from: Vector3) -> void: _bot_look_from(from, _bot_docket().get_node("Band"))
 			var hand := func() -> void: print("[bot] hand %s" % (held_item().name if held_item() else &"empty"))
+			var shows := func(id: String) -> bool: return board.state.showing == id
+			var pull := func() -> void: _bot_press("interact", true)
+			var let_go := func() -> void: _bot_press("interact", false)
+			var pulled := func() -> bool: return _terminal_press_ms < 0
+			var printed := func(word: String) -> bool: return _terminal_press_ms < 0 and _bot_docket_word() == word
+			var leave := func() -> void: _bot_key("interact")
+			var at_docket := func() -> bool: return _bot_arrived() and _bot_aims_at_docket()
+			var has_docket := func() -> bool: return _bot_docket() != null \
+				and _bot_docket().net_state == Item.State.HELD and _bot_docket().net_holder == peer_id()
 			return [
-				[0.5, step_up],
-				[0.7, func() -> void: terminal.request_docket("goats")],            # not at the terminal
-				[1.0, _interact],
-				[1.5, func() -> void: _bot_key("move_left")],                       # round to seeds
-				[2.0, func() -> void: _bot_press("interact", true)],                # too far
-				[2.7, func() -> void: _bot_press("interact", false)],
-				[3.0, func() -> void: terminal.request_docket("drums")],            # not on offer
-				[3.3, func() -> void: _bot_key("move_right")],                      # recycler
-				[3.8, func() -> void: _bot_press("interact", true)],                # Docket1
-				[4.5, func() -> void: _bot_press("interact", false)],
-				[4.8, func() -> void: _bot_key("move_right")],                      # goats
-				[5.3, func() -> void: _bot_press("interact", true)],                # Docket2, for the one in the slot
-				[6.0, func() -> void: _bot_press("interact", false)],
-				[6.4, func() -> void: _bot_key("interact")],                        # step away
-				[11.0, func() -> void: look_at_docket.call(BOT_AT_TERMINAL)],
-				[11.3, _interact],
-				[12.0, func() -> void: _bot_look_from(Vector3(0.1, 0.05, -10.2), find(get_tree(), 1)._head)],
-				[12.6, _interact],                                                  # hand it to the host
+				["the offers", shows.bind("recycler"), step_up],
+				["the terminal in reach", _bot_can_step_up, func() -> void: terminal.request_docket("goats")],  # not at the terminal
+				["its request", _bot_go, _interact],
+				["its turn at the terminal", _bot_is_user, func() -> void: _bot_key("move_left")],
+				["seeds to show, round the end", shows.bind("seeds"), pull],        # too far
+				["the lever, for seeds", pulled, let_go],
+				["its try to print seeds", _bot_go, func() -> void: terminal.request_docket("drums")],  # not on offer
+				["its request for drums", _bot_go, func() -> void: _bot_key("move_right")],
+				["recycler to show", shows.bind("recycler"), pull],
+				["Docket1 in the slot", printed.bind("1 slot"), let_go],
+				["its look at Docket1", _bot_go, func() -> void: _bot_key("move_right")],
+				["goats to show", shows.bind("goats"), pull],                       # for the one in the slot
+				["Docket2 in the slot", printed.bind("2 slot"), let_go],
+				["to let go of the lever", _bot_go, leave],
+				["a late joiner to see Docket2 in the slot", _bot_told.bind("2 slot"),
+					func() -> void: look_at_docket.call(BOT_AT_TERMINAL)],
+				["Docket2 in reach", at_docket, _interact],
+				["Docket2 in hand, and the host at the desk", func() -> bool: return has_docket.call() \
+					and find(get_tree(), 1).global_position.distance_to(Vector3(0.1, 0.05, -11.6)) < 0.2,
+					func() -> void: _bot_look_from(Vector3(0.1, 0.05, -10.2), find(get_tree(), 1)._head)],
+				["the host in reach", _bot_aims_at.bind(find(get_tree(), 1)), _interact],  # hand it to the host
 				# The host clips it, so the lever won't print.
-				[19.5, step_up],
-				[20.0, _interact],
-				[20.5, func() -> void: _bot_press("interact", true)],
-				[21.2, func() -> void: _bot_press("interact", false)],
-				[21.5, func() -> void: _bot_key("interact")],
-				[23.5, func() -> void: look_at_docket.call(at_desk)],
-				[24.0, _interact],                                                  # give goats up
-				# Gravity is off now. Print over the docket in this hand.
-				[26.5, step_up],
-				[27.0, _interact],
-				[27.5, func() -> void: _bot_key("move_right")],                     # beacon
-				[27.8, hand],
-				[28.0, func() -> void: _bot_press("interact", true)],               # Docket3
-				[28.7, func() -> void: _bot_press("interact", false)],
-				[29.0, hand],
-				[29.2, func() -> void: _bot_key("interact")],
-				[29.6, func() -> void: look_at_docket.call(BOT_AT_TERMINAL)],
-				[29.9, _interact],
-				[30.5, func() -> void: _bot_docket().request_release(hand_transform(), Vector3(-0.2, 0.1, 0.1))],
-				[31.0, step_up],
-				[31.3, _interact],
-				[31.8, func() -> void: _bot_press("interact", true)],               # Docket4, for a loose one
-				[32.5, func() -> void: _bot_press("interact", false)],
-				[32.8, func() -> void: _bot_key("interact")],
-				[33.2, func() -> void: look_at_docket.call(BOT_AT_TERMINAL)],
-				[33.5, _interact],
-				[34.5, func() -> void: get_tree().quit()],                          # leave with it in hand
+				["a late joiner to see Docket2 on the clip", _bot_told.bind("2 clip"), step_up],
+				["a free terminal, with goats taken", _bot_can_step_up, _interact],
+				["its turn at the terminal, with goats taken", _bot_is_user, pull],
+				["the lever, with goats taken", pulled, let_go],
+				["to let go of the lever again", _bot_go, leave],
+				["the terminal to be free", func() -> bool: return terminal.user == 0,
+					func() -> void: look_at_docket.call(BOT_AT_DESK)],
+				["Docket2 on the clip in reach", at_docket, _interact],             # give goats up
+				# Print over the docket in this hand.
+				["Docket2 back in hand, and gravity off", func() -> bool: return has_docket.call() and not GameState.gravity_on \
+					and _bot_told("2 held"), step_up],
+				["a free terminal, with gravity off", _bot_can_step_up, _interact],
+				["its turn at the terminal, with gravity off", _bot_is_user, func() -> void: _bot_key("move_right")],
+				["beacon to show", shows.bind("beacon"), hand],
+				["its look at its hand", _bot_go, pull],
+				["Docket3 in the slot", printed.bind("3 slot"), let_go],
+				["to let go of the lever for Docket3", _bot_go, hand],
+				["its second look at its hand", _bot_go, leave],
+				["a late joiner to see Docket3 in the slot", func() -> bool: return terminal.user == 0 and _bot_told("3 slot"),
+					func() -> void: look_at_docket.call(BOT_AT_TERMINAL)],
+				["Docket3 in reach", at_docket, _interact],
+				["a late joiner to see Docket3 in hand", func() -> bool: return has_docket.call() and _bot_told("3 held"),
+					func() -> void: _bot_docket().request_release(hand_transform(), Vector3(-0.2, 0.1, 0.1))],
+				["a late joiner to see Docket3 loose", func() -> bool: return _bot_docket_word() == "3 loose" and _bot_told("3 loose"),
+					step_up],
+				["a free terminal, with Docket3 loose", _bot_can_step_up, _interact],
+				["its last turn at the terminal", _bot_is_user, pull],              # for a loose one
+				["Docket4 in the slot", printed.bind("4 slot"), let_go],
+				["to let go of the lever for Docket4", _bot_go, leave],
+				["a late joiner to see Docket4 in the slot", func() -> bool: return terminal.user == 0 and _bot_told("4 slot"),
+					func() -> void: look_at_docket.call(BOT_AT_TERMINAL)],
+				["Docket4 in reach", at_docket, _interact],
+				["a late joiner to see Docket4 in hand", func() -> bool: return has_docket.call() and _bot_told("4 held"),
+					func() -> void: get_tree().quit()],                             # leave with it in hand
 			]
 		"docket-host":
 			var terminal := ContractTerminal.find(get_tree())
+			var board := ContractBoard.find(get_tree())
 			var clip := ItemSocket.find(get_tree(), "DocketClip")
+			var to_clip := func() -> void: _bot_look_from(BOT_AT_DESK, clip)
+			var has_docket := func() -> bool: return _bot_docket() != null and _bot_docket().net_holder == 1
+			var at_loose := func() -> bool:
+				# It drifts, so look again until it's in reach.
+				var at := _bot_docket().global_position
+				_bot_look_from(Vector3(at.x, 0.05, at.z + 0.8), _bot_docket().get_node("Band"))
+				return _bot_aims_at_docket()
 			return [
-				[0.5, func() -> void: _bot_teleport(Vector3(0.1, 0.05, -11.6))],
-				[19.0, func() -> void: _bot_look_from(Vector3(0.55, 0.05, -11.75), clip)],
-				[19.3, _interact],                                                  # take goats
-				[20.0, func() -> void: _bot_teleport(Vector3(-0.6, 0.05, -10.6))],
-				[27.0, func() -> void: GameState.request_gravity(false)],
+				["the session", _bot_go, func() -> void: _bot_teleport(Vector3(0.1, 0.05, -11.6))],
+				["the client to hand it Docket2, and a late joiner to see that",
+					func() -> bool: return has_docket.call() and _bot_told("2 held"), to_clip],
+				["the clip in reach", _bot_aims_at.bind(clip), _interact],          # take goats
+				["goats taken", func() -> bool: return board.state.taken == "goats",
+					func() -> void: _bot_teleport(Vector3(-0.6, 0.05, -10.6))],
+				["the client to give goats up", func() -> bool: return board.state.taken == "",
+					func() -> void: GameState.request_gravity(false)],
 				# With the thruster off the lever won't print, but the clip still works.
-				[37.0, func() -> void: _bot_teleport(Vector3(-3.6, 0.05, 8.6))],
-				[37.5, func() -> void: EngineSystem.find(get_tree()).request_lever(0, false)],
-				[37.8, func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)],
-				[38.1, _interact],
-				[38.4, func() -> void: _bot_press("interact", true)],
-				[39.1, func() -> void: _bot_press("interact", false)],
-				[39.4, func() -> void: _bot_key("interact")],
-				[39.8, func() -> void: _bot_look_from(Vector3(_bot_docket().position.x, 0.05, _bot_docket().position.z + 0.8), _bot_docket().get_node("Band"))],
-				[40.1, _interact],
-				[40.5, func() -> void: _bot_look_from(Vector3(0.55, 0.05, -11.75), clip)],
-				[40.8, _interact],
-				[43.0, func() -> void: get_tree().quit()],
+				["the client to leave, and a late joiner to see Docket4 loose", _bot_told.bind("4 loose"),
+					func() -> void: _bot_teleport(BOT_AT_THRUSTER)],
+				["to be at thruster 1", _bot_go, func() -> void: EngineSystem.find(get_tree()).request_lever(0, false)],
+				["no thrust", func() -> bool: return EngineSystem.find(get_tree()).thrust() <= 0.0,
+					func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)],
+				["a free terminal in reach", _bot_can_step_up, _interact],
+				["its turn at the terminal", _bot_is_user, func() -> void: _bot_press("interact", true)],
+				["the lever, without thrust", func() -> bool: return _terminal_press_ms < 0,
+					func() -> void: _bot_press("interact", false)],
+				["to let go of the lever", _bot_go, func() -> void: _bot_key("interact")],
+				["the terminal to be free", func() -> bool: return terminal.user == 0, func() -> void: pass],
+				["Docket4 in reach", at_loose, _interact],
+				["a late joiner to see it hold Docket4", func() -> bool: return has_docket.call() and _bot_told("4 held"), to_clip],
+				["the clip in reach again", _bot_aims_at.bind(clip), _interact],
+				["a late joiner to see Docket4 on the clip", _bot_told.bind("4 clip"), func() -> void: get_tree().quit()],
 			]
 		"docket-late":
 			return [
-				[3.0, func() -> void: get_tree().quit()],
+				["a docket", func() -> bool: return _bot_docket_word() != "",
+					func() -> void: _bot_word = _bot_docket_word(); _bot_tell(_bot_word)],
+				["the docket to move on from where it was", func() -> bool: return _bot_docket_word() != _bot_word,
+					func() -> void: get_tree().quit()],
 			]
+		"docket-watch":
+			return ["2 clip", "2 held", "3 slot", "3 held", "3 loose", "4 slot", "4 held", "4 loose", "4 held", "4 clip"].map(
+				func(word: String) -> Array: return ["Docket" + word, func() -> bool: return _bot_docket_word() == word,
+					func() -> void: print("[bot] sees %s (%s)" % [_bot_docket().name, _bot_docket().describe()]); _bot_tell(word)])
 		"bridge":
 			return [
 				[30.0, func() -> void: get_tree().quit()],
@@ -1801,9 +1944,92 @@ func _bot_press(action: StringName, down: bool) -> void:
 ## The one docket there is, or null.
 func _bot_docket() -> Docket:
 	for item in get_tree().get_nodes_in_group("items"):
-		if item is Docket:
+		if item is Docket and not item.is_queued_for_deletion():
 			return item
 	return null
+
+
+## Which docket there is and where, as the host last said: "2 held", "2 loose",
+## "2 slot" (the terminal's) or "2 clip" (the desk's). "" if there's none.
+func _bot_docket_word() -> String:
+	var docket := _bot_docket()
+	if docket == null:
+		return ""
+	var where: String = Item.STATE_NAMES[docket.net_state]
+	if docket.net_state == Item.State.SECURED:
+		where = "clip" if docket.is_clipped() else "slot"
+	return "%s %s" % [docket.name.trim_prefix("Docket"), where]
+
+
+# What waiting steps wait for. Each is true as soon as this peer has seen it.
+
+## Nothing: for a step that only has to come after the one before.
+func _bot_go() -> bool:
+	return true
+
+
+## Whether the host sees this player where it is. It checks what's in reach from there.
+func _bot_arrived() -> bool:
+	return multiplayer.is_server() or _bot_host_sees.distance_to(global_position) < 0.3
+
+
+func _bot_aims_at(target: Object) -> bool:
+	return target != null and _bot_arrived() and interact_target() == target
+
+
+## The docket, or the socket it's in.
+func _bot_aims_at_docket() -> bool:
+	var target := interact_target()
+	return target is Docket or (target is ItemSocket and target.shown_occupant() is Docket)
+
+
+func _bot_can_step_up() -> bool:
+	var terminal := ContractTerminal.find(get_tree())
+	return terminal.can_interact() and _bot_aims_at(terminal)
+
+
+func _bot_is_user() -> bool:
+	return using_terminal() != null
+
+
+## Whether this peer's contract terminal has drawn all of these.
+func _bot_screen_has(...texts: Array) -> bool:
+	var shown := ContractTerminal.find(get_tree()).screen.text()
+	return texts.all(func(text: String) -> bool: return text in shown)
+
+
+## Tells every peer something, such as "saw list", as this player's name (10 letters at
+## most). That's reliable and in order with everything else, and needs no message of its
+## own. The others wait for it with _bot_told() or _bot_all_told().
+func _bot_tell(word: String) -> void:
+	print("[bot] tells: %s" % word)
+	request_look(look.merged({"name": word}, true))
+
+
+## Whether any other player has told that, last.
+func _bot_told(word: String) -> bool:
+	return get_tree().get_nodes_in_group("players").any(
+		func(player: Player) -> bool: return player != self and player.look.name == word)
+
+
+## Whether all the other players have, and there are `count` of them.
+func _bot_all_told(word: String, count: int) -> bool:
+	var others := get_tree().get_nodes_in_group("players").filter(func(player: Player) -> bool: return player != self)
+	return others.size() == count and others.all(func(player: Player) -> bool: return player.look.name == word)
+
+
+## A client's waiting bot asks the host whether it sees the bot where it says it is.
+## Positions go out unreliably, so a request sent after a teleport can overtake them.
+@rpc("authority", "reliable")
+func _bot_ask_host(at: Vector3) -> void:
+	if multiplayer.is_server() and global_position.distance_to(at) < 0.3:
+		_bot_host_answers.rpc_id(peer_id(), global_position)
+
+
+@rpc("any_peer", "reliable")
+func _bot_host_answers(at: Vector3) -> void:
+	if multiplayer.get_remote_sender_id() == 1:
+		_bot_host_sees = at
 
 
 func _bot_take(board: ContractBoard, id: String) -> void:
@@ -1817,6 +2043,7 @@ func _bot_upgrade(action: String, id: String) -> void:
 
 func _bot_teleport(at: Vector3) -> void:
 	global_position = at
+	_bot_host_sees = Vector3.INF
 	velocity = Vector3.ZERO
 
 
