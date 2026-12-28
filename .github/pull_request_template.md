@@ -45,6 +45,7 @@ Closes #
 | `tools/gravity_test.sh` | | |
 | `tools/engine_test.sh` | | |
 | `tools/contract_test.sh` | | |
+| `tools/travel_test.sh` | | |
 | `tools/upgrades_test.sh` | | |
 | `tools/look_test.sh` | | |
 | `tools/settings_test.sh` | | |

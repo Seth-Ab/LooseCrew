@@ -33,7 +33,7 @@ func _run() -> void:
 	await _check_lighting()
 	_check_palette("res://scripts")
 	if _failures == 0:
-		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, the contract terminal is clear of the ways past it, both halls, the ladder and the spares shelf are clear, the artillery rooms mirror each other, the crew rooms are alike, the engines and the stabilizer show every state, the electrical room is closed off with a clear way in and window, every upgrade takes its mount's place, every room dims in an alarm, one palette" % ROOMS.size())
+		print("PASS: %d rooms load and are in the ship, every kit piece builds, the console reads, the lever and the clip hide nothing, the contract terminal is clear of the ways past it, both halls, the ladder and the spares shelf are clear, the artillery rooms mirror each other, the crew rooms are alike, the engines and the stabilizer show every state, the electrical room is closed off with a clear way in and window, every upgrade takes its mount's place, every room dims in an alarm, one palette" % ROOMS.size())
 	quit(1 if _failures else 0)
 
 
@@ -112,7 +112,6 @@ func _check_bridge() -> void:
 	var console: Node3D = ship.get_node("BridgeConsole")
 	var screen: Label3D = console.get_node("Screen")
 	var panel: MeshInstance3D = console.get_node("Panel")
-	var glass := panel.mesh.get_aabb()
 	var desk: CollisionShape3D = console.get_node("CollisionShape3D")
 	var desk_top := desk.global_position.y + (desk.shape as BoxShape3D).size.y / 2.0
 	var air: Node = ship.get_node("LifeSupport")
@@ -135,19 +134,37 @@ func _check_bridge() -> void:
 			air.cabin_air = level
 			air.cabin_rate = 0.0 if level != 0.5 else -0.01
 			console._process(0.0)
-			var lines := screen.text.split("\n")
 			var what := "with %d failed, at %d%% air" % [failures, level * 100]
 			_check(screen.text.count("ALARM:") == failures, "the console doesn't show every failure " + what)
 			_check(level > 0.0 or screen.text.contains("EMPTY: USE AIR TANKS"), "the console doesn't say the air is out")
-			var size := screen.font.get_multiline_string_size(screen.text, HORIZONTAL_ALIGNMENT_CENTER, -1,
-				screen.font_size) * screen.pixel_size
-			for corner: Vector2 in [size / 2.0, size / -2.0]:
-				var at := screen.global_transform * Vector3(corner.x, corner.y, 0)
-				var on_glass := panel.global_transform.affine_inverse() * at
-				_check(glass.has_point(Vector3(on_glass.x, on_glass.y, 0)), "the console's text overflows its screen " + what)
-				_check(at.y > desk_top, "the desk hides the console's last line " + what)
-			_check(size.y / lines.size() > 0.07, "the console's lines are only %.3f m apart %s" % [size.y / lines.size(), what])
-	print("  console: %d lines at most, all inside the screen" % screen.text.split("\n").size())
+			_check_fits(screen, panel, desk_top, what)
+	var most := screen.text.split("\n").size()
+	var ship_state: Node = ship.get_node("ShipState")
+	var parked: int = ship_state.phase
+	ship_state.phase = 1  # Travelling: an alarm hides the trip.
+	ship_state.contract_id = "goats"
+	console._process(0.0)
+	_check(not screen.text.contains("OLD RELAY"), "the console shows the trip during an alarm")
+	# Every place there is, with the cabin air at its longest. Slow enough to take hours.
+	for system: Node in [recycler, second]:
+		system.working = true
+	air.cabin_air = 0.0
+	var seen := {}
+	for def: Resource in ship.get_node("ContractBoard").catalog():
+		ship_state.contract_id = def.id
+		seen[def.place] = true
+		for trip: Array in [[1, def.parsecs / 36000.0, "600:00 LEFT"], [1, 0.0, "STOPPED: NO THRUST"], [2, 0.0, "ARRIVED AT"]]:
+			ship_state.phase = trip[0]
+			ship_state.speed = trip[1]
+			console._process(0.0)
+			_check(screen.text.contains(trip[2]) and screen.text.contains(def.place_name().to_upper()),
+				"the console doesn't show \"%s\" for %s" % [trip[2], def.id])
+			_check_fits(screen, panel, desk_top, "on the way to %s, with \"%s\"" % [def.place, trip[2]])
+	_check(seen.size() == load("res://scripts/systems/contract_def.gd").PLACES.size(), "not every place has a contract to check the console with")
+	ship_state.phase = parked
+	ship_state.contract_id = ""
+	ship_state.speed = 0.0
+	print("  console: %d lines at most, and a trip to any of %d places, all inside the screen" % [most, seen.size()])
 
 	var space := ship.get_world_3d().direct_space_state
 	var pane := ship.get_node("Rooms/Bridge/WindowView") as MeshInstance3D
@@ -162,44 +179,45 @@ func _check_bridge() -> void:
 		body.transform.origin = spawn.global_position + Vector3.UP * 0.9
 		_check(space.intersect_shape(body, 1).is_empty(), "%s is inside something" % spawn.name)
 	await _check_clip(ship, console, screen, pane)
+	await _check_lever(ship, console, screen, pane)
 	ship.free()
+
+
+## The console's text, as it is now, is all on its glass, above the desk and readable.
+func _check_fits(screen: Label3D, panel: MeshInstance3D, desk_top: float, what: String) -> void:
+	var glass := panel.mesh.get_aabb()
+	var lines := screen.text.split("\n").size()
+	var size := screen.font.get_multiline_string_size(screen.text, HORIZONTAL_ALIGNMENT_CENTER, -1,
+		screen.font_size) * screen.pixel_size
+	for corner: Vector2 in [size / 2.0, size / -2.0]:
+		var at := screen.global_transform * Vector3(corner.x, corner.y, 0)
+		var on_glass := panel.global_transform.affine_inverse() * at
+		_check(glass.has_point(Vector3(on_glass.x, on_glass.y, 0)), "the console's text overflows its screen " + what)
+		_check(at.y > desk_top, "the desk hides the console's last line " + what)
+	_check(size.y / lines > 0.07, "the console's lines are only %.3f m apart %s" % [size.y / lines, what])
 
 
 ## The clip on the desk, with a docket on it, hides no part of the screen that text can
 ## fill and none of the window, from anywhere on the bridge a player would look from.
 ## It's clear of the desk's knobs and the alarm lamp.
 func _check_clip(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInstance3D) -> void:
-	const EYES: Array[Vector3] = [Vector3(0, 1.6, -7.6), Vector3(0, 1.6, -9), Vector3(-3, 1.6, -9), Vector3(3.2, 1.6, -10.4),
-		Vector3(-1.15, 1.3, -11.4), Vector3(1.2, 1.3, -11.4), Vector3(0.55, 1.6, -11.75), Vector3(0, 5.1, -8.0)]
 	var clip: Node3D = console.get_node("DocketClip")
 	var docket: Node3D = load("res://scenes/items/docket.tscn").instantiate()
 	docket.contract_id = "recycler"
 	docket.net_state = docket.State.SECURED
 	docket.net_socket = clip.name
 	ship.add_child(docket)
+	# The first physics tick puts a new body back where it was added, until its next
+	# _process(). A slow frame before this can leave that tick for later.
+	for i in 2:
+		await physics_frame
 	for i in 3:
 		await process_frame
 	_check(docket.global_transform.is_equal_approx(clip.mount_transform()), "the docket isn't on the clip")
 	_check(not docket.get_node("StateLabel").visible, "the clipped docket's label floats over the console")
-	var parts: Array[AABB] = []
-	for node: Node3D in [clip, docket]:
-		for part: VisualInstance3D in node.find_children("*", "VisualInstance3D", true, false):
-			if part.is_visible_in_tree():
-				parts.append(part.global_transform * part.get_aabb())
+	var parts := _parts_of([clip, docket])
 	_check(parts.size() >= 10, "only %d parts of the clip and docket were found" % parts.size())
-	var seen: Array = []
-	for i in 21:
-		for j in 9:
-			var on_screen: Vector2 = console.TEXT_AREA * Vector2(i / 20.0 - 0.5, j / 8.0 - 0.5)
-			seen.append(["the console's screen", screen.global_transform * Vector3(on_screen.x, on_screen.y, 0)])
-			var box := pane.get_aabb()
-			seen.append(["the window", pane.global_transform * (box.position + box.size * Vector3(i / 20.0, j / 8.0, 0.5))])
-	for part in parts:
-		for eyes in EYES:
-			for point: Array in seen:
-				if not _check(not part.intersects_segment(eyes, point[1]), "the clip hides %s from %s, at %s" % [point[0], eyes, point[1]]):
-					docket.free()
-					return
+	_check_hides_nothing("the clip", parts, _to_see(console, screen, pane))
 	var lamp: MeshInstance3D = console.get_node("AlarmLamp")
 	var desk: TriangleMesh = (console.get_node("Desk") as MeshInstance3D).mesh.generate_triangle_mesh()
 	var desk_edge := (console.get_node("CollisionShape3D") as CollisionShape3D).global_position.z + 0.95 / 2.0
@@ -212,6 +230,76 @@ func _check_clip(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInsta
 				_check(desk.intersect_segment(Vector3(at.x, 1.045, at.z), Vector3(at.x, 1.3, at.z)).is_empty(), "the clip is on top of something on the desk")
 	docket.free()
 	print("  clip: with a docket on it, clear of the screen, the window, the knobs and the lamp")
+
+
+## The lever at the desk's port end, forward and back, hides none of the screen, the
+## docket or the window. It's inside its collision shape but for the tips of its travel,
+## clear of the knobs, and in reach from between the seats.
+func _check_lever(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInstance3D) -> void:
+	var lever: Node3D = console.get_node("FlightLever")
+	var clip: Node3D = console.get_node("DocketClip")
+	var see := _to_see(console, screen, pane)
+	for x: float in [-0.14, 0.0, 0.14]:
+		for y: float in [-0.17, 0.0, 0.17]:
+			see.append(["the docket", clip.global_transform * Vector3(x, y, 0.03)])
+	var ship_state: Node = ship.get_node("ShipState")
+	var shape: CollisionShape3D = lever.get_node("CollisionShape3D")
+	var solid := shape.global_transform * AABB(-(shape.shape as BoxShape3D).size / 2.0, (shape.shape as BoxShape3D).size)
+	var handle := {}
+	ship_state.contract_id = "goats"
+	for phase: int in [0, 1]:
+		ship_state.phase = phase
+		ship_state.changed.emit()
+		await create_timer(0.4).timeout
+		handle[phase] = lever._lever.global_transform * Vector3(0, 0.21, 0)
+		var parts := _parts_of([lever])
+		_check(parts.size() >= 3, "only %d parts of the lever were found" % parts.size())
+		_check_hides_nothing("the lever", parts, see)
+		for part in parts:
+			_check(solid.grow(0.03).encloses(part), "the lever sticks out of its shape: %s, %s" % [part, solid])
+			_check(part.position.x > console.global_position.x - 1.35, "the lever hangs off the desk")
+			_check(part.end.x < console.global_position.x - 1.03, "the lever crowds the knobs")
+	_check(handle[1].z < handle[0].z - 0.1, "the lever doesn't go forward to leave")
+	var hit := ship.get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(Vector3(0, 1.6, -11.8), solid.get_center(), 1))
+	_check(not hit.is_empty() and hit.collider == lever and hit.position.distance_to(Vector3(0, 1.6, -11.8)) < 1.8,
+		"the lever is out of reach from between the seats")
+	ship_state.phase = 0
+	ship_state.contract_id = ""
+	print("  lever: forward and back, clear of the screen, the window, the docket and the knobs, and in reach")
+
+
+## The boxes of everything these draw.
+func _parts_of(nodes: Array[Node3D]) -> Array[AABB]:
+	var parts: Array[AABB] = []
+	for node in nodes:
+		for part: VisualInstance3D in node.find_children("*", "VisualInstance3D", true, false):
+			if part.is_visible_in_tree():
+				parts.append(part.global_transform * part.get_aabb())
+	return parts
+
+
+## Points all over the part of the screen that text can fill, and the window.
+func _to_see(console: Node3D, screen: Label3D, pane: MeshInstance3D) -> Array:
+	var seen: Array = []
+	for i in 21:
+		for j in 9:
+			var on_screen: Vector2 = console.TEXT_AREA * Vector2(i / 20.0 - 0.5, j / 8.0 - 0.5)
+			seen.append(["the console's screen", screen.global_transform * Vector3(on_screen.x, on_screen.y, 0)])
+			var box := pane.get_aabb()
+			seen.append(["the window", pane.global_transform * (box.position + box.size * Vector3(i / 20.0, j / 8.0, 0.5))])
+	return seen
+
+
+## Whether every point shows past `parts` from where players look from on the bridge.
+func _check_hides_nothing(name: String, parts: Array[AABB], seen: Array) -> void:
+	const EYES: Array[Vector3] = [Vector3(0, 1.6, -7.6), Vector3(0, 1.6, -9), Vector3(-3, 1.6, -9), Vector3(3.2, 1.6, -10.4),
+		Vector3(-1.15, 1.3, -11.4), Vector3(1.2, 1.3, -11.4), Vector3(0.55, 1.6, -11.75), Vector3(0, 5.1, -8.0)]
+	for part in parts:
+		for eyes in EYES:
+			for point: Array in seen:
+				if not _check(not part.intersects_segment(eyes, point[1]), "%s hides %s from %s, at %s" % [name, point[0], eyes, point[1]]):
+					return
 
 
 ## The contract terminal stands where its mount was, with its screen at eye height,

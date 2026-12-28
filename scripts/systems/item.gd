@@ -165,6 +165,16 @@ func hold_hint() -> String:
 	return "E socket/hand over · G release (hold to throw)"
 
 
+## Whether it's in a socket that won't let go of it, as this peer sees it.
+func is_locked() -> bool:
+	return state() == State.SECURED and _locked_in(socket_name())
+
+
+func _locked_in(in_socket: String) -> bool:
+	var socket := ItemSocket.find(get_tree(), in_socket)
+	return socket != null and socket.is_locked()
+
+
 # --- Requests from the local player ----------------------------------------
 
 ## Take the item into the hand. `grab` (an LMB grab) takes only a loose item:
@@ -228,6 +238,7 @@ func _rpc_pickup(grab: bool) -> void:
 	var ok := player != null and net_state != State.HELD \
 		and (not grab or net_state == State.LOOSE) \
 		and (net_state != State.WORN or net_holder == peer) \
+		and not (net_state == State.SECURED and _locked_in(net_socket)) \
 		and player.global_position.distance_to(global_position) <= HOST_REACH \
 		and _holding_count(peer) == 0
 	if not ok:

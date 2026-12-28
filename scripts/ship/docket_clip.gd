@@ -6,8 +6,11 @@ extends ItemSocket
 ##
 ## A docket only goes on by hand. Other sockets catch what drifts close, but that would
 ## take a job nobody meant to take, or take one back as soon as it's given up.
+##
+## It's locked while the ship is on its way (ShipState), so a trip always has its job.
 
 const BOARD := Vector2(0.28, 0.34)
+const LOCKED := "The docket is locked until the ship arrives"
 
 
 func _ready() -> void:
@@ -28,8 +31,13 @@ func accepts(item: Item) -> bool:
 	return item is Docket and board != null and item.contract_id in board.state.offers
 
 
+func is_locked() -> bool:
+	var ship := ShipState.find(get_tree())
+	return ship != null and ship.is_travelling()
+
+
 func interact_hint() -> String:
-	return "A contract's docket goes here"
+	return LOCKED if is_locked() else "A contract's docket goes here"
 
 
 func insert_hint(_item: Item) -> String:
@@ -37,4 +45,4 @@ func insert_hint(_item: Item) -> String:
 
 
 func take_hint(_item: Item) -> String:
-	return "take the docket off to give up the job"
+	return LOCKED if is_locked() else "take the docket off to give up the job"

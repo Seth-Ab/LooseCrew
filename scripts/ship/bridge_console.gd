@@ -1,8 +1,9 @@
 extends StaticBody3D
 ## The base bridge console in the navigation room. It shows the alarm, which
 ## system failed and in which compartment, and the cabin air with the time left
-## on it. Everything it shows is host-authoritative state that has been
-## replicated (OxygenRecycler, LifeSupport), so every peer reads the same.
+## on it. With nothing failed it also shows the trip: where to, and the time left.
+## Everything it shows is host-authoritative state that has been replicated
+## (OxygenRecycler, LifeSupport, ShipState), so every peer reads the same.
 ## Sensor upgrades (thermal, oxygen readers, cameras) come later.
 ##
 ## The screen is sunk into the desk so it doesn't hide the window. The text is
@@ -34,6 +35,9 @@ func _process(_delta: float) -> void:
 	var lines := PackedStringArray(["SHIP STATUS"])
 	if failed.is_empty():
 		lines.append("ALL SYSTEMS NORMAL")
+		var trip := _trip()
+		if trip != "":
+			lines.append(trip)
 	for system: Node in failed:
 		lines.append("ALARM: %s FAILED" % system.system_name.to_upper())
 		lines.append("LOCATION: %s" % system.compartment.to_upper())
@@ -52,6 +56,9 @@ func _process(_delta: float) -> void:
 		lines.append(line)
 		if level < 1.0:
 			color = WARN_COLOR
+	var ship := ShipState.find(get_tree())
+	if ship and ship.is_travelling() and ship.speed <= 0.0:
+		color = WARN_COLOR
 	if not failed.is_empty():
 		color = ALARM_COLOR if flash else ALARM_FLASH_COLOR
 	_show("\n".join(lines))
@@ -59,6 +66,19 @@ func _process(_delta: float) -> void:
 	var lamp := OK_COLOR if failed.is_empty() else (ALARM_COLOR if flash else Color(0.3, 0.05, 0.05))
 	_lamp_material.albedo_color = lamp
 	_lamp_material.emission = lamp
+
+
+## Where the ship is on its way to, or "" while it's parked.
+func _trip() -> String:
+	var ship := ShipState.find(get_tree())
+	if ship == null or ship.phase == ShipState.Phase.PARKED:
+		return ""
+	var place := ship.contract().place_name().to_upper()
+	if ship.phase == ShipState.Phase.ARRIVED:
+		return "ARRIVED AT %s" % place
+	if ship.speed <= 0.0:
+		return "TO %s  STOPPED: NO THRUST" % place
+	return "TO %s  %s LEFT" % [place, _clock(ship.seconds_left())]
 
 
 func _show(text: String) -> void:
