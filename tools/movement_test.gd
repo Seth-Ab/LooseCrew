@@ -2518,7 +2518,7 @@ func _nearest_rail(eyes: Vector3) -> Vector3:
 
 
 ## From the workshop's doorway, one shot at the gallery's railing near the hold's far end and
-## hold Use: over the crates to the stabilizer in one go, to within reach of a rail. The wall
+## hold Use: over the crates to the cargo lift's place in one go, to within reach of a rail. The wall
 ## at the end is further off than the line is long.
 func _phase_hold_hook(_delta: float) -> bool:
 	if _d.is_empty():

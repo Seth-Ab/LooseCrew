@@ -38,6 +38,7 @@ const BLISTER_STEPS: Array[Vector2] = [Vector2(0.0, 1.0), Vector2(0.45, 0.92), V
 var railings: Array[PackedVector3Array] = []
 
 var _kit := ShipKit.new()
+var _worn_railings: WornKit  # Null while they're plain.
 var _outline: PackedVector2Array
 var _floor := 0.0
 var _parts: Array[Array] = []  # Per wall: [from, to, kind] along it, see _parts_of().
@@ -53,6 +54,8 @@ func _ready() -> void:
 	for i in _outline.size():
 		_outside.append(_is_outside(i))
 		_parts.append(_parts_of(i))
+	if is_dressed() or _looks_into_dressed():
+		_worn_railings = WornKit.new(room.hash() % 1000)
 	_floor_and_ceiling()
 	for i in _outline.size():
 		_wall(i)
@@ -62,14 +65,14 @@ func _ready() -> void:
 	for guard: Dictionary in V2Layout.data.railing.guards:
 		if guard.room == room:
 			_railing(Vector2(guard.x, guard.z0), Vector2(guard.x, guard.z1))
-	if V2Layout.data.pit.room == room:
-		_pit()
 	if room in V2Layout.data.blister.rooms:
 		_blister()
 	var shell: GeometryInstance3D = _kit.build("Shell")
 	if is_dressed():  # It still keeps the light of other rooms out.
 		shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	add_child(shell)
+	if _worn_railings and not railings.is_empty():
+		add_child(_worn_railings.build("Railings"))
 
 
 ## Whether the room's own script draws its walls, floor, ceiling, frames and signs.
@@ -346,6 +349,16 @@ func _open_edge(wall: int, from: float, to: float) -> void:
 		_railing(a, b)
 
 
+## Whether an edge here is over a tall room that's finished, so that its railing is part of that.
+func _looks_into_dressed() -> bool:
+	for edge in open_edges():
+		var middle := (edge[0] + edge[1]) / 2.0
+		var tall := V2Layout.tall_at(middle - V2Layout.inward(edge[0].direction_to(edge[1])) * 0.05)
+		if get_parent().get_children().any(func(one: Node) -> bool: return one is V2Room and one.room == tall and one.is_dressed()):
+			return true
+	return false
+
+
 ## Bars between posts, with room for a hand, a line or a small thing between them.
 func _railing(a: Vector2, b: Vector2) -> void:
 	var height: float = V2Layout.data.railing.height
@@ -362,10 +375,21 @@ func _railing(a: Vector2, b: Vector2) -> void:
 	for i in posts + 1:
 		var along := clampf(length * i / posts, 0.04, length - 0.04) - length / 2.0
 		_bar(Vector3(0.08, height, 0.08), place.call(along, height / 2.0))
+		if _worn_railings:
+			_worn_railings.block("gun", Vector3(0.05, height - 0.04, 0.05), place.call(along, height / 2.0 - 0.02))
+			_worn_railings.block("gun", Vector3(0.13, 0.014, 0.1), place.call(along, 0.007))
+	if _worn_railings:
+		_worn_railings.block("gun", Vector3(length, 0.05, 0.04), place.call(0.0, height - 0.055))
+		for y: float in [0.62, 0.34]:
+			_worn_railings.tube("gun", 0.02, [Vector3(-length / 2.0, 0, 0), Vector3(length / 2.0, 0, 0)], place.call(0.0, height * y), false)
+		_worn_railings.block("ash", Vector3(length, 0.12, 0.02), place.call(0.0, 0.06))
+		# The rail that V2Rails puts on it.
+		_worn_railings.grab_rail([Vector3(-length / 2.0, 0, 0), Vector3(length / 2.0, 0, 0)], WornRoom.RAIL_LOOK, false, place.call(0.0, height + V2Rails.ON_RAILING))
 
 
 func _bar(size: Vector3, place: Transform3D) -> void:
-	_kit.block("frame", size, place, 0.01)
+	if _worn_railings == null:
+		_kit.block("frame", size, place, 0.01)
 	_kit.solid(size, place)
 
 
@@ -382,9 +406,6 @@ func _floor_and_ceiling() -> void:
 				floor_holes.append(_to_the_wall(hole))
 			elif ladder.from == room and not V2Layout.is_tall(room):
 				ceiling_holes.append(_to_the_wall(hole))
-	var pit: Dictionary = V2Layout.data.pit
-	if pit.room == room:
-		floor_holes.append(Rect2(pit.x0, pit.z0, pit.x1 - pit.x0, pit.z1 - pit.z0))
 	# Under the observation deck there's no other ceiling, so its floor is as thick as both.
 	var under := _floor - SLAB * (2.0 if in_tall else 1.0)
 	_slab("floor", floor_holes, func(_z: float) -> float: return under, func(_z: float) -> float: return _floor)
@@ -484,36 +505,7 @@ func _door_signs(door: Dictionary) -> void:
 		return
 
 
-# --- The pit and the blisters -------------------------------------------------------------------
-
-func _pit() -> void:
-	var pit: Dictionary = V2Layout.data.pit
-	var bottom: float = pit.bottom
-	var side := V2Layout.HALF_WALL
-	var under := bottom - side
-	_box("floor", Vector3(pit.x0 - side, under, pit.z0 - side), Vector3(pit.x1 + side, bottom, pit.z1 + side))
-	_box("wall", Vector3(pit.x0 - side, bottom, pit.z0 - side), Vector3(pit.x0, -SLAB, pit.z1 + side))
-	_box("wall", Vector3(pit.x1, bottom, pit.z0 - side), Vector3(pit.x1 + side, -SLAB, pit.z1 + side))
-	_box("wall", Vector3(pit.x0, bottom, pit.z0 - side), Vector3(pit.x1, -SLAB, pit.z0))
-	_box("wall", Vector3(pit.x0, bottom, pit.z1), Vector3(pit.x1, -SLAB, pit.z1 + side))
-	# A slope at each end: the core fills the middle, so nobody gets past it to the other one.
-	for end: Vector2 in [Vector2(pit.z0, 1.0), Vector2(pit.z1, -1.0)]:
-		var rings: Array[PackedVector3Array] = []
-		for x: float in [pit.x0, pit.x1]:
-			rings.append(PackedVector3Array([Vector3(x, 0, end.x), Vector3(x, bottom, end.x), Vector3(x, bottom, end.x + end.y * pit.ramp)]))
-		_prism("frame", rings[0], rings[1])
-	# The stripes round the edge. They're only paint.
-	var middle := Vector2(pit.x0 + pit.x1, pit.z0 + pit.z1) / 2.0
-	var half := Vector2(pit.x1 - pit.x0, pit.z1 - pit.z0) / 2.0
-	for turn in 4:
-		var across := half.x if turn % 2 == 0 else half.y
-		var out := half.y if turn % 2 == 0 else half.x
-		var count := roundi(2.0 * across / 0.2)
-		for i in count:
-			var place := ShipKit.at(middle.x, 0, middle.y, Vector3(0, turn * PI / 2.0, 0)) \
-				* ShipKit.at((i + 0.5) * 2.0 * across / count - across, 0.002, out + 0.1)
-			_kit.block("ink" if i % 2 else "pale", Vector3(2.0 * across / count, 0.012, 0.2), place, 0.002)
-
+# --- The blisters -------------------------------------------------------------------------------
 
 ## The round opening in the outer wall, and the bulge behind it for the gunner.
 func _blister() -> void:

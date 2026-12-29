@@ -639,9 +639,6 @@ func _is_in_rooms(at: Vector3) -> bool:
 	var blister: Dictionary = _layout.data.blister
 	if absf(at.x) > _gun_wall() - HALF_WALL and absf(at.x) < blister.reaches_x and Vector2(at.z - blister.z, at.y - blister.y).length() < blister.opening / 2.0 + 0.02:
 		return true
-	var pit: Dictionary = _layout.data.pit
-	if at.y < 0.0 and at.y > pit.bottom - 0.02 and at.x > pit.x0 - 0.02 and at.x < pit.x1 + 0.02 and at.z > pit.z0 - 0.02 and at.z < pit.z1 + 0.02:
-		return true
 	if at.y < -0.02 or at.y > _layout.data.tall.values().max() + 0.02:
 		return false
 	var flat := Vector2(at.x, at.z)

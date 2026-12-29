@@ -2,7 +2,7 @@ extends SceneTree
 ## Walks the Jerry-Rig v2 with the host's player and real key input, gravity on. Run by
 ## tools/v2_test.sh, once per PART: "main" and "crew" go through every doorway
 ## of a deck and back, and so into every room, and "ways" goes round both loops both ways,
-## up and down the three ladders, and into the pit and out again. Doors that are worked by hand
+## up and down the three ladders, and across the lift's place. Doors that are worked by hand
 ## it opens with E on the way in and closes on the way out.
 ##
 ## Where to walk is worked out from the ship itself: a grid of places where the player's
@@ -24,7 +24,6 @@ const LOOPS := {
 }
 const STUCK_S := 1.5
 const CLIMB_LIMIT_S := 6.0
-const DROP_FROM := 3.0  # From the core's middle, to walk into the pit from.
 const DEFAULT_PORT := 24880
 
 var _layout: Script = load("res://scripts/ship/v2/v2_layout.gd")
@@ -62,7 +61,7 @@ func _run() -> void:
 			await _tour(_part)
 		"ways":
 			await _loops()
-			await _pit()
+			await _lift()
 			await _ladders()
 		_:
 			_fail("no part '%s'" % _part)
@@ -227,48 +226,34 @@ func _descend(what: String, way: Vector2, ladder: Vector2) -> void:
 	await _walk_or_go("main", _flat(_player.global_position) + (_flat(_player.global_position) - ladder).normalized() * 0.8, "from the foot of %s" % what)
 
 
-## Into the pit from all round, as far as the core lets go, and back out the same way.
-func _pit() -> void:
-	var pit: Dictionary = _layout.data.pit
-	var core := Vector2(pit.core[0], pit.core[2])
-	var hold := _bounds("hold").grow(-0.55)  # Where a player fits, clear of the walls.
-	var near := Rect2(hold.position.x, 0.0, hold.size.x, hold.end.y)
-	var deepest := 0.0
-	var fell := 0
+## Across the cargo lift's place in the hold from all round. It's flush with the floor, so nobody
+## trips over it or sinks in.
+func _lift() -> void:
+	const SIDE := 2.2  # From its middle: off it, and still clear of the walls.
+	const LEVEL := 0.02
+	var lift: Dictionary = _layout.data.lift
+	var middle := Vector2(lift.x0 + lift.x1, lift.z0 + lift.z1) / 2.0
 	for i in 16:
 		var way := Vector2.from_angle(i * TAU / 16.0)
-		# Past the core's middle and past both sides of it.
-		for aside: float in [-1.15, 0.0, 1.15]:
-			var from := core + way * DROP_FROM + way.orthogonal() * aside
-			if _layout.room_at("main", from + way * 0.5) != "hold" or not near.has_point(from):
-				from = core + way * 2.5 + way.orthogonal() * aside
-				from = from.clamp(near.position, near.end)
-			_teleport(Vector3(from.x, 0.02, from.y))
-			_face(-way)
-			Input.action_press("move_forward")
-			await _ticks(70)
-			var low := _player.global_position.y
-			deepest = minf(deepest, low)
-			fell += 1 if low < -0.1 else 0
-			_face(way)
-			for tick in 80:
-				await physics_frame
-				if _player.global_position.y > -0.02 and _flat(_player.global_position).distance_to(core) > 2.3:
-					break
-			Input.action_release("move_forward")
-			if _player.global_position.y < -0.05 and not _failed:
-				# Straight back can end at a side of the pit. Its ends are the way out.
-				var at := _flat(_player.global_position)
-				_face(Vector2(0, signf(at.y - core.y) if at.y != core.y else 1.0))
-				Input.action_press("move_forward")
-				await _ticks(60)
-				Input.action_release("move_forward")
-			if _player.global_position.y < -0.05:
-				_fail("stuck in the pit at %s, going in from %s" % [_player.global_position.snappedf(0.01), from.snappedf(0.01)])
-				return
-	if fell < 8 or deepest > -0.5:
-		_fail("only %d of the ways led into the pit, at most %.2f m deep" % [fell, -deepest])
-	print("  into the pit %d times, %.2f m deep, and out again each time" % [fell, -deepest])
+		_teleport(Vector3(middle.x + way.x * SIDE, 0.02, middle.y + way.y * SIDE))
+		await _ticks(15)
+		_face(-way)
+		Input.action_press("move_forward")
+		var across := false
+		for tick in 120:
+			await physics_frame
+			var y := _player.global_position.y
+			if absf(y) > LEVEL:
+				_fail("%.2f m up on the lift's place, at %s" % [y, _player.global_position.snappedf(0.01)])
+			across = (_flat(_player.global_position) - middle).dot(-way) > SIDE - 0.1
+			if across or _failed:
+				break
+		Input.action_release("move_forward")
+		if not across:
+			_fail("didn't get across the lift's place from %s" % (middle + way * SIDE))
+		if _failed:
+			return
+	print("  16 times across the lift's place, level all the way")
 
 
 # --- Walking --------------------------------------------------------------------------------

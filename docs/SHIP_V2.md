@@ -6,7 +6,7 @@ The pictures are on the [Jerry-Rig v2 page](https://claude.ai/artifact/Ehf7UJHF5
 
 ![Plans of both decks, bow to the left and port at the bottom](./design/jerry-rig-v2/decks.svg)
 
-Orange is a doorway, yellow a ladder, blue a maintenance terminal, green a start point and lilac the pit. The pale shape is the hull at chest height.
+Orange is a doorway, yellow a ladder, blue a maintenance terminal, green a start point and lilac the cargo lift's place. The pale shape is the hull at chest height.
 
 ## What is settled
 
@@ -19,7 +19,7 @@ Orange is a doorway, yellow a ladder, blue a maintenance terminal, green a start
 - **Work below, life above.** The main deck has the machines, the crew deck the people.
 - **Orange means a way through, yellow means something to hold.** Nothing else is orange or yellow.
 - **Port and starboard mirror each other** in the gun rooms, the shell lockers, the fore stores and the cabins, so reloading and finding your way work the same on both sides.
-- **No doorway opens onto a ladder's hole or within a meter of the pit.** The script checks it.
+- **No doorway opens onto a ladder's hole or within a meter of the cargo lift's place.** The script checks it.
 - **Six cabins, all the same,** so nobody gets a worse one. Those nobody lives in are locked, with a dark window and a VACANT sign. For playtest 1 they're all open.
 
 ## Doors
@@ -60,7 +60,7 @@ In the first part of playtest 1 (one player, 2026-12-29) the ship looked good, b
 
 - **The hull has the shape the crew chose, 1.15 times as big.** `layout.py` keeps the chosen numbers and multiplies them, and it sits a little further aft round the rooms.
 - **The three rooms got most of the space.** The mess, bridge, gun rooms and stores grew a little with the hull.
-- **What people's size decides stayed the same:** how wide passages, galleries and doorways are, the 3.5 m between the floors, railings, rails, ladder openings, the pit, and the furniture people use. The gas column and the drive bays grew with their room.
+- **What people's size decides stayed the same:** how wide passages, galleries and doorways are, the 3.5 m between the floors, railings, rails, ladder openings, and the furniture people use. The gas column and the drive bays grew with their room.
 - **The engine room isn't as high as in the picture,** because the hull is round: a higher ceiling would reach out of it.
 - **The crew deck's ceiling went up with the hold's,** to 3.5 m over its floor, so that the galleries and the hold keep one ceiling with no edge between them.
 
@@ -86,7 +86,7 @@ On a second walk alone, on the bigger ship (2026-12-29), the size was right. One
 | Starboard passage (`starboard`) | x 3.65 to 5.65, z -13.9 to 10.55 | 1.70 × 24.15 | Part of the loop. |
 | Aft passage (`aft`) | x -5.65 to 5.65, z 10.55 to 12.75 | 11.00 × 1.90 | Part of the loop. |
 | Workshop (`workshop`) | x -3.65 to 3.65, z -13.9 to -6.85 | 7.00 × 6.75 | Bench in the middle, spares on the fore wall, rinse pump aft to port. |
-| Hold (`hold`) | x -3.65 to 3.65, z -6.85 to 10.55 | 7.00 × 17.10 | Two decks tall. Cargo in the fore half, the pit in the aft half. |
+| Hold (`hold`) | x -3.65 to 3.65, z -6.85 to 10.55 | 7.00 × 17.10 | Two decks tall. Cargo in the fore half, the cargo lift's place in the aft half. |
 | Parts store (`parts`) | (-5.65, -13.9) · (-6.9, -13.9) · (-8.1, -10.4) · (-5.65, -10.4) | 2.15 × 3.20 at most | Narrow at its fore end, where the hull closes in. |
 | Tool store (`tools`) | (5.65, -13.9) · (6.9, -13.9) · (8.1, -10.4) · (5.65, -10.4) | 2.15 × 3.20 at most | Mirror of the parts store. |
 | Shell locker, port (`shells_port`) | (-5.65, -10.4) · (-8.1, -10.4) · (-8.6, -8.25) · (-5.65, -8.25) | 2.65 × 1.85 at most | Opens into the gun room only. |
@@ -206,7 +206,7 @@ Start points, in the mess: (-0.7, -13.9), (0.7, -13.9), (-0.7, -12.7), (0.7, -12
 ## Openings between the decks
 
 - **The hold** is open to the galleries, the landing and the aft passage above it, over its whole length. A railing 1 m high goes all the way round at the edge of the crew deck, with one gap for the hold's ladder, x 1.8 to 3.65 at z 10.55. The ladder is at x 3.1, and the gap is wider than it, because its uprights fill the middle: people get on from beside it.
-- **The pit** holds the gravity stabilizer at the hold's aft end: x −1.6 to 1.6, z 5.8 to 9, 0.8 m deep, with a slope 1 m long at its fore end and one at its aft end, so whoever falls in walks out. The core is a sphere 2.2 m across around (0, 0.6, 7.4), so half of it stands above the floor. A striped edge goes round it.
+- **The cargo lift's place** is in the hold's aft half: x −1.6 to 1.6, z 5.8 to 9, flush with the floor. The lift itself is #233, and the gravity stabilizer gets a room of its own (#232).
 - **The engine room** is open to the observation deck, which ends in a railing at z 15.15, 1 m clear of the gas column. [Why there](#a-smaller-observation-deck).
 - **The openings for the fore and stern ladders** have the same railing on their inboard side, the one people walk past. The other sides stay open to get on and off.
 - **Getting off the fore and stern ladders:** the wall goes on above them, so at the top people turn away from it and climb onto the deck beside the opening.
@@ -236,7 +236,7 @@ Placeholders, and how the gray box has them, as plain blocks in no color that me
 Built by [`v2_rails.gd`](../scripts/ship/v2/v2_rails.gd) from the layout and the furniture, so they follow when either changes. Yellow, about 1 m above the floor unless it says otherwise. They stay out of doorways and off start points, and a rail that people walk under is at least 2.4 m up.
 
 - **Passages and galleries:** one along the inner wall or on top of the railing, broken at each doorway, and one overhead round the whole loop, 2.75 m over the floor on both decks. On the main deck that's 0.25 m under the ceiling, on the crew deck 0.75 m. Above the galleries it runs over the middle of the walkway. On the landing it runs between the railing at the fore ladder's opening and the one along the hold, so that someone hanging from it gets past both with their feet.
-- **Hold:** an upright from floor to ceiling in each corner but the one with the ladder, which does the same up to the crew deck. A rail over the ladder would be in the way of whoever comes up it without gravity. And two along the ceiling at x ±3.1. From anywhere in the hold there's something to reach with a push or a thruster pulse. The grappling hook's 15 m line is shorter than the hold now: from the workshop's doorway it gets to the galleries' railings beside the pit, not to the far wall.
+- **Hold:** an upright from floor to ceiling in each corner but the one with the ladder, which does the same up to the crew deck. A rail over the ladder would be in the way of whoever comes up it without gravity. And two along the ceiling at x ±3.1. From anywhere in the hold there's something to reach with a push or a thruster pulse. The grappling hook's 15 m line is shorter than the hold now: from the workshop's doorway it gets to the galleries' railings beside the cargo lift's place, not to the far wall.
 - **Bridge, mess, workshop and engine room:** one along each long wall. In the engine room also two rings round the gas column, one at the height of each deck: 1 m over the floor, and 1.5 m over the observation deck. Hold A or D to go round it.
 - **Cabins, stores, closets and gun rooms:** one upright beside the doorway.
 - **Four doorways on the way through the ship** have an upright on both sides, because nothing else is near enough to hold: from the bridge to the mess, from the hold to the workshop and to the aft passage, and the middle one from the engine room.
@@ -304,8 +304,7 @@ The pictures were drawn by eye. Measured against each other and the hull, some t
 | Suit room | 1 m shorter and 1 m narrower, one corner cut | The same at the bow, and the airlock needs the space |
 | Airlock | 1.2 m further aft, and deep enough for two people | The hull is too narrow at floor height where it was. Its ring on the hull moves with it |
 | Parts and tool stores, shell lockers | Outer walls follow the hull | They reached out of it |
-| Pit's step | A slope at both ends instead of a step on the fore side | The core fills the middle, so someone who falls in behind it can't get round to the front. And a step higher than about 0.1 m needs a jump |
-| Pit | 0.8 m deep instead of 2.6, core half out of the floor, 1.3 m further forward | It went through the bottom, and the hold's aft doorway opened straight onto it |
+| Pit | None: a cargo lift's place instead, flush with the floor | The owner wants a big way in for cargo there (2026-12-29), and the stabilizer gets a room of its own |
 | Fore ladder | In the port passage and up to the landing | The pantry's door opened onto it, so the pantry opens into the mess instead |
 | Stern ladder | From the engine room to the observation deck | In the aft passage it blocked the cable store |
 | Doorways between the mess and the landing | Closer to the middle | The same |

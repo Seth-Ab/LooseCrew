@@ -49,13 +49,6 @@ script = ExtResource("2_block")
 size = Vector3(0.9, 0.8, 0.9)
 tint = "bone"
 
-[node name="Core" type="StaticBody3D" parent="."]
-position = Vector3(0, 0.6, 7.4)
-script = ExtResource("2_block")
-shape = "ball"
-size = Vector3(2.2, 1, 1)
-tint = "lilac"
-
 [node name="Light1" type="OmniLight3D" parent="." groups=["room_lights"]]
 position = Vector3(0, 6.4, -3)
 light_color = Color(1, 0.9, 0.72, 1)
