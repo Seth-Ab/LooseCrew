@@ -151,7 +151,9 @@ func _layout(window: Vector2, percent: int) -> void:
 		if layer.has_method("open"):
 			layer.open()
 		if menu == "main_menu":
-			layer._status.text = "Couldn't start: Can't create"
+			var texts: Array = root.get_node("Network").REFUSALS.values()
+			texts.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
+			layer._status.text = texts[0]  # The longest thing it says.
 		if menu == "hud":
 			layer.set_process(false)
 			layer.show()

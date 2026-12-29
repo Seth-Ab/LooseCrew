@@ -19,7 +19,11 @@ signal session_ending
 signal session_ended(reason: String)
 
 const DEFAULT_PORT := 24555
-const MAX_PLAYERS := 4
+## The biggest crew, the host included. A ship can have room for fewer: see `places`.
+const MAX_PLAYERS := 6
+## How many more can be connected than fit aboard, so that whoever comes when the ship is
+## full can be told so. Past that they only see that the connection failed.
+const WAITING_ROOM := 4
 const DEFAULT_SIMULATED_LATENCY_MS := 120
 const DEFAULT_SIMULATED_JITTER_MS := 30
 const PING_INTERVAL_S := 1.0
@@ -31,8 +35,12 @@ const JOIN_TIMEOUT_S := 10.0
 const REFUSALS := {
 	"taken": "You're already aboard: someone here has your crew id. Lost the connection? Try again soon.",
 	"no-id": "The host couldn't tell who you are. Do you both have the same version of the game?",
+	"full": "The ship is full: every place aboard is taken. Try again when someone has left.",
 }
 
+## Host only: how many players fit aboard, the host included. scripts/main.gd sets it to
+## the world's start points, up to MAX_PLAYERS.
+var places := MAX_PLAYERS
 ## Round-trip time in ms to each remote peer, including simulated delay.
 var pings_ms := {}
 var simulated_latency_ms := 0
@@ -70,7 +78,7 @@ func _exit_tree() -> void:
 
 func host(port := DEFAULT_PORT) -> Error:
 	var enet := ENetMultiplayerPeer.new()
-	var err := enet.create_server(port, MAX_PLAYERS - 1)
+	var err := enet.create_server(port, MAX_PLAYERS - 1 + WAITING_ROOM)
 	if err != OK:
 		return err
 	_use_peer(enet)
@@ -168,6 +176,8 @@ func _on_auth_received(peer_id: int, data: PackedByteArray) -> void:
 		refusal = "no-id"
 	elif _crew_ids.values().has(id):
 		refusal = "taken"
+	elif _crew_ids.size() >= places:  # Those on their way in have an id here too.
+		refusal = "full"
 	var api := multiplayer as SceneMultiplayer
 	if refusal != "":
 		# The player leaves when it reads this. If it doesn't, JOIN_TIMEOUT_S ends it.
