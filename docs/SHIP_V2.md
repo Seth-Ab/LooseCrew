@@ -317,10 +317,10 @@ The hold, both galleries and the crew deck's aft passage are finished as one spa
 | View | Finished |
 | --- | --- |
 | `hold`, the picture's, from up at the fore end | 2.87 ms |
-| `hold-fore`, from the workshop's door | 2.19 ms |
+| `hold-fore`, from the workshop's door | 2.20 ms |
 | `hold-aft`, from the aft end | 2.01 ms |
-| `gallery`, down the port one | 2.78 ms |
-| `gallery-starboard`, down the other one to the bow | 2.34 ms |
+| `gallery`, down the port one | 2.79 ms |
+| `gallery-starboard`, down the other one to the bow | 2.35 ms |
 | `crew-aft`, across the aft passage | 1.75 ms |
 
 `tools/ship_shots.sh` measured too much before #222: its extra views had fewer shadow slots than the game's own, so lamps redrew their shadows all the time.
