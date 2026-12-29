@@ -3,7 +3,8 @@
 # ship kit (scripts/ship/ship_kit.gd). In one process, without a session:
 # every room scene loads and is in the ship once, at its origin; every kit piece
 # builds facing the right way, with one surface per material and collision only
-# on furniture; the bridge console's text fits its screen with up to two failures,
+# on furniture; the bridge console's text fits its screen above the desk, with no line
+# over another or under 7 cm, with up to two failures, with rocks coming,
 # and with a trip to every place, with the middle window pane visible over it and
 # every spawn point clear; the lever on the desk, forward and back, hides none of the
 # screen, the docket or the window, and is in reach from between the seats; the

@@ -5,6 +5,8 @@
 [ext_resource type="Script" path="res://scripts/ship/flight_lever.gd" id="3_lever"]
 [ext_resource type="Script" path="res://scripts/ship/desk_wing.gd" id="4_wing"]
 [ext_resource type="PackedScene" path="res://scenes/ship/star_chart.tscn" id="5_chart"]
+[ext_resource type="Script" path="res://scripts/ship/console_screen.gd" id="6_screen"]
+[ext_resource type="Shader" path="res://scripts/ship/contract_screen.gdshader" id="7_tube"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_desk"]
 size = Vector3(2.7, 1.04, 0.95)
@@ -12,13 +14,11 @@ size = Vector3(2.7, 1.04, 0.95)
 [sub_resource type="BoxShape3D" id="BoxShape3D_screen"]
 size = Vector3(2.12, 0.86, 0.1)
 
-[sub_resource type="BoxMesh" id="BoxMesh_screen"]
-size = Vector3(1.96, 0.75, 0.012)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_screen"]
-albedo_color = Color(0.02, 0.04, 0.05, 1)
-emission_enabled = true
-emission = Color(0.02, 0.08, 0.1, 1)
+[sub_resource type="ShaderMaterial" id="Mat_tube"]
+resource_local_to_scene = true
+shader = ExtResource("7_tube")
+shader_parameter/aspect = 2.613
+shader_parameter/lines = 154.0
 
 [sub_resource type="SphereMesh" id="SphereMesh_lamp"]
 radius = 0.1
@@ -46,18 +46,25 @@ position = Vector3(0, 1.3, -0.18)
 rotation = Vector3(-0.42, 0, 0)
 shape = SubResource("BoxShape3D_screen")
 
-[node name="Panel" type="MeshInstance3D" parent="."]
-position = Vector3(0, 1.32, -0.125)
-rotation = Vector3(-0.42, 0, 0)
-mesh = SubResource("BoxMesh_screen")
-surface_material_override/0 = SubResource("StandardMaterial3D_screen")
+[node name="ScreenView" type="SubViewport" parent="."]
+disable_3d = true
+msaa_2d = 2
+gui_disable_input = true
+render_target_update_mode = 0
 
-[node name="Screen" type="Label3D" parent="."]
-position = Vector3(0, 1.3565, -0.129)
+[node name="Screen" type="Control" parent="ScreenView"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("6_screen")
+
+[node name="Glass" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.323, -0.1185)
 rotation = Vector3(-0.42, 0, 0)
-font_size = 64
-outline_size = 0
-text = "SHIP STATUS"
+material_override = SubResource("Mat_tube")
+cast_shadow = 0
 
 [node name="AlarmLamp" type="MeshInstance3D" parent="."]
 position = Vector3(1.17, 1.05, 0.25)

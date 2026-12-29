@@ -10,6 +10,9 @@ const ROOMS := {
 	"bridge": [Vector3(0, 1.6, -7.9), Vector3(0, 1.35, -13)],
 	# Not on the design page: the desk from the port seat, and each wing from where its user stands.
 	"pilot": [Vector3(-0.94, 1.35, -11.2), Vector3(-0.1, 1.2, -13)],
+	# Not on the design page: the desk's status screen from the ladder platform, and all three screens.
+	"platform": [Vector3(0.6, 5.1, -7.7), Vector3(0, 1.35, -13)],
+	"screens": [Vector3(-1.9, 1.75, -9.3), Vector3(1.0, 1.25, -12.6)],
 	"wing-port": [Vector3(-1.67, 1.6, -11.56), Vector3(-2.35, 1.05, -12.35)],
 	"wing-starboard": [Vector3(1.67, 1.6, -11.56), Vector3(2.35, 1.05, -12.35)],
 	"ladder": [Vector3(0.35, 1.6, -11.75), Vector3(-0.35, 3.1, -7.2)],

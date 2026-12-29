@@ -1,8 +1,8 @@
 class_name TubeScreen
 extends Control
 ## What the ship's green tube screens share: the look, the places on the map, and text
-## that can be checked. ContractScreen is the contract terminal's and ChartScreen the star
-## chart's. A screen decides nothing: whoever owns it calls show_state() when something
+## that can be checked. ContractScreen is the contract terminal's, ChartScreen the star
+## chart's and ConsoleScreen the bridge console's. A screen decides nothing: whoever owns it calls show_state() when something
 ## changes, and it draws that.
 ##
 ## Every color comes from `palette`, so another tube color is another entry in
@@ -14,7 +14,7 @@ const MARGIN := 26.0
 const PALETTES := {
 	"green": {
 		"bright": Color("#8dffb9"), "mid": Color("#6bdc9e"), "dim": Color("#1f6640"),
-		"shade": Color("#0e3a24"), "back": Color("#06150d"), "alarm": Color("#ff6b57"),
+		"shade": Color("#0e3a24"), "back": Color("#06150d"), "alarm": Color("#ff6b57"), "warn": Color("#ffc94d"),
 	},
 }
 const FONT := preload("res://assets/fonts/source_code_pro/SourceCodePro-Bold.ttf")

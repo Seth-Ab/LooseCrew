@@ -141,7 +141,7 @@ grep -q "alarm on, Oxygen recycler failed in Engine room" "$R" || fail "repair c
 gap="$(compare_air "$HOST_AIR" "$REPAIR_AIR")" || fail "repair client's cabin air doesn't match the host's: $gap"
 REPORT+=("failure, alarm (Engine room) and air drain replicated to the client: $gap from the host")
 # The bridge console, as the client renders it: alarm, compartment, time left.
-console="$(grep "\[main\] console .*ALARM: OXYGEN RECYCLER FAILED | LOCATION: ENGINE ROOM .*:[0-9][0-9] LEFT" "$R" | sed -n 1p)"
+console="$(grep "\[main\] console .*ALARM | Oxygen recycler failed | Engine room .*:[0-9][0-9] left" "$R" | sed -n 1p)"
 [ -n "$console" ] || fail "repair client's bridge console never showed the alarm, the engine room and the time left"
 console="$(sed 's/.*\[main\] console \(.*\) t=.*/\1/' <<<"$console")"
 REPORT+=("client's bridge console: $console")
@@ -151,7 +151,7 @@ console_texts() {  # console_texts LOG: the console text of every sample
 	sed -n 's/.*\[main\] console \(.*\) t=.*/\1/p' "$1"
 }
 console_views() {  # console_views < TEXTS: each different console text, in order
-	sed 's/[0-9]*%/N%/; s/[0-9]*:[0-9][0-9] LEFT/N LEFT/' | uniq
+	sed 's/[0-9]*%/N%/; s/[0-9]*:[0-9][0-9] left/N left/' | uniq
 }
 # The failure and the air's new rate reach a client as two RPCs, about a frame
 # apart. In between, its console shows the alarm with the air still at 100% and
@@ -165,11 +165,11 @@ skip_failure_gap() {  # skip_failure_gap < TEXTS
 	awk '
 		{ text[NR] = $0 }
 		END {
-			normal = "^SHIP STATUS [|] ALL SYSTEMS NORMAL [|] (.* [|] )?CABIN AIR 100%$"
-			alarm = "SHIP STATUS | ALARM: OXYGEN RECYCLER FAILED | LOCATION: ENGINE ROOM | FAULT: CARTRIDGE SPENT | CABIN AIR "
+			normal = "^Ship status [|] All systems normal [|] (.* [|] )?Cabin air 100%$"
+			alarm = "ALARM | Oxygen recycler failed | Engine room | Cartridge spent | Cabin air "
 			for (i = 1; i <= NR; i++) {
 				if (!skipped && text[i] == alarm "100%" && text[i - 1] ~ normal \
-						&& index(text[i + 1], alarm) == 1 && text[i + 1] ~ /[0-9]%  [0-9]+:[0-9][0-9] LEFT$/) {
+						&& index(text[i + 1], alarm) == 1 && text[i + 1] ~ /[0-9]%  [0-9]+:[0-9][0-9] left$/) {
 					skipped = 1
 					continue
 				}
@@ -181,7 +181,7 @@ HOST_VIEWS="$(console_texts "$H" | console_views)"
 for log in "$R" "$L"; do
 	name="$(basename "$log" .log)"
 	views="$(console_texts "$log" | skip_failure_gap | console_views)"
-	grep "ALARM: OXYGEN RECYCLER FAILED | LOCATION: ENGINE ROOM" <<<"$views" >/dev/null \
+	grep "ALARM | Oxygen recycler failed | Engine room" <<<"$views" >/dev/null \
 		|| fail "$name client's console never showed the alarm"
 	while IFS= read -r view; do
 		grep -xF "$view" <<<"$HOST_VIEWS" >/dev/null || fail "$name client's console showed '$view', which the host's never did"
