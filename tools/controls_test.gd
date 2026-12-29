@@ -360,7 +360,11 @@ func _go_to(control: String, gripping := false) -> void:
 	await physics_frame
 	await physics_frame
 	var target := _control(control)
-	var at := Vector3(target.global_position.x, 0.05, target.global_position.z - STAND_BACK)
+	# Each player takes their own side of the control so they stand shoulder-to-shoulder
+	# rather than overlapping (PlayerPush parts overlapping players).
+	var side := 0.5 if _role == "two" else -0.55 if _role == "host" else -0.5
+	var offset: Vector3 = target.global_basis.x * side
+	var at := Vector3(target.global_position.x + offset.x, 0.05, target.global_position.z - STAND_BACK + offset.z)
 	_player._bot_look_from(at, target)
 	# The controls are so close together that the view glides from one to the next (a
 	# TickSmoother takes only a longer way for a teleport). E goes by what the view shows, so
