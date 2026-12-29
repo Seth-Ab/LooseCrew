@@ -165,6 +165,20 @@ func host_add(place: String) -> bool:
 	return true
 
 
+## What a save keeps of this. host_restore() takes it back.
+func saved_state() -> Dictionary:
+	return {"course": Array(course)}
+
+
+## Host only, after ShipState's own. Plots what saved_state() gave again, as far as it goes.
+func host_restore(saved: Dictionary) -> void:
+	var to: Variant = saved.get("course")
+	if to is Array and to and to[0] is String and to[0] == next_from():
+		for place: Variant in to.slice(1):
+			if not place is String or not host_add(place):
+				return
+
+
 ## A course starts where the ship is.
 func _on_ship_changed() -> void:
 	var ship := ShipState.find(get_tree())

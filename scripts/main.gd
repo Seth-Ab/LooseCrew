@@ -12,7 +12,7 @@ extends Node
 ##                     --contracts=ID,..., --upgrades=ID,...|all,
 ##                     --settings=PATH, --travel-scale=X,
 ##                     --knocks=FIRST,WARNING,GAP, --no-contract-scripts,
-##                     --crew-id-file=PATH
+##                     --crew-id-file=PATH, --save=PATH
 ## --world picks a scene from WORLDS (default jerry_rig). Every peer in a
 ## session must use the same one. The --bot-* flags pick a scripted sequence
 ## for the local player (see the end of scripts/player/player.gd).
@@ -41,6 +41,8 @@ extends Node
 ## Settings autoload, scripts/systems/settings.gd).
 ## --crew-id-file keeps this player's crew id in that file instead of the usual one, so
 ## that two windows on one computer can be two crew members (see CrewId).
+## --save (host) keeps the ship in that file instead of the usual one, and nowhere if it's
+## empty (see SaveGame). What's saved wins over the flags for how a session starts.
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 ## Item scenes by spawn-marker name minus its trailing digits. Each one must
@@ -93,6 +95,7 @@ func _ready() -> void:
 	Network.session_started.connect(_on_session_started)
 	Network.session_ended.connect(_on_session_ended)
 	_players.child_entered_tree.connect(_on_player_added)
+	$MainMenu.host_pressed.connect(host)
 	$MainMenu.locker_pressed.connect($CrewLocker.open)
 	$MainMenu.settings_pressed.connect(_open_settings)
 	$SettingsMenu.closed.connect(func() -> void: $MainMenu.visible = not Network.is_in_session())
@@ -167,6 +170,8 @@ func _apply_command_line() -> void:
 				pass  # Settings has read it already.
 			"--crew-id-file":
 				pass  # CrewId has read it already.
+			"--save":
+				pass  # SaveGame reads it.
 			_:
 				if parts[0].begins_with("--bot-"):
 					_bot = true
@@ -188,11 +193,23 @@ func _apply_command_line() -> void:
 		get_tree().call_group("gravity_stabilizers", "show_preset", stabilizer_preset)
 	var err := OK
 	if should_host:
-		err = Network.host(port)
+		err = host(port)
 	elif join_address != "":
 		err = Network.join(join_address, port)
 	if err != OK:
 		push_error("Couldn't start session: %s" % error_string(err))
+
+
+## Hosts, with the ship as it was saved. If the save can't be resumed, the menu says why and
+## nothing starts.
+func host(port := Network.DEFAULT_PORT) -> Error:
+	var why: String = $SaveGame.open()
+	if why != "":
+		$MainMenu.say(why)
+		return OK
+	var err := Network.host(port)
+	$MainMenu.report(err)
+	return err
 
 
 ## Replaces the world with WORLDS[name]. Call it before hosting or joining:
@@ -332,6 +349,7 @@ func _on_session_started() -> void:
 		var events := ContractEvents.find(get_tree())
 		if events and not events.loading.is_connected(_load_item):
 			events.loading.connect(_load_item)
+		$SaveGame.host_start()
 		if _fail_recycler_after >= 0.0:
 			get_tree().create_timer(_fail_recycler_after).timeout.connect(_fail_recyclers)
 

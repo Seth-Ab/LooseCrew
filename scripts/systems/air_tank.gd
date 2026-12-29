@@ -21,5 +21,14 @@ func host_drain(seconds: float) -> void:
 	air = maxf(air - seconds / capacity_s, 0.0)
 
 
+func saved_state() -> Dictionary:
+	return {"air": air}
+
+
+func host_restore(saved: Dictionary) -> void:
+	if saved.get("air") is float:
+		air = clampf(saved.air, 0.0, 1.0)
+
+
 func is_empty() -> bool:
 	return air <= 0.0

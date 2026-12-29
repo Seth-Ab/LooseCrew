@@ -229,8 +229,43 @@ func host_swap_here() -> void:
 		_send(_without_here(state))
 
 
-## `from` with other contracts for those at the place the ship is at, gentle ones first,
-## so that there still is one. The one that's taken stays.
+## What a save keeps of this. host_restore() takes it back.
+func saved_state() -> Dictionary:
+	return state.duplicate(true)
+
+
+## Host only, after ShipState's own. Puts back what saved_state() gave, with the job the ship
+## has arrived for, if any. Contracts that no longer exist make way for others. False, with
+## nothing changed, if there were none.
+func host_restore(saved: Dictionary) -> bool:
+	var offers: Variant = saved.get("offers")
+	if not _is_host() or not offers is Array:
+		return false
+	var ids: Array[String] = []
+	for id: Variant in offers:
+		if id is String and not id in ids:
+			ids.append(id)
+	var ship := ShipState.find(get_tree())
+	var job: Variant = ship.contract_id if ship.has_arrived() else saved.get("taken")
+	if not job is String or contract(job) == null or not ship.has_arrived() and _is_here(contract(job)):
+		job = ""
+	if job != "" and not job in ids:
+		ids.append(job)
+	var to := {"offers": ids, "showing": "", "taken": job}
+	# At the end of a trip, one for the same place stays until the crew is paid.
+	if not ship.has_arrived() or ids.any(func(id: String) -> bool: return contract(id) == null):
+		to = _without_here(to)
+	to.offers = to.offers.filter(func(id: String) -> bool: return contract(id) != null)
+	if to.offers.is_empty():
+		return false
+	var shown: Variant = saved.get("showing")
+	to.showing = shown if shown is String and shown in to.offers else to.offers[0]
+	_send(to)
+	return true
+
+
+## `from` with other contracts for those at the place the ship is at, or that don't exist (a
+## save's), gentle ones first, so that there still is one. The one that's taken stays.
 func _without_here(from: Dictionary) -> Dictionary:
 	var spare := _catalog.filter(func(def: ContractDef) -> bool: return not _is_here(def) and not def.id in from.offers)
 	spare.shuffle()
@@ -239,7 +274,7 @@ func _without_here(from: Dictionary) -> Dictionary:
 	var to := from.duplicate(true)
 	for i: int in to.offers.size():
 		var id: String = to.offers[i]
-		if id == to.taken or not _is_here(contract(id)) or spare.is_empty():
+		if id == to.taken or contract(id) != null and not _is_here(contract(id)) or spare.is_empty():
 			continue
 		to.offers[i] = spare.pop_front().id
 		if to.showing == id:

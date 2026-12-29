@@ -521,6 +521,18 @@ func _check_projection(ship: Node3D, console: Node3D, see: Array) -> void:
 	var place: String = ship_state.place
 	_check(map.HALF.x * 2.0 >= OLD_WIDTH * 2.0, "the map is only %.2f m wide" % (map.HALF.x * 2.0))
 	_check(map.find_children("*", "CollisionObject3D", true, false).is_empty(), "the map collides")
+	var near: Array = []
+	for control: Node3D in chart.wheels + [chart._add, chart._undo, chart._zoom]:
+		for x: float in [-0.08, 0.0, 0.08]:
+			for y: float in [-0.12, 0.0, 0.12]:
+				near.append([control.name, control.global_transform * Vector3(x, y, 0.03)])
+	var glass: Array[Vector3] = []
+	for x: float in [-0.5, 0.0, 0.5]:
+		for y: float in [-0.5, 0.0, 0.5]:
+			glass.append(chart.get_node("Glass").global_transform * Vector3(x * chart.GLASS.x, y * chart.GLASS.y, 0.0))
+	var at_desk: Array[Vector3] = [Vector3(-0.94, 1.3, -11.15), Vector3(0.95, 1.3, -11.15)]
+	for along: float in [-0.5, -0.25, 0.0, 0.25, 0.5]:
+		at_desk.append(wing.global_transform * Vector3(along, 1.6, 0.9))
 	# Everything it ever fills, as a box that lies along it.
 	var filled := AABB()
 	# The room, but for the window's frame and the panels on its walls.
@@ -542,21 +554,17 @@ func _check_projection(ship: Node3D, console: Node3D, see: Array) -> void:
 					for at: Vector3 in part.global_transform * (part.mesh as Mesh).get_faces():
 						if not room.has_point(at):
 							out[from] = at
+					# So close under it that the box would be too much.
+					var drawn := (part.mesh as Mesh).generate_triangle_mesh()
+					var inside_part := part.global_transform.affine_inverse()
+					for eyes in at_desk:
+						for at in glass:
+							_check(drawn.intersect_segment(inside_part * eyes, inside_part * at).is_empty(),
+								"the map hides the chart's glass from %s, at %s, with the course at %s and zoom %d" % [eyes, at, from, zoom])
 	ship_state.place = place
 	chart.course = PackedStringArray([place])
 	chart._zoom.value = 0
 	_check(out.is_empty(), "the map reaches out of the bridge, from these places: %s" % out)
-	var near: Array = []
-	for control: Node3D in chart.wheels + [chart._add, chart._undo, chart._zoom]:
-		for x: float in [-0.08, 0.0, 0.08]:
-			for y: float in [-0.12, 0.0, 0.12]:
-				near.append([control.name, control.global_transform * Vector3(x, y, 0.03)])
-	for x: float in [-0.5, 0.0, 0.5]:
-		for y: float in [-0.5, 0.0, 0.5]:
-			near.append(["the chart's glass", chart.get_node("Glass").global_transform * Vector3(x * chart.GLASS.x, y * chart.GLASS.y, 0.0)])
-	var at_desk: Array[Vector3] = [Vector3(-0.94, 1.3, -11.15), Vector3(0.95, 1.3, -11.15)]
-	for along: float in [-0.5, -0.25, 0.0, 0.25, 0.5]:
-		at_desk.append(wing.global_transform * Vector3(along, 1.6, 0.9))
 	var inside := map.global_transform.affine_inverse()
 	for eyes: Vector3 in BRIDGE_EYES + at_desk:
 		for point: Array in see + (near if eyes in at_desk else []):
