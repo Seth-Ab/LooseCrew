@@ -148,11 +148,11 @@ func _gas() -> Array[Array]:
 func _desk() -> Node3D:
 	var kit := ShipKit.new()
 	kit.block("teal", Vector3(2.4, 0.9, 0.62), ShipKit.at(0, 0.47, -0.06))
-	kit.block("panel", Vector3(2.7, 0.12, 0.95), ShipKit.at(0, 0.98, -0.02))
+	kit.block("bone", Vector3(2.7, 0.12, 0.95), ShipKit.at(0, 0.98, -0.02))
 	kit.block("bone", Vector3(0.5, 0.5, 0.06), ShipKit.at(-0.7, 0.5, 0.27))
 	kit.mount("Flight computer", Vector2(0.76, 0.56), ShipKit.at(0.55, 0.5, 0.25))
 	kit.mount("Yoke", Vector2(0.5, 0.3), ShipKit.at(-0.5, 1.04, 0.27, Vector3(-PI / 2.0, 0, 0)))
-	kit.block("frame", Vector3(2.12, 0.86, 0.1), ShipKit.at(0, 1.3, -0.18, Vector3(-0.42, 0, 0)), 0.05)
+	kit.block("bone", Vector3(2.12, 0.86, 0.1), ShipKit.at(0, 1.3, -0.18, Vector3(-0.42, 0, 0)), 0.05)
 	kit.block("dark", Vector3(GLASS.x, GLASS.y, 0.012), ShipKit.at(0, 1.32, -0.125, Vector3(-0.42, 0, 0)), 0.004)
 	return kit.build("Desk")
 
