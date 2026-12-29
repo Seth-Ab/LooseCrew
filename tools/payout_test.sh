@@ -33,7 +33,7 @@ fail() {
 }
 run() {  # run ROLE: one headless instance logging to ROLE.log
 	: >"$LOG_DIR/$1.log"
-	ROLE="$1" "$GODOT" --headless --path . -s res://tools/payout_test.gd -- --contracts=recycler,soup,goats \
+	ROLE="$1" "$GODOT" --headless --path . -s res://tools/payout_test.gd -- --contracts=recycler,soup,goats --no-contract-scripts \
 		${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} >"$LOG_DIR/$1.log" 2>&1 &
 	PIDS+=($!)
 }

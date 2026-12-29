@@ -88,7 +88,10 @@ func _draw_paid() -> void:
 	draw_rect(plate, palette.bright)
 	_write("Paid %s cr" % ContractDef.money(_state.paid.amount), plate.position + Vector2(0, 22), plate.size.x, 96, "back",
 		HORIZONTAL_ALIGNMENT_CENTER)
-	_write("New jobs are in", Vector2(MARGIN, plate.end.y + 36), width, LARGE, "mid", HORIZONTAL_ALIGNMENT_CENTER)
+	y = plate.end.y + 36
+	if _state.paid.line:
+		y = _write("\"%s\"" % _state.paid.line, Vector2(MARGIN, y), width, LARGE, "bright", HORIZONTAL_ALIGNMENT_CENTER) + 8
+	_write("New jobs are in", Vector2(MARGIN, y), width, LARGE, "mid", HORIZONTAL_ALIGNMENT_CENTER)
 
 
 # --- One offer ---------------------------------------------------------------------------

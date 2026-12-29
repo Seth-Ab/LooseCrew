@@ -1,7 +1,7 @@
 extends Node3D
 ## What the utility room is dressed with: a freighter's galley, now full of
 ## spares. In a crisis everyone runs here, so the shelf is the clearest thing in
-## it. The shelf, the crates and the counter collide. What rests on the shelf
+## it. A spent recycler cartridge gets rinsed under the galley's tap. The shelf, the crates and the counter collide. What rests on the shelf
 ## spawns from ItemSpawns in jerry_rig.tscn.
 
 const ROOM := AABB(Vector3(-6.85, 0, -1.85), Vector3(5.2, 3, 5.7))
@@ -72,4 +72,6 @@ func _galley(kit: ShipKit) -> void:
 		kit.block("dark", Vector3(0.07, 0.025, 0.08), pot * ShipKit.at(side * 0.175, 0.15, 0), 0.01)
 
 	kit.tube("steel", 0.022, PackedVector3Array([
-		Vector3(0.5, 0.99, -0.16), Vector3(0.5, 1.25, -0.16), Vector3(0.5, 1.34, -0.08), Vector3(0.5, 1.24, 0)]), counter)
+		Vector3(0.5, 0.99, -0.23), Vector3(0.5, 1.46, -0.23), Vector3(0.5, 1.56, -0.12), Vector3(0.5, 1.45, 0.02)]), counter)
+	# The cradle under the tap and the pump beside it are in utility.tscn (RinseCradle, RinsePump).
+	kit.sign_plate("Rinse spent cartridges", counter * ShipKit.at(0.3, 1.78, -0.29), Vector2(1.1, 0.17))

@@ -1,0 +1,102 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/crate.gd" id="1_crate"]
+[ext_resource type="Script" path="res://scripts/systems/crate_socket.gd" id="2_socket"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_crate"]
+friction = 0.7
+bounce = 0.15
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_crate"]
+size = Vector3(0.6, 0.4, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_top"]
+size = Vector3(0.52, 0.05, 0.34)
+
+[sub_resource type="BoxMesh" id="BoxMesh_band"]
+size = Vector3(0.61, 0.04, 0.41)
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_item"]
+properties/0/path = NodePath(".:net_state")
+properties/0/spawn = true
+properties/0/replication_mode = 0
+properties/1/path = NodePath(".:net_holder")
+properties/1/spawn = true
+properties/1/replication_mode = 0
+properties/2/path = NodePath(".:net_socket")
+properties/2/spawn = true
+properties/2/replication_mode = 0
+properties/3/path = NodePath(".:net_epoch")
+properties/3/spawn = true
+properties/3/replication_mode = 0
+properties/4/path = NodePath(".:net_sample_epoch")
+properties/4/spawn = true
+properties/4/replication_mode = 1
+properties/5/path = NodePath(".:net_position")
+properties/5/spawn = true
+properties/5/replication_mode = 1
+properties/6/path = NodePath(".:net_rotation")
+properties/6/spawn = true
+properties/6/replication_mode = 1
+properties/7/path = NodePath(".:net_velocity")
+properties/7/spawn = true
+properties/7/replication_mode = 1
+properties/8/path = NodePath(".:sealed")
+properties/8/spawn = true
+properties/8/replication_mode = 0
+
+[node name="Crate" type="RigidBody3D"]
+collision_layer = 4
+collision_mask = 5
+mass = 12.0
+physics_material_override = SubResource("PhysicsMaterial_crate")
+continuous_cd = true
+linear_damp_mode = 1
+linear_damp = 0.05
+angular_damp_mode = 1
+angular_damp = 0.3
+script = ExtResource("1_crate")
+item_type = &"crate"
+display_name = "Crate"
+grip_radius = 0.22
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_crate")
+
+[node name="Band" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.02, 0)
+mesh = SubResource("BoxMesh_band")
+
+[node name="StateLabel" type="Label3D" parent="."]
+top_level = true
+pixel_size = 0.003
+billboard = 1
+no_depth_test = true
+fixed_size = false
+font_size = 40
+outline_size = 10
+text = "LOOSE"
+
+[node name="CrateSocket" type="StaticBody3D" parent="."]
+position = Vector3(0, 0.205, 0)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("2_socket")
+accepted_type = &"recycler_cartridge"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CrateSocket"]
+shape = SubResource("BoxShape3D_top")
+
+[node name="Mount" type="Marker3D" parent="CrateSocket"]
+position = Vector3(0.02, -0.235, 0)
+rotation_degrees = Vector3(0, 0, 90)
+
+[node name="Lamp" type="MeshInstance3D" parent="CrateSocket"]
+visible = false
+
+[node name="Label" type="Label3D" parent="CrateSocket"]
+visible = false
+
+[node name="Synchronizer" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.033
+replication_config = SubResource("SceneReplicationConfig_item")

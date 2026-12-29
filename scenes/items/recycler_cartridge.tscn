@@ -60,6 +60,12 @@ properties/7/replication_mode = 1
 properties/8/path = NodePath(".:spent")
 properties/8/spawn = true
 properties/8/replication_mode = 0
+properties/9/path = NodePath(".:rinsed")
+properties/9/spawn = true
+properties/9/replication_mode = 0
+properties/10/path = NodePath(".:customers")
+properties/10/spawn = true
+properties/10/replication_mode = 0
 
 [node name="RecyclerCartridge" type="RigidBody3D"]
 collision_layer = 4

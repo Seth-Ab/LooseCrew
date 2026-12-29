@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://scripts/ship/ship_state.gd" id="12_ship_state"]
 [ext_resource type="Script" path="res://scripts/systems/crew_funds.gd" id="15_funds"]
 [ext_resource type="Script" path="res://scripts/ship/rock_knocks.gd" id="13_knocks"]
+[ext_resource type="Script" path="res://scripts/systems/contract_events.gd" id="16_events"]
 [ext_resource type="PackedScene" path="res://scenes/ship/jerry_rig_exterior.tscn" id="7_exterior"]
 [ext_resource type="PackedScene" path="res://scenes/ship/rooms/bridge.tscn" id="room_bridge"]
 [ext_resource type="PackedScene" path="res://scenes/ship/rooms/corridor.tscn" id="room_corridor"]
@@ -651,6 +652,13 @@ script = ExtResource("15_funds")
 
 [node name="RockKnocks" type="Node" parent="."]
 script = ExtResource("13_knocks")
+
+[node name="ContractEvents" type="Node" parent="."]
+script = ExtResource("16_events")
+
+[node name="CargoSpot" type="Marker3D" parent="." groups=["cargo_spot"]]
+position = Vector3(5.9, 0.22, 1.2)
+rotation_degrees = Vector3(0, -90, 0)
 
 [node name="ContractTerminal" parent="." instance=ExtResource("11_terminal")]
 position = Vector3(4.85, 0, -10.4)

@@ -2,11 +2,21 @@
 
 [ext_resource type="Script" path="res://scripts/ship/alarm_light.gd" id="5_alarm"]
 [ext_resource type="Script" path="res://scripts/ship/utility_room.gd" id="6_room"]
+[ext_resource type="PackedScene" path="res://scenes/ship/rinse_cradle.tscn" id="7_cradle"]
+[ext_resource type="Script" path="res://scripts/ship/rinse_pump.gd" id="8_pump"]
 
 [node name="Utility" type="Node3D"]
 
 [node name="Room" type="Node3D" parent="."]
 script = ExtResource("6_room")
+
+[node name="RinseCradle" parent="." instance=ExtResource("7_cradle")]
+position = Vector3(-3.7, 0.99, -1.46)
+
+[node name="RinsePump" type="StaticBody3D" parent="."]
+position = Vector3(-3.35, 0.99, -1.56)
+script = ExtResource("8_pump")
+title = "Rinse pump"
 
 [node name="LightUtility" type="OmniLight3D" parent="." groups=["room_lights"]]
 position = Vector3(-4.25, 2.3, 1)

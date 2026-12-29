@@ -41,6 +41,8 @@ const PLACES := {
 @export var rule := ""
 ## Which room items it can pay.
 @export var reward_pool := ""
+## What happens during it, or null: a script that extends ContractScript (ContractEvents).
+@export var events: GDScript
 
 
 ## Every contract in CATALOG_DIR, by file name.

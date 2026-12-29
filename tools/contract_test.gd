@@ -331,6 +331,11 @@ func _check_screen(ship: Node, board: Node, engines: Node) -> void:
 		_check(text.contains("Paid %s cr" % def.money(money.payout_for(def))) and text.contains(def.title) and text.contains("Funds 123,456 cr"),
 			"%s's payout shows as: %s" % [def.id, text])
 		_check_fits(screen, "%s's payout" % def.id)
+		# With a line from the customer (the first contract's).
+		var line: String = load("res://scripts/systems/contract_scripts/recycler.gd").USED_LINE
+		terminal._on_paid(def.id, money.payout_for(def), line)
+		_check((await _drawn(screen)).contains(line), "%s's payout doesn't show the customer's line" % def.id)
+		_check_fits(screen, "%s's payout with a line" % def.id)
 	terminal._paid_ms = -100000
 	_check(not (await _drawn(screen)).contains("Paid"), "the payout stays on the screen")
 	money.funds = 0
