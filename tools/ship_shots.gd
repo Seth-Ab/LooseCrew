@@ -143,10 +143,7 @@ func _process(delta: float) -> bool:
 		if _v2:
 			_set_up_v2()
 		if _alarm:
-			if _v2:
-				_add_failed_system()
-			else:
-				get_first_node_in_group("ship_systems").host_fail()
+			get_first_node_in_group("ship_systems").host_fail()
 			_wait = 90
 	for layer: CanvasLayer in root.find_children("*", "CanvasLayer", true, false):
 		layer.process_mode = Node.PROCESS_MODE_DISABLED  # The HUD shows itself each frame.
@@ -168,17 +165,6 @@ func _process(delta: float) -> bool:
 		return true
 	_look(_views[_next])
 	return false
-
-
-## The new ship has no systems yet, so for its red light one that's down is put aboard.
-func _add_failed_system() -> void:
-	var script := GDScript.new()
-	script.source_code = "extends Node\nvar system_name := \"Test\"\nvar compartment := \"\"\nvar fault := \"\"\nfunc is_failed() -> bool:\n\treturn true\n"
-	script.reload()
-	var system := Node.new()
-	system.set_script(script)
-	system.add_to_group("ship_systems")
-	root.get_node("Main/World").add_child(system)
 
 
 func _set_up_v2() -> void:

@@ -365,7 +365,7 @@ What to look at, then and next time:
 
 **Stage 4: Move in.** One ticket per room, each bringing its working parts. The current ship stays playable the whole time.
 
-- [ ] 4A, first half: every working ship system aboard, in today's looks, so that a whole job can be flown (#220).
+- [x] 4A, first half: every working ship system aboard, in today's looks, so that a whole job can be flown ([where they are](./SHIP_V2.md#the-working-systems), #220). A session aboard leaves the crew's save alone until 4J.
 - [ ] 4A, second half: Bridge. Console, star chart, flight lever, contract terminal and the glass nose (#221).
 - [ ] 4B: Engine room and observation deck. Four drive bays, hoses, gas tanks and the recycler (#223).
 - [ ] 4C: Hold. Cargo, galleries and crane (#222). The gravity stabilizer gets a room of its own (#232), and a cargo lift through the belly takes the pit's place (#233).
