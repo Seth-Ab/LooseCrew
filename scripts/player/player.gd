@@ -676,6 +676,11 @@ func turning() -> TurnControl:
 	return _hold_target as TurnControl
 
 
+## Whether this player holds a control (dial, wheel, key, lever, crate seal or rinse pump).
+func holding_control() -> bool:
+	return _hold_target != null or HandControl.held_by(get_tree(), peer_id()) != null
+
+
 ## The contract terminal, while this player is using it, or null.
 func using_terminal() -> ContractTerminal:
 	var terminal := ContractTerminal.find(get_tree())
@@ -804,6 +809,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		_drift(delta)
 
+	if not GameState.gravity_on:
+		velocity = PlayerPush.drift(self, velocity, delta)
 	velocity = grab.hold_back(velocity, delta)
 	move_and_slide()
 	if _gripping or not GameState.gravity_on:
@@ -940,6 +947,7 @@ func _walk(delta: float) -> void:
 	_push_charge = -1.0
 	var input := _move_input()
 	var target := (transform.basis * Vector3(input.x, 0.0, input.y)).normalized() * WALK_SPEED
+	target += PlayerPush.ground(self)
 	velocity.x = move_toward(velocity.x, target.x, ACCELERATION * delta)
 	velocity.z = move_toward(velocity.z, target.z, ACCELERATION * delta)
 	if not is_on_floor():
