@@ -1,0 +1,1498 @@
+{
+ "lean": {
+  "crew_deck_above": 5.6,
+  "engine_room_below": 1.4
+ },
+ "units": "meters, x port negative, z bow negative, y up; outlines run along the middle of 0.3 m walls",
+ "floors": {
+  "main": 0.0,
+  "crew": 3.5
+ },
+ "ceilings": {
+  "main": 3.0,
+  "crew": 6.5
+ },
+ "rooms": {
+  "suit": {
+   "deck": "main",
+   "title": "Suit room",
+   "outline": [
+    [
+     -2.0,
+     -19.5
+    ],
+    [
+     -2.0,
+     -14.25
+    ],
+    [
+     3.05,
+     -14.25
+    ],
+    [
+     3.05,
+     -18.6
+    ],
+    [
+     2.4,
+     -19.5
+    ]
+   ]
+  },
+  "airlock": {
+   "deck": "main",
+   "title": "Airlock",
+   "outline": [
+    [
+     -2.0,
+     -17.2
+    ],
+    [
+     -3.8,
+     -17.2
+    ],
+    [
+     -4.5,
+     -14.8
+    ],
+    [
+     -2.0,
+     -14.8
+    ]
+   ]
+  },
+  "breakers_bow": {
+   "deck": "main",
+   "title": "Breakers, bow",
+   "outline": [
+    [
+     3.05,
+     -16.3
+    ],
+    [
+     4.2,
+     -16.3
+    ],
+    [
+     5.1,
+     -14.25
+    ],
+    [
+     3.05,
+     -14.25
+    ]
+   ]
+  },
+  "fore": {
+   "deck": "main",
+   "title": "Fore passage",
+   "outline": [
+    [
+     -5.15,
+     -14.25
+    ],
+    [
+     5.15,
+     -14.25
+    ],
+    [
+     5.15,
+     -12.05
+    ],
+    [
+     -5.15,
+     -12.05
+    ]
+   ]
+  },
+  "port": {
+   "deck": "main",
+   "title": "Port passage",
+   "outline": [
+    [
+     -5.15,
+     -12.05
+    ],
+    [
+     -3.15,
+     -12.05
+    ],
+    [
+     -3.15,
+     9.05
+    ],
+    [
+     -5.15,
+     9.05
+    ]
+   ]
+  },
+  "starboard": {
+   "deck": "main",
+   "title": "Starboard passage",
+   "outline": [
+    [
+     3.15,
+     -12.05
+    ],
+    [
+     5.15,
+     -12.05
+    ],
+    [
+     5.15,
+     9.05
+    ],
+    [
+     3.15,
+     9.05
+    ]
+   ]
+  },
+  "aft": {
+   "deck": "main",
+   "title": "Aft passage",
+   "outline": [
+    [
+     -5.15,
+     9.05
+    ],
+    [
+     5.15,
+     9.05
+    ],
+    [
+     5.15,
+     11.25
+    ],
+    [
+     -5.15,
+     11.25
+    ]
+   ]
+  },
+  "workshop": {
+   "deck": "main",
+   "title": "Workshop",
+   "outline": [
+    [
+     -3.15,
+     -12.05
+    ],
+    [
+     3.15,
+     -12.05
+    ],
+    [
+     3.15,
+     -5.35
+    ],
+    [
+     -3.15,
+     -5.35
+    ]
+   ]
+  },
+  "hold": {
+   "deck": "main",
+   "title": "Hold",
+   "outline": [
+    [
+     -3.15,
+     -5.35
+    ],
+    [
+     3.15,
+     -5.35
+    ],
+    [
+     3.15,
+     9.05
+    ],
+    [
+     -3.15,
+     9.05
+    ]
+   ]
+  },
+  "parts": {
+   "deck": "main",
+   "title": "Parts store",
+   "outline": [
+    [
+     -5.15,
+     -12.05
+    ],
+    [
+     -6.3,
+     -12.05
+    ],
+    [
+     -7.4,
+     -8.75
+    ],
+    [
+     -5.15,
+     -8.75
+    ]
+   ]
+  },
+  "tools": {
+   "deck": "main",
+   "title": "Tool store",
+   "outline": [
+    [
+     5.15,
+     -12.05
+    ],
+    [
+     6.3,
+     -12.05
+    ],
+    [
+     7.4,
+     -8.75
+    ],
+    [
+     5.15,
+     -8.75
+    ]
+   ]
+  },
+  "shells_port": {
+   "deck": "main",
+   "title": "Shell locker, port",
+   "outline": [
+    [
+     -5.15,
+     -8.75
+    ],
+    [
+     -7.4,
+     -8.75
+    ],
+    [
+     -7.8,
+     -6.75
+    ],
+    [
+     -5.15,
+     -6.75
+    ]
+   ]
+  },
+  "shells_starboard": {
+   "deck": "main",
+   "title": "Shell locker, starboard",
+   "outline": [
+    [
+     5.15,
+     -8.75
+    ],
+    [
+     7.4,
+     -8.75
+    ],
+    [
+     7.8,
+     -6.75
+    ],
+    [
+     5.15,
+     -6.75
+    ]
+   ]
+  },
+  "gun_port": {
+   "deck": "main",
+   "title": "Port gun",
+   "outline": [
+    [
+     -8.1,
+     -6.75
+    ],
+    [
+     -5.15,
+     -6.75
+    ],
+    [
+     -5.15,
+     0.25
+    ],
+    [
+     -8.1,
+     0.25
+    ]
+   ]
+  },
+  "gun_starboard": {
+   "deck": "main",
+   "title": "Starboard gun",
+   "outline": [
+    [
+     5.15,
+     -6.75
+    ],
+    [
+     8.1,
+     -6.75
+    ],
+    [
+     8.1,
+     0.25
+    ],
+    [
+     5.15,
+     0.25
+    ]
+   ]
+  },
+  "breakers_port": {
+   "deck": "main",
+   "title": "Breakers, port",
+   "outline": [
+    [
+     -8.1,
+     0.25
+    ],
+    [
+     -5.15,
+     0.25
+    ],
+    [
+     -5.15,
+     2.65
+    ],
+    [
+     -8.1,
+     2.65
+    ]
+   ]
+  },
+  "breakers_starboard": {
+   "deck": "main",
+   "title": "Breakers, starboard",
+   "outline": [
+    [
+     5.15,
+     0.25
+    ],
+    [
+     8.1,
+     0.25
+    ],
+    [
+     8.1,
+     2.65
+    ],
+    [
+     5.15,
+     2.65
+    ]
+   ]
+  },
+  "air": {
+   "deck": "main",
+   "title": "Air store",
+   "outline": [
+    [
+     -8.1,
+     2.65
+    ],
+    [
+     -5.15,
+     2.65
+    ],
+    [
+     -5.15,
+     5.85
+    ],
+    [
+     -8.1,
+     5.85
+    ]
+   ]
+  },
+  "filters": {
+   "deck": "main",
+   "title": "Filter store",
+   "outline": [
+    [
+     -8.1,
+     5.85
+    ],
+    [
+     -5.15,
+     5.85
+    ],
+    [
+     -5.15,
+     9.05
+    ],
+    [
+     -8.1,
+     9.05
+    ]
+   ]
+  },
+  "gas": {
+   "deck": "main",
+   "title": "Gas hose store",
+   "outline": [
+    [
+     5.15,
+     2.65
+    ],
+    [
+     8.1,
+     2.65
+    ],
+    [
+     8.1,
+     9.05
+    ],
+    [
+     5.15,
+     9.05
+    ]
+   ]
+  },
+  "engine": {
+   "deck": "main",
+   "title": "Engine room",
+   "outline": [
+    [
+     -6.25,
+     11.25
+    ],
+    [
+     6.25,
+     11.25
+    ],
+    [
+     6.25,
+     20.35
+    ],
+    [
+     -6.25,
+     20.35
+    ]
+   ]
+  },
+  "bridge": {
+   "deck": "crew",
+   "title": "Bridge",
+   "outline": [
+    [
+     -2.35,
+     -21.6
+    ],
+    [
+     -3.25,
+     -20
+    ],
+    [
+     -4.3,
+     -18
+    ],
+    [
+     -5.15,
+     -16
+    ],
+    [
+     -5.95,
+     -14.25
+    ],
+    [
+     5.95,
+     -14.25
+    ],
+    [
+     5.15,
+     -16
+    ],
+    [
+     4.3,
+     -18
+    ],
+    [
+     3.25,
+     -20
+    ],
+    [
+     2.35,
+     -21.6
+    ]
+   ]
+  },
+  "mess": {
+   "deck": "crew",
+   "title": "Mess and rec hall",
+   "outline": [
+    [
+     -5.95,
+     -14.25
+    ],
+    [
+     -7.1,
+     -12
+    ],
+    [
+     -7.85,
+     -10
+    ],
+    [
+     -8.4,
+     -7.75
+    ],
+    [
+     8.4,
+     -7.75
+    ],
+    [
+     7.85,
+     -10
+    ],
+    [
+     7.1,
+     -12
+    ],
+    [
+     5.95,
+     -14.25
+    ]
+   ]
+  },
+  "landing": {
+   "deck": "crew",
+   "title": "Landing",
+   "outline": [
+    [
+     -5.15,
+     -7.75
+    ],
+    [
+     5.15,
+     -7.75
+    ],
+    [
+     5.15,
+     -5.35
+    ],
+    [
+     -5.15,
+     -5.35
+    ]
+   ]
+  },
+  "pantry": {
+   "deck": "crew",
+   "title": "Pantry",
+   "outline": [
+    [
+     -8.5,
+     -7.75
+    ],
+    [
+     -5.15,
+     -7.75
+    ],
+    [
+     -5.15,
+     -5.35
+    ],
+    [
+     -8.5,
+     -5.35
+    ]
+   ]
+  },
+  "wash": {
+   "deck": "crew",
+   "title": "Washroom",
+   "outline": [
+    [
+     5.15,
+     -7.75
+    ],
+    [
+     8.5,
+     -7.75
+    ],
+    [
+     8.5,
+     -5.35
+    ],
+    [
+     5.15,
+     -5.35
+    ]
+   ]
+  },
+  "gallery_port": {
+   "deck": "crew",
+   "title": "Port gallery",
+   "outline": [
+    [
+     -5.15,
+     -5.35
+    ],
+    [
+     -3.15,
+     -5.35
+    ],
+    [
+     -3.15,
+     9.05
+    ],
+    [
+     -5.15,
+     9.05
+    ]
+   ]
+  },
+  "gallery_starboard": {
+   "deck": "crew",
+   "title": "Starboard gallery",
+   "outline": [
+    [
+     3.15,
+     -5.35
+    ],
+    [
+     5.15,
+     -5.35
+    ],
+    [
+     5.15,
+     9.05
+    ],
+    [
+     3.15,
+     9.05
+    ]
+   ]
+  },
+  "cabin_1": {
+   "deck": "crew",
+   "title": "Cabin 1",
+   "outline": [
+    [
+     -8.95,
+     -5.35
+    ],
+    [
+     -5.15,
+     -5.35
+    ],
+    [
+     -5.15,
+     -0.55
+    ],
+    [
+     -8.95,
+     -0.55
+    ]
+   ]
+  },
+  "cabin_2": {
+   "deck": "crew",
+   "title": "Cabin 2",
+   "outline": [
+    [
+     -8.95,
+     -0.55
+    ],
+    [
+     -5.15,
+     -0.55
+    ],
+    [
+     -5.15,
+     4.25
+    ],
+    [
+     -8.95,
+     4.25
+    ]
+   ]
+  },
+  "cabin_3": {
+   "deck": "crew",
+   "title": "Cabin 3",
+   "outline": [
+    [
+     -8.95,
+     4.25
+    ],
+    [
+     -5.15,
+     4.25
+    ],
+    [
+     -5.15,
+     9.05
+    ],
+    [
+     -8.95,
+     9.05
+    ]
+   ]
+  },
+  "cabin_4": {
+   "deck": "crew",
+   "title": "Cabin 4",
+   "outline": [
+    [
+     5.15,
+     -5.35
+    ],
+    [
+     8.95,
+     -5.35
+    ],
+    [
+     8.95,
+     -0.55
+    ],
+    [
+     5.15,
+     -0.55
+    ]
+   ]
+  },
+  "cabin_5": {
+   "deck": "crew",
+   "title": "Cabin 5",
+   "outline": [
+    [
+     5.15,
+     -0.55
+    ],
+    [
+     8.95,
+     -0.55
+    ],
+    [
+     8.95,
+     4.25
+    ],
+    [
+     5.15,
+     4.25
+    ]
+   ]
+  },
+  "cabin_6": {
+   "deck": "crew",
+   "title": "Cabin 6",
+   "outline": [
+    [
+     5.15,
+     4.25
+    ],
+    [
+     8.95,
+     4.25
+    ],
+    [
+     8.95,
+     9.05
+    ],
+    [
+     5.15,
+     9.05
+    ]
+   ]
+  },
+  "crew_aft": {
+   "deck": "crew",
+   "title": "Crew deck aft passage",
+   "outline": [
+    [
+     -5.15,
+     9.05
+    ],
+    [
+     5.15,
+     9.05
+    ],
+    [
+     5.15,
+     11.25
+    ],
+    [
+     -5.15,
+     11.25
+    ]
+   ]
+  },
+  "cables": {
+   "deck": "crew",
+   "title": "Cable store",
+   "outline": [
+    [
+     -8.5,
+     9.05
+    ],
+    [
+     -5.15,
+     9.05
+    ],
+    [
+     -5.15,
+     11.25
+    ],
+    [
+     -8.5,
+     11.25
+    ]
+   ]
+  },
+  "breakers_crew": {
+   "deck": "crew",
+   "title": "Breakers, crew deck",
+   "outline": [
+    [
+     5.15,
+     9.05
+    ],
+    [
+     8.5,
+     9.05
+    ],
+    [
+     8.5,
+     11.25
+    ],
+    [
+     5.15,
+     11.25
+    ]
+   ]
+  },
+  "observation": {
+   "deck": "crew",
+   "title": "Observation deck",
+   "outline": [
+    [
+     -6.25,
+     11.25
+    ],
+    [
+     6.25,
+     11.25
+    ],
+    [
+     6.25,
+     13.9
+    ],
+    [
+     -6.25,
+     13.9
+    ]
+   ]
+  }
+ },
+ "doors": [
+  {
+   "from": "suit",
+   "to": "fore",
+   "x": 0,
+   "z": -14.25,
+   "width": 1.5,
+   "height": 2.2
+  },
+  {
+   "from": "suit",
+   "to": "airlock",
+   "x": -2.0,
+   "z": -16,
+   "width": 1.6,
+   "height": 2.2
+  },
+  {
+   "from": "suit",
+   "to": "breakers_bow",
+   "x": 3.05,
+   "z": -15.2,
+   "width": 1.0,
+   "height": 2.2
+  },
+  {
+   "from": "fore",
+   "to": "workshop",
+   "x": 0,
+   "z": -12.05,
+   "width": 1.5,
+   "height": 2.2
+  },
+  {
+   "from": "fore",
+   "to": "port",
+   "x": -4.15,
+   "z": -12.05,
+   "width": 1.7,
+   "height": 3.0
+  },
+  {
+   "from": "fore",
+   "to": "starboard",
+   "x": 4.15,
+   "z": -12.05,
+   "width": 1.7,
+   "height": 3.0
+  },
+  {
+   "from": "aft",
+   "to": "port",
+   "x": -4.15,
+   "z": 9.05,
+   "width": 1.7,
+   "height": 3.0
+  },
+  {
+   "from": "aft",
+   "to": "starboard",
+   "x": 4.15,
+   "z": 9.05,
+   "width": 1.7,
+   "height": 3.0
+  },
+  {
+   "from": "workshop",
+   "to": "port",
+   "x": -3.15,
+   "z": -8.9,
+   "width": 1.6,
+   "height": 2.2
+  },
+  {
+   "from": "workshop",
+   "to": "starboard",
+   "x": 3.15,
+   "z": -8.9,
+   "width": 1.6,
+   "height": 2.2
+  },
+  {
+   "from": "workshop",
+   "to": "hold",
+   "x": 0,
+   "z": -5.35,
+   "width": 2.0,
+   "height": 2.2
+  },
+  {
+   "from": "hold",
+   "to": "port",
+   "x": -3.15,
+   "z": 1.6,
+   "width": 2.6,
+   "height": 2.5
+  },
+  {
+   "from": "hold",
+   "to": "starboard",
+   "x": 3.15,
+   "z": 1.6,
+   "width": 2.6,
+   "height": 2.5
+  },
+  {
+   "from": "hold",
+   "to": "aft",
+   "x": 0,
+   "z": 9.05,
+   "width": 2.6,
+   "height": 2.5
+  },
+  {
+   "from": "port",
+   "to": "parts",
+   "x": -5.15,
+   "z": -9.6,
+   "width": 1.1,
+   "height": 2.2
+  },
+  {
+   "from": "starboard",
+   "to": "tools",
+   "x": 5.15,
+   "z": -9.6,
+   "width": 1.1,
+   "height": 2.2
+  },
+  {
+   "from": "port",
+   "to": "gun_port",
+   "x": -5.15,
+   "z": -3.3,
+   "width": 1.6,
+   "height": 2.2
+  },
+  {
+   "from": "starboard",
+   "to": "gun_starboard",
+   "x": 5.15,
+   "z": -3.3,
+   "width": 1.6,
+   "height": 2.2
+  },
+  {
+   "from": "gun_port",
+   "to": "shells_port",
+   "x": -6.35,
+   "z": -6.75,
+   "width": 1.1,
+   "height": 2.2
+  },
+  {
+   "from": "gun_starboard",
+   "to": "shells_starboard",
+   "x": 6.35,
+   "z": -6.75,
+   "width": 1.1,
+   "height": 2.2
+  },
+  {
+   "from": "port",
+   "to": "breakers_port",
+   "x": -5.15,
+   "z": 1.45,
+   "width": 1.0,
+   "height": 2.2
+  },
+  {
+   "from": "starboard",
+   "to": "breakers_starboard",
+   "x": 5.15,
+   "z": 1.45,
+   "width": 1.0,
+   "height": 2.2
+  },
+  {
+   "from": "port",
+   "to": "air",
+   "x": -5.15,
+   "z": 4.25,
+   "width": 1.1,
+   "height": 2.2
+  },
+  {
+   "from": "port",
+   "to": "filters",
+   "x": -5.15,
+   "z": 7.45,
+   "width": 1.1,
+   "height": 2.2
+  },
+  {
+   "from": "starboard",
+   "to": "gas",
+   "x": 5.15,
+   "z": 4.6,
+   "width": 1.4,
+   "height": 2.2
+  },
+  {
+   "from": "aft",
+   "to": "engine",
+   "x": -3.2,
+   "z": 11.25,
+   "width": 1.4,
+   "height": 2.2
+  },
+  {
+   "from": "aft",
+   "to": "engine",
+   "x": 0,
+   "z": 11.25,
+   "width": 1.8,
+   "height": 2.2
+  },
+  {
+   "from": "aft",
+   "to": "engine",
+   "x": 3.2,
+   "z": 11.25,
+   "width": 1.4,
+   "height": 2.2
+  },
+  {
+   "from": "bridge",
+   "to": "mess",
+   "x": 0,
+   "z": -14.25,
+   "width": 1.6,
+   "height": 2.2
+  },
+  {
+   "from": "mess",
+   "to": "landing",
+   "x": -2.4,
+   "z": -7.75,
+   "width": 1.5,
+   "height": 2.2
+  },
+  {
+   "from": "mess",
+   "to": "landing",
+   "x": 2.4,
+   "z": -7.75,
+   "width": 1.5,
+   "height": 2.2
+  },
+  {
+   "from": "mess",
+   "to": "pantry",
+   "x": -6.4,
+   "z": -7.75,
+   "width": 1.0,
+   "height": 2.2
+  },
+  {
+   "from": "landing",
+   "to": "wash",
+   "x": 5.15,
+   "z": -6.55,
+   "width": 1.0,
+   "height": 2.2
+  },
+  {
+   "from": "landing",
+   "to": "gallery_port",
+   "x": -4.15,
+   "z": -5.35,
+   "width": 1.7,
+   "height": 3.0
+  },
+  {
+   "from": "landing",
+   "to": "gallery_starboard",
+   "x": 4.15,
+   "z": -5.35,
+   "width": 1.7,
+   "height": 3.0
+  },
+  {
+   "from": "gallery_port",
+   "to": "cabin_1",
+   "x": -5.15,
+   "z": -1.5,
+   "width": 1.15,
+   "height": 2.2
+  },
+  {
+   "from": "gallery_port",
+   "to": "cabin_2",
+   "x": -5.15,
+   "z": 0.8,
+   "width": 1.15,
+   "height": 2.2
+  },
+  {
+   "from": "gallery_port",
+   "to": "cabin_3",
+   "x": -5.15,
+   "z": 8.0,
+   "width": 1.15,
+   "height": 2.2
+  },
+  {
+   "from": "gallery_starboard",
+   "to": "cabin_4",
+   "x": 5.15,
+   "z": -1.5,
+   "width": 1.15,
+   "height": 2.2
+  },
+  {
+   "from": "gallery_starboard",
+   "to": "cabin_5",
+   "x": 5.15,
+   "z": 0.8,
+   "width": 1.15,
+   "height": 2.2
+  },
+  {
+   "from": "gallery_starboard",
+   "to": "cabin_6",
+   "x": 5.15,
+   "z": 8.0,
+   "width": 1.15,
+   "height": 2.2
+  },
+  {
+   "from": "crew_aft",
+   "to": "gallery_port",
+   "x": -4.15,
+   "z": 9.05,
+   "width": 1.7,
+   "height": 3.0
+  },
+  {
+   "from": "crew_aft",
+   "to": "gallery_starboard",
+   "x": 4.15,
+   "z": 9.05,
+   "width": 1.7,
+   "height": 3.0
+  },
+  {
+   "from": "crew_aft",
+   "to": "cables",
+   "x": -5.15,
+   "z": 10.15,
+   "width": 1.0,
+   "height": 2.2
+  },
+  {
+   "from": "crew_aft",
+   "to": "breakers_crew",
+   "x": 5.15,
+   "z": 10.15,
+   "width": 1.0,
+   "height": 2.2
+  },
+  {
+   "from": "crew_aft",
+   "to": "observation",
+   "x": -3.4,
+   "z": 11.25,
+   "width": 1.4,
+   "height": 2.2
+  },
+  {
+   "from": "crew_aft",
+   "to": "observation",
+   "x": 3.4,
+   "z": 11.25,
+   "width": 1.4,
+   "height": 2.2
+  }
+ ],
+ "ladders": {
+  "fore": {
+   "from": "port",
+   "to": "landing",
+   "x": -4.95,
+   "z": -7.0,
+   "opening": [
+    -5.0,
+    -3.8,
+    -7.6,
+    -6.4
+   ]
+  },
+  "hold": {
+   "from": "hold",
+   "to": "crew_aft",
+   "x": 2.6,
+   "z": 8.85,
+   "opening": null
+  },
+  "stern": {
+   "from": "engine",
+   "to": "observation",
+   "x": -5.95,
+   "z": 12.1,
+   "opening": [
+    -6.1,
+    -4.9,
+    11.5,
+    12.7
+   ]
+  }
+ },
+ "pit": {
+  "x0": -1.6,
+  "x1": 1.6,
+  "z0": 4.5,
+  "z1": 7.7,
+  "bottom": -0.8,
+  "core": [
+   0,
+   0.6,
+   6.1
+  ],
+  "core_radius": 1.1
+ },
+ "blister": {
+  "z": -3.0,
+  "y": 1.55,
+  "opening": 3.2,
+  "reaches_x": 9.8
+ },
+ "terminals": [
+  {
+   "room": "suit",
+   "x": -1.4,
+   "z": -14.6
+  },
+  {
+   "room": "fore",
+   "x": -3.2,
+   "z": -13.9
+  },
+  {
+   "room": "port",
+   "x": -4.85,
+   "z": -5.1
+  },
+  {
+   "room": "starboard",
+   "x": 4.85,
+   "z": 6.6
+  },
+  {
+   "room": "aft",
+   "x": 1.7,
+   "z": 10.9
+  },
+  {
+   "room": "engine",
+   "x": -1.7,
+   "z": 11.6
+  },
+  {
+   "room": "engine",
+   "x": -5.0,
+   "z": 17.5
+  },
+  {
+   "room": "bridge",
+   "x": 2.7,
+   "z": -14.6
+  },
+  {
+   "room": "landing",
+   "x": 0,
+   "z": -7.4
+  },
+  {
+   "room": "crew_aft",
+   "x": 0,
+   "z": 10.9
+  }
+ ],
+ "starts": [
+  [
+   -0.7,
+   -12.2
+  ],
+  [
+   0.7,
+   -12.2
+  ],
+  [
+   -0.7,
+   -11.0
+  ],
+  [
+   0.7,
+   -11.0
+  ],
+  [
+   -0.7,
+   -9.8
+  ],
+  [
+   0.7,
+   -9.8
+  ]
+ ],
+ "hull": [
+  [
+   -24.3,
+   0.35,
+   2.5,
+   3.3,
+   2.0
+  ],
+  [
+   -24.0,
+   1.25,
+   1.75,
+   4.0,
+   2.1
+  ],
+  [
+   -23.2,
+   2.35,
+   0.95,
+   4.85,
+   2.3
+  ],
+  [
+   -21.6,
+   3.45,
+   0.15,
+   5.9,
+   2.6
+  ],
+  [
+   -19.2,
+   4.5,
+   -0.5,
+   6.85,
+   2.9
+  ],
+  [
+   -16,
+   5.7,
+   -0.85,
+   7.35,
+   3.2
+  ],
+  [
+   -12,
+   7.6,
+   -1.0,
+   7.55,
+   3.5
+  ],
+  [
+   -8,
+   9.05,
+   -1.05,
+   7.65,
+   3.8
+  ],
+  [
+   -4,
+   9.55,
+   -1.1,
+   7.7,
+   4.0
+  ],
+  [
+   8,
+   9.55,
+   -1.1,
+   7.7,
+   4.0
+  ],
+  [
+   13,
+   9.0,
+   -1.0,
+   7.6,
+   3.8
+  ],
+  [
+   18,
+   7.9,
+   -0.7,
+   7.35,
+   3.4
+  ],
+  [
+   22.2,
+   6.6,
+   -0.2,
+   6.95,
+   3.1
+  ]
+ ]
+}

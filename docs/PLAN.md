@@ -319,7 +319,7 @@ The work has six stages. A ticket is filed when its stage is about to start, and
 **Stage 1: Write it down**
 
 - [x] 1A: Record the new direction in the docs (#193).
-- [ ] 1B: Write the v2 layout into the docs, with measurements (#194).
+- [x] 1B: Write the v2 layout into the docs, with measurements ([SHIP_V2.md](./SHIP_V2.md), #194).
 
 **Stage 2: Walk it.** Plain blocks, no art.
 
@@ -376,7 +376,7 @@ The work has six stages. A ticket is filed when its stage is about to start, and
 - **Stages 1 to 3 run beside what's left of M3,** which is menus, saves and voice and barely touches the ship. M3's own playtest stays on the current ship.
 - **No room or feature of the current ship is dropped.**
 - **Two loops:** each deck has a passage all the way round the hold, so there are always two ways to a problem.
-- **The hull, the layout, the size and the look are settled.** Exact measurements may change in the gray box.
+- **The hull, the layout, the size and the look are settled.** Exact measurements may change in the gray box, and `docs/design/jerry-rig-v2/layout.py` checks that they still fit together.
 
 **What the open tickets do:**
 
