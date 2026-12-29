@@ -9,10 +9,10 @@ This plan turns the concept in [IDEA.md](./IDEA.md) into a build order. Each mil
 | Engine | Godot 4.7, GDScript, Jolt physics | Decided, pending the M1 go/no-go test. Fallback: Unity 6 + Photon. |
 | Platform / input | Desktop, mouse and keyboard | Working choice. Gamepad is not planned yet. |
 | VR | Not supported | Decided. Not planned. |
-| Players | 2–3 online per crew (the Jerry-Rig holds 3). Networking is tested with up to 4. | Working choice. |
+| Players | Up to 6 online per crew in the end. Tuned for 2–3 until [V2](#v2-the-new-jerry-rig) is done. The current ship holds 3, and networking is tested with up to 4 (#197 raises it to 6). | Decided on 2026-12-29. |
 | Networking | Player-hosted, host-authoritative. ENet for local/LAN, GodotSteam for invites and relay. netfox if prediction needs it. | Working choice. |
 | Browser play | Not in scope | Revisit later. |
-| Ships | Preset ships of different sizes, picked when starting a new save. The first and only one for now is the Jerry-Rig, a small ship for 2–3 people. | Decided. Larger presets come after the game works with the Jerry-Rig. |
+| Ships | Preset ships of different sizes, picked when starting a new save. The first and only one for now is the Jerry-Rig. Today it holds 3, and [V2](#v2-the-new-jerry-rig) rebuilds it with room for 6. | Decided. More presets come after the game works with the Jerry-Rig. |
 | Start screen | Make a Crew (new save or resume), Join a Crew, Settings | Decided. |
 | Crew lobby | The lobby is also the ship select. The Captain (who made the crew) picks the ship while the crew watches. | Decided. |
 | Saves | When the game starts, a save is locked to its crew: the same players and number of players. Only that crew can resume it. A player can have many saves. | Decided. |
@@ -310,7 +310,97 @@ Still to ask:
 - Is 9 m of hose enough, and is it clear why a hose left your hand at the end of it?
 - Once the desk and the chart are in: is plotting a course fun, and would it still be the tenth time? Does a leg take under 30 seconds once you know how, and do people talk to each other? Do they find the code book, and does it hide the controls from whoever holds it? Is the floating map (#181) easier to read than the old screen was, from the seats too, and does it look good? Is it clear that the line meets a place at the foot of its stalk? Do they compare both ways to the depot before leaving? Is there room for three at the desk, or do the seats get in the way? Do crews tie things down after a rock warning, and does anyone away from the bridge hear of it? Are 20 s enough, are the knocks too many or too weak, and is the shake comfortable?
 
+### V2: The new Jerry-Rig
+
+A bigger, better-built Jerry-Rig with a new layout, a gritty look and an all-alien crew. Chosen by the crew on 2026-12-29. The pictures, deck plans and the full path are on the [Jerry-Rig v2 page](https://claude.ai/artifact/Ehf7UJHF5HQpbgxG69Xkkp).
+
+The work has six stages. A ticket is filed when its stage is about to start, and until then it's only named here.
+
+**Stage 1: Write it down**
+
+- [x] 1A: Record the new direction in the docs (#193).
+- [ ] 1B: Write the v2 layout into the docs, with measurements (#194).
+
+**Stage 2: Walk it.** Plain blocks, no art.
+
+- [ ] 2A: Gray-box both decks as a second ship, `--world=jerry_rig_v2`, with a scene per room (#195).
+- [ ] 2B: Rails and zero-g routes, with the movement test aboard (#196).
+- [ ] 2C: Let six players join (#197).
+
+**Playtest 1:** two or three players, gravity on and off. Do they get lost? Do they use both ways round? Is the hold fun to cross?
+
+**Stage 3: Prove the look.** One small piece at final quality.
+
+- [ ] 3A: Worn paint and the new kit of parts.
+- [ ] 3B: Draw only what's in view: doors that close, lights off in rooms out of sight.
+- [ ] 3C: Finish one passage, with a breaker closet and a terminal as looks only. Measure its speed on a Windows PC and a Mac.
+- [ ] 3D: The new body with one head. Working hands stay exactly on their target.
+
+**Playtest 2,** a short one: does it look like the pictures, and does it run well on both computers?
+
+**Stage 4: Move in.** One ticket per room, each bringing its working parts. The current ship stays playable the whole time.
+
+- [ ] 4A: Bridge. Console, star chart, flight lever, contract terminal and the glass nose.
+- [ ] 4B: Engine room and observation deck. Four drive bays, hoses, gas tanks and the recycler.
+- [ ] 4C: Hold. Cargo, crane and the gravity stabilizer in its pit.
+- [ ] 4D: Workshop. Spares, bench and rinse pump.
+- [ ] 4E: Six cabins from one scene. The ones nobody lives in are locked.
+- [ ] 4F: Mess and rec hall.
+- [ ] 4G: Two gun rooms, one each side. The guns stay cold until M5.
+- [ ] 4H: Suit room. Its outer door stays shut until #13 and #184 are decided.
+- [ ] 4I: The hull.
+- [ ] 4J: Switch over: every test passes on v2, old saves load, v2 becomes the default and the current ship is removed.
+
+**Playtest 3:** a full job on the new ship, from taking it to getting paid.
+
+**Stage 5: Make the small rooms matter**
+
+- [ ] 5A: Decide how a fault works, for two players as well as three.
+- [ ] 5B: Four breaker closets, each powering one part of the ship.
+- [ ] 5C: Ten maintenance terminals that show what broke nearby and what it needs.
+- [ ] 5D: Seven small stores, each for one kind of part.
+- [ ] 5E: Run the recycler repair through all three.
+
+**Playtest 4:** once with two players and once with three. Is it teamwork, or running errands?
+
+**Stage 6: Fill it with aliens.** 6A can start once 3D is done.
+
+- [ ] 6A: The other five heads.
+- [ ] 6B: Pick a species in the locker. Saved looks are changed over, not lost.
+- [ ] 6C: Helmets and masks that fit each species.
+
+**Decisions so far** (2026-12-29):
+
+- **Six players in the end, tuned for 2–3 until then.** Space for all six is built from the start. After playtest 4, four to six people try a full job, and pay, faults and trip lengths for bigger crews come out of that.
+- **V2 comes before M4.** M4's breaches, gravity failures and decorated cabins are all placed in rooms, so on the current ship they'd be built twice.
+- **Stages 1 to 3 run beside what's left of M3,** which is menus, saves and voice and barely touches the ship. M3's own playtest stays on the current ship.
+- **No room or feature of the current ship is dropped.**
+- **Two loops:** each deck has a passage all the way round the hold, so there are always two ways to a problem.
+- **The hull, the layout, the size and the look are settled.** Exact measurements may change in the gray box.
+
+**What the open tickets do:**
+
+| Ticket | Plan |
+| --- | --- |
+| #157, #159, #160, #179, #188 | Carry on. They work on either ship. |
+| #158 (crew lobby) | The number of places comes from the ship's cabins instead of a fixed three. It stays at three until v2 is the ship and more than three has been tried. |
+| #14, #16, #48 (decorating) | Wait for 4E, then for six cabins. |
+| #47 (guns and dish) | Waits for 4G and 4I. |
+| #44, #45, #183 (gravity wear, torn panels) | Wait for stage 5, and become the next faults to use terminals, stores and breakers. |
+| #128 to #137 (launch games, terminal, flying) | M4, after the switch. |
+| #13, #184 (outside, places to visit) | Still to decide. |
+| #49 (new upgrades) | Decide after playtest 3. |
+
+**Still open:**
+
+- Is holding a breaker while someone else repairs fun, or a chore? (before 5A)
+- Do players pick a whole species, or mix parts from all of them? (before 6B)
+- Which paint? Bone and oxide unless someone objects. (before 4I)
+- Can someone new join a crew whose save has already started, and take an empty cabin? Saves are locked to their crew, and today a place only opens when a member is retired (#159). (before 4E)
+
 ### M4: Repeat voyages
+
+Built on the new ship, so it starts after [V2](#v2-the-new-jerry-rig).
 
 - [ ] Distress beacon pickups and multi-leg contracts.
 - [ ] Hull breach: a dangerous compartment, plus a patch or tool carried to the damage site.
@@ -367,7 +457,7 @@ Still to ask:
 
 ## Later
 
-- Larger preset ships for bigger crews in the ship menu, once the game works well with the Jerry-Rig.
+- More preset ships in the ship menu, once the game works well with the Jerry-Rig.
 - Personal money for each crew member, to buy the room cosmetics they want instead of only getting them from missions.
 - Bridge cameras the crew installs anywhere, with views to cycle through on the bridge.
 - More walkie-talkie channels.

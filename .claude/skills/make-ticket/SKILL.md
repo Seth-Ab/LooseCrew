@@ -31,7 +31,7 @@ Inspect the implementation and the headless tests in `tools/` before calling any
 Distinguish planned milestone work from a defect in behavior that is already meant to work. Do not
 invent features beyond `docs/IDEA.md` and `docs/PLAN.md`; route an unresolved design choice to an
 owner-decision ticket instead of deciding it. Respect the scope decisions in `CLAUDE.md` (no VR,
-no browser play, mouse and keyboard, 2–3 players).
+no browser play, mouse and keyboard, up to 6 players, tuned for 2–3).
 
 For a bug, try to reproduce it: run the relevant headless test, or describe the exact steps
 (`tools/run_two.sh`, the keys pressed, what was seen). A reproduction from an owner playtest is
