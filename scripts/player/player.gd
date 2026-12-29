@@ -2419,7 +2419,8 @@ func _bot_steps() -> Array:
 			var print_docket := func(id: String) -> void: terminal.printing.emit(id, terminal.get_node("DocketSlot"))
 			return [
 				["the client to try without a docket", _bot_told.bind("none"), print_docket.bind("seeds")],
-				["the client to try seeds", _bot_told.bind("far"), print_docket.bind("inspector")],
+				["the client to try seeds", _bot_told.bind("far"),
+					func() -> void: print_docket.call("inspector"); _bot_plot(["lantern", "yard"])],
 				["the client to clip inspector", _bot_told.bind("clipped"), func() -> void: _bot_teleport(BOT_AT_THRUSTER)],
 				["to be at thruster 1", _bot_go, func() -> void: engines.request_lever(0, false)],
 				["the client to try without thrust", _bot_told.bind("dead"), func() -> void: engines.request_lever(0, true)],
@@ -2431,7 +2432,8 @@ func _bot_steps() -> Array:
 					func() -> void: get_tree().get_first_node_in_group("ship_systems").host_fail()],
 				["the ship to arrive", func() -> bool: return ShipState.find(get_tree()).phase == ShipState.Phase.ARRIVED, func() -> void: pass],
 				["all to see it parked", _bot_all_told.bind("parked", 3), func() -> void: _bot_tell("leave")],
-				["the client to try leaving for here", _bot_told.bind("here"), print_docket.bind("goats")],
+				["the client to try leaving for here", _bot_told.bind("here"),
+					func() -> void: print_docket.call("goats"); _bot_plot(["lantern", "berth", "relay"])],
 				["all to see it leave again", _bot_all_told.bind("again", 3), func() -> void: get_tree().quit()],
 			]
 		"travel-late", "travel-after":
@@ -2462,6 +2464,7 @@ func _bot_steps() -> Array:
 			var to_levers := func() -> void: _bot_teleport(Vector3(0.0, 0.05, 9.4))
 			return [
 				["the client to be there", _bot_told.bind("here"), func() -> void:
+					_bot_plot(["beacon"])
 					terminal.printing.emit("beacon", terminal.get_node("DocketSlot"))
 					_bot_look_from(BOT_AT_TERMINAL, _bot_docket().get_node("Band"))],
 				["the docket in reach", _bot_aims_at_docket, _interact],
@@ -2522,6 +2525,7 @@ func _bot_steps() -> Array:
 			return [
 				["the client to be there", _bot_told.bind("here"), func() -> void:
 					GameState.request_gravity(false)
+					_bot_plot(["depot"])
 					terminal.printing.emit("recycler", terminal.get_node("DocketSlot"))
 					_bot_look_from(BOT_AT_TERMINAL, _bot_docket().get_node("Band"))],
 				["the docket in reach", _bot_aims_at_docket, _interact],
@@ -2793,6 +2797,12 @@ func _bot_host_answers(at: Vector3) -> void:
 
 func _bot_take(board: ContractBoard, id: String) -> void:
 	print("[bot] take %s: %s" % [id, board.host_take(id)])
+
+
+## Host: puts a course on the star chart, leg by leg, for the lever to fly.
+func _bot_plot(places: Array) -> void:
+	for place: String in places:
+		print("[bot] plot %s: %s" % [place, StarChart.find(get_tree()).host_add(place)])
 
 
 func _bot_upgrade(action: String, id: String) -> void:

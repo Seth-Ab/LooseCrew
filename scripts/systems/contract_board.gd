@@ -93,9 +93,10 @@ func taken() -> ContractDef:
 ## What the ship can do with a contract from where it is now, or during a trip from
 ## where it left: "reach" (a Reach), "route" (see StarMap) and its "parsecs", "stops"
 ## (the places it must refuel at), "gas" the trip uses, "flying" (its minutes on the way)
-## and "minutes", with handling too. With no thrust, gas is 0 and minutes INF. Until
-## there's a chart to choose on, the route is the shortest in reach, or the shortest of
-## all if none is. For the contract being flown, all but the route is about what's left.
+## and "minutes", with handling too. With no thrust, gas is 0 and minutes INF. The route
+## is the shortest in reach, or the shortest of all if none is. For the taken contract it's
+## the crew's course, once that ends there (StarChart). For the contract being flown, all
+## but the route is about what's left.
 func check(def: ContractDef) -> Dictionary:
 	var engines := EngineSystem.find(get_tree())
 	var map := ShipState.MAP
@@ -103,6 +104,9 @@ func check(def: ContractDef) -> Dictionary:
 	if ship.is_travelling() and def.id == ship.contract_id:
 		return _check_rest(def, ship, engines)
 	var routes := map.routes(ship.measured_from(), def.place)
+	var chart := StarChart.find(get_tree())
+	if def.id == state.taken and not ship.is_travelling() and chart.leads_to(def.place):
+		routes = [chart.course]
 	var trip := {"reach": Reach.NO_THRUST, "route": routes[0], "parsecs": map.parsecs(routes[0]),
 		"stops": PackedStringArray(), "gas": 0.0, "flying": INF, "minutes": INF}
 	if routes[0].size() == 1:

@@ -46,6 +46,7 @@ Closes #
 | `tools/engine_test.sh` | | |
 | `tools/contract_test.sh` | | |
 | `tools/travel_test.sh` | | |
+| `tools/chart_test.sh` | | |
 | `tools/upgrades_test.sh` | | |
 | `tools/controls_test.sh` | | |
 | `tools/look_test.sh` | | |

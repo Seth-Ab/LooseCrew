@@ -47,6 +47,7 @@ const ITEM_SCENES := {
 	"GrapplingHook": preload("res://scenes/items/grappling_hook.tscn"),
 	"FuelHose": preload("res://scenes/items/fuel_hose.tscn"),
 	"Docket": preload("res://scenes/items/docket.tscn"),  # Printed, not placed by a marker.
+	"CodeBook": preload("res://scenes/items/code_book.tscn"),
 }
 const WORLDS := {
 	"jerry_rig": "res://scenes/ship/jerry_rig.tscn",

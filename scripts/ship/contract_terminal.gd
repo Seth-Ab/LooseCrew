@@ -48,7 +48,7 @@ var _lever_tween: Tween
 func _ready() -> void:
 	add_to_group("contract_terminal")
 	_view.size = Vector2i(ContractScreen.SIZE)
-	glass.mesh = _make_glass()
+	glass.mesh = TubeScreen.make_glass(GLASS, BULGE)
 	(glass.material_override as ShaderMaterial).set_shader_parameter("screen", _view.get_texture())
 	add_child(_cabinet())
 	_lever = _make_lever()
@@ -275,25 +275,3 @@ func _make_lever() -> Node3D:
 	var lever := kit.build("Lever")
 	lever.position = Vector3(0.58, 0.98, 0.6)
 	return lever
-
-
-## A tube's face: flat round the edge and bulging in the middle.
-func _make_glass() -> Mesh:
-	const STEPS := Vector2i(20, 14)
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for j in STEPS.y + 1:
-		for i in STEPS.x + 1:
-			var uv := Vector2(i, j) / Vector2(STEPS)
-			var from_middle := uv * 2.0 - Vector2.ONE
-			var out := (1.0 - from_middle.x ** 2) * (1.0 - from_middle.y ** 2)
-			tool.set_uv(uv)
-			tool.add_vertex(Vector3(from_middle.x * GLASS.x / 2.0, -from_middle.y * GLASS.y / 2.0, sqrt(out) * BULGE))
-	var row := STEPS.x + 1
-	for j in STEPS.y:
-		for i in STEPS.x:
-			var a := j * row + i
-			for index: int in [a, a + 1, a + row, a + 1, a + row + 1, a + row]:
-				tool.add_index(index)
-	tool.generate_normals()
-	return tool.commit()
