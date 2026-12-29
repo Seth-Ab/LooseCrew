@@ -24,10 +24,10 @@ const PING_INTERVAL_S := 1.0
 ## How long a joining player may take to be let in. It's longer than the engine's 3 s, for
 ## a slow connection or a computer that's still loading.
 const JOIN_TIMEOUT_S := 10.0
-## Why the host doesn't let someone in: what it sends, and what the player is told.
+## Why the host doesn't let someone in: what it sends, and what the player is told. Two
+## lines of the menu at most, or it doesn't fit the smallest screen.
 const REFUSALS := {
-	"taken": "You're already aboard: a player with the same crew id is in this crew. "
-			+ "If you just lost the connection, try again in a moment.",
+	"taken": "You're already aboard: someone here has your crew id. Lost the connection? Try again soon.",
 	"no-id": "The host couldn't tell who you are. Do you both have the same version of the game?",
 }
 
