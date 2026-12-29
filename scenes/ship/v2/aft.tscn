@@ -8,13 +8,13 @@ script = ExtResource("1_room")
 room = "aft"
 
 [node name="Terminal" type="StaticBody3D" parent="."]
-position = Vector3(1.7, 0.75, 10.9)
+position = Vector3(1.9, 0.75, 12.4)
 script = ExtResource("2_block")
 size = Vector3(0.6, 1.5, 0.4)
 tint = "navy"
 
 [node name="Light1" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(-3, 2.65, 10.15)
+position = Vector3(-3.3, 2.65, 11.65)
 light_color = Color(0.72, 0.86, 1, 1)
 light_energy = 1.1
 shadow_enabled = true
@@ -26,7 +26,7 @@ omni_range = 5
 omni_attenuation = 0.5
 
 [node name="Light2" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(3, 2.65, 10.15)
+position = Vector3(3.3, 2.65, 11.65)
 light_color = Color(0.72, 0.86, 1, 1)
 light_energy = 1.1
 shadow_enabled = true

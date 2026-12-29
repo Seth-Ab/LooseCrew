@@ -11,7 +11,7 @@ Orange is a doorway, yellow a ladder, blue a maintenance terminal, green a start
 ## What is settled
 
 - **Settled:** which rooms there are, which deck they're on, what is next to what, the two loops, and the shape of the hull.
-- **Placeholder:** every number. Playtest 1 is there to change them. Change them in [`layout.py`](./design/jerry-rig-v2/layout.py), run it, and say why in the PR. The game builds the walls, doorways, openings and railings from the same numbers, so they follow by themselves. The furniture is placed by hand in each room's scene.
+- **Placeholder:** every number. Playtest 1 is there to change them, and [its first part made the ship bigger](#bigger-after-the-first-walk). Change them in [`layout.py`](./design/jerry-rig-v2/layout.py), run it, and say why in the PR. The game builds the walls, doorways, openings and railings from the same numbers, so they follow by themselves. The furniture is placed by hand in each room's scene.
 
 ## Rules
 
@@ -24,12 +24,29 @@ Orange is a doorway, yellow a ladder, blue a maintenance terminal, green a start
 
 ## Measurements
 
-Coordinates are the game's, in meters: x port is negative, z bow is negative, y is up. The main deck's floor is y 0 with its ceiling at 3, and the crew deck's is y 3.5 with its ceiling at 6.5. Walls are 0.3 thick, and an outline runs along their middle. The hold and the engine room go from y 0 to 6.5.
+Coordinates are the game's, in meters: x port is negative, z bow is negative, y is up. The main deck's floor is y 0 with its ceiling at 3, and the crew deck's is y 3.5 with its ceiling at 7. Walls are 0.3 thick, and an outline runs along their middle. Two rooms go through both decks: the hold from y 0 to 7, level with the galleries' ceiling, and the engine room from y 0 to 7.8, which is the observation deck's ceiling too.
 
 The outer walls aren't straight all the way, because the hull is round:
 
-- On the crew deck, outer walls lean in from y 5.6, by 0.9 m at the ceiling. In a cabin that's a sloped ceiling over the bunk.
-- In the engine room the side walls lean in below y 1.4, so its floor is 1.4 m narrower on each side.
+- On the crew deck, outer walls lean in from y 6.1, by 0.9 m at the ceiling. In a cabin that's a sloped ceiling over the bunk. In the engine room they go on up to its higher ceiling, 1.7 m in.
+- In the engine room the side walls lean in below y 1.4, so its floor is 1.4 m narrower on each side. From z 20.55 they also close in toward the stern, by 0.25 m.
+
+## Bigger after the first walk
+
+In the first part of playtest 1 (one player, 2026-12-29) the ship looked good, but the hold, the cabins and the engine room felt a little small. They were: the scenes behind the pictures have bigger ones. So the ship grew (#205):
+
+| Clear size | Before | Pictures | Now |
+| --- | --- | --- | --- |
+| Hold (wide × long × high) | 6.0 × 14.1 × 6.5 | 6.2 × 17.2 × 7.0 | 7.0 × 17.1 × 7.0 |
+| Engine room (wide × long × high) | 12.2 × 8.8 × 6.5 | 12.0 × 12.1 × 9.0 | 13.6 × 11.3 × 7.8 |
+| Cabin (out from the gallery × along it) | 3.5 × 4.5 | 5.5 × 4.6 | 4.1 × 5.5 |
+| Hull (long × wide) | 46.5 × 19.1 | | 53.5 × 22.0 |
+
+- **The hull has the shape the crew chose, 1.15 times as big.** `layout.py` keeps the chosen numbers and multiplies them, and it sits a little further aft round the rooms.
+- **The three rooms got most of the space.** The mess, bridge, gun rooms and stores grew a little with the hull.
+- **What people's size decides stayed the same:** how wide passages, galleries and doorways are, the 3.5 m between the floors, railings, rails, ladder openings, the pit, and the furniture people use. The gas column and the drive bays grew with their room.
+- **The engine room isn't as high as in the picture,** because the hull is round: a higher ceiling would reach out of it.
+- **The crew deck's ceiling went up with the hold's,** to 3.5 m over its floor, so that the galleries and the hold keep one ceiling with no edge between them.
 
 <!-- layout:start -->
 
@@ -37,49 +54,49 @@ The outer walls aren't straight all the way, because the hull is round:
 
 | Room | Outline (x, z) | Clear size | Notes |
 | --- | --- | --- | --- |
-| Suit room (`suit`) | (-2, -19.5) · (-2, -14.25) · (3.05, -14.25) · (3.05, -18.6) · (2.4, -19.5) | 4.75 × 4.95 at most | Hooks for six along the starboard wall. |
-| Airlock (`airlock`) | (-2, -17.2) · (-3.8, -17.2) · (-4.5, -14.8) · (-2, -14.8) | 2.20 × 2.10 at most | The round outer door is in the hull at z -16. Shut for now. |
-| Breakers, bow (`breakers_bow`) | (3.05, -16.3) · (4.2, -16.3) · (5.1, -14.25) · (3.05, -14.25) | 1.75 × 1.75 at most |  |
-| Fore passage (`fore`) | x -5.15 to 5.15, z -14.25 to -12.05 | 10.00 × 1.90 | Part of the loop. |
-| Port passage (`port`) | x -5.15 to -3.15, z -12.05 to 9.05 | 1.70 × 20.80 | Part of the loop. |
-| Starboard passage (`starboard`) | x 3.15 to 5.15, z -12.05 to 9.05 | 1.70 × 20.80 | Part of the loop. |
-| Aft passage (`aft`) | x -5.15 to 5.15, z 9.05 to 11.25 | 10.00 × 1.90 | Part of the loop. |
-| Workshop (`workshop`) | x -3.15 to 3.15, z -12.05 to -5.35 | 6.00 × 6.40 | Bench in the middle, spares on the fore wall, rinse pump aft to port. |
-| Hold (`hold`) | x -3.15 to 3.15, z -5.35 to 9.05 | 6.00 × 14.10 | Two decks tall. Cargo in the fore half, the pit in the aft half. |
-| Parts store (`parts`) | (-5.15, -12.05) · (-6.3, -12.05) · (-7.4, -8.75) · (-5.15, -8.75) | 1.95 × 3.00 at most | Narrow at its fore end, where the hull closes in. |
-| Tool store (`tools`) | (5.15, -12.05) · (6.3, -12.05) · (7.4, -8.75) · (5.15, -8.75) | 1.95 × 3.00 at most | Mirror of the parts store. |
-| Shell locker, port (`shells_port`) | (-5.15, -8.75) · (-7.4, -8.75) · (-7.8, -6.75) · (-5.15, -6.75) | 2.35 × 1.70 at most | Opens into the gun room only. |
-| Shell locker, starboard (`shells_starboard`) | (5.15, -8.75) · (7.4, -8.75) · (7.8, -6.75) · (5.15, -6.75) | 2.35 × 1.70 at most | Mirror. |
-| Port gun (`gun_port`) | x -8.1 to -5.15, z -6.75 to 0.25 | 2.65 × 6.70 | The gunner sits in the blister, see below. |
-| Starboard gun (`gun_starboard`) | x 5.15 to 8.1, z -6.75 to 0.25 | 2.65 × 6.70 | Mirror. |
-| Breakers, port (`breakers_port`) | x -8.1 to -5.15, z 0.25 to 2.65 | 2.65 × 2.10 |  |
-| Breakers, starboard (`breakers_starboard`) | x 5.15 to 8.1, z 0.25 to 2.65 | 2.65 × 2.10 |  |
-| Air store (`air`) | x -8.1 to -5.15, z 2.65 to 5.85 | 2.65 × 2.90 | Air tanks. |
-| Filter store (`filters`) | x -8.1 to -5.15, z 5.85 to 9.05 | 2.65 × 2.90 | Recycler cartridges. |
-| Gas hose store (`gas`) | x 5.15 to 8.1, z 2.65 to 9.05 | 2.65 × 6.10 | Hoses and spare gas cells. |
-| Engine room (`engine`) | x -6.25 to 6.25, z 11.25 to 20.35 | 12.20 × 8.80 | Two decks tall. Gas column at z 15.2, four drive bays in the stern wall. |
+| Suit room (`suit`) | (-2.3, -21.6) · (-2.3, -16.1) · (3.5, -16.1) · (3.5, -20.6) · (2.7, -21.6) | 5.50 × 5.20 at most | Hooks for six along the starboard wall. |
+| Airlock (`airlock`) | (-2.3, -19.2) · (-4.3, -19.2) · (-5.1, -16.7) · (-2.3, -16.7) | 2.50 × 2.20 at most | The round outer door is in the hull at z -17.95. Shut for now. |
+| Breakers, bow (`breakers_bow`) | (3.5, -18.3) · (4.8, -18.3) · (5.8, -16.1) · (3.5, -16.1) | 2.00 × 1.90 at most |  |
+| Fore passage (`fore`) | x -5.65 to 5.65, z -16.1 to -13.9 | 11.00 × 1.90 | Part of the loop. |
+| Port passage (`port`) | x -5.65 to -3.65, z -13.9 to 10.55 | 1.70 × 24.15 | Part of the loop. |
+| Starboard passage (`starboard`) | x 3.65 to 5.65, z -13.9 to 10.55 | 1.70 × 24.15 | Part of the loop. |
+| Aft passage (`aft`) | x -5.65 to 5.65, z 10.55 to 12.75 | 11.00 × 1.90 | Part of the loop. |
+| Workshop (`workshop`) | x -3.65 to 3.65, z -13.9 to -6.85 | 7.00 × 6.75 | Bench in the middle, spares on the fore wall, rinse pump aft to port. |
+| Hold (`hold`) | x -3.65 to 3.65, z -6.85 to 10.55 | 7.00 × 17.10 | Two decks tall. Cargo in the fore half, the pit in the aft half. |
+| Parts store (`parts`) | (-5.65, -13.9) · (-6.9, -13.9) · (-8.1, -10.4) · (-5.65, -10.4) | 2.15 × 3.20 at most | Narrow at its fore end, where the hull closes in. |
+| Tool store (`tools`) | (5.65, -13.9) · (6.9, -13.9) · (8.1, -10.4) · (5.65, -10.4) | 2.15 × 3.20 at most | Mirror of the parts store. |
+| Shell locker, port (`shells_port`) | (-5.65, -10.4) · (-8.1, -10.4) · (-8.6, -8.25) · (-5.65, -8.25) | 2.65 × 1.85 at most | Opens into the gun room only. |
+| Shell locker, starboard (`shells_starboard`) | (5.65, -10.4) · (8.1, -10.4) · (8.6, -8.25) · (5.65, -8.25) | 2.65 × 1.85 at most | Mirror. |
+| Port gun (`gun_port`) | x -9.1 to -5.65, z -8.25 to 0.05 | 3.15 × 8.00 | The gunner sits in the blister, see below. |
+| Starboard gun (`gun_starboard`) | x 5.65 to 9.1, z -8.25 to 0.05 | 3.15 × 8.00 | Mirror. |
+| Breakers, port (`breakers_port`) | x -9.1 to -5.65, z 0.05 to 2.75 | 3.15 × 2.40 |  |
+| Breakers, starboard (`breakers_starboard`) | x 5.65 to 9.1, z 0.05 to 2.75 | 3.15 × 2.40 |  |
+| Air store (`air`) | x -9.1 to -5.65, z 2.75 to 6.65 | 3.15 × 3.60 | Air tanks. |
+| Filter store (`filters`) | x -9.1 to -5.65, z 6.65 to 10.55 | 3.15 × 3.60 | Recycler cartridges. |
+| Gas hose store (`gas`) | x 5.65 to 9.1, z 2.75 to 10.55 | 3.15 × 7.50 | Hoses and spare gas cells. |
+| Engine room (`engine`) | (-6.95, 12.75) · (-6.95, 20.55) · (-6.7, 24.35) · (6.7, 24.35) · (6.95, 20.55) · (6.95, 12.75) | 13.60 × 11.30 at most | Two decks tall. Gas column at z 17.6, four drive bays in the stern wall. Its aft corners come in a little, where the hull closes in. |
 
 ### Crew deck
 
 | Room | Outline (x, z) | Clear size | Notes |
 | --- | --- | --- | --- |
-| Bridge (`bridge`) | (-2.35, -21.6) · (-3.25, -20) · (-4.3, -18) · (-5.15, -16) · (-5.95, -14.25) · (5.95, -14.25) · (5.15, -16) · (4.3, -18) · (3.25, -20) · (2.35, -21.6) | 11.60 × 7.05 at most | Glass nose. The ceiling slopes from y 6.5 at z -17.6 to y 5.1 at the fore end, over the desk. |
-| Mess and rec hall (`mess`) | (-5.95, -14.25) · (-7.1, -12) · (-7.85, -10) · (-8.4, -7.75) · (8.4, -7.75) · (7.85, -10) · (7.1, -12) · (5.95, -14.25) | 16.50 × 6.20 at most | Table and galley to port, couches and arcade machines to starboard. |
-| Landing (`landing`) | x -5.15 to 5.15, z -7.75 to -5.35 | 10.00 × 2.10 | Part of the loop. |
-| Pantry (`pantry`) | x -8.5 to -5.15, z -7.75 to -5.35 | 3.05 × 2.10 | The food store. Opens into the mess, behind the galley. |
-| Washroom (`wash`) | x 5.15 to 8.5, z -7.75 to -5.35 | 3.05 × 2.10 |  |
-| Port gallery (`gallery_port`) | x -5.15 to -3.15, z -5.35 to 9.05 | 1.70 × 14.10 | Part of the loop. Open to the hold, with a railing. |
-| Starboard gallery (`gallery_starboard`) | x 3.15 to 5.15, z -5.35 to 9.05 | 1.70 × 14.10 | Part of the loop. Open to the hold, with a railing. |
-| Cabin 1 (`cabin_1`) | x -8.95 to -5.15, z -5.35 to -0.55 | 3.50 × 4.50 | Over the port gun. |
-| Cabin 2 (`cabin_2`) | x -8.95 to -5.15, z -0.55 to 4.25 | 3.50 × 4.50 |  |
-| Cabin 3 (`cabin_3`) | x -8.95 to -5.15, z 4.25 to 9.05 | 3.50 × 4.50 |  |
-| Cabin 4 (`cabin_4`) | x 5.15 to 8.95, z -5.35 to -0.55 | 3.50 × 4.50 | Over the starboard gun. |
-| Cabin 5 (`cabin_5`) | x 5.15 to 8.95, z -0.55 to 4.25 | 3.50 × 4.50 |  |
-| Cabin 6 (`cabin_6`) | x 5.15 to 8.95, z 4.25 to 9.05 | 3.50 × 4.50 |  |
-| Crew deck aft passage (`crew_aft`) | x -5.15 to 5.15, z 9.05 to 11.25 | 10.00 × 1.90 | Part of the loop. Its fore edge is a railing over the hold. |
-| Cable store (`cables`) | x -8.5 to -5.15, z 9.05 to 11.25 | 3.05 × 1.90 |  |
-| Breakers, crew deck (`breakers_crew`) | x 5.15 to 8.5, z 9.05 to 11.25 | 3.05 × 1.90 | Today's electrical room, moved. |
-| Observation deck (`observation`) | x -6.25 to 6.25, z 11.25 to 13.9 | 12.20 × 2.35 | A balcony over the engine room, with a railing at its aft edge. |
+| Bridge (`bridge`) | (-2.75, -23.8) · (-3.75, -22.1) · (-4.85, -20) · (-5.75, -17.9) · (-6.55, -16.1) · (6.55, -16.1) · (5.75, -17.9) · (4.85, -20) · (3.75, -22.1) · (2.75, -23.8) | 12.80 × 7.40 at most | Glass nose. The ceiling slopes from y 7 at z -19.6 to y 5.6 at the fore end, over the desk. |
+| Mess and rec hall (`mess`) | (-6.55, -16.1) · (-7.8, -13.8) · (-8.8, -11.6) · (-9.5, -9.25) · (9.5, -9.25) · (8.8, -11.6) · (7.8, -13.8) · (6.55, -16.1) | 18.70 × 6.55 at most | Table and galley to port, couches and arcade machines to starboard. |
+| Landing (`landing`) | x -5.65 to 5.65, z -9.25 to -6.85 | 11.00 × 2.10 | Part of the loop. |
+| Pantry (`pantry`) | x -9.6 to -5.65, z -9.25 to -6.85 | 3.65 × 2.10 | The food store. Opens into the mess, behind the galley. |
+| Washroom (`wash`) | x 5.65 to 9.6, z -9.25 to -6.85 | 3.65 × 2.10 |  |
+| Port gallery (`gallery_port`) | x -5.65 to -3.65, z -6.85 to 10.55 | 1.70 × 17.10 | Part of the loop. Open to the hold, with a railing. |
+| Starboard gallery (`gallery_starboard`) | x 3.65 to 5.65, z -6.85 to 10.55 | 1.70 × 17.10 | Part of the loop. Open to the hold, with a railing. |
+| Cabin 1 (`cabin_1`) | x -10.05 to -5.65, z -6.85 to -1.05 | 4.10 × 5.50 | Over the port gun. |
+| Cabin 2 (`cabin_2`) | x -10.05 to -5.65, z -1.05 to 4.75 | 4.10 × 5.50 |  |
+| Cabin 3 (`cabin_3`) | x -10.05 to -5.65, z 4.75 to 10.55 | 4.10 × 5.50 |  |
+| Cabin 4 (`cabin_4`) | x 5.65 to 10.05, z -6.85 to -1.05 | 4.10 × 5.50 | Over the starboard gun. |
+| Cabin 5 (`cabin_5`) | x 5.65 to 10.05, z -1.05 to 4.75 | 4.10 × 5.50 |  |
+| Cabin 6 (`cabin_6`) | x 5.65 to 10.05, z 4.75 to 10.55 | 4.10 × 5.50 |  |
+| Crew deck aft passage (`crew_aft`) | x -5.65 to 5.65, z 10.55 to 12.75 | 11.00 × 1.90 | Part of the loop. Its fore edge is a railing over the hold. |
+| Cable store (`cables`) | x -9.6 to -5.65, z 10.55 to 12.75 | 3.65 × 1.90 |  |
+| Breakers, crew deck (`breakers_crew`) | x 5.65 to 9.6, z 10.55 to 12.75 | 3.65 × 1.90 | Today's electrical room, moved. |
+| Observation deck (`observation`) | x -6.95 to 6.95, z 12.75 to 16.1 | 13.60 × 3.05 | A balcony over the engine room, with a railing at its aft edge. |
 
 ### Doorways
 
@@ -87,93 +104,93 @@ The middle of the opening on the wall's line, and its clear size. The 3 m high o
 
 | Between | x | z | Width | Height |
 | --- | --- | --- | --- | --- |
-| Suit room and fore passage | 0 | -14.25 | 1.5 | 2.2 |
-| Suit room and airlock | -2 | -16 | 1.6 | 2.2 |
-| Suit room and breakers, bow | 3.05 | -15.2 | 1 | 2.2 |
-| Fore passage and workshop | 0 | -12.05 | 1.5 | 2.2 |
-| Fore passage and port passage | -4.15 | -12.05 | 1.7 | 3 |
-| Fore passage and starboard passage | 4.15 | -12.05 | 1.7 | 3 |
-| Aft passage and port passage | -4.15 | 9.05 | 1.7 | 3 |
-| Aft passage and starboard passage | 4.15 | 9.05 | 1.7 | 3 |
-| Workshop and port passage | -3.15 | -8.9 | 1.6 | 2.2 |
-| Workshop and starboard passage | 3.15 | -8.9 | 1.6 | 2.2 |
-| Workshop and hold | 0 | -5.35 | 2 | 2.2 |
-| Hold and port passage | -3.15 | 1.6 | 2.6 | 2.5 |
-| Hold and starboard passage | 3.15 | 1.6 | 2.6 | 2.5 |
-| Hold and aft passage | 0 | 9.05 | 2.6 | 2.5 |
-| Port passage and parts store | -5.15 | -9.6 | 1.1 | 2.2 |
-| Starboard passage and tool store | 5.15 | -9.6 | 1.1 | 2.2 |
-| Port passage and port gun | -5.15 | -3.3 | 1.6 | 2.2 |
-| Starboard passage and starboard gun | 5.15 | -3.3 | 1.6 | 2.2 |
-| Port gun and shell locker, port | -6.35 | -6.75 | 1.1 | 2.2 |
-| Starboard gun and shell locker, starboard | 6.35 | -6.75 | 1.1 | 2.2 |
-| Port passage and breakers, port | -5.15 | 1.45 | 1 | 2.2 |
-| Starboard passage and breakers, starboard | 5.15 | 1.45 | 1 | 2.2 |
-| Port passage and air store | -5.15 | 4.25 | 1.1 | 2.2 |
-| Port passage and filter store | -5.15 | 7.45 | 1.1 | 2.2 |
-| Starboard passage and gas hose store | 5.15 | 4.6 | 1.4 | 2.2 |
-| Aft passage and engine room | -3.2 | 11.25 | 1.4 | 2.2 |
-| Aft passage and engine room | 0 | 11.25 | 1.8 | 2.2 |
-| Aft passage and engine room | 3.2 | 11.25 | 1.4 | 2.2 |
-| Bridge and mess and rec hall | 0 | -14.25 | 1.6 | 2.2 |
-| Mess and rec hall and landing | -2.4 | -7.75 | 1.5 | 2.2 |
-| Mess and rec hall and landing | 2.4 | -7.75 | 1.5 | 2.2 |
-| Mess and rec hall and pantry | -6.4 | -7.75 | 1 | 2.2 |
-| Landing and washroom | 5.15 | -6.55 | 1 | 2.2 |
-| Landing and port gallery | -4.15 | -5.35 | 1.7 | 3 |
-| Landing and starboard gallery | 4.15 | -5.35 | 1.7 | 3 |
-| Port gallery and Cabin 1 | -5.15 | -1.5 | 1.15 | 2.2 |
-| Port gallery and Cabin 2 | -5.15 | 0.8 | 1.15 | 2.2 |
-| Port gallery and Cabin 3 | -5.15 | 8 | 1.15 | 2.2 |
-| Starboard gallery and Cabin 4 | 5.15 | -1.5 | 1.15 | 2.2 |
-| Starboard gallery and Cabin 5 | 5.15 | 0.8 | 1.15 | 2.2 |
-| Starboard gallery and Cabin 6 | 5.15 | 8 | 1.15 | 2.2 |
-| Crew deck aft passage and port gallery | -4.15 | 9.05 | 1.7 | 3 |
-| Crew deck aft passage and starboard gallery | 4.15 | 9.05 | 1.7 | 3 |
-| Crew deck aft passage and cable store | -5.15 | 10.15 | 1 | 2.2 |
-| Crew deck aft passage and breakers, crew deck | 5.15 | 10.15 | 1 | 2.2 |
-| Crew deck aft passage and observation deck | -3.4 | 11.25 | 1.4 | 2.2 |
-| Crew deck aft passage and observation deck | 3.4 | 11.25 | 1.4 | 2.2 |
+| Suit room and fore passage | 0 | -16.1 | 1.5 | 2.2 |
+| Suit room and airlock | -2.3 | -17.95 | 1.6 | 2.2 |
+| Suit room and breakers, bow | 3.5 | -17.1 | 1 | 2.2 |
+| Fore passage and workshop | 0 | -13.9 | 1.5 | 2.2 |
+| Fore passage and port passage | -4.65 | -13.9 | 1.7 | 3 |
+| Fore passage and starboard passage | 4.65 | -13.9 | 1.7 | 3 |
+| Aft passage and port passage | -4.65 | 10.55 | 1.7 | 3 |
+| Aft passage and starboard passage | 4.65 | 10.55 | 1.7 | 3 |
+| Workshop and port passage | -3.65 | -10.5 | 1.6 | 2.2 |
+| Workshop and starboard passage | 3.65 | -10.5 | 1.6 | 2.2 |
+| Workshop and hold | 0 | -6.85 | 2 | 2.2 |
+| Hold and port passage | -3.65 | 1.8 | 2.6 | 2.5 |
+| Hold and starboard passage | 3.65 | 1.8 | 2.6 | 2.5 |
+| Hold and aft passage | 0 | 10.55 | 2.6 | 2.5 |
+| Port passage and parts store | -5.65 | -11.25 | 1.1 | 2.2 |
+| Starboard passage and tool store | 5.65 | -11.25 | 1.1 | 2.2 |
+| Port passage and port gun | -5.65 | -4.1 | 1.6 | 2.2 |
+| Starboard passage and starboard gun | 5.65 | -4.1 | 1.6 | 2.2 |
+| Port gun and shell locker, port | -7 | -8.25 | 1.1 | 2.2 |
+| Starboard gun and shell locker, starboard | 7 | -8.25 | 1.1 | 2.2 |
+| Port passage and breakers, port | -5.65 | 1.4 | 1 | 2.2 |
+| Starboard passage and breakers, starboard | 5.65 | 1.4 | 1 | 2.2 |
+| Port passage and air store | -5.65 | 4.7 | 1.1 | 2.2 |
+| Port passage and filter store | -5.65 | 8.6 | 1.1 | 2.2 |
+| Starboard passage and gas hose store | 5.65 | 4.9 | 1.4 | 2.2 |
+| Aft passage and engine room | -3.6 | 12.75 | 1.4 | 2.2 |
+| Aft passage and engine room | 0 | 12.75 | 1.8 | 2.2 |
+| Aft passage and engine room | 3.6 | 12.75 | 1.4 | 2.2 |
+| Bridge and mess and rec hall | 0 | -16.1 | 1.6 | 2.2 |
+| Mess and rec hall and landing | -2.7 | -9.25 | 1.5 | 2.2 |
+| Mess and rec hall and landing | 2.7 | -9.25 | 1.5 | 2.2 |
+| Mess and rec hall and pantry | -7.2 | -9.25 | 1 | 2.2 |
+| Landing and washroom | 5.65 | -8.05 | 1 | 2.2 |
+| Landing and port gallery | -4.65 | -6.85 | 1.7 | 3 |
+| Landing and starboard gallery | 4.65 | -6.85 | 1.7 | 3 |
+| Port gallery and Cabin 1 | -5.65 | -2 | 1.15 | 2.2 |
+| Port gallery and Cabin 2 | -5.65 | 0.3 | 1.15 | 2.2 |
+| Port gallery and Cabin 3 | -5.65 | 9.5 | 1.15 | 2.2 |
+| Starboard gallery and Cabin 4 | 5.65 | -2 | 1.15 | 2.2 |
+| Starboard gallery and Cabin 5 | 5.65 | 0.3 | 1.15 | 2.2 |
+| Starboard gallery and Cabin 6 | 5.65 | 9.5 | 1.15 | 2.2 |
+| Crew deck aft passage and port gallery | -4.65 | 10.55 | 1.7 | 3 |
+| Crew deck aft passage and starboard gallery | 4.65 | 10.55 | 1.7 | 3 |
+| Crew deck aft passage and cable store | -5.65 | 11.65 | 1 | 2.2 |
+| Crew deck aft passage and breakers, crew deck | 5.65 | 11.65 | 1 | 2.2 |
+| Crew deck aft passage and observation deck | -3.8 | 12.75 | 1.4 | 2.2 |
+| Crew deck aft passage and observation deck | 3.8 | 12.75 | 1.4 | 2.2 |
 
 ### Ladders
 
 | Ladder | From | To | x, z | Opening in the crew deck |
 | --- | --- | --- | --- | --- |
-| Fore | Port passage | Landing | -4.95, -7 | x -5 to -3.8, z -7.6 to -6.4 |
-| Hold | Hold | Crew deck aft passage | 2.6, 8.85 | None: it ends at a gap in the railing |
-| Stern | Engine room | Observation deck | -5.95, 12.1 | x -6.1 to -4.9, z 11.5 to 12.7 |
+| Fore | Port passage | Landing | -5.45, -8.5 | x -5.5 to -4.3, z -9.1 to -7.9 |
+| Hold | Hold | Crew deck aft passage | 3.1, 10.35 | None: it ends at a gap in the railing |
+| Stern | Engine room | Observation deck | -6.65, 13.6 | x -6.8 to -5.6, z 13 to 14.2 |
 
 ### Terminals and start points
 
 | Terminal | x, z |
 | --- | --- |
-| Suit room | -1.4, -14.6 |
-| Fore passage | -3.2, -13.9 |
-| Port passage | -4.85, -5.1 |
-| Starboard passage | 4.85, 6.6 |
-| Aft passage | 1.7, 10.9 |
-| Engine room | -1.7, 11.6 |
-| Engine room | -5, 17.5 |
-| Bridge | 2.7, -14.6 |
-| Landing | 0, -7.4 |
-| Crew deck aft passage | 0, 10.9 |
+| Suit room | -1.7, -16.45 |
+| Fore passage | -3.6, -15.75 |
+| Port passage | -5.35, -6.6 |
+| Starboard passage | 5.35, 7.6 |
+| Aft passage | 1.9, 12.4 |
+| Engine room | -1.9, 13.1 |
+| Engine room | -5.7, 20.7 |
+| Bridge | 3, -16.45 |
+| Landing | 0, -8.9 |
+| Crew deck aft passage | 0, 12.4 |
 
-Start points, in the mess: (-0.7, -12.2), (0.7, -12.2), (-0.7, -11), (0.7, -11), (-0.7, -9.8), (0.7, -9.8), all at y 3.5.
+Start points, in the mess: (-0.7, -13.9), (0.7, -13.9), (-0.7, -12.7), (0.7, -12.7), (-0.7, -11.5), (0.7, -11.5), all at y 3.5.
 
 <!-- layout:end -->
 
 ## Openings between the decks
 
-- **The hold** is open to the galleries, the landing and the aft passage above it, over its whole length. A railing 1 m high goes all the way round at the edge of the crew deck, with one gap for the hold's ladder, x 1.3 to 3.15 at z 9.05. The ladder is at x 2.6, and the gap is wider than it, because its uprights fill the middle: people get on from beside it.
-- **The pit** holds the gravity stabilizer at the hold's aft end: x −1.6 to 1.6, z 4.5 to 7.7, 0.8 m deep, with a slope 1 m long at its fore end and one at its aft end, so whoever falls in walks out. The core is a sphere 2.2 m across around (0, 0.6, 6.1), so half of it stands above the floor. A striped edge goes round it.
-- **The engine room** is open to the observation deck, which ends in a railing at z 13.9.
+- **The hold** is open to the galleries, the landing and the aft passage above it, over its whole length. A railing 1 m high goes all the way round at the edge of the crew deck, with one gap for the hold's ladder, x 1.8 to 3.65 at z 10.55. The ladder is at x 3.1, and the gap is wider than it, because its uprights fill the middle: people get on from beside it.
+- **The pit** holds the gravity stabilizer at the hold's aft end: x −1.6 to 1.6, z 5.8 to 9, 0.8 m deep, with a slope 1 m long at its fore end and one at its aft end, so whoever falls in walks out. The core is a sphere 2.2 m across around (0, 0.6, 7.4), so half of it stands above the floor. A striped edge goes round it.
+- **The engine room** is open to the observation deck, which ends in a railing at z 16.1.
 - **The openings for the fore and stern ladders** have the same railing on their inboard side, the one people walk past. The other sides stay open to get on and off.
 - **Getting off the fore and stern ladders:** the wall goes on above them, so at the top people turn away from it and climb onto the deck beside the opening.
 - **The stern ladder** starts 1.2 m above the floor, because the wall behind it leans in below that. It's in reach from the floor.
 
 ## Gun blisters
 
-Each gun room has a round opening 3.2 m across in its outer wall, at z −3 and y 1.55. The gunner's seat turns in it, and the blister reaches out to 9.8 m from the middle of the ship. In the gray box it's a closed bulge with a window. The hull goes round it (4I).
+Each gun room has a round opening 3.2 m across in its outer wall, at z −3.8 and y 1.55. The gunner's seat turns in it, and the blister reaches out to 11.25 m from the middle of the ship. In the gray box it's a closed bulge with a window. The hull goes round it (4I).
 
 ## Where things go
 
@@ -181,24 +198,24 @@ Placeholders, and how the gray box has them, as plain blocks in no color that me
 
 | Room | Blocks |
 | --- | --- |
-| Bridge | Desk across the nose, z −20.8 to −20.2. Two seats at (±1, −19.3). Star map in the middle at (0, −17.6). Contract terminal on the starboard wall |
-| Mess | Table 4 × 1 with benches, middle at (−3.2, −11.2). Galley counter along the port wall. Couches and a low table round (3.8, −11.3), two arcade machines by the aft wall. The middle, x −1.2 to 1.2, stays clear |
+| Bridge | Desk across the nose, z −22.9 to −22.3. Two seats at (±1, −21.4). Star map in the middle at (0, −19.6). Contract terminal on the starboard wall |
+| Mess | Table 4 × 1 with benches, middle at (−3.8, −12.9). Galley counter along the port wall. Couches and a low table round (4.4, −12.9), two arcade machines by the aft wall. The middle, x −1.2 to 1.2, stays clear |
 | Cabin | Bunk 2 × 0.9 along the outer wall under the window, a locker beside the doorway, 0.4 m from it so that a rail fits between, one wall empty |
-| Workshop | Bench 3.6 × 1.3 at (0, −9). Shelves on the fore wall, both sides of the doorway. Pump and tap in the aft port corner |
+| Workshop | Bench 3.6 × 1.3 at (0, −10.4). Shelves on the fore wall, both sides of the doorway. Pump and tap in the aft port corner |
 | Hold | Crates at the sides of the fore half, clear of the rails in the fore corners. A lane 2 m wide stays clear from the workshop to the side hatches |
 | Gun room | The seat's ring at the opening, one low shelf |
 | Stores and closets | Shelves or breakers on the outer wall and one side wall, 0.5 m deep. Those in the bow have them on the outer wall only, or there's no room to stand |
-| Engine room | Gas column 2.4 m across at (0, 15.2). Drive bays 2.2 m across in the stern wall at x ±3, y 1.6 and 5.0. Recycler on the starboard wall |
+| Engine room | Gas column 2.8 m across at (0, 17.6). Drive bays 2.6 m across in the stern wall at x ±3.4, y 1.9 and 5.9. Recycler on the starboard wall |
 
 ## Rails
 
 Built by [`v2_rails.gd`](../scripts/ship/v2/v2_rails.gd) from the layout and the furniture, so they follow when either changes. Yellow, about 1 m above the floor unless it says otherwise. They stay out of doorways and off start points, and a rail that people walk under is at least 2.4 m up.
 
-- **Passages and galleries:** one along the inner wall or on top of the railing, broken at each doorway, and one along the ceiling round the whole loop, 0.25 m under it. Above the galleries it runs over the middle of the walkway. On the landing it runs between the railing at the fore ladder's opening and the one along the hold, so that someone hanging from it gets past both with their feet.
-- **Hold:** an upright from floor to ceiling in each corner but the one with the ladder, which does the same up to the crew deck. A rail over the ladder would be in the way of whoever comes up it without gravity. And two along the ceiling at x ±2.6. From anywhere in the hold there's something to reach with a push or a thruster pulse.
-- **Bridge, mess, workshop and engine room:** one along each long wall. In the engine room also two rings round the gas column, one at the height of each deck. Hold A or D to go round it.
+- **Passages and galleries:** one along the inner wall or on top of the railing, broken at each doorway, and one overhead round the whole loop, 2.75 m over the floor on both decks. On the main deck that's 0.25 m under the ceiling, on the crew deck 0.75 m. Above the galleries it runs over the middle of the walkway. On the landing it runs between the railing at the fore ladder's opening and the one along the hold, so that someone hanging from it gets past both with their feet.
+- **Hold:** an upright from floor to ceiling in each corner but the one with the ladder, which does the same up to the crew deck. A rail over the ladder would be in the way of whoever comes up it without gravity. And two along the ceiling at x ±3.1. From anywhere in the hold there's something to reach with a push or a thruster pulse. The grappling hook's 15 m line is shorter than the hold now: from the workshop's doorway it gets to the galleries' railings beside the pit, not to the far wall.
+- **Bridge, mess, workshop and engine room:** one along each long wall. In the engine room also two rings round the gas column, one at the height of each deck: 1 m over the floor, and 1.5 m over the observation deck. Hold A or D to go round it.
 - **Cabins, stores, closets and gun rooms:** one upright beside the doorway.
-- **Three doorways on the way through the ship** have an upright on both sides, because nothing else is near enough to hold: from the bridge to the mess, from the hold to the workshop, and the middle one from the engine room.
+- **Four doorways on the way through the ship** have an upright on both sides, because nothing else is near enough to hold: from the bridge to the mess, from the hold to the workshop and to the aft passage, and the middle one from the engine room.
 - **Ladders:** a hand that reaches between the rungs without gravity holds the ladder, not the wall behind it.
 
 ## Where this differs from the pictures
@@ -207,7 +224,7 @@ The pictures were drawn by eye. Measured against each other and the hull, some t
 
 | What | Change | Why |
 | --- | --- | --- |
-| Engine room | 1 m shorter, floor narrower | Its stern corners reached out of the hull |
+| Engine room | 1 m shorter and 1 m lower, floor narrower | Its stern corners and its ceiling reached out of the hull |
 | Suit room | 1 m shorter and 1 m narrower, one corner cut | The same at the bow, and the airlock needs the space |
 | Airlock | 1.2 m further aft, and deep enough for two people | The hull is too narrow at floor height where it was. Its ring on the hull moves with it |
 | Parts and tool stores, shell lockers | Outer walls follow the hull | They reached out of it |
@@ -217,4 +234,4 @@ The pictures were drawn by eye. Measured against each other and the hull, some t
 | Stern ladder | From the engine room to the observation deck | In the aft passage it blocked the cable store |
 | Doorways between the mess and the landing | Closer to the middle | The same |
 
-Inside, the ship is about 42 m long, from the bridge's fore end to the stern wall. Today's is 26 m. At 5 m/s that's 8 to 9 seconds.
+Inside, the ship is about 48 m long, from the bridge's fore end to the stern wall. Today's is 26 m. At 5 m/s that's 9 to 10 seconds.

@@ -9,9 +9,6 @@ extends RefCounted
 const FILE := preload("res://assets/ship/jerry_rig_v2.json")
 ## Outlines run along the middle of the walls, so half of each wall belongs to each room.
 const HALF_WALL := 0.15
-## Two rooms that are two decks tall. The crew deck's rooms look down into them.
-const TALL: Array[String] = ["hold", "engine"]
-const TOP := 6.5
 
 static var data: Dictionary = FILE.data
 
@@ -34,8 +31,23 @@ static func floor_y(room: String) -> float:
 	return data.floors[deck(room)]
 
 
+## Two rooms are two decks tall. The crew deck's rooms look down into them.
+static func tall_rooms() -> Array:
+	return data.tall.keys()
+
+
+static func is_tall(room: String) -> bool:
+	return data.tall.has(room)
+
+
+## The ceiling, or for the bridge the highest part of it. The observation deck stands in the
+## engine room, under that room's.
 static func top_y(room: String) -> float:
-	return TOP if room in TALL else float(data.ceilings[deck(room)])
+	var middle := Vector2.ZERO
+	for point in outline(room):
+		middle += point / outline(room).size()
+	var tall := room if is_tall(room) else tall_at(middle) if deck(room) == "crew" else ""
+	return float(data.tall[tall] if tall != "" else data.ceilings[deck(room)])
 
 
 static func outline(room: String) -> PackedVector2Array:
@@ -67,7 +79,7 @@ static func room_at(on_deck: String, at: Vector2) -> String:
 
 ## The tall room that `at` is in, or "".
 static func tall_at(at: Vector2) -> String:
-	for room in TALL:
+	for room: String in tall_rooms():
 		if Geometry2D.is_point_in_polygon(at, outline(room)):
 			return room
 	return ""
@@ -97,7 +109,7 @@ static func ceiling_y(room: String, z: float) -> float:
 static func lean(room: String, y: float) -> float:
 	if deck(room) == "crew" or room == "engine":
 		if y > data.lean.crew_deck_above:
-			return minf(y, TOP) - data.lean.crew_deck_above
+			return minf(y, top_y(room)) - data.lean.crew_deck_above
 	if room == "engine" and y < data.lean.engine_room_below:
 		return data.lean.engine_room_below - maxf(y, 0.0)
 	return 0.0
@@ -110,6 +122,7 @@ static func holds(feet: Vector3) -> bool:
 	var pit: Dictionary = data.pit
 	if feet.y < -0.05 and not (feet.x > pit.x0 and feet.x < pit.x1 and feet.z > pit.z0 and feet.z < pit.z1 and feet.y > pit.bottom - 0.05):
 		return false
-	if feet.y > TOP:
-		return false
-	return tall_at(at) != "" or room_at("main" if feet.y < data.floors.crew - 0.25 else "crew", at) != ""
+	var tall := tall_at(at)
+	if tall != "":
+		return feet.y <= top_y(tall)
+	return feet.y <= data.ceilings.crew and room_at("main" if feet.y < data.floors.crew - 0.25 else "crew", at) != ""

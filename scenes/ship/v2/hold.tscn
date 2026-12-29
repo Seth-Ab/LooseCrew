@@ -8,56 +8,56 @@ script = ExtResource("1_room")
 room = "hold"
 
 [node name="Crates1" type="StaticBody3D" parent="."]
-position = Vector3(-2.15, 0.6, -4.35)
+position = Vector3(-2.65, 0.6, -5.85)
 script = ExtResource("2_block")
 size = Vector3(1.2, 1.2, 1.2)
 tint = "bone"
 
 [node name="Crates2" type="StaticBody3D" parent="."]
-position = Vector3(-2.3, 0.45, -3)
+position = Vector3(-2.8, 0.45, -4.4)
 script = ExtResource("2_block")
 size = Vector3(1.3, 0.9, 1.4)
 tint = "olive"
 
 [node name="Crates3" type="StaticBody3D" parent="."]
-position = Vector3(-2.4, 0.9, -1.2)
+position = Vector3(-2.9, 0.9, -2.4)
 script = ExtResource("2_block")
 size = Vector3(1.1, 1.8, 1.2)
 tint = "slate"
 
 [node name="Crates4" type="StaticBody3D" parent="."]
-position = Vector3(2.1, 0.9, -4.25)
+position = Vector3(2.6, 0.9, -5.75)
 script = ExtResource("2_block")
 size = Vector3(1.3, 1.8, 1.4)
 tint = "slate"
 
 [node name="Crates5" type="StaticBody3D" parent="."]
-position = Vector3(2.4, 0.5, -2.6)
+position = Vector3(2.9, 0.5, -4)
 script = ExtResource("2_block")
 size = Vector3(1.1, 1, 1.3)
 tint = "bone"
 
 [node name="Crates6" type="StaticBody3D" parent="."]
-position = Vector3(2.35, 0.4, -1)
+position = Vector3(2.85, 0.4, -2.2)
 script = ExtResource("2_block")
 size = Vector3(1.2, 0.8, 1.2)
 tint = "olive"
 
 [node name="CratesTop" type="StaticBody3D" parent="."]
-position = Vector3(-2.2, 1.6, -4.4)
+position = Vector3(-2.7, 1.6, -5.9)
 script = ExtResource("2_block")
 size = Vector3(0.9, 0.8, 0.9)
 tint = "bone"
 
 [node name="Core" type="StaticBody3D" parent="."]
-position = Vector3(0, 0.6, 6.1)
+position = Vector3(0, 0.6, 7.4)
 script = ExtResource("2_block")
 shape = "ball"
 size = Vector3(2.2, 1, 1)
 tint = "lilac"
 
 [node name="Light1" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(0, 5.9, -2.2)
+position = Vector3(0, 6.4, -3)
 light_color = Color(1, 0.9, 0.72, 1)
 light_energy = 1.5
 shadow_enabled = true
@@ -65,11 +65,11 @@ distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 8.5
+omni_range = 9.8
 omni_attenuation = 0.5
 
 [node name="Light2" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(0, 5.9, 5.2)
+position = Vector3(0, 6.4, 6.2)
 light_color = Color(0.84, 0.76, 1, 1)
 light_energy = 1.5
 shadow_enabled = true
@@ -77,5 +77,5 @@ distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 8.5
+omni_range = 9.8
 omni_attenuation = 0.5
