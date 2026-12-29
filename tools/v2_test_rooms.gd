@@ -16,6 +16,7 @@ const TOLERANCE := 0.011
 const HEADROOM := 2.4  # Under a rail that people walk under.
 const DIRECTIONS := 500
 const HALF_WALL := 0.15
+const COLUMN_ROOM := 1.0  # Between the gas column and the observation deck's railing.
 
 var _layout: Script = load("res://scripts/ship/v2/v2_layout.gd")
 var _failures := 0
@@ -220,7 +221,20 @@ func _check_railings() -> void:
 	for guard: Dictionary in _layout.data.railing.guards:
 		checked += _check_railing(Vector2(guard.x + 0.5, (guard.z0 + guard.z1) / 2.0), Vector2(-1, 0), height)
 	print("  %d places along the railings" % checked)
+	_check_column(deck.end.y)
 	_check(_fits(Vector3(gap.x0 + 0.95 * 0.5, 3.5, gap.z)), "nobody gets past the hold's ladder at the gap in the railing")
+
+
+## The gas column stands free: people get between it and the observation deck's railing.
+func _check_column(edge: float) -> void:
+	var column: Node3D = _ship.get_node("Rooms/Engine/GasColumn")
+	var least := INF
+	for x: float in _steps(-0.6, 0.6, 0.02):  # The railing's posts are thicker than its bars.
+		for y: float in _steps(0.05, 0.95, 0.05):
+			var from := Vector3(column.position.x + x, 3.5 + y, (edge + column.position.z - column.size.z / 2.0) / 2.0)
+			least = minf(least, _reach(from, Vector3.FORWARD) + _reach(from, Vector3.BACK))
+	_check(least >= COLUMN_ROOM, "only %.2f m between the gas column and the railing" % least)
+	print("  %.2f m between the gas column and the railing" % least)
 
 
 func _bounds(room: String) -> Rect2:
