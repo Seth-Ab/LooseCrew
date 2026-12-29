@@ -171,6 +171,7 @@ func _client() -> void:
 	docket._rpc_pickup.rpc_id(1, false)
 	await _until(func() -> bool: return _funds.funds == 400, "400 in the funds")
 	await _shows("Paid 400 cr")
+	await _until(func() -> bool: return _ship.phase == PARKED, "the ship to be parked")
 	_check(_ship.place == "depot" and _board.state.taken == "", "after the payout: %s, %s" % [_ship.describe(), _board.describe()])
 	_tell("asked")
 	await _told("spent")
@@ -277,14 +278,14 @@ func _leave() -> void:
 
 ## Steps up to the terminal, pulls its lever and steps away.
 func _print(says := "Hold E to print this job's docket") -> void:
-	var before: Node = _docket()
+	var before: String = _docket().name if _docket() else &""  # Printing frees that one.
 	await _aim(AT_TERMINAL, _terminal)
 	await _until(_terminal.can_interact, "a free terminal")
 	await _tap()
 	await _until(func() -> bool: return _player.using_terminal() != null, "its turn at the terminal")
 	_check(says in _player.hud_state().status, "the lever says: %s" % _player.hud_state().status)
 	_e(true)
-	await _until(func() -> bool: return _docket() != null and _docket() != before and _docket().net_socket == "DocketSlot", "a new docket in the slot")
+	await _until(func() -> bool: return _docket() != null and _docket().name != before and _docket().net_socket == "DocketSlot", "a new docket in the slot")
 	_e(false)
 	await _seconds(0.1)
 	await _tap()
@@ -292,6 +293,7 @@ func _print(says := "Hold E to print this job's docket") -> void:
 
 
 func _last() -> void:
+	await _until(func() -> bool: return _ship.phase == PARKED, "the ship to be parked again")
 	_check(_board.state.taken == "" and _ship.phase == PARKED and _ship.place == "relay", "at the end: %s, %s" % [_ship.describe(), _board.describe()])
 	await _until(func() -> bool: return _docket() == null, "the terminal to keep the docket")
 	_final()
