@@ -119,7 +119,11 @@ func _host() -> void:
 		_player._bot_tell("way shut")
 	if not _gravity:
 		return
-	# For the late joiner: a door open by hand, and one that something keeps open.
+	# The suit room's airlock and bow breaker closet, then the late joiner sees two pale doors
+	# left open (pantry and bow breakers) and one kept open by a crate.
+	await _told("airlock ok")
+	_check(_door("suit", "airlock").is_shut(), "the airlock's inner door closed by itself behind the client")
+	_check(_door("suit", "breakers_bow").open, "the host sees the bow breaker closet's door open")
 	_check(_doors.host_set(_number(_door("mess", "pantry")), true), "the host opens the pantry")
 	_item("Crate1").host_place(Transform3D(Basis.IDENTITY, Vector3(5.65, 0.25, -4.1)))
 	var gun := _door("starboard", "gun_starboard")
@@ -129,9 +133,10 @@ func _host() -> void:
 	_player._bot_tell("for late")
 	print("CHECK start the late joiner")
 	await _told_all("seen")
-	# And both close for everybody.
+	# And all three close for everybody.
 	_item("Crate1").host_place(Transform3D(Basis.IDENTITY, Vector3(7.4, 0.25, -4.1)))
 	_check(_doors.host_set(_number(_door("mess", "pantry")), false), "the host closes the pantry")
+	_check(_doors.host_set(_number(_door("suit", "breakers_bow")), false), "the host closes the bow breaker closet")
 	await _until(func() -> bool: return _all_shut(), "every door to close")
 	_player._bot_tell("end")
 
@@ -162,8 +167,10 @@ func _client() -> void:
 	if not _gravity:
 		await _line()
 		return
+	await _suit_and_airlock()
+	_player._bot_tell("airlock ok")
 	await _told("for late")
-	_check(_door("mess", "pantry").open and _door("starboard", "gun_starboard").open, "the two doors are open: %s" % _doors.describe())
+	_check(_door("mess", "pantry").open and _door("starboard", "gun_starboard").open and _door("suit", "breakers_bow").open, "the three doors are open: %s" % _doors.describe())
 	_player._bot_tell("seen")
 	await _told("end")
 	await _until(func() -> bool: return _all_shut(), "every door to close")
@@ -173,9 +180,10 @@ func _late() -> void:
 	# Right from the start, and without moving there.
 	var pantry := _door("mess", "pantry")
 	var gun := _door("starboard", "gun_starboard")
+	var bow := _door("suit", "breakers_bow")
 	await _until(func() -> bool: return pantry.openness > 0.0, "the pantry's door")
-	_check(pantry.openness == 1.0 and gun.openness == 1.0, "both doors are open at once: %.2f, %.2f" % [pantry.openness, gun.openness])
-	_check(_doors.doors.filter(func(door: Node3D) -> bool: return door.openness > 0.0).size() == 2, "only those two are: %s" % _doors.describe())
+	_check(pantry.openness == 1.0 and gun.openness == 1.0 and bow.openness == 1.0, "all three doors are open at once: %.2f, %.2f, %.2f" % [pantry.openness, gun.openness, bow.openness])
+	_check(_doors.doors.filter(func(door: Node3D) -> bool: return door.openness > 0.0).size() == 3, "only those three are: %s" % _doors.describe())
 	_player._bot_tell("seen")
 	await _told("end")
 	await _until(func() -> bool: return _all_shut(), "every door to close")
@@ -463,6 +471,35 @@ func _line() -> void:
 	await _seconds(0.05)
 	_key("drop", false)
 	_go(AWAY)
+
+
+## The suit room's airlock inner door opens with E and closes by itself, the shut outer door
+## stops the player inside the airlock, and the bow breaker closet's door stays open once opened.
+func _suit_and_airlock() -> void:
+	var airlock := _door("suit", "airlock")
+	_go(Vector3(-1.1, 0.05, -17.95))
+	await _seconds(0.4)
+	_check(airlock.is_shut(), "coming near leaves the airlock's inner door closed")
+	await _aim(_at(airlock, 0.2, -1.2), airlock, Vector3(0.2, 1.5, -0.1))
+	_check(airlock.body.interact_hint() == "Open the door to Airlock", "the airlock hint: %s" % airlock.body.interact_hint())
+	await _tap_e()
+	await _until(func() -> bool: return airlock.openness == 1.0 and _doors.is_open(_number(airlock)), "E to open the airlock's inner door")
+	await _settle()
+	await _move(PI / 2.0, 3.8)
+	_check(_player.global_position.x < -3.0 and _player.global_position.x > -4.55, "the shut outer door stops the client inside the airlock: %s" % _player.global_position)
+	var bow := _door("suit", "breakers_bow")
+	_go(Vector3(2.4, 0.05, -17.1))
+	await _until(func() -> bool: return airlock.is_shut(), "the airlock's inner door to close by itself")
+	await _move(-PI / 2.0, 1.5)
+	_check(bow.is_shut() and _player.global_position.x < 3.25, "the closed bow breaker door stops the client: %s" % _player.global_position)
+	await _aim(Vector3(2.4, 0.05, -17.1), bow, Vector3(0.1, 1.4, -0.1))
+	_check(bow.body.interact_hint() == "Open the door to Breakers, bow", "the bow breakers hint: %s" % bow.body.interact_hint())
+	await _tap_e()
+	await _until(func() -> bool: return bow.openness == 1.0, "the bow breaker door to open")
+	await _settle()
+	_go(AWAY)
+	await _seconds(SHUT_S)
+	_check(bow.openness == 1.0 and _doors.is_open(_number(bow)), "the bow breaker door stays open")
 
 
 # --- What the host does -------------------------------------------------------------------
