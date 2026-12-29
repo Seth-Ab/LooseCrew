@@ -14,7 +14,8 @@
 #   late    joins with the ship docked at Old Relay. It's refused the pay during the
 #           alarm, and gets it after.
 # Every peer must see the same phases and end with the same funds and offers. Each job
-# pays once: 400 for the recycler, and 250 for soup, which only shows on the payout.
+# pays once: 400 for the recycler, and 250 for soup, which only shows on the payout. The
+# pump at Berth 9, on the way to Old Relay, takes 36 for the 18 gas flown.
 #
 # Pass --latency=MS to run it with simulated delay.
 set -euo pipefail
@@ -82,11 +83,12 @@ diff - <(money "$LOG_DIR/host.log") <<END || fail "the host's funds aren't the e
 [funds] 0 cr
 [funds] 400 cr
 [funds] 300 cr
-[funds] paid 250 cr for soup, 550 cr in all
+[funds] 264 cr
+[funds] paid 250 cr for soup, 514 cr in all
 END
 # Each client is told the funds once when it joins.
 diff <(echo "[funds] 0 cr"; money "$LOG_DIR/host.log") <(money "$LOG_DIR/client.log") || fail "the client's funds aren't the host's (<)"
-diff <(echo "[funds] 300 cr"; money "$LOG_DIR/host.log" | tail -n 1) <(money "$LOG_DIR/late.log") || fail "the late joiner's funds aren't the host's (<)"
+diff <(echo "[funds] 264 cr"; money "$LOG_DIR/host.log" | tail -n 1) <(money "$LOG_DIR/late.log") || fail "the late joiner's funds aren't the host's (<)"
 for role in client late; do
 	diff <(grep "^FINAL" "$LOG_DIR/host.log") <(grep "^FINAL" "$LOG_DIR/$role.log") || fail "$role ended with something else than the host (<)"
 done

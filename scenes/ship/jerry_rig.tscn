@@ -28,6 +28,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/rooms/crew_2.tscn" id="room_crew_2"]
 [ext_resource type="PackedScene" path="res://scenes/ship/rooms/crew_3.tscn" id="room_crew_3"]
 [ext_resource type="PackedScene" path="res://scenes/ship/book_hook.tscn" id="14_book_hook"]
+[ext_resource type="Script" path="res://scripts/systems/shop.gd" id="17_shop"]
 
 [sub_resource type="Environment" id="Environment_ship"]
 background_mode = 1
@@ -649,6 +650,9 @@ script = ExtResource("12_ship_state")
 
 [node name="CrewFunds" type="Node" parent="."]
 script = ExtResource("15_funds")
+
+[node name="Shop" type="Node" parent="."]
+script = ExtResource("17_shop")
 
 [node name="RockKnocks" type="Node" parent="."]
 script = ExtResource("13_knocks")
