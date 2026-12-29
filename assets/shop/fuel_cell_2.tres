@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ShopItem" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/shop_item.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "fuel_cell_2"
+kind = "upgrade"
+title = "Second fuel cell"
+line = "Holds 40 more gas. It comes empty."
+part = "fuel_cell_2"
+price = 400
+places = Array[String](["depot", "yard"])

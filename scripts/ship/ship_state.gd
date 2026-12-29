@@ -15,8 +15,9 @@ extends Node
 ## parks the ship, and the next trip starts from there.
 ##
 ## A ship that can't help itself any more can have a tow, from the same lever, to the
-## nearest place with fuel (tow_place()). That's a placeholder: it's free and takes no
-## time. The job stays taken, and if the tow ends at the job's place the ship has arrived.
+## nearest place with fuel (tow_place()), where it fills the tank. It costs money
+## (tow_price()), but a crew that has less pays what it has, so nobody stays stranded. It
+## takes no time, which is a placeholder. The job stays taken, and if the tow ends at the job's place the ship has arrived.
 ##
 ## Authority: the host owns all of it. It sends it as a reliable RPC on every change,
 ## once a second besides, and to a peer when it connects. Clients extrapolate the
@@ -227,6 +228,12 @@ func tow_place() -> String:
 	return back.place if to_back <= ahead.parsecs + end - covered_now() else ahead.place
 
 
+## What a tow would cost now, with the gas it fills the tank with: never more than the
+## crew has.
+func tow_price() -> int:
+	return CrewFunds.find(get_tree()).can_pay(Shop.item("tow").price + EngineSystem.find(get_tree()).fill_price())
+
+
 ## Why there's no tow, or "". Every peer works it out from replicated state.
 func tow_problem() -> String:
 	if has_arrived():
@@ -282,6 +289,7 @@ func _rpc_tow() -> void:
 		return
 	var to := tow_place()
 	print("[ship] towed to %s" % to)
+	CrewFunds.find(get_tree()).host_charge(Shop.item("tow").price)
 	EngineSystem.find(get_tree()).host_refuel()
 	if is_travelling() and to == route[-1]:
 		_send(Phase.ARRIVED, contract_id, trip_parsecs(), 0.0, to, route)

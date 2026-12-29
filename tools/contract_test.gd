@@ -84,6 +84,7 @@ func _run() -> void:
 	_check_picks(board, engines)
 	_check_here(ship_state, board, engines, ship.get_node("ContractTerminal"))
 	await _check_screen(ship, board, engines)
+	await _check_shop(ship, engines)
 	await _check_dockets(ship, board)
 	if _failures == 0:
 		print("PASS: %d contracts load, %d trips match, %d picks each hold a gentle one in range, the map holds together, all their text fits the terminal's screen and their dockets" % [
@@ -357,6 +358,92 @@ func _check_screen(ship: Node, board: Node, engines: Node) -> void:
 			"%d alarms show as: %s" % [failures, text])
 		_check_fits(screen, "%d alarms" % failures)
 	print("  terminal: %d pages and 3 alarms, all their text on the screen" % pages)
+
+
+## Everything for sale is complete, thrusters go in the right bay, and the shop's page fits
+## at every place, whatever is picked, fitted and in the funds.
+func _check_shop(ship: Node, engines: Node) -> void:
+	var recycler: Node = ship.get_node("OxygenRecycler")
+	recycler.working = true
+	for system: Node in get_nodes_in_group("ship_systems"):
+		system.working = true
+	var shop: Node = ship.get_node("Shop")
+	var terminal: Node = ship.get_node("ContractTerminal")
+	var ship_state: Node = ship.get_node("ShipState")
+	var money: Node = ship.get_node("CrewFunds")
+	var kinds := {}
+	for item: Resource in shop.catalog():
+		for problem: String in item.problems():
+			_check(false, "%s: %s" % [item.resource_path.get_file(), problem])
+		_check(item.resource_path.get_file() == item.id + ".tres", "%s has the id %s" % [item.resource_path, item.id])
+		kinds[item.kind] = kinds.get(item.kind, 0) + 1
+	_check(kinds == {"gas": 1, "tow": 1, "upgrade": 2, "thruster": 3}, "the shop sells %s" % kinds)
+	var sold := func(place: String) -> Array:
+		ship_state.place = place
+		return shop.goods().map(func(item: Resource) -> String: return item.id)
+	_check(sold.call("depot") == ["gas", "fuel_cell_2", "standard"], "the depot sells %s" % [sold.call("depot")])
+	_check(sold.call("yard") == ["gas", "fuel_cell_2", "fuel_cell_3", "standard", "efficient", "heavy"], "the yard sells %s" % [sold.call("yard")])
+	_check(sold.call("berth") == ["gas"] and sold.call("relay") == [] and sold.call("") == [], "something is sold where it shouldn't be")
+	# What's in the four bays, then the bay each kind goes in, from 1. 0 is none.
+	engines.set_start("day-one", -1.0)
+	for case: Array in [[["scrap", "", "", ""], 2, 2, 2], [["scrap", "standard", "", "heavy"], 3, 3, 3],
+			[["standard", "scrap", "standard", "standard"], 2, 2, 2], [["standard", "standard", "standard", "standard"], 0, 1, 1],
+			[["heavy", "scrap", "heavy", "heavy"], 2, 2, 0], [["heavy", "efficient", "heavy", "heavy"], 0, 0, 0],
+			[["heavy", "efficient", "standard", "efficient"], 0, 3, 3]]:
+		for bay in 4:
+			engines.state.bays[bay].type = case[0][bay]
+		var got: Array = ["standard", "efficient", "heavy"].map(func(type: String) -> int: return engines.bay_for(type) + 1)
+		_check(got == case.slice(1), "in %s, standard, efficient and heavy go in %s, not %s" % [case[0], got, case.slice(1)])
+
+	var pages := 0
+	terminal.page = "shop"
+	for start: Array in [["day-one", 0.0], ["day-one", -1.0], ["fitted", 7.0]]:
+		engines.set_start(start[0], start[1])
+		for full in [false, true]:
+			if full:  # No bay is empty.
+				for bay: Dictionary in engines.state.bays:
+					bay.type = "standard" if bay.type == "" else bay.type
+			for funds: int in [0, 399, 123456]:
+				money.funds = funds
+				for place: String in ship_state.MAP.places() + [""]:
+					ship_state.place = place
+					ship_state.phase = 0 if place else 1
+					ship_state.route = PackedStringArray([] if place else ["berth", "depot"])
+					var goods: Array = shop.goods()
+					for item: Resource in goods if goods else [null]:
+						terminal.picked = item.id if item else "heavy"
+						var text := await _drawn(terminal.screen)
+						var what := "the shop at '%s' with %s, %d cr, %s picked" % [place, start, funds, terminal.picked]
+						pages += 1
+						_check_fits(terminal.screen, what)
+						if item == null:
+							_check(text.contains("Nothing is sold here"), "%s: %s" % [what, text])
+							continue
+						var problem: String = shop.problem(item.id)
+						_check(text.contains(item.line) and text.contains(problem if problem else "Hold E to buy") \
+							and goods.all(func(each: Resource) -> bool: return text.contains(each.title)), "%s: %s" % [what, text])
+	# Every reason there is.
+	ship_state.route = PackedStringArray()
+	money.funds = 100
+	ship_state.place = "yard"
+	engines.set_start("day-one", 10.0)
+	for want: Array in [[0, "fuel_cell_2", "it costs 400 cr and the crew has 100"], [0, "fuel_cell_3", "the second fuel cell comes first"],
+			[0, "tow", "it isn't sold here"], [0, "nonsense", "it isn't sold here"], [0, "gas", ""], [1, "gas", "the ship is on its way"],
+			[2, "gas", "the ship is docking"], [3, "gas", "hand in the docket first"]]:
+		ship_state.phase = want[0]
+		_check(shop.problem(want[1]) == want[2], "%s: '%s'" % [want, shop.problem(want[1])])
+	_check(shop.price_of(shop.item("gas")) == 60, "30 gas cost %d" % shop.price_of(shop.item("gas")))
+	money.funds = 59
+	_check(shop.price_of(shop.item("gas")) == 59, "30 gas cost a crew with 59 cr %d" % shop.price_of(shop.item("gas")))
+	engines.set_start("fitted", -1.0)
+	ship_state.phase = 0
+	for want: Array in [["gas", "the tank is full"], ["fuel_cell_3", "already fitted"], ["standard", "every bay has one as good"]]:
+		_check(shop.problem(want[0]) == want[1], "%s: '%s'" % [want, shop.problem(want[0])])
+	engines.set_start("day-one", -1.0)
+	ship_state.place = ship_state.MAP.start
+	money.funds = 0
+	terminal.page = "map"
+	print("  shop: %d pages, all their text on the screen" % pages)
 
 
 ## Every contract's docket says what it's for, inside the paper's edges.

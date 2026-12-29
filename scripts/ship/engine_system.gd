@@ -18,7 +18,8 @@ extends Node
 ## it sends the trip, at least once a second. Clients count down from there at the ship's
 ## speed, but never to nothing: only the host decides that the tank is empty.
 
-## Everything a thruster does. Gas is per parsec. Placeholder numbers.
+## Everything a thruster does, from the worst kind to the best, which is also how they're
+## priced. Gas is per parsec. Placeholder numbers.
 const THRUSTERS := {
 	"scrap": {"gas": 3.0, "thrust": 1.0},
 	"standard": {"gas": 2.5, "thrust": 2.0},
@@ -148,6 +149,47 @@ func thriftiest_range(gas: float) -> float:
 	return best
 
 
+## The bay a thruster of this kind would go in: an empty one, or else the one with the worst
+## thruster that's worse than it. -1 if there's none. The ship always keeps a thruster as
+## thrifty as its thriftiest one, so nothing it buys can strand it somewhere it got to.
+func bay_for(type: String) -> int:
+	var kinds := THRUSTERS.keys()
+	var best := -1
+	for i in EngineView.BAYS:
+		if not has_thruster(i):
+			return i
+		var rank := kinds.find(state.bays[i].type)
+		if rank < kinds.find(type) and _stays_thrifty(i, type) \
+				and (best < 0 or rank < kinds.find(state.bays[best].type)):
+			best = i
+	return best
+
+
+## Whether the ship's thriftiest thruster is still as good with this kind in this bay.
+func _stays_thrifty(bay: int, type: String) -> bool:
+	var now: float = THRUSTERS[state.bays[bay].type].gas
+	for i in EngineView.BAYS:
+		if i != bay and has_thruster(i) and THRUSTERS[state.bays[i].type].gas <= now:
+			return true
+	return THRUSTERS[type].gas <= now
+
+
+## Why a thruster of this kind can't be fitted, or "".
+func fit_problem(type: String) -> String:
+	if bay_for(type) >= 0:
+		return ""
+	var kinds := THRUSTERS.keys()
+	for bay: Dictionary in state.bays:
+		if kinds.find(bay.type) < kinds.find(type):
+			return "the ship has to keep its thriftiest thruster"
+	return "every bay has one as good"
+
+
+## What filling the tank costs, in crew funds. A crew with less pays what it has.
+func fill_price() -> int:
+	return roundi((capacity() - state.fuel) * Shop.item("gas").price)
+
+
 ## How much gas the fitted cells hold when full.
 func capacity() -> float:
 	return state.cells * EngineView.CELL
@@ -233,13 +275,52 @@ func _on_upgrades_changed() -> void:
 	_apply_state.rpc(state)
 
 
-## Host only. Fills every cell, at a place with fuel (ShipState). It's free until
-## the shipyard gives money a use.
+## Host only. Fills every cell, at a place with fuel (ShipState, Shop) or after a tow. The
+## crew pays for it, or gives what it has.
 func host_refuel() -> void:
 	if not _started or not multiplayer.is_server() or not Network.is_in_session() or state.fuel >= capacity():
 		return
+	var price := fill_price()
 	state.fuel = capacity()
 	_apply_state.rpc(state)
+	CrewFunds.find(get_tree()).host_charge(price)
+
+
+## Host only. Fits a thruster in bay_for() this kind. In place of another one, it takes over
+## the hose and the lever as they are. False if there's no bay for it.
+func host_fit_thruster(type: String) -> bool:
+	var bay := bay_for(type)
+	if not _started or not multiplayer.is_server() or not Network.is_in_session() or bay < 0:
+		return false
+	state.bays[bay].type = type
+	_apply_state.rpc(state)
+	return true
+
+
+## What a save keeps of this. host_restore() takes it back. The cells are ShipUpgrades'.
+func saved_state() -> Dictionary:
+	return {"thrusters": state.bays.map(func(bay: Dictionary) -> String: return bay.type), "fuel": state.fuel}
+
+
+## Host only, after ShipUpgrades' own. Puts back what saved_state() gave. A hose in a bay
+## that's now empty goes back to its reel. False, with nothing changed, if it isn't that.
+func host_restore(saved: Dictionary) -> bool:
+	var types: Variant = saved.get("thrusters")
+	var fuel: Variant = saved.get("fuel")
+	if not _started or not multiplayer.is_server() or not Network.is_in_session() \
+			or not types is Array or types.size() != EngineView.BAYS \
+			or not types.all(func(type: Variant) -> bool: return type is String and (type == "" or THRUSTERS.has(type))) \
+			or types.all(func(type: String) -> bool: return type == "") \
+			or not (fuel is float or fuel is int) or not is_finite(fuel) or fuel < 0.0:
+		return false
+	for i in EngineView.BAYS:
+		state.bays[i].type = types[i]
+		var hose := _ports[i].host_occupant() as FuelHose
+		if types[i] == "" and hose:
+			hose.host_secure(hose.reel())
+	state.fuel = minf(fuel, capacity())
+	_apply_state.rpc(state)
+	return true
 
 
 ## Host only. Burns the gas for this many parsecs, or for as many as there's gas for, and

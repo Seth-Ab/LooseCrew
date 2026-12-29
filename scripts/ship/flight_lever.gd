@@ -48,7 +48,9 @@ func _ready() -> void:
 func hold_hint() -> String:
 	var ship := ShipState.find(get_tree())
 	if ship.offers_tow():
-		return "Hold E: call a tow to %s" % ShipState.MAP.place_name(ship.tow_place())
+		var price := ship.tow_price()
+		return "Hold E: call a tow to %s%s" % [ShipState.MAP.place_name(ship.tow_place()),
+			" for %s cr, with gas" % ContractDef.money(price) if price > 0 else ""]
 	var problem := ship.leave_problem()
 	if Time.get_ticks_msec() - _reason_ms < REASON_MS and _reason != "":
 		problem = _reason

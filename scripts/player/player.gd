@@ -80,8 +80,9 @@ extends CharacterBody3D
 ##                handing over the hook detaches it.
 ##   Contracts:   E at the contract terminal on the bridge steps up to it, if
 ##                nobody else is using it. Then A/D show the previous or next
-##                offer, W/S the map or the list, and a tap of E steps away.
-##                Holding E pulls the lever, which prints the offer's docket.
+##                offer, W/S the map, the list or the shop, and a tap of E
+##                steps away. Holding E pulls the lever, which prints the
+##                offer's docket, or buys what the shop shows (Shop).
 ##                Clip that to the pilot's desk to take the job, and take it
 ##                off to give the job up (Docket). Once the ship has docked,
 ##                take it off and press E with it at the terminal to get paid.
@@ -691,9 +692,9 @@ func _drive_terminal(terminal: ContractTerminal, event: InputEvent) -> bool:
 	elif event.is_action_pressed("move_right"):
 		terminal.request("next")
 	elif event.is_action_pressed("move_forward"):
-		terminal.request("map")
+		terminal.request("up")
 	elif event.is_action_pressed("move_back"):
-		terminal.request("list")
+		terminal.request("down")
 	else:
 		return false
 	return true
@@ -703,7 +704,7 @@ func _drive_terminal(terminal: ContractTerminal, event: InputEvent) -> bool:
 func _pull_if_held(terminal: ContractTerminal) -> void:
 	if _terminal_press_ms >= 0 and Time.get_ticks_msec() - _terminal_press_ms > TAP_MS:
 		_terminal_press_ms = -1
-		terminal.request_docket(ContractBoard.find(get_tree()).state.showing)
+		terminal.pull()
 
 
 ## For something that takes holding E: calls its held() once E has been down for its
@@ -1653,7 +1654,7 @@ func hud_state() -> Dictionary:
 	var status := PackedStringArray()
 	if using_terminal():
 		hint = ""
-		status.append("Contract terminal · A/D offer · W map · S list · E step away")
+		status.append("Contract terminal · A/D browse · W/S map, list, shop · E step away")
 		status.append(using_terminal().lever_hint())
 	elif _gripping:
 		status.append("Gripping %s%s" % ["rail · WASD pull" if _grip_rail else "surface",
