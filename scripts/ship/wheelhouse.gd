@@ -60,22 +60,22 @@ static func pane_out(i: int) -> Vector3:
 
 
 ## The half of the frames outside the glass (`side` 1) or inside it (-1).
-static func frames(kit: ShipKit, tint: String, side: float) -> void:
+static func frames(kit: ShipKit, tint: String, side: float, material: Material = ShipKit.MATTE) -> void:
 	var bottom := low()
 	var top := high()
 	for i in ACROSS.size() - 1:
-		_bar(kit, tint, bottom[i], bottom[i + 1], LOW_BAR, pane_out(i) * side)
-		_bar(kit, tint, top[i], top[i + 1], HIGH_BAR, pane_out(i) * side)
+		_bar(kit, tint, bottom[i], bottom[i + 1], LOW_BAR, pane_out(i) * side, material)
+		_bar(kit, tint, top[i], top[i + 1], HIGH_BAR, pane_out(i) * side, material)
 	for i in ACROSS.size():
 		var out := pane_out(maxi(i - 1, 0)) + pane_out(mini(i, ACROSS.size() - 2))
-		_bar(kit, tint, bottom[i], top[i], UPRIGHT, out.normalized() * side)
+		_bar(kit, tint, bottom[i], top[i], UPRIGHT, out.normalized() * side, material)
 
 
 ## Half of a square bar from `from` to `to`: the half on the side `out` points to.
-static func _bar(kit: ShipKit, tint: String, from: Vector3, to: Vector3, width: float, out: Vector3) -> void:
+static func _bar(kit: ShipKit, tint: String, from: Vector3, to: Vector3, width: float, out: Vector3, material: Material) -> void:
 	var along := (to - from).normalized()
 	out = out.slide(along).normalized()
 	var depth := width / 2.0 + OVERLAP
 	var middle := (from + to) / 2.0 + out * (depth / 2.0 - OVERLAP)
 	kit.block(tint, Vector3(width, from.distance_to(to) + 0.04, depth),
-		Transform3D(Basis(along.cross(out), along, out), middle), 0.012)
+		Transform3D(Basis(along.cross(out), along, out), middle), 0.012, material)

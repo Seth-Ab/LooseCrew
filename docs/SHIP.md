@@ -128,7 +128,7 @@ Room items also use brick, `#a5533f` (`Color(0.647, 0.325, 0.247)`). See [ROOM_I
 
 ### Outside
 
-The owner picked the outside on the [exterior page](./design/jerry-rig-exterior/README.md): hull **Tug**, window **Wheelhouse**, paint **Faded slate**, name **Stencil**. The hull and the window are built. The worn paint and stencilled name ([#171](https://github.com/Seth-Ab/LooseCrew/issues/171)) come next. Until then it's painted plainly and keeps the old name.
+The owner picked the outside on the [exterior page](./design/jerry-rig-exterior/README.md): hull **Tug**, window **Wheelhouse**, paint **Faded slate**, name **Stencil**. All four are built. The outside tells its story with worn paint, swapped plates and repairs, not with donor colors, which are for the rooms only.
 
 - The hull is short, tall and square-shouldered, with five frames showing on the outside. A blunt chin with two headlamps sits under the window, behind a bumper.
 - The Wheelhouse bulges out of the bow in dark frames, under a pale brow with two lamps. The glass is clear, so the real bridge and whoever is in it show from outside, lit by its own lamps.
@@ -136,7 +136,7 @@ The owner picked the outside on the [exterior page](./design/jerry-rig-exterior/
 - The engine pods are eight-sided, alike, and tucked under the shoulders. A pipe and two boxes run along each shoulder.
 - Yellow rails run along the roof, ready for work outside.
 - The four stern nozzles match the thrusters fitted inside, each in a cowl on the dark stern block. Empty bays are capped, and only running ones glow.
-- One flat color per zone, and these are for the hull only:
+- One color per zone, and these are for the hull only:
 
 | Zone | Hex | Godot | Use |
 | --- | --- | --- | --- |
@@ -144,9 +144,14 @@ The owner picked the outside on the [exterior page](./design/jerry-rig-exterior/
 | Top | `#55646e` | `Color(0.333, 0.392, 0.431)` | Roof, slopes, spine, bow face |
 | Dark | `#2b3238` | `Color(0.169, 0.196, 0.220)` | Belly, stern |
 | Trim | `#2b3238` | `Color(0.169, 0.196, 0.220)` | Frames, cowls, bands, vents, brackets |
-| Accent | `#cfd0c8` | `Color(0.812, 0.816, 0.784)` | Bumper, the window's brow |
+| Accent | `#cfd0c8` | `Color(0.812, 0.816, 0.784)` | Bumper, the window's brow, the old white band |
+| Name | `#e4e3da` | `Color(0.894, 0.890, 0.855)` | Lettering |
+| Bare metal | `#5d5b59` | `Color(0.365, 0.357, 0.349)` | Where the paint has chipped off |
 
-- The name is still eight salvaged letter plates and a strip of tape for the hyphen, all slightly crooked, a little smaller so that it fits between two frames.
+- An old white band goes round the hull, spine and pods at z 8.7 to 10.3, with a thin stripe before it (8.1 to 8.35).
+- The paint is worn (`scripts/ship/hull_paint.gdshader`): plate seams that line up from belly to roof, an access hatch on some plates, slightly different shades, a few swapped plates, streaks, soot toward the stern, and chips down to bare metal, mostly along the seams. How worn is one number, `WEAR` in `scripts/ship/jerry_rig_hull.gd`. It's 50%, where the page starts, until the owner picks another.
+- JERRY-RIG is stencilled on both sides in Saira Stencil One, with "LC-01   LOOSECREW FREIGHT" small under it in Barlow Condensed. It's paint, 10.4 × 2.23 m, and flakes like the rest.
+- Yellow is only on the roof rails, because you can hold them. No other color with a meaning is used outside.
 
 ## Compared with the design page
 
@@ -161,6 +166,7 @@ The owner picked the outside on the [exterior page](./design/jerry-rig-exterior/
 - **An extra sign,** "Crew deck", hangs over the observation deck's doorway.
 - **The electrical room.** The page has the observation deck's open end there, with an upright rail on the engine room's starboard wall. The crew asked for the room instead (#97), so `tools/ship_shots.sh` has its own viewpoints for it.
 - **The outside** has the exterior page's shape, with five changes. The two boxes on the spine are further aft, clear of the sensor dish's mount. The cowls are 14 cm wider inside, because a heavy thruster's nozzle touched them. The headlamps are higher, because the bumper hid them. The hull's aft end is closed round the stern block, where the page leaves a gap you can see through. The dish's mount, two steel feet, isn't on the page.
+- **The outside's paint** has the page's colors and wear, but the hatches, swapped plates and chips fall in other places, because the page's pattern can come out differently on another graphics card. In the game's light it looks a little bluer than on the page, and nothing outside casts a shadow.
 - **Spinning rings and thruster guards cast no shadow.** A moving shadow made every light near it redraw each frame.
 - **The fuel pump** is flatter and 25 cm higher than on the page, where it sits on the engine room's starboard rail and narrows the way past the stabilizer.
 - **Call boxes and camera screens** have no model on the page. The game has a small bone box with a speaker, and a frame of four dark screens.
@@ -171,7 +177,6 @@ The owner picked the outside on the [exterior page](./design/jerry-rig-exterior/
 | What the page shows | Comes with |
 | --- | --- |
 | Stars and a planet round the ship from outside (black for now, the menu's view too) | M3's travel, which drives the sky from `ShipState` |
-| Its worn paint and stencilled name | [#171](https://github.com/Seth-Ab/LooseCrew/issues/171) |
 | The spare coil on the utility shelf, and controls that work on the stabilizer | [#45](https://github.com/Seth-Ab/LooseCrew/issues/45) |
 | The guns, inside and out, and the sensor dish | [#47](https://github.com/Seth-Ab/LooseCrew/issues/47) |
 | Rugs, made beds, posters, plants and lights in the crew rooms, and the observation deck's rug and scope | [#48](https://github.com/Seth-Ab/LooseCrew/issues/48) |

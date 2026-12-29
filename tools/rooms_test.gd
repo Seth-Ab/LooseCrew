@@ -18,6 +18,9 @@ const BRIDGE_EYES: Array[Vector3] = [Vector3(0, 1.6, -7.6), Vector3(0, 1.6, -9),
 ## this clear, all but the status screen.
 const WINDOW_FOOT := 1.39
 
+## Every color the outer hull may have. The rails' is the only one with a meaning.
+const HULL_TINTS: Array[String] = ["hull_main", "hull_top", "hull_dark", "hull_trim", "hull_accent",
+	"steel", "lamp", "beacon", "glass", "grip"]
 ## The space the rooms take up with their walls, which the outer hull keeps out of: main
 ## and crew deck, the bridge, and the raised ceiling over the bridge ladder, which is
 ## only as high as the plane its roof slopes down along.
@@ -1323,6 +1326,7 @@ func _check_hull() -> void:
 		_check(_bad_triangles(arrays) == 0, "the hull has triangles facing the wrong way")
 		for i: int in arrays[Mesh.ARRAY_INDEX]:
 			drawn.append(arrays[Mesh.ARRAY_VERTEX][i])
+	_check_paint(hull, mesh, again)
 	again.free()
 
 	for cavity: Array in CAVITIES:
@@ -1341,6 +1345,59 @@ func _check_hull() -> void:
 	_check_cowls(ship, hull)
 	print("  hull: %d triangles, %d of them solid, outside every room" % [drawn.size() / 3, solid.size() / 3])
 	ship.free()
+
+
+## The worn paint is the same on another copy, no color on it means something but the
+## roof rails' yellow, and the name is whole, on the flat part of the wall.
+func _check_paint(hull: Node3D, mesh: MeshInstance3D, again: Node3D) -> void:
+	var painted := 0
+	var tints := {}
+	for tint in HULL_TINTS:
+		tints[ShipKit.color(tint).to_html(false)] = tint
+	var rail: Vector2 = (hull.section(0.0)[hull.WALL_TOP] + hull.section(0.0)[hull.ROOF_EDGE]) / 2.0 + Vector2(0.2, 0.2)
+	for surface in mesh.mesh.get_surface_count():
+		var arrays := mesh.mesh.surface_get_arrays(surface)
+		for i in arrays[Mesh.ARRAY_VERTEX].size():
+			var hex: String = (arrays[Mesh.ARRAY_COLOR][i] as Color).to_html(false)
+			var at: Vector3 = arrays[Mesh.ARRAY_VERTEX][i]
+			if not _check(tints.has(hex), "the hull has #%s on it at %s" % [hex, at]):
+				break
+			if tints[hex] == "grip" and not _check(Vector2(absf(at.x), at.y).distance_to(rail) < 0.06,
+					"the hull has the rails' yellow at %s" % at):
+				break
+		var material := mesh.mesh.surface_get_material(surface) as ShaderMaterial
+		if material == null:
+			continue
+		painted += 1
+		var other: ShaderMaterial = again.get_node("Mesh").mesh.surface_get_material(surface)
+		_check(material.shader == other.shader, "the hull's paint changes between launches")
+		for uniform: Dictionary in material.shader.get_shader_uniform_list():
+			if uniform.name != "name_mask":
+				_check(material.get_shader_parameter(uniform.name) != null, "the hull's paint has no %s" % uniform.name)
+				_check(material.get_shader_parameter(uniform.name) == other.get_shader_parameter(uniform.name),
+					"the paint's %s changes between launches" % uniform.name)
+	_check(painted == 1, "%d of the hull's surfaces are painted" % painted)
+
+	var mask: Image = hull.name_mask()
+	_check(mask.get_data() == again.name_mask().get_data(), "the name changes between launches")
+	# Its two lines, with clear paint round them and between them.
+	mask.clear_mipmaps()
+	var rows := PackedInt32Array()
+	for y in mask.get_height():
+		if mask.get_region(Rect2i(0, y, mask.get_width(), 1)).get_used_rect().has_area():
+			rows.append(y)
+	var lines := 1 if rows else 0
+	for i in range(1, rows.size()):
+		lines += 1 if rows[i] > rows[i - 1] + 20 else 0
+	_check(lines == 2, "the name has %d lines, not 2" % lines)
+	var used := mask.get_used_rect()
+	_check(Rect2i(Vector2i.ZERO, mask.get_size()).grow(-5).encloses(used), "the name is cut off: %s" % used)
+	for z: float in [hull.NAME_Z - hull.NAME_SIZE.x / 2.0, hull.NAME_Z + hull.NAME_SIZE.x / 2.0]:
+		var wall: PackedVector2Array = hull.section(z)
+		_check(is_equal_approx(wall[hull.SHOULDER].x, wall[hull.WALL_TOP].x) and wall[hull.SHOULDER].y < hull.NAME_Y - hull.NAME_SIZE.y / 2.0
+			and wall[hull.WALL_TOP].y > hull.NAME_Y + hull.NAME_SIZE.y / 2.0, "the name runs off its wall")
+	for rib: float in hull.RIBS:
+		_check(absf(rib - hull.NAME_Z) > hull.NAME_SIZE.x / 2.0 + 0.17, "the frame at %s covers the name" % rib)
 
 
 ## Rays from outside, and what they hit: the hull itself, straight through what's bolted on.

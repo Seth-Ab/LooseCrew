@@ -34,6 +34,7 @@ const COLORS := {
 	# The hull's paint, by zone. Trim is bolted on: frames, cowls, bands and brackets.
 	"hull_main": Color("#6c7d88"), "hull_top": Color("#55646e"), "hull_dark": Color("#2b3238"),
 	"hull_trim": Color("#2b3238"), "hull_accent": Color("#cfd0c8"),
+	"hull_name": Color("#e4e3da"), "hull_bare": Color("#5d5b59"),  # The lettering, and metal where paint has chipped off.
 	# These carry meaning. Never use them as decoration.
 	"door": Color("#d98c33"),  # A way through: doorways, the hatch.
 	"grip": Color("#f2b81a"),  # Something to hold: rails, ladders, handles.
