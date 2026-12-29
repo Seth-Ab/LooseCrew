@@ -350,8 +350,8 @@ func _check_ship_model() -> void:
 	const SCENE := "res://scenes/ship/cosmetics/ship_model.tscn"
 	const SCRIPT := "res://scripts/ship/cosmetics/ship_model.gd"
 	# What draws the real ship: by name in the code, and by path once it's loaded.
-	const NAMES: Array[String] = ["jerry_rig", "hull_plates", "stern_nozzle", "SternNozzle", "EngineBay", "WindowView"]
-	const FILES: Array[String] = ["res://scenes/ship/jerry_rig_exterior.tscn", "res://scripts/ship/hull_plates.gd"]
+	const NAMES: Array[String] = ["jerry_rig", "jerry_rig_hull", "stern_nozzle", "SternNozzle", "EngineBay", "WindowView"]
+	const FILES: Array[String] = ["res://scenes/ship/jerry_rig_exterior.tscn", "res://scripts/ship/jerry_rig_hull.gd"]
 	const MEANINGS: Array[String] = ["door", "grip", "air", "cart", "fuel", "lilac"]
 	var model: CosmeticModel = (load(SCENE) as PackedScene).instantiate()
 	root.add_child(model)
