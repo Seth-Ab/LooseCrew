@@ -401,6 +401,7 @@ What to look at, then and next time:
 - **Stages 1 to 3 run beside what's left of M3,** which is menus, saves and voice and barely touches the ship. M3's own playtest stays on the current ship.
 - **No room or feature of the current ship is dropped.**
 - **Two loops:** each deck has a passage all the way round the hold, so there are always two ways to a problem.
+- **Overlapping players drift gently apart** (#219, decided after playtest 2): players still collide only with the ship so narrow passages and doorways never jam, and each peer gently pushes its own player away from overlapping crewmates (`PlayerPush`), well below walking speed with gravity on (stopping short of ladder holes and the pit) and softer still in zero-g, leaving gripping, mantling, blacked-out, terminal/control users and `CrewGrab` pairs undisturbed.
 - **The hull's shape, the layout and the look are settled.** The size was too, until playtest 1 asked for a bigger ship (#205). Exact measurements may change in the gray box, and `docs/design/jerry-rig-v2/layout.py` checks that they still fit together.
 
 **What the open tickets do:**
