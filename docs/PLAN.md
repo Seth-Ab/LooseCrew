@@ -357,7 +357,7 @@ The work has six stages. A ticket is filed when its stage is about to start, and
 
 - [ ] 4A: Bridge. Console, star chart, flight lever, contract terminal and the glass nose.
 - [ ] 4B: Engine room and observation deck. Four drive bays, hoses, gas tanks and the recycler.
-- [ ] 4C: Hold. Cargo, crane and the gravity stabilizer in its pit.
+- [x] 4C: Hold, with its galleries, the crew deck's aft passage, cargo and a crane that is only looks ([the hold](./SHIP_V2.md#the-hold), #222). It has no pit (owner, 2026-12-29): a cargo lift goes there (#233), and the gravity stabilizer gets a room of its own (#232).
 - [ ] 4D: Workshop. Spares, bench and rinse pump.
 - [ ] 4E: Six cabins from one scene. The ones nobody lives in are locked.
 - [ ] 4F: Mess and rec hall.

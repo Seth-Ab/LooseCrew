@@ -1,6 +1,6 @@
 # Jerry-Rig v2: the layout
 
-Status: chosen on 2026-12-29. Both decks stand in the game as a second ship, `godot --path . -- --host --world=jerry_rig_v2`: [the port passage and its breaker closet](#the-port-passage) are finished, and the rest is plain gray blocks. Only the doors and the two gravity switches work aboard. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The ship in the game today is in [SHIP.md](./SHIP.md).
+Status: chosen on 2026-12-29. Both decks stand in the game as a second ship, `godot --path . -- --host --world=jerry_rig_v2`: [the port passage and its breaker closet](#the-port-passage) and [the hold with its galleries](#the-hold) are finished, and the rest is plain gray blocks. Only the doors and the two gravity switches work aboard. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The ship in the game today is in [SHIP.md](./SHIP.md).
 
 The pictures are on the [Jerry-Rig v2 page](https://claude.ai/artifact/Ehf7UJHF5HQpbgxG69Xkkp), with a pinned copy in [design/jerry-rig-v2/](./design/jerry-rig-v2/README.md). **Where a picture and this page differ, this page wins:** the pictures were made first, and [some of their rooms didn't fit](#where-this-differs-from-the-pictures).
 
@@ -226,7 +226,7 @@ Placeholders, and how the gray box has them, as plain blocks in no color that me
 | Mess | Table 4 × 1 with benches, middle at (−3.8, −12.9). Galley counter along the port wall. Couches and a low table round (4.4, −12.9), two arcade machines by the aft wall. The middle, x −1.2 to 1.2, stays clear |
 | Cabin | Bunk 2 × 0.9 along the outer wall under the window, a locker beside the doorway, 0.4 m from it so that a rail fits between, one wall empty |
 | Workshop | Bench 3.6 × 1.3 at (0, −10.4). Shelves on the fore wall, both sides of the doorway. Pump and tap in the aft port corner |
-| Hold | Crates at the sides of the fore half, clear of the rails in the fore corners. A lane 2 m wide stays clear from the workshop to the side hatches |
+| Hold | Finished: [the hold](#the-hold). Crates at the sides of the fore half, clear of the rails in the fore corners. A lane 2 m wide stays clear from the workshop to the side hatches |
 | Gun room | The seat's ring at the opening, one low shelf |
 | Stores and closets | Shelves or breakers on the outer wall and one side wall, 0.5 m deep. Those in the bow have them on the outer wall only, or there's no room to stand |
 | Engine room | Gas column 2.8 m across at (0, 17.6). Drive bays 2.6 m across in the stern wall at x ±3.4, y 1.9 and 5.9. Recycler on the starboard wall |
@@ -294,6 +294,34 @@ The port passage on the main deck, its breaker closet and its maintenance termin
 
 8 ms is half a frame, which leaves the other half for the crew, their items and the bigger rooms of stage 4.
 
+## The hold
+
+The hold, both galleries and the crew deck's aft passage are finished as one space (4C, #222), after [`v2_hold.jpg`](./design/jerry-rig-v2/img/v2_hold.jpg). The landing at the fore end is still gray, but its railing over the hold isn't.
+
+- **No wall moved.** What's solid is what the gray box had, but for the pit, which is gone, and the crane. The railings look thinner than what stops people, so nobody slips through.
+- **Frames 8 cm deep** stand in line on both decks and across the ceilings, at z −5.6, −3.3, −0.85, 1.3, 3.49, 5.9 and 8.2: clear of the cabins' doors, the side doors and the gravity switch. A steel beam runs along the crew deck's edge.
+- **Flat where hands go:** behind the uprights in the corners and beside the doors, behind the ladder and at the switch.
+- **The cargo lift's place** is a platform with a striped edge, flush with the floor. It does nothing yet (#233).
+- **The customer's place** is marked on the floor between the port crates and the port door, x −3.3 to −2.1 and z −1.45 to −0.25. Nothing puts a crate there yet.
+- **The crates** are the layout's blocks, 7 of them, strapped down and with the names of other ships and places on them. They don't open or move.
+- **The crane** hangs across the hold at z 2.4, over the way between the side doors, 6 m over the floor and more than 0.7 m from every rail. It's gray and red, because yellow is for what people can hold. It doesn't work, and its label says OUT OF ORDER. The winch upgrade has its mount on the beam's underside, with a cable shorter than today's.
+- **The galleries** have grated floors, a slope over the doors to port and three pipes in that corner to starboard. The rails over the walkways hang from the ceiling.
+- **Light:** three warm lamps burn in the hold and one is dead, and there are two in each gallery and in the aft passage. Each cabin's door has a small one that is only looks. In an alarm they dim, and five red ones come on.
+- **Only the crates, the crane and the railings cast shadows,** with the plain shell behind the plates. The plates themselves needn't.
+
+**How long a view takes to draw,** as [above](#the-port-passage), on the Windows PC with other work running on it. At most 3 ms:
+
+| View | Finished |
+| --- | --- |
+| `hold`, the picture's, from up at the fore end | 2.87 ms |
+| `hold-fore`, from the workshop's door | 2.19 ms |
+| `hold-aft`, from the aft end | 2.01 ms |
+| `gallery`, down the port one | 2.78 ms |
+| `gallery-starboard`, down the other one to the bow | 2.34 ms |
+| `crew-aft`, across the aft passage | 1.75 ms |
+
+`tools/ship_shots.sh` measured too much before #222: its extra views had fewer shadow slots than the game's own, so lamps redrew their shadows all the time.
+
 ## Where this differs from the pictures
 
 The pictures were drawn by eye. Measured against each other and the hull, some things had to move:
@@ -305,6 +333,9 @@ The pictures were drawn by eye. Measured against each other and the hull, some t
 | Airlock | 1.2 m further aft, and deep enough for two people | The hull is too narrow at floor height where it was. Its ring on the hull moves with it |
 | Parts and tool stores, shell lockers | Outer walls follow the hull | They reached out of it |
 | Pit | None: a cargo lift's place instead, flush with the floor | The owner wants a big way in for cargo there (2026-12-29), and the stabilizer gets a room of its own |
+| Hold's crane | Gray and red instead of yellow, with its hook drawn up | Yellow is for what people can hold, and a hook hanging down is in the way of whoever drifts across |
+| Hold's ladder | In the aft starboard corner instead of halfway along the side | It goes up to the gap in the railing there |
+| Hold's doors | One on each side instead of two | The layout has one, 2.6 m wide |
 | Fore ladder | In the port passage and up to the landing | The pantry's door opened onto it, so the pantry opens into the mess instead |
 | Stern ladder | From the engine room to the observation deck | In the aft passage it blocked the cable store |
 | Doorways between the mess and the landing | Closer to the middle | The same |
