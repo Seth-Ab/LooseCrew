@@ -246,7 +246,7 @@ for who in "host host1 host2" "ann ann1 ann2" "bob bob1 bob2"; do
 	fi
 done
 [ "$(seen_as host2 back2)" = "$(tag_in_file ann.id)" ] || fail "ann couldn't come back after leaving"
-[ "$(cat "$LOG_DIR"/{host,ann,bob}.id | sort -u | wc -l)" = 3 ] || fail "two players made the same crew id"
+[ "$(cat "$LOG_DIR"/{host,ann,bob}.id | sort -u | wc -l)" -eq 3 ] || fail "two players made the same crew id"
 
 echo "PASS: late joiners see the tank and gravity as the host has them:"
 for line in "${REPORT[@]:0:3}"; do echo "      $line"; done
