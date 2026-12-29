@@ -3,7 +3,8 @@
 # (--world=jerry_rig_v2) with a host, a client and a third peer (tools/push_test.gd):
 #   - two who stand in the same spot part evenly and come to rest without shaking;
 #   - two who walk head-on at each other in a 1.7 m passage and in a 1.15 m doorway get past;
-#   - a pushed player stays out of walls, off a ladder's hole and out of the pit;
+#   - a pushed player stays out of walls, off a ladder's hole and on the deck at a railing's gap,
+#     and is pushed level over the edge of the cargo lift's place;
 #   - with gravity off, a gripping player stays put while the other drifts softly away, two
 #     drifting players part softly, and a pair holding each other (CrewGrab) isn't pushed.
 #
@@ -67,6 +68,6 @@ if grep -E "SCRIPT ERROR|ERROR:" "$LOG_DIR"/*.log; then
 	fail "errors in logs"
 fi
 echo "PASS: overlapping players part calmly on host, client and third peer, squeeze past in"
-echo "      passages and doorways, stay out of walls, ladder holes and the pit, and leave"
+echo "      passages and doorways, stay out of walls, ladder holes and a railing's gap, and leave"
 echo "      gripping players and CrewGrab pairs alone"
 rm -rf "$LOG_DIR"

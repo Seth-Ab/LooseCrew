@@ -24,17 +24,20 @@ Orange is a doorway, yellow a ladder, blue a maintenance terminal, green a start
 
 ## Doors
 
-**Decided by the owner on 2026-12-29: a mix** (#210). Every doorway with a frame has a door, of one of two kinds, and the [table of doorways](#doorways) says which:
+**Decided by the owner on 2026-12-29, after playtest 2: every door is opened by hand** (#218). Until then, the ones on the way through the ship opened by themselves (#210), also for whoever only walked past, and in the passages that was annoying: 709 doors opened or closed in about 20 minutes. Opening by themselves may come back as an upgrade.
 
-- **By itself:** the 19 on the way through the ship and into the big rooms everybody uses. They open when somebody comes within 2.2 m on either side, and close 0.6 s after the last one has gone. So they work with full hands and while drifting.
-- **By hand:** the 20 into cabins, stores and closets. A tap of E on the door opens it, also with something in hand, and a tap on the door frame's plate, on either side, closes it. It stays as it was left.
+A tap of E on a door opens it, from either side, also with something in hand, while holding a rail, while drifting and while towing a crewmate. A tap on the plate on its frame closes it. Every doorway with a frame has a door, of one of two kinds, and the [table of doorways](#doorways) says which:
+
+- **Closes by itself:** the 19 on the way through the ship and into the big rooms everybody uses. They close 0.6 s after the last one near them has gone. Near is 2.2 m from the eyes to the opening, in one of its two rooms, which is more than E reaches (1.8 m). So a door waits for whoever opened it, however slowly they drift.
+- **Closes by hand:** the 20 into cabins, stores and closets. They stay as they were left.
 
 The passages of the main deck's loop meet in openings 3 m high with no frame and no door, so nothing closes the loop. The airlock's outer door stays shut. A door that a tripped breaker leaves half open comes with power, in stage 5, and locked cabins with 4E.
 
 - **A door never closes on anything:** a player, a loose item, a hose, the hook's line or a hand in the doorway keeps it open, and if something gets in while it closes, it opens again.
 - **Two leaves slide into the walls beside the doorway,** so none swings into a room, and the opening keeps its full width. `layout.py` checks that there's wall enough for them, and that no two doors slide into the same piece.
-- **Pale for the ones worked by hand, gray for the others.** Those beside a finished room are in worn paint: a handle on the pale ones, a striped edge on the gray ones. The rest are plain until stage 4 gets to their rooms.
-- **Which is which** is `BY_HAND` in [`layout.py`](./design/jerry-rig-v2/layout.py): the rooms whose doors are worked by hand.
+- **Gray for the ones that close by themselves, pale for the others.** Every door has a handle, and a plate on its frame on both sides. Those beside a finished room are in worn paint, the gray ones with a striped edge. The rest are plain until stage 4 gets to their rooms, the gray ones with a dark edge.
+- **Which is which** is `BY_HAND` in [`layout.py`](./design/jerry-rig-v2/layout.py): the rooms whose doors are closed by hand.
+- **For the upgrade,** a door whose `opens_itself` is set ([`v2_door.gd`](../scripts/ship/v2/v2_door.gd)) opens for whoever comes near. None is.
 
 Closed doors also hide what's behind them: each player's computer draws only the rooms their camera can see into, and turns on only the lamps that shine there ([`v2_view.gd`](../scripts/ship/v2/v2_view.gd)). It works that out from the layout and the doors, so a moved wall or doorway needs nothing more.
 
@@ -126,7 +129,7 @@ On a second walk alone, on the bigger ship (2026-12-29), the size was right. One
 
 The middle of the opening on the wall's line, and its clear size. The 3 m high ones are where passages meet, with no frame and no door. [What the doors do](#doors).
 
-| Between | x | z | Width | Height | Door opens |
+| Between | x | z | Width | Height | Door closes |
 | --- | --- | --- | --- | --- | --- |
 | Suit room and fore passage | 0 | -16.1 | 1.5 | 2.2 | By itself |
 | Suit room and airlock | -2.3 | -17.95 | 1.6 | 2.2 | By itself |

@@ -61,7 +61,10 @@ const V2 := {
 	"crew-aft": [Vector3(-3.2, 5.1, 11.2), Vector3(3.5, 4.6, 11.7), 68.0, Vector3(2.2, 3.5, 11.6), 270.0],
 	"crane": [Vector3(-4.0, 5.1, 5.4), Vector3(0.2, 6.2, 2.4), 60.0, Vector3(4.6, 3.5, 1.9), 270.0],
 	"ladder-hold": [Vector3(0.6, 1.6, 6.4), Vector3(2.6, 1.9, 10.4), 68.0, Vector3(1.2, 0, 9.4), 0.0],
+	# A door that closes by itself, and beyond the ladder the one to the parts store, which doesn't.
+	"door-worn": [Vector3(-4.1, 1.6, -5.6), Vector3(-5.6, 1.15, -4.2), 68.0, Vector3(-4.7, 0, -2.0), 0.0],
 	# Plain blocks still.
+	"door-plain": [Vector3(-1.1, 1.6, -15.7), Vector3(0.1, 1.15, -13.9), 68.0, Vector3(1.5, 0, -15), 90.0],
 	"fore": [Vector3(-4.65, 1.6, -15.2), Vector3(3, 1.4, -15), 68.0, Vector3(0, 0, -15), 0.0],
 	"engine": [Vector3(-5.2, 1.6, 13.6), Vector3(1.5, 2.6, 21), 68.0, Vector3(-3, 0, 17), 0.0],
 	"mess": [Vector3(0, 5.1, -9.8), Vector3(-1.2, 4.7, -15), 68.0, Vector3(-1, 3.5, -13), 0.0],
@@ -82,7 +85,7 @@ const SETTLE_FRAMES := 40
 const PERF_VIEWS: Array[String] = ["engine", "corridor", "menu"]
 const V2_PERF_VIEWS: Array[String] = ["pass", "term", "closet", "passage-fore", "passage-aft",
 	"hold", "hold-fore", "hold-aft", "gallery", "gallery-starboard", "crew-aft", "engine"]
-## Doors that open by themselves are open in these pictures, and the closet's is in all.
+## Doors that are open in these pictures. All others are closed.
 const V2_OPEN: Array[Array] = [["port", "breakers_port"]]
 const PERF_WARM_UP_MS := 700
 const PERF_MS := 3000

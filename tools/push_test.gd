@@ -144,7 +144,8 @@ func _phase_doorway() -> void:
 		_go(Vector3(2.0, 0.05, 0.0))
 
 
-## 4. Pushed player stays out of walls, off the fore ladder's hole, and out of the pit.
+## 4. Pushed player stays out of walls, off the fore ladder's hole and on the deck at a
+## railing's gap, and is pushed level over the edge of the cargo lift's place.
 func _phase_edges() -> void:
 	# 4a. Against the hold's port wall (inner face x = -3.50).
 	if _role == "host":
@@ -172,29 +173,30 @@ func _phase_edges() -> void:
 	_check(_flat(hp).distance_to(_flat(cp)) >= 0.68, "client parted at ladder hole (%.2f m)" % _flat(hp).distance_to(_flat(cp)))
 	await _sync("p4bok")
 
-	# 4c. Beside the hold pit's port drop (x = -1.6) and fore edge (z = 5.8).
+	# 4c. At the railing's gap for the hold's ladder (z = 10.55), to port of the ladder.
 	if _role == "host":
-		_go(Vector3(-1.98, 0.05, 7.4))
+		_go(Vector3(2.3, CREW, 10.68))
 	elif _role == "client":
-		_go(Vector3(-2.20, 0.05, 7.4))
+		_go(Vector3(2.3, CREW, 10.90))
 	await _sync("p4c")
 	await _seconds(2.0)
 	hp = _peer(0).drawn_position()
 	cp = _peer(1).drawn_position()
-	_check(hp.y > -0.1 and hp.x < -1.6, "stayed out of pit drop (host %s)" % hp.snappedf(0.01))
-	_check(_flat(hp).distance_to(_flat(cp)) >= 0.68, "client parted at pit drop (%.2f m)" % _flat(hp).distance_to(_flat(cp)))
+	_check(hp.y > 3.3 and hp.z > 10.55, "stayed on the deck at the railing's gap (host %s)" % hp.snappedf(0.01))
+	_check(_flat(hp).distance_to(_flat(cp)) >= 0.68, "client parted at the railing's gap (%.2f m)" % _flat(hp).distance_to(_flat(cp)))
 	await _sync("p4cok")
 
+	# 4d. Over the fore edge of the cargo lift's place (z = 5.8), which is flush with the floor.
 	if _role == "host":
-		_go(Vector3(0.0, 0.05, 5.42))
+		_go(Vector3(0.0, 0.05, 5.70))
 	elif _role == "client":
-		_go(Vector3(0.0, 0.05, 5.20))
+		_go(Vector3(0.0, 0.05, 5.48))
 	await _sync("p4d")
 	await _seconds(2.0)
 	hp = _peer(0).drawn_position()
 	cp = _peer(1).drawn_position()
-	_check(hp.y > -0.1 and hp.z < 5.8, "stayed out of pit fore edge (host %s)" % hp.snappedf(0.01))
-	_check(_flat(hp).distance_to(_flat(cp)) >= 0.68, "client parted at pit fore edge (%.2f m)" % _flat(hp).distance_to(_flat(cp)))
+	_check(absf(hp.y) < 0.02 and hp.z > 5.8, "pushed level onto the lift's place (host %s)" % hp.snappedf(0.01))
+	_check(_flat(hp).distance_to(_flat(cp)) >= 0.68, "client parted at the lift's edge (%.2f m)" % _flat(hp).distance_to(_flat(cp)))
 	await _sync("p4dok")
 
 
@@ -231,6 +233,8 @@ func _phase_zero_g() -> void:
 	_check(gap >= 0.68, "drifting client parted softly from gripping host (%.2f m)" % gap)
 	if _role == "client":
 		_check(max_client_speed > 0.1 and max_client_speed <= 0.65, "zero-g push was gentle (peak %.2f m/s)" % max_client_speed)
+	# Every peer watches for as long by its own clock, so the host holds on until all have checked.
+	await _sync("p5achecked")
 	if _role == "host":
 		_key("grip", false)
 	await _until(func() -> bool: return not _peer(0).is_gripping(), "host released grip")
@@ -281,6 +285,8 @@ func _phase_zero_g() -> void:
 	_check(h_move < 0.06, "CrewGrab leader wasn't pushed by overlapping partner (moved %.3f m)" % h_move)
 	if _role == "host":
 		_check(_player.velocity.length() < 0.05, "CrewGrab leader velocity stayed zero (%.3f m/s)" % _player.velocity.length())
+	await _sync("p5cchecked")
+	if _role == "host":
 		_key("grip", false)
 	await _sync("p5cok")
 
