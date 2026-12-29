@@ -286,13 +286,13 @@ The port passage on the main deck, its breaker closet and its maintenance termin
 
 **How long a view takes to draw,** at 1600×900, from `tools/ship_shots.sh --world=jerry_rig_v2 --perf`. A frame at 60 fps has 16.7 ms for everything.
 
-| View | Windows PC (RTX 3060), gray blocks | Windows PC, finished | Mac |
+| View | Windows PC (RTX 3060), gray blocks | Windows PC, finished | Mac (M4 Pro), finished |
 | --- | --- | --- | --- |
-| `pass`, past the closet's open door | 0.99 ms | 2.03 ms | not measured yet |
-| `term`, the terminal | 0.80 ms | 1.80 ms | not measured yet |
-| `closet`, inside it | 0.80 ms | 1.83 ms | not measured yet |
-| `passage-fore`, down its length to the bow | 0.81 ms | 1.70 ms | not measured yet |
-| `passage-aft`, down its length to the stern | 0.90 ms | 1.90 ms | not measured yet |
+| `pass`, past the closet's open door | 0.99 ms | 2.03 ms | 2.11 ms |
+| `term`, the terminal | 0.80 ms | 1.80 ms | 1.88 ms |
+| `closet`, inside it | 0.80 ms | 1.83 ms | 1.82 ms |
+| `passage-fore`, down its length to the bow | 0.81 ms | 1.70 ms | 1.82 ms |
+| `passage-aft`, down its length to the stern | 0.90 ms | 1.90 ms | 1.98 ms |
 | **At most** | | **3 ms** | **8 ms** |
 
 8 ms is half a frame, which leaves the other half for the crew, their items and the bigger rooms of stage 4.

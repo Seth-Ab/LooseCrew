@@ -340,7 +340,7 @@ The work has six stages. A ticket is filed when its stage is about to start, and
 
 - [x] 3A: Worn paint and the new kit of parts ([how it looks and its limits](./SHIP_V2.md#the-kit-of-parts), #209).
 - [x] 3B: Draw only what's in view: doors that close, lights off in rooms out of sight (#210). Since playtest 2 every door is opened by hand (#218). The ones on the way through the ship and into its big shared rooms still close by themselves, and those into cabins, stores and closets stay as they were left ([which is which](./SHIP_V2.md#doors)).
-- [x] 3C: Finish one passage, with a breaker closet and a terminal as looks only ([the port passage](./SHIP_V2.md#the-port-passage), #212). Its speed is measured on a Windows PC, and on a Mac in playtest 2.
+- [x] 3C: Finish one passage, with a breaker closet and a terminal as looks only ([the port passage](./SHIP_V2.md#the-port-passage), #212). Its speed is measured on a Windows PC and on a Mac.
 - [x] 3D: The new body with one head, Moss. Working hands stay exactly on their target ([how it works](./CHARACTER_TECH.md#the-species-body), #211). Only `--look=species:moss` shows it until 6B.
 
 **Playtest 2,** a short one: does it look like the pictures, and does it run well on both computers? Host with `godot --path . -- --host --world=jerry_rig_v2 --look=species:moss` and join with `godot --path . -- --join=ADDRESS --world=jerry_rig_v2 --look=species:moss`. The passage is on the port side of the main deck, from the bow to the engine room.
@@ -361,7 +361,7 @@ What to look at, then and next time:
 - Does anyone try to use the terminal or the breakers, and do they see why they can't?
 - Can people read the names over the doors? Do they see that every door is opened with E, and that the gray ones close by themselves? Is opening each one by hand right on a long walk, with full hands and without gravity, and does a door ever close too soon or stay open too long?
 - `tools/ship_shots.sh --world=jerry_rig_v2 --light=alarm --out=alarm` takes pictures of the red light. Is it alarming, and can people still see where they're going?
-- On the Mac, after `git pull`: `godot --headless --path . --import && tools/ship_shots.sh --world=jerry_rig_v2 --perf`. It opens a window for about half a minute and prints a line per view. Write the numbers into the [table](./SHIP_V2.md#the-port-passage). None of the first five should be over 8 ms. Then walk the length of the passage: does it stutter anywhere?
+- On the Mac (M4 Pro), `tools/ship_shots.sh --world=jerry_rig_v2 --perf` gave 1.8 to 2.1 ms for the passage's five views on 2026-12-29, well under the 8 ms limit ([table](./SHIP_V2.md#the-port-passage)). Those are still views with nobody else aboard, so still to do: walk the length of the passage. Does it stutter anywhere?
 
 **Stage 4: Move in.** One ticket per room, each bringing its working parts. The current ship stays playable the whole time.
 
