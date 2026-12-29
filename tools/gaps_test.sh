@@ -36,9 +36,9 @@ session() {  # session NAME PORT LIMITS LINK...: exits with the watcher's status
 	wait "$link" || true  # It stops soon after the client.
 	return "$status"
 }
-session gaps "$PORT" "watch=20,max-freeze=0.1,max-speed=10,max-wait=1.5" --delay=5 --cut=300 --every=750 &
+session gaps "$PORT" "watch=20,max-freeze=0.1,max-speed=13,max-wait=1.5" --delay=5 --cut=300 --every=750 &
 GAPS_PID=$!
-session slow "$((PORT + 2))" "watch=26,settled=16,max-freeze=0.1,max-speed=10,max-wait=1.5" \
+session slow "$((PORT + 2))" "watch=26,settled=16,max-freeze=0.1,max-speed=13,max-wait=1.5" \
 	--delay=20 --loss=3 --rate=8000 --queue=8000 --slow-from=5 --slow-until=9 &
 SLOW_PID=$!
 STATUS=0

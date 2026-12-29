@@ -8,7 +8,8 @@ extends SceneTree
 ##   --delay=MS
 ##   --uneven=MS: up to that much more delay, changing every 100 ms.
 ##   --loss=PERCENT
-##   --cut=MS, --every=MS: lose everything for the first --cut of every --every.
+##   --cut=MS, --every=MS: lose everything for the first --cut of every --every, once
+##   CONNECT_S have passed, so that the client gets to join.
 ##   --rate=BYTES a second the link carries (0: no limit), and --queue=BYTES it holds back
 ##   before it drops packets, as a router does.
 ##   --slow-from=S, --slow-until=S: --rate and --uneven only count between these times
@@ -16,6 +17,7 @@ extends SceneTree
 ## Quits once the client has said nothing for QUIET_S.
 
 const QUIET_S := 4.0
+const CONNECT_S := 2.0
 const UDP_HEADER := 28
 
 var _opt := {"listen": 0, "to": 0, "delay": 0.0, "uneven": 0.0, "loss": 0.0, "rate": 0.0,
@@ -78,7 +80,8 @@ func _take(way: Dictionary, data: PackedByteArray, now: float) -> void:
 	way.bytes += size
 	var since := now - _start
 	var due := now
-	if randf() * 100.0 < _opt.loss or fmod(since * 1000.0, _opt.every) < _opt.cut:
+	if randf() * 100.0 < _opt.loss \
+			or (since > CONNECT_S and fmod(since * 1000.0, _opt.every) < _opt.cut):
 		way.lost += 1
 		return
 	if since >= _opt["slow-from"] and since < _opt["slow-until"]:

@@ -186,6 +186,7 @@ const REMOTE_EASE_DISTANCE := 0.25
 ## How fast a crewmate eases to where they really are after a grab, a release or a gap
 ## in the positions (1/s).
 const SLIP_EASE := 3.0
+const SLIP_EASE_IN_WALL := 10.0
 ## Hide a crewmate whose head is closer to the camera than this, so it doesn't
 ## fill the view (players don't collide).
 const HIDE_DISTANCE := 0.4
@@ -1494,9 +1495,10 @@ func _place_remote(delta: float, blend: float) -> void:
 		_placed = goal
 	else:
 		_placed = (_placed + speed * delta).lerp(goal, blend)
-	_slip *= exp(-SLIP_EASE * delta)
-	if not lead:
-		_slip *= _free_share(_placed, _slip)  # Not into a wall they've stopped at.
+	# Quicker where it would draw them in a wall. Not at once: that's a jump, for example on
+	# the way round a deck's edge.
+	var in_wall := not lead and _free_share(_placed, _slip) < 1.0
+	_slip *= exp(-(SLIP_EASE_IN_WALL if in_wall else SLIP_EASE) * delta)
 	global_position = from + _placed + _slip
 
 

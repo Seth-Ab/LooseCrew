@@ -8,6 +8,8 @@ extends SceneTree
 
 const FRAMES := 60
 const START_LIMIT_S := 20.0
+## CrewLook.DEFAULT.number, which the client has before it asks for any.
+const DEFAULT_NUMBER := 7
 ## Where the client walks at an even speed, and the shaft's far wall, less its body.
 const FROM_X := -3.0
 const TO_X := 15.0
@@ -62,7 +64,8 @@ func _watch(delta: float) -> void:
 func _watch_player(player: Node3D, delta: float) -> void:
 	var number: int = player.look.number
 	if _seen_s < 0.0:
-		if number != 1:
+		# The first few may come at once.
+		if number == DEFAULT_NUMBER:
 			return
 		_seen_s = 0.0
 	_seen_s += delta
