@@ -18,6 +18,7 @@ func _run() -> void:
 	_check_catches()
 	_check_pilot_mug()
 	await _check_clamp_lamp()
+	_check_ship_model()
 	await _check_preview(defs)
 	if _failures == 0:
 		print("PASS: %d room items are complete, build and fit their size, every kind of bad one is caught, the preview shows them all" % defs.size())
@@ -340,6 +341,50 @@ func _check_clamp_lamp() -> void:
 		"the preview's keys O, L, L, O show the clamp lamp %s" % ", ".join(shown))
 	preview.free()
 	print("  the clamp lamp is lit only when it's on with no alarm, and again after one")
+
+
+## The model of the first Jerry-Rig is its own copy, not a view of the ship, so it
+## stays the same when the ship changes. It's plain: one mesh, nothing that shines,
+## none of the colors that carry a meaning, and the same in every state.
+func _check_ship_model() -> void:
+	const SCENE := "res://scenes/ship/cosmetics/ship_model.tscn"
+	const SCRIPT := "res://scripts/ship/cosmetics/ship_model.gd"
+	# What draws the real ship: by name in the code, and by path once it's loaded.
+	const NAMES: Array[String] = ["jerry_rig", "hull_plates", "stern_nozzle", "SternNozzle", "EngineBay", "WindowView"]
+	const FILES: Array[String] = ["res://scenes/ship/jerry_rig_exterior.tscn", "res://scripts/ship/hull_plates.gd"]
+	const MEANINGS: Array[String] = ["door", "grip", "air", "cart", "fuel", "lilac"]
+	var model: CosmeticModel = (load(SCENE) as PackedScene).instantiate()
+	root.add_child(model)
+	for path in FILES:
+		_check(ResourceLoader.exists(path), "%s has moved, so this test needs its new path" % path)
+		_check(not ResourceLoader.has_cached(path), "the ship model loads %s" % path)
+	_check(ResourceLoader.get_dependencies(SCENE).size() == 1, "the ship model's scene uses more than its script")
+	for line in FileAccess.get_file_as_string(SCRIPT).split("\n"):
+		var code := line.get_slice("#", 0)
+		for part in NAMES:
+			_check(not code.contains(part), "the ship model uses %s: %s" % [part, line.strip_edges()])
+
+	_check(model.find_children("*", "Light3D", true, false).is_empty(), "the ship model has a light")
+	var meshes := model.find_children("*", "MeshInstance3D", true, false)
+	_check(meshes.size() == 1 and model.find_children("*", "GeometryInstance3D", true, false).size() == 1,
+		"the ship model isn't one mesh")
+	var tints := {}
+	for node: MeshInstance3D in meshes:
+		for i in node.mesh.get_surface_count():
+			_check(node.get_active_material(i) == ShipKit.MATTE, "part of the ship model isn't plain matte")
+			for tint: Color in node.mesh.surface_get_arrays(i)[Mesh.ARRAY_COLOR]:
+				tints[tint.to_html(false)] = true
+	_check(tints.has(ShipKit.color("brass").to_html(false)), "the ship model's colors can't be read")
+	for meaning in MEANINGS:
+		_check(not tints.has(ShipKit.color(meaning).to_html(false)), "the ship model uses the color '%s'" % meaning)
+
+	var before := [_looks(model), _points(model)]
+	for mix in 8:
+		var state := {"gravity": mix & 1 == 0, "on": mix & 2 != 0, "alarm": mix & 4 != 0}
+		model.show_state(state)
+		_check([_looks(model), _points(model)] == before and not model.is_processing(), "the ship model changes with %s" % state)
+	model.free()
+	print("  the ship model is a plain copy: nothing of the real ship, no light, %d colors, none with a meaning" % tints.size())
 
 
 ## "lit" or "dark", or "half lit" if its bulb and its light don't agree.
