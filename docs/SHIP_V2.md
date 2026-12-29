@@ -1,6 +1,6 @@
 # Jerry-Rig v2: the layout
 
-Status: chosen on 2026-12-29. Both decks stand in the game as plain gray blocks, as a second ship: `godot --path . -- --host --world=jerry_rig_v2`. Only the two gravity switches work aboard. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The ship in the game today is in [SHIP.md](./SHIP.md).
+Status: chosen on 2026-12-29. Both decks stand in the game as plain gray blocks, as a second ship: `godot --path . -- --host --world=jerry_rig_v2`. Only the doors and the two gravity switches work aboard. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The ship in the game today is in [SHIP.md](./SHIP.md).
 
 The pictures are on the [Jerry-Rig v2 page](https://claude.ai/artifact/Ehf7UJHF5HQpbgxG69Xkkp), with a pinned copy in [design/jerry-rig-v2/](./design/jerry-rig-v2/README.md). **Where a picture and this page differ, this page wins:** the pictures were made first, and [some of their rooms didn't fit](#where-this-differs-from-the-pictures).
 
@@ -21,6 +21,22 @@ Orange is a doorway, yellow a ladder, blue a maintenance terminal, green a start
 - **Port and starboard mirror each other** in the gun rooms, the shell lockers, the fore stores and the cabins, so reloading and finding your way work the same on both sides.
 - **No doorway opens onto a ladder's hole or within a meter of the pit.** The script checks it.
 - **Six cabins, all the same,** so nobody gets a worse one. Those nobody lives in are locked, with a dark window and a VACANT sign. For playtest 1 they're all open.
+
+## Doors
+
+**Decided by the owner on 2026-12-29: a mix** (#210). Every doorway with a frame has a door, of one of two kinds, and the [table of doorways](#doorways) says which:
+
+- **By itself:** the 19 on the way through the ship and into the big rooms everybody uses. They open when somebody comes within 2.2 m on either side, and close 0.6 s after the last one has gone. So they work with full hands and while drifting.
+- **By hand:** the 20 into cabins, stores and closets. A tap of E on the door opens it, also with something in hand, and a tap on the door frame's plate, on either side, closes it. It stays as it was left.
+
+The passages of the main deck's loop meet in openings 3 m high with no frame and no door, so nothing closes the loop. The airlock's outer door stays shut. A door that a tripped breaker leaves half open comes with power, in stage 5, and locked cabins with 4E.
+
+- **A door never closes on anything:** a player, a loose item, a hose, the hook's line or a hand in the doorway keeps it open, and if something gets in while it closes, it opens again.
+- **Two leaves slide into the walls beside the doorway,** so none swings into a room, and the opening keeps its full width. `layout.py` checks that there's wall enough for them, and that no two doors slide into the same piece.
+- **Plain for now:** pale for the ones worked by hand, gray for the others. The new kit of parts dresses them later (3A, 3C and stage 4).
+- **Which is which** is `BY_HAND` in [`layout.py`](./design/jerry-rig-v2/layout.py): the rooms whose doors are worked by hand.
+
+Closed doors also hide what's behind them: each player's computer draws only the rooms their camera can see into, and turns on only the lamps that shine there ([`v2_view.gd`](../scripts/ship/v2/v2_view.gd)). It works that out from the layout and the doors, so a moved wall or doorway needs nothing more.
 
 ## Measurements
 
@@ -108,57 +124,57 @@ On a second walk alone, on the bigger ship (2026-12-29), the size was right. One
 
 ### Doorways
 
-The middle of the opening on the wall's line, and its clear size. The 3 m high ones are where passages meet, with no frame.
+The middle of the opening on the wall's line, and its clear size. The 3 m high ones are where passages meet, with no frame and no door. [What the doors do](#doors).
 
-| Between | x | z | Width | Height |
-| --- | --- | --- | --- | --- |
-| Suit room and fore passage | 0 | -16.1 | 1.5 | 2.2 |
-| Suit room and airlock | -2.3 | -17.95 | 1.6 | 2.2 |
-| Suit room and breakers, bow | 3.5 | -17.1 | 1 | 2.2 |
-| Fore passage and workshop | 0 | -13.9 | 1.5 | 2.2 |
-| Fore passage and port passage | -4.65 | -13.9 | 1.7 | 3 |
-| Fore passage and starboard passage | 4.65 | -13.9 | 1.7 | 3 |
-| Aft passage and port passage | -4.65 | 10.55 | 1.7 | 3 |
-| Aft passage and starboard passage | 4.65 | 10.55 | 1.7 | 3 |
-| Workshop and port passage | -3.65 | -10.5 | 1.6 | 2.2 |
-| Workshop and starboard passage | 3.65 | -10.5 | 1.6 | 2.2 |
-| Workshop and hold | 0 | -6.85 | 2 | 2.2 |
-| Hold and port passage | -3.65 | 1.8 | 2.6 | 2.5 |
-| Hold and starboard passage | 3.65 | 1.8 | 2.6 | 2.5 |
-| Hold and aft passage | 0 | 10.55 | 2.6 | 2.5 |
-| Port passage and parts store | -5.65 | -11.25 | 1.1 | 2.2 |
-| Starboard passage and tool store | 5.65 | -11.25 | 1.1 | 2.2 |
-| Port passage and port gun | -5.65 | -4.1 | 1.6 | 2.2 |
-| Starboard passage and starboard gun | 5.65 | -4.1 | 1.6 | 2.2 |
-| Port gun and shell locker, port | -7 | -8.25 | 1.1 | 2.2 |
-| Starboard gun and shell locker, starboard | 7 | -8.25 | 1.1 | 2.2 |
-| Port passage and breakers, port | -5.65 | 1.4 | 1 | 2.2 |
-| Starboard passage and breakers, starboard | 5.65 | 1.4 | 1 | 2.2 |
-| Port passage and air store | -5.65 | 4.7 | 1.1 | 2.2 |
-| Port passage and filter store | -5.65 | 8.6 | 1.1 | 2.2 |
-| Starboard passage and gas hose store | 5.65 | 4.9 | 1.4 | 2.2 |
-| Aft passage and engine room | -3.6 | 12.75 | 1.4 | 2.2 |
-| Aft passage and engine room | 0 | 12.75 | 1.8 | 2.2 |
-| Aft passage and engine room | 3.6 | 12.75 | 1.4 | 2.2 |
-| Bridge and mess and rec hall | 0 | -16.1 | 1.6 | 2.2 |
-| Mess and rec hall and landing | -2.7 | -9.25 | 1.5 | 2.2 |
-| Mess and rec hall and landing | 2.7 | -9.25 | 1.5 | 2.2 |
-| Mess and rec hall and pantry | -7.2 | -9.25 | 1 | 2.2 |
-| Landing and washroom | 5.65 | -8.05 | 1 | 2.2 |
-| Landing and port gallery | -4.65 | -6.85 | 1.7 | 3 |
-| Landing and starboard gallery | 4.65 | -6.85 | 1.7 | 3 |
-| Port gallery and Cabin 1 | -5.65 | -2 | 1.15 | 2.2 |
-| Port gallery and Cabin 2 | -5.65 | 0.3 | 1.15 | 2.2 |
-| Port gallery and Cabin 3 | -5.65 | 9.5 | 1.15 | 2.2 |
-| Starboard gallery and Cabin 4 | 5.65 | -2 | 1.15 | 2.2 |
-| Starboard gallery and Cabin 5 | 5.65 | 0.3 | 1.15 | 2.2 |
-| Starboard gallery and Cabin 6 | 5.65 | 9.5 | 1.15 | 2.2 |
-| Crew deck aft passage and port gallery | -4.65 | 10.55 | 1.7 | 3 |
-| Crew deck aft passage and starboard gallery | 4.65 | 10.55 | 1.7 | 3 |
-| Crew deck aft passage and cable store | -5.65 | 11.65 | 1 | 2.2 |
-| Crew deck aft passage and breakers, crew deck | 5.65 | 11.65 | 1 | 2.2 |
-| Crew deck aft passage and observation deck | -3.8 | 12.75 | 1.4 | 2.2 |
-| Crew deck aft passage and observation deck | 3.8 | 12.75 | 1.4 | 2.2 |
+| Between | x | z | Width | Height | Door opens |
+| --- | --- | --- | --- | --- | --- |
+| Suit room and fore passage | 0 | -16.1 | 1.5 | 2.2 | By itself |
+| Suit room and airlock | -2.3 | -17.95 | 1.6 | 2.2 | By itself |
+| Suit room and breakers, bow | 3.5 | -17.1 | 1 | 2.2 | By hand |
+| Fore passage and workshop | 0 | -13.9 | 1.5 | 2.2 | By itself |
+| Fore passage and port passage | -4.65 | -13.9 | 1.7 | 3 | No door |
+| Fore passage and starboard passage | 4.65 | -13.9 | 1.7 | 3 | No door |
+| Aft passage and port passage | -4.65 | 10.55 | 1.7 | 3 | No door |
+| Aft passage and starboard passage | 4.65 | 10.55 | 1.7 | 3 | No door |
+| Workshop and port passage | -3.65 | -10.5 | 1.6 | 2.2 | By itself |
+| Workshop and starboard passage | 3.65 | -10.5 | 1.6 | 2.2 | By itself |
+| Workshop and hold | 0 | -6.85 | 2 | 2.2 | By itself |
+| Hold and port passage | -3.65 | 1.8 | 2.6 | 2.5 | By itself |
+| Hold and starboard passage | 3.65 | 1.8 | 2.6 | 2.5 | By itself |
+| Hold and aft passage | 0 | 10.55 | 2.6 | 2.5 | By itself |
+| Port passage and parts store | -5.65 | -11.25 | 1.1 | 2.2 | By hand |
+| Starboard passage and tool store | 5.65 | -11.25 | 1.1 | 2.2 | By hand |
+| Port passage and port gun | -5.65 | -4.1 | 1.6 | 2.2 | By itself |
+| Starboard passage and starboard gun | 5.65 | -4.1 | 1.6 | 2.2 | By itself |
+| Port gun and shell locker, port | -7 | -8.25 | 1.1 | 2.2 | By hand |
+| Starboard gun and shell locker, starboard | 7 | -8.25 | 1.1 | 2.2 | By hand |
+| Port passage and breakers, port | -5.65 | 1.4 | 1 | 2.2 | By hand |
+| Starboard passage and breakers, starboard | 5.65 | 1.4 | 1 | 2.2 | By hand |
+| Port passage and air store | -5.65 | 4.7 | 1.1 | 2.2 | By hand |
+| Port passage and filter store | -5.65 | 8.6 | 1.1 | 2.2 | By hand |
+| Starboard passage and gas hose store | 5.65 | 4.9 | 1.4 | 2.2 | By hand |
+| Aft passage and engine room | -3.6 | 12.75 | 1.4 | 2.2 | By itself |
+| Aft passage and engine room | 0 | 12.75 | 1.8 | 2.2 | By itself |
+| Aft passage and engine room | 3.6 | 12.75 | 1.4 | 2.2 | By itself |
+| Bridge and mess and rec hall | 0 | -16.1 | 1.6 | 2.2 | By itself |
+| Mess and rec hall and landing | -2.7 | -9.25 | 1.5 | 2.2 | By itself |
+| Mess and rec hall and landing | 2.7 | -9.25 | 1.5 | 2.2 | By itself |
+| Mess and rec hall and pantry | -7.2 | -9.25 | 1 | 2.2 | By hand |
+| Landing and washroom | 5.65 | -8.05 | 1 | 2.2 | By hand |
+| Landing and port gallery | -4.65 | -6.85 | 1.7 | 3 | No door |
+| Landing and starboard gallery | 4.65 | -6.85 | 1.7 | 3 | No door |
+| Port gallery and Cabin 1 | -5.65 | -2 | 1.15 | 2.2 | By hand |
+| Port gallery and Cabin 2 | -5.65 | 0.3 | 1.15 | 2.2 | By hand |
+| Port gallery and Cabin 3 | -5.65 | 9.5 | 1.15 | 2.2 | By hand |
+| Starboard gallery and Cabin 4 | 5.65 | -2 | 1.15 | 2.2 | By hand |
+| Starboard gallery and Cabin 5 | 5.65 | 0.3 | 1.15 | 2.2 | By hand |
+| Starboard gallery and Cabin 6 | 5.65 | 9.5 | 1.15 | 2.2 | By hand |
+| Crew deck aft passage and port gallery | -4.65 | 10.55 | 1.7 | 3 | No door |
+| Crew deck aft passage and starboard gallery | 4.65 | 10.55 | 1.7 | 3 | No door |
+| Crew deck aft passage and cable store | -5.65 | 11.65 | 1 | 2.2 | By hand |
+| Crew deck aft passage and breakers, crew deck | 5.65 | 11.65 | 1 | 2.2 | By hand |
+| Crew deck aft passage and observation deck | -3.8 | 12.75 | 1.4 | 2.2 | By itself |
+| Crew deck aft passage and observation deck | 3.8 | 12.75 | 1.4 | 2.2 | By itself |
 
 ### Ladders
 

@@ -36,6 +36,9 @@ func _run() -> void:
 		_check_files()
 	_ship = load(SHIP).instantiate()
 	root.add_child(_ship)
+	# Closed doors have a test of their own: tools/doors_test.sh.
+	for door: Node3D in _ship.get_node("Doors").doors:
+		door.jump(true)
 	for i in 3:
 		await physics_frame
 	_space = root.world_3d.direct_space_state
@@ -94,6 +97,8 @@ func _check_in_ship() -> void:
 		found.append(node.room)
 		_check(node.scene_file_path == ROOMS_DIR + node.room + ".tscn", "%s isn't its scene" % node.name)
 		_check(node.global_transform.is_equal_approx(Transform3D.IDENTITY), "%s isn't at the ship's origin" % node.name)
+	var doors: Array = _layout.data.doors.filter(func(door: Dictionary) -> bool: return door.opens != "always")
+	_check(_ship.get_node("Doors").doors.size() == doors.size(), "%d doors for %d framed doorways" % [_ship.get_node("Doors").doors.size(), doors.size()])
 	for room: String in _layout.rooms():
 		_check(found.count(room) == 1, "the ship has %d of the room %s" % [found.count(room), room])
 	print("  %d rooms in the ship" % found.size())

@@ -2035,7 +2035,10 @@ func _phase_doorways(_delta: float) -> bool:
 		var along: float = (pos - start).dot(_d.forward)
 		match _d.stage:
 			"settle":
-				if _phase_t - _d.settle_t > 0.3 and absf(_player.velocity.y) < 0.01:
+				if door.size() > 4 and door[4] and _phase_t - _d.settle_t > 0.1 and not _d.used:
+					_d.used = true  # A door that's opened by hand is right ahead.
+					_press_e.call_deferred()
+				if _phase_t - _d.settle_t > (0.6 if _d.used else 0.3) and absf(_player.velocity.y) < 0.01:
 					_d.floor_y = pos.y
 					Input.action_press("move_forward")
 					_d.stage = "through"
@@ -2063,6 +2066,7 @@ func _phase_doorways(_delta: float) -> bool:
 		_teleport(door[1], door[2], 0.0)
 		_d.forward = Vector3(0.0, 0.0, -1.0).rotated(Vector3.UP, door[2])
 		_d.stage = "settle"
+		_d.used = false
 		_d.stage_t = _phase_t
 		_d.settle_t = _phase_t
 		_d.waiting = "the player to land in the hall by the %s doorway" % door[0]
@@ -2116,7 +2120,7 @@ func _from_layout(world: Dictionary) -> Dictionary:
 			if _layout.room_at(on, at - way * 0.7) == door.from and _layout.room_at(on, at + way * 0.7) == door.to:
 				var from: Vector2 = at - way * 0.7
 				out.v2_doorways.append(["%s to %s" % [door.from, door.to],
-					Vector3(from.x, _layout.floor_y(door.from) + 0.05, from.y), atan2(-way.x, -way.y), 1.4])
+					Vector3(from.x, _layout.floor_y(door.from) + 0.05, from.y), atan2(-way.x, -way.y), 1.4, door.opens == "hand"])
 				break
 	out.routes = _v2_routes()
 	return out
@@ -2632,6 +2636,15 @@ func _phase_ring(_delta: float, ring: String) -> bool:
 
 
 # --- Helpers -----------------------------------------------------------------
+
+## A tap of E, as the player's own input: it isn't read from Input's state.
+func _press_e() -> void:
+	for down: bool in [true, false]:
+		var event := InputEventAction.new()
+		event.action = "interact"
+		event.pressed = down
+		Input.parse_input_event(event)
+
 
 func _doorways() -> Array:
 	return W.v2_doorways if _routes else W.doorways

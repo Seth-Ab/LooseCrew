@@ -1312,6 +1312,12 @@ func _update_grab(grip_held: bool) -> void:
 	_hand_was_full = full
 
 
+## Owning peer: what the hand held on to is gone, like a door that opened (V2Doors).
+func lose_grip() -> void:
+	if _gripping:
+		_release_grip()
+
+
 func _release_grip() -> void:
 	_gripping = false
 	_grip_rail = null

@@ -85,6 +85,18 @@ static func tall_at(at: Vector2) -> String:
 	return ""
 
 
+## The room that a place is in, or "" outside the ship. Between the decks, in a ladder's opening,
+## the upper half belongs to the crew deck.
+static func room_of(at: Vector3) -> String:
+	var flat := Vector2(at.x, at.z)
+	if at.y < data.floors.crew - 0.25:
+		return room_at("main", flat) if at.y > data.pit.bottom else ""
+	var up := room_at("crew", flat)
+	if up == "":
+		up = tall_at(flat)
+	return up if up != "" and at.y <= top_y(up) else ""
+
+
 ## The doorways of a room: {"to", "at" (x, z), "width", "height", "open"}. An open one is
 ## where two passages meet: it's as high as they are, and has no frame.
 static func doorways(room: String) -> Array[Dictionary]:
@@ -95,6 +107,19 @@ static func doorways(room: String) -> Array[Dictionary]:
 				"width": float(door.width), "height": float(door.height),
 				"open": door.height >= data.ceilings.main - 0.001})
 	return out
+
+
+## Where a doorway of the layout (one of data.doors) is: its origin on the floor in the middle
+## of the wall, X along the wall and Z out of the room it's "from" into the one it goes "to".
+static func door_place(door: Dictionary) -> Transform3D:
+	var at := Vector2(door.x, door.z)
+	for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		var on := deck(door.from)
+		if room_at(on, at - way * 0.3) == door.from and room_at(on, at + way * 0.3) == door.to:
+			var into := Vector3(way.x, 0, way.y)
+			return Transform3D(Basis(Vector3.UP.cross(into), Vector3.UP, into), Vector3(at.x, floor_y(door.from), at.y))
+	push_error("the doorway %s to %s isn't between those rooms" % [door.from, door.to])
+	return Transform3D.IDENTITY
 
 
 ## The height of a room's ceiling at z. Only the bridge's isn't level.

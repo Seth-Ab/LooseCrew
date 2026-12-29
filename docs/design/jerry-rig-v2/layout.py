@@ -84,6 +84,14 @@ DOORS = [
     ("crew_aft", "cables", -5.65, 11.65, 1.0, 2.2), ("crew_aft", "breakers_crew", 5.65, 11.65, 1.0, 2.2),
     ("crew_aft", "observation", -3.8, 12.75, 1.4, 2.2), ("crew_aft", "observation", 3.8, 12.75, 1.4, 2.2),
 ]
+# Every doorway with a frame has a door. Those into a cabin, a store or a closet are opened and
+# closed by hand, and stay as they were left. All others, on the way through the ship and into
+# the rooms everybody uses, open by themselves for whoever comes near.
+BY_HAND = {"breakers_bow", "parts", "tools", "shells_port", "shells_starboard", "breakers_port", "breakers_starboard", "air", "filters", "gas",
+    "pantry", "wash", "cabin_1", "cabin_2", "cabin_3", "cabin_4", "cabin_5", "cabin_6", "cables", "breakers_crew"}
+OPENS = {"always": "No door", "itself": "By itself", "hand": "By hand"}
+def opens(door): return "always" if door[5] >= CEIL["main"] else "hand" if BY_HAND & {door[0], door[1]} else "itself"
+
 # name: (from, to, ladder x, z, opening in the crew deck as x0, x1, z0, z1 or None for a gap in a railing)
 LADDERS = {
     "fore": ("port", "landing", -5.45, -8.5, (-5.5, -4.3, -9.1, -7.9)),
@@ -176,6 +184,16 @@ def check():
         for e in DOORS[i + 1:]:
             if ROOMS[d[0]][0] == ROOMS[e[0]][0] and ((not across(d) and not across(e) and d[2] == e[2] and abs(d[3] - e[3]) < (d[4] + e[4]) / 2 + .3) or (across(d) and across(e) and d[3] == e[3] and abs(d[2] - e[2]) < (d[4] + e[4]) / 2 + .3)):
                 if {d[0], d[1]} & {e[0], e[1]}: bad.append(f"the doorways {d[:2]} and {e[:2]} touch")
+    leaves = []  # each half of a door slides into a wall of one of its rooms, and none into another
+    for d in DOORS:
+        if opens(d) == "always": continue
+        k = 0 if across(d) else 1; line, mid = d[3 - k], d[2 + k]
+        for lo, hi in ((mid - d[4], mid - d[4] / 2), (mid + d[4] / 2, mid + d[4])):
+            walls = [sorted((a[k], b[k])) for r in d[:2] for a, b in zip(ROOMS[r][2], ROOMS[r][2][1:] + ROOMS[r][2][:1]) if a[1 - k] == b[1 - k] == line]
+            if not any(a - WALL / 2 - 1e-6 <= lo and hi <= b + WALL / 2 + 1e-6 for a, b in walls): bad.append(f"the door {d[0]} to {d[1]} doesn't fit into the wall beside it")
+            for other in leaves:
+                if other[:3] == (ROOMS[d[0]][0], k, line) and lo < other[4] - 1e-6 and hi > other[3] + 1e-6: bad.append(f"the door {d[0]} to {d[1]} slides into the one {other[5]}")
+            leaves.append((ROOMS[d[0]][0], k, line, lo, hi, f"{d[0]} to {d[1]}"))
     for deck, start, loop in (("main", "fore", ("port", "starboard")), ("crew", "landing", ("gallery_port", "gallery_starboard"))):
         want = {n for n in names if ROOMS[n][0] == deck}
         if reach(start, deck) != want: bad.append(f"not reached on the {deck} deck: {want - reach(start, deck)}")
@@ -226,8 +244,8 @@ def tables():
             size = f"{max(xs) - min(xs) - WALL:.2f} × {max(zs) - min(zs) - WALL:.2f}" + ("" if rect else " at most")
             out.append(f"| {t} (`{n}`) | {shape} | {size} | {note} |")
         out.append("")
-    out += ["### Doorways", "", "The middle of the opening on the wall's line, and its clear size. The 3 m high ones are where passages meet, with no frame.", "", "| Between | x | z | Width | Height |", "| --- | --- | --- | --- | --- |"]
-    out += [f"| {ROOMS[a][1]} and {ROOMS[b][1].lower() if not ROOMS[b][1].startswith('Cabin ') else ROOMS[b][1]} | {num(x)} | {num(z)} | {num(w)} | {num(h)} |" for a, b, x, z, w, h in DOORS]
+    out += ["### Doorways", "", "The middle of the opening on the wall's line, and its clear size. The 3 m high ones are where passages meet, with no frame and no door. [What the doors do](#doors).", "", "| Between | x | z | Width | Height | Door opens |", "| --- | --- | --- | --- | --- | --- |"]
+    out += [f"| {ROOMS[a][1]} and {ROOMS[b][1].lower() if not ROOMS[b][1].startswith('Cabin ') else ROOMS[b][1]} | {num(x)} | {num(z)} | {num(w)} | {num(h)} | {OPENS[opens((a, b, x, z, w, h))]} |" for a, b, x, z, w, h in DOORS]
     out += ["", "### Ladders", "", "| Ladder | From | To | x, z | Opening in the crew deck |", "| --- | --- | --- | --- | --- |"]
     out += [f"| {n.capitalize()} | {ROOMS[a][1]} | {ROOMS[b][1]} | {num(x)}, {num(z)} | " + (f"x {num(h[0])} to {num(h[1])}, z {num(h[2])} to {num(h[3])}" if h else "None: it ends at a gap in the railing") + " |" for n, (a, b, x, z, h) in LADDERS.items()]
     out += ["", "### Terminals and start points", "", "| Terminal | x, z |", "| --- | --- |"] + [f"| {ROOMS[k.strip()][1]} | {num(x)}, {num(z)} |" for k, (x, z) in TERMINALS.items()]
@@ -266,7 +284,7 @@ def main():
     bad = check()
     for b in bad: print("WRONG:", b)
     data = dict(lean=dict(crew_deck_above=LEAN_ABOVE, engine_room_below=LEAN_BELOW), units="meters, x port negative, z bow negative, y up; outlines run along the middle of 0.3 m walls", floors=FLOOR, ceilings=CEIL, tall=TALL,
-        rooms={n: dict(deck=d, title=t, outline=o) for n, (d, t, o, _) in ROOMS.items()}, doors=[dict(zip(("from", "to", "x", "z", "width", "height"), d)) for d in DOORS],
+        rooms={n: dict(deck=d, title=t, outline=o) for n, (d, t, o, _) in ROOMS.items()}, doors=[dict(zip(("from", "to", "x", "z", "width", "height", "opens"), (*d, opens(d)))) for d in DOORS],
         ladders={n: dict(zip(("from", "to", "x", "z", "opening"), l)) for n, l in LADDERS.items()}, pit=PIT, blister=BLISTER, railing=RAILING,
         bridge_ceiling=dict(slopes_from_z=BRIDGE_SLOPE[0], fore_z=BRIDGE_SLOPE[1], fore_y=BRIDGE_SLOPE[2]),
         terminals=[dict(room=k.strip(), x=x, z=z) for k, (x, z) in TERMINALS.items()], starts=STARTS, hull=HULL)

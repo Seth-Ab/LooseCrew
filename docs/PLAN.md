@@ -339,7 +339,7 @@ The work has six stages. A ticket is filed when its stage is about to start, and
 **Stage 3: Prove the look.** One small piece at final quality.
 
 - [x] 3A: Worn paint and the new kit of parts ([how it looks and its limits](./SHIP_V2.md#the-kit-of-parts), #209).
-- [ ] 3B: Draw only what's in view: doors that close, lights off in rooms out of sight.
+- [x] 3B: Draw only what's in view: doors that close, lights off in rooms out of sight (#210). The owner decided on 2026-12-29 how doors open, a mix: by themselves on the way through the ship and into its big shared rooms, by hand into cabins, stores and closets ([which is which](./SHIP_V2.md#doors)).
 - [ ] 3C: Finish one passage, with a breaker closet and a terminal as looks only. Measure its speed on a Windows PC and a Mac.
 - [ ] 3D: The new body with one head. Working hands stay exactly on their target.
 

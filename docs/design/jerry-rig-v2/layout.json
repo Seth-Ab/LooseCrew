@@ -913,7 +913,8 @@
    "x": 0,
    "z": -16.1,
    "width": 1.5,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "itself"
   },
   {
    "from": "suit",
@@ -921,7 +922,8 @@
    "x": -2.3,
    "z": -17.95,
    "width": 1.6,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "itself"
   },
   {
    "from": "suit",
@@ -929,7 +931,8 @@
    "x": 3.5,
    "z": -17.1,
    "width": 1.0,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "hand"
   },
   {
    "from": "fore",
@@ -937,7 +940,8 @@
    "x": 0,
    "z": -13.9,
    "width": 1.5,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "itself"
   },
   {
    "from": "fore",
@@ -945,7 +949,8 @@
    "x": -4.65,
    "z": -13.9,
    "width": 1.7,
-   "height": 3.0
+   "height": 3.0,
+   "opens": "always"
   },
   {
    "from": "fore",
@@ -953,7 +958,8 @@
    "x": 4.65,
    "z": -13.9,
    "width": 1.7,
-   "height": 3.0
+   "height": 3.0,
+   "opens": "always"
   },
   {
    "from": "aft",
@@ -961,7 +967,8 @@
    "x": -4.65,
    "z": 10.55,
    "width": 1.7,
-   "height": 3.0
+   "height": 3.0,
+   "opens": "always"
   },
   {
    "from": "aft",
@@ -969,7 +976,8 @@
    "x": 4.65,
    "z": 10.55,
    "width": 1.7,
-   "height": 3.0
+   "height": 3.0,
+   "opens": "always"
   },
   {
    "from": "workshop",
@@ -977,7 +985,8 @@
    "x": -3.65,
    "z": -10.5,
    "width": 1.6,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "itself"
   },
   {
    "from": "workshop",
@@ -985,7 +994,8 @@
    "x": 3.65,
    "z": -10.5,
    "width": 1.6,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "itself"
   },
   {
    "from": "workshop",
@@ -993,7 +1003,8 @@
    "x": 0,
    "z": -6.85,
    "width": 2.0,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "itself"
   },
   {
    "from": "hold",
@@ -1001,7 +1012,8 @@
    "x": -3.65,
    "z": 1.8,
    "width": 2.6,
-   "height": 2.5
+   "height": 2.5,
+   "opens": "itself"
   },
   {
    "from": "hold",
@@ -1009,7 +1021,8 @@
    "x": 3.65,
    "z": 1.8,
    "width": 2.6,
-   "height": 2.5
+   "height": 2.5,
+   "opens": "itself"
   },
   {
    "from": "hold",
@@ -1017,7 +1030,8 @@
    "x": 0,
    "z": 10.55,
    "width": 2.6,
-   "height": 2.5
+   "height": 2.5,
+   "opens": "itself"
   },
   {
    "from": "port",
@@ -1025,7 +1039,8 @@
    "x": -5.65,
    "z": -11.25,
    "width": 1.1,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "hand"
   },
   {
    "from": "starboard",
@@ -1033,7 +1048,8 @@
    "x": 5.65,
    "z": -11.25,
    "width": 1.1,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "hand"
   },
   {
    "from": "port",
@@ -1041,7 +1057,8 @@
    "x": -5.65,
    "z": -4.1,
    "width": 1.6,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "itself"
   },
   {
    "from": "starboard",
@@ -1049,7 +1066,8 @@
    "x": 5.65,
    "z": -4.1,
    "width": 1.6,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "itself"
   },
   {
    "from": "gun_port",
@@ -1057,7 +1075,8 @@
    "x": -7.0,
    "z": -8.25,
    "width": 1.1,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "hand"
   },
   {
    "from": "gun_starboard",
@@ -1065,7 +1084,8 @@
    "x": 7.0,
    "z": -8.25,
    "width": 1.1,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "hand"
   },
   {
    "from": "port",
@@ -1073,7 +1093,8 @@
    "x": -5.65,
    "z": 1.4,
    "width": 1.0,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "hand"
   },
   {
    "from": "starboard",
@@ -1081,7 +1102,8 @@
    "x": 5.65,
    "z": 1.4,
    "width": 1.0,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "hand"
   },
   {
    "from": "port",
@@ -1089,7 +1111,8 @@
    "x": -5.65,
    "z": 4.7,
    "width": 1.1,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "hand"
   },
   {
    "from": "port",
@@ -1097,7 +1120,8 @@
    "x": -5.65,
    "z": 8.6,
    "width": 1.1,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "hand"
   },
   {
    "from": "starboard",
@@ -1105,7 +1129,8 @@
    "x": 5.65,
    "z": 4.9,
    "width": 1.4,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "hand"
   },
   {
    "from": "aft",
@@ -1113,7 +1138,8 @@
    "x": -3.6,
    "z": 12.75,
    "width": 1.4,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "itself"
   },
   {
    "from": "aft",
@@ -1121,7 +1147,8 @@
    "x": 0,
    "z": 12.75,
    "width": 1.8,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "itself"
   },
   {
    "from": "aft",
@@ -1129,7 +1156,8 @@
    "x": 3.6,
    "z": 12.75,
    "width": 1.4,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "itself"
   },
   {
    "from": "bridge",
@@ -1137,7 +1165,8 @@
    "x": 0,
    "z": -16.1,
    "width": 1.6,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "itself"
   },
   {
    "from": "mess",
@@ -1145,7 +1174,8 @@
    "x": -2.7,
    "z": -9.25,
    "width": 1.5,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "itself"
   },
   {
    "from": "mess",
@@ -1153,7 +1183,8 @@
    "x": 2.7,
    "z": -9.25,
    "width": 1.5,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "itself"
   },
   {
    "from": "mess",
@@ -1161,7 +1192,8 @@
    "x": -7.2,
    "z": -9.25,
    "width": 1.0,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "hand"
   },
   {
    "from": "landing",
@@ -1169,7 +1201,8 @@
    "x": 5.65,
    "z": -8.05,
    "width": 1.0,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "hand"
   },
   {
    "from": "landing",
@@ -1177,7 +1210,8 @@
    "x": -4.65,
    "z": -6.85,
    "width": 1.7,
-   "height": 3.0
+   "height": 3.0,
+   "opens": "always"
   },
   {
    "from": "landing",
@@ -1185,7 +1219,8 @@
    "x": 4.65,
    "z": -6.85,
    "width": 1.7,
-   "height": 3.0
+   "height": 3.0,
+   "opens": "always"
   },
   {
    "from": "gallery_port",
@@ -1193,7 +1228,8 @@
    "x": -5.65,
    "z": -2.0,
    "width": 1.15,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "hand"
   },
   {
    "from": "gallery_port",
@@ -1201,7 +1237,8 @@
    "x": -5.65,
    "z": 0.3,
    "width": 1.15,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "hand"
   },
   {
    "from": "gallery_port",
@@ -1209,7 +1246,8 @@
    "x": -5.65,
    "z": 9.5,
    "width": 1.15,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "hand"
   },
   {
    "from": "gallery_starboard",
@@ -1217,7 +1255,8 @@
    "x": 5.65,
    "z": -2.0,
    "width": 1.15,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "hand"
   },
   {
    "from": "gallery_starboard",
@@ -1225,7 +1264,8 @@
    "x": 5.65,
    "z": 0.3,
    "width": 1.15,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "hand"
   },
   {
    "from": "gallery_starboard",
@@ -1233,7 +1273,8 @@
    "x": 5.65,
    "z": 9.5,
    "width": 1.15,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "hand"
   },
   {
    "from": "crew_aft",
@@ -1241,7 +1282,8 @@
    "x": -4.65,
    "z": 10.55,
    "width": 1.7,
-   "height": 3.0
+   "height": 3.0,
+   "opens": "always"
   },
   {
    "from": "crew_aft",
@@ -1249,7 +1291,8 @@
    "x": 4.65,
    "z": 10.55,
    "width": 1.7,
-   "height": 3.0
+   "height": 3.0,
+   "opens": "always"
   },
   {
    "from": "crew_aft",
@@ -1257,7 +1300,8 @@
    "x": -5.65,
    "z": 11.65,
    "width": 1.0,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "hand"
   },
   {
    "from": "crew_aft",
@@ -1265,7 +1309,8 @@
    "x": 5.65,
    "z": 11.65,
    "width": 1.0,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "hand"
   },
   {
    "from": "crew_aft",
@@ -1273,7 +1318,8 @@
    "x": -3.8,
    "z": 12.75,
    "width": 1.4,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "itself"
   },
   {
    "from": "crew_aft",
@@ -1281,7 +1327,8 @@
    "x": 3.8,
    "z": 12.75,
    "width": 1.4,
-   "height": 2.2
+   "height": 2.2,
+   "opens": "itself"
   }
  ],
  "ladders": {

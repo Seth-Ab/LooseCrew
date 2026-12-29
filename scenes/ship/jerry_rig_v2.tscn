@@ -3,6 +3,8 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/grip_rail.tscn" id="1_rail"]
 [ext_resource type="PackedScene" path="res://scenes/ship/gravity_switch.tscn" id="2_switch"]
 [ext_resource type="Script" path="res://scripts/ship/v2/v2_rails.gd" id="3_rails"]
+[ext_resource type="Script" path="res://scripts/ship/v2/v2_doors.gd" id="4_doors"]
+[ext_resource type="Script" path="res://scripts/ship/v2/v2_view.gd" id="5_view"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/suit.tscn" id="room_suit"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/airlock.tscn" id="room_airlock"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/breakers_bow.tscn" id="room_breakers_bow"]
@@ -180,6 +182,9 @@ rungs = 8
 rung_reach = -0.3
 rung_start = 0.2
 
+[node name="Doors" type="Node3D" parent="."]
+script = ExtResource("4_doors")
+
 [node name="GravitySwitchBridge" parent="." instance=ExtResource("2_switch")]
 position = Vector3(-2.4, 4.8, -16.25)
 rotation_degrees = Vector3(0, 180, 0)
@@ -187,6 +192,9 @@ rotation_degrees = Vector3(0, 180, 0)
 [node name="GravitySwitchHold" parent="." instance=ExtResource("2_switch")]
 position = Vector3(-3.5, 1.3, 3.9)
 rotation_degrees = Vector3(0, 90, 0)
+
+[node name="View" type="Node" parent="."]
+script = ExtResource("5_view")
 
 [node name="ItemSpawns" type="Node3D" parent="."]
 
