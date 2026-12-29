@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ContractDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/contract_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "recycler"
+kind = "Delivery"
+title = "Somebody else's recycler"
+client_line = "It should fit any ship. Please don't check."
+place = "depot"
+pay = 400
+danger = 2
+awkwardness = 1
+handling_minutes = 6.0
+cargo = "1 crate, one person can carry it"
+rule = "None. Get it there"
+reward_pool = "Depot"

@@ -1,0 +1,106 @@
+class_name CrewFunds
+extends Node
+## The crew's shared money. A finished contract pays into it, once: the ship docks at the
+## job's place (ShipState), and someone puts the docket into the contract terminal's slot
+## (DocketSlot). It starts at nothing. Later the shipyard spends it.
+##
+## Authority: the host owns the funds. It sends them as a reliable RPC on every change and
+## to a peer when it connects. A payout goes out as its own RPC, so that every peer can
+## show it, and a peer that joins later only gets the funds.
+
+## The funds changed, on every peer.
+signal changed
+## The crew was paid this much for a contract, on every peer.
+signal paid(contract_id: String, amount: int)
+
+## Replicated from the host. In credits, never below 0.
+var funds := 0
+
+
+## Here and not in _ready(), so that nodes before this one find it in theirs.
+func _enter_tree() -> void:
+	add_to_group("crew_funds")
+
+
+func _ready() -> void:
+	multiplayer.peer_connected.connect(_on_peer_connected)
+	Network.session_ended.connect(func(_reason: String) -> void: _set_funds(0))
+
+
+static func find(tree: SceneTree) -> CrewFunds:
+	return tree.get_first_node_in_group("crew_funds") as CrewFunds
+
+
+## What a finished contract pays. Everything that lowers or raises a payout goes here and
+## nowhere else.
+func payout_for(def: ContractDef) -> int:
+	return maxi(def.full_pay(), 0)
+
+
+# --- Host --------------------------------------------------------------------------
+
+## Host only. Pays for the contract the ship has docked with, and ends it: the board then
+## puts up new offers, which parks the ship. False if there's nothing to pay for it, so a
+## job never pays twice.
+func host_pay_out(contract_id: String) -> bool:
+	var board := ContractBoard.find(get_tree())
+	var ship := ShipState.find(get_tree())
+	if not _is_host() or ship.phase != ShipState.Phase.DOCKED or contract_id != ship.contract_id \
+			or contract_id != board.state.taken:
+		return false
+	var amount := payout_for(board.contract(contract_id))
+	_apply_payout.rpc(contract_id, amount, funds + amount)
+	board.host_finish()
+	return true
+
+
+## Host only. Spends this much. False, with nothing spent, if the crew doesn't have it.
+func host_spend(amount: int) -> bool:
+	if not _is_host() or amount < 0 or amount > funds:
+		return false
+	_apply_funds.rpc(funds - amount)
+	return true
+
+
+## What a save keeps of this. host_restore() takes it back.
+func saved_state() -> Dictionary:
+	return {"funds": funds}
+
+
+## Host only. Puts back what saved_state() gave. False if it isn't that: a save comes from
+## a file, where a whole number may have become a float.
+func host_restore(saved: Dictionary) -> bool:
+	var value: Variant = saved.get("funds")
+	if not _is_host() or not (value is int or value is float) or value < 0 or value != floorf(value):
+		return false
+	_apply_funds.rpc(int(value))
+	return true
+
+
+func _is_host() -> bool:
+	return multiplayer.is_server() and Network.is_in_session()
+
+
+func _on_peer_connected(peer_id: int) -> void:
+	if multiplayer.is_server():
+		_apply_funds.rpc_id(peer_id, funds)
+
+
+# --- Every peer ----------------------------------------------------------------------
+
+@rpc("authority", "call_local", "reliable")
+func _apply_funds(to: int) -> void:
+	_set_funds(to)
+	print("[funds] %d cr" % funds)
+
+
+@rpc("authority", "call_local", "reliable")
+func _apply_payout(contract_id: String, amount: int, to: int) -> void:
+	_set_funds(to)
+	print("[funds] paid %d cr for %s, %d cr in all" % [amount, contract_id, funds])
+	paid.emit(contract_id, amount)
+
+
+func _set_funds(to: int) -> void:
+	funds = to
+	changed.emit()

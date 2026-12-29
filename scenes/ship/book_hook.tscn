@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/book_hook.gd" id="1_hook"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_board"]
+size = Vector3(0.3, 0.38, 0.03)
+
+[node name="CodeBookHook" type="StaticBody3D"]
+script = ExtResource("1_hook")
+accepted_type = &"code_book"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0, 0.015)
+shape = SubResource("BoxShape3D_board")
+
+[node name="Mount" type="Marker3D" parent="."]
+position = Vector3(0, -0.05, 0.036)
+
+[node name="Lamp" type="MeshInstance3D" parent="."]
+visible = false
+
+[node name="Label" type="Label3D" parent="."]
+visible = false

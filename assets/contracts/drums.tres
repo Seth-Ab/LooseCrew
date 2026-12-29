@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ContractDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/contract_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "drums"
+kind = "Volatile cargo"
+title = "Do not shake the drums"
+client_line = "Warm is normal. Humming is not."
+place = "depot"
+pay = 1100
+danger = 5
+awkwardness = 4
+handling_minutes = 7.0
+cargo = "3 drums"
+rule = "They heat up. Keep venting them"
+reward_pool = "Depot"

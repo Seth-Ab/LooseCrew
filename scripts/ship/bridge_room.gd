@@ -1,8 +1,9 @@
 extends Node3D
 ## What the bridge is dressed with: the nose of a tour ship, with teal panels.
 ## The view through the window is its own node (WindowView), the console is
-## scenes/ship/bridge_console.tscn, and bridge_ladder.gd builds the platform and
-## ladder. The seats and the tank shelf collide.
+## scenes/ship/bridge_console.tscn, the contract terminal on the starboard wall is
+## scenes/ship/contract_terminal.tscn, and bridge_ladder.gd builds the platform and
+## ladder. The seats, the tank shelf and a fitted switchboard collide.
 
 const ROOM := AABB(Vector3(-4.85, 0, -13.85), Vector3(9.7, 3, 6.7))
 ## The ceiling rises over the ladder: this far to each side, aft of LOFT_FORE,
@@ -18,14 +19,14 @@ func _ready() -> void:
 	_walls(kit)
 	_loft(kit)
 	kit.block("frame", Vector3(6.3, 1.34, 0.06), ShipKit.at(0, 1.9, -13.82))
-	_seat(kit, "brass", ShipKit.at(-1.15, 0, -11.45, Vector3(0, 0.12, 0)), true)
-	_seat(kit, "plum", ShipKit.at(1.2, 0, -11.5, Vector3(0, -0.15, 0)))
+	_seat(kit, "brass", ShipKit.at(-0.94, 0, -11.12, Vector3(0, 0.12, 0)), true)
+	_seat(kit, "plum", ShipKit.at(0.95, 0, -11.12, Vector3(0, -0.15, 0)))
 	kit.shelf(Vector2(1.2, 0.62), ShipKit.at(-4.52, 0, -8.2, Vector3(0, PI / 2.0, 0)))
 	# A cable that came loose from the port wall.
 	kit.tube("dark", 0.03, [Vector3(-4.8, 2.45, -13), Vector3(-4.7, 2.2, -11.5), Vector3(-4.72, 2.4, -10),
 		Vector3(-4.72, 2.1, -8.9)])
-	kit.mount("Contract terminal", Vector2(1.5, 1.1), ShipKit.at(4.79, 1.55, -10.4, Vector3(0, -PI / 2.0, 0)))
-	kit.mount("Call box switchboard", Vector2(1.2, 0.9), ShipKit.at(3.1, 1.6, -7.2, Vector3(0, PI, 0)))
+	kit.upgrade("switchboard", kit.mount("Call box switchboard", Vector2(1.2, 0.9),
+		ShipKit.at(3.1, 1.6, -7.2, Vector3(0, PI, 0))), _switchboard())
 	kit.sign_plate("Aft to engine room", ShipKit.at(0, 2.74, -7.3, Vector3(0, PI, 0)), Vector2(1.5, 0.24))
 	add_child(kit.build("Dressing"))
 
@@ -38,7 +39,7 @@ func _walls(kit: ShipKit) -> void:
 	# The window interrupts the ribs like a doorway does.
 	kit.bays(fore, "d.....d", "teal", [fore.span(-3.15, 3.15)])
 	kit.bays(port, "dDpbd", "teal")
-	# The open bay is beside the contract terminal's mount, not behind it.
+	# The open bay is beside the contract terminal, not behind it.
 	kit.bays(starboard, "dxpDd", "teal")
 	kit.bays(aft, "dp....bd", "teal", [aft.span(-1.0, 1.0)])
 	for side: ShipKit.Wall in [fore, port, starboard]:
@@ -74,6 +75,19 @@ func _loft(kit: ShipKit) -> void:
 	for x: float in [-2.35, -0.79, 0.79, 2.35]:
 		kit.panel("panel", Vector2(1.44, 3.9), Transform3D(slope, Vector3(x, 4.75, (LOFT_FORE + LOFT_BEND) / 2.0)), 0.035, 0.1)
 	kit.block("frame", Vector3(LOFT_X * 2.0 + 0.1, 0.16, 0.1), ShipKit.at(0, 3.02, LOFT_FORE + 0.02), 0.03)
+
+
+## Where the bridge will call the ship's call boxes from: two rows of plugs.
+func _switchboard() -> Node3D:
+	var kit := ShipKit.new()
+	var size := Vector3(1.2, 0.9, 0.22)
+	var place := ShipKit.at(3.1, 1.6, -7.3)
+	kit.block("bone", size, place)
+	for i in 8:
+		kit.cylinder("cart" if i == 2 else "dark", 0.045, 0.06,
+			ShipKit.at(2.68 + (i % 4) * 0.28, 1.78 - floorf(i / 4.0) * 0.3, -7.43, Vector3(PI / 2.0, 0, 0)))
+	kit.solid(size, place)
+	return kit.build()
 
 
 ## A pilot seat standing on `place`, facing its -Z.

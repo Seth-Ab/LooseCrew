@@ -9,8 +9,8 @@ LooseCrew is a first-person 3D co-op game. Its movement takes inspiration from *
 ## A working voyage
 
 1. **Choose a contract aboard the ship.** A terminal presents several offers. Jobs include deliveries, collections, and distress calls. Some end on arrival. Others require picking something up and bringing it back or taking it to a third location.
-2. **Plot a course.** The crew chooses how to reach the destination. Options could include flying directly, stopping for fuel, jumping between systems, or buying passage through a hyperjump portal. One proposed chart shows fuel cost, known hazards, and available services so the crew can weigh a shortcut against a longer route.
-3. **Prepare and travel.** Load the cargo, secure loose equipment, and check where the tools and tanks are. Quiet stretches give the crew time to move supplies, discuss a detour, or get ready for a hazard. A warning about debris matters more if someone still has time to secure the crate.
+2. **Plot a course.** The crew chooses how to reach the destination. Options could include flying directly, stopping for fuel, jumping between systems, or buying passage through a hyperjump portal. A star chart on the pilot’s desk shows the ship, fuel cost, known hazards, and depots, so the crew can weigh a shortcut against a longer route. The crew plots by hand: one reads a heading from the code book, another sets it on number wheels.
+3. **Prepare and travel.** Load the cargo, secure loose equipment, and check where the tools and tanks are. Leaving is a crew job: tune the signal, balance the burn, and turn two launch keys together. These are short games on physical controls, each possible alone and quicker with two. Doing one well earns something, such as less gas or a quicker start. On the way the crew can fly the ship by hand, and with nobody at the yoke it holds its course. Quiet stretches give the crew time to move supplies, discuss a detour, or get ready for a hazard. A warning about debris matters more if someone still has time to secure the crate.
 4. **Keep the ship running.** Diagnose faults, move equipment, and make repairs while underway. An incident can change what the contract is worth attempting. Continuing, diverting to a depot, and consuming a valuable spare should each be plausible crew decisions.
 5. **Finish the job and collect the reward.** Deliver the cargo, complete the pickup and any subsequent leg, or fulfill the request received at the beacon. Rewards can include funds, useful items, upgrades, or unlocks.
 6. **Decide where to go next.** Refuel at a depot, fly to an upgrade station, or take another job straight from the ship. Most repairs can be completed aboard. There is no central home station or mandatory trip back to a quest giver. The crew lives with its ship between contracts.
@@ -44,7 +44,7 @@ The first ship is **the Jerry-Rig**, a small ship for two or three people. It ha
 
 The Jerry-Rig has a fixed set of rooms:
 
-- **Engine room:** four thruster bays, the gas tank that feeds them, the gravity stabilizer and the other core ship systems. The crew connects each thruster to the tank with a hose. An observation deck looks out over it from the crew deck.
+- **Engine room:** four thruster bays, the gas tank that feeds them, the gravity stabilizer and the other core ship systems. The crew connects each thruster to the tank with a hose. An observation deck looks out over it from the crew deck, with a small electrical room at one end.
 - **Two artillery rooms:** one for each gun, possibly one gun on each side of the ship.
 - **Navigation room:** the bridge, with the navigation chart and the system management screens. A ladder leads straight up to the crew deck.
 - **Utility rooms:** storage, spares and cargo.
@@ -73,6 +73,8 @@ Tools, tanks, cargo, spare parts, and ammunition can share a few actions. Pick s
 The crew's shared funds pay for ship parts, upgrades, fuel and passage. Upgrades are bought where the work can be done. A bigger fuel tank lets the crew accept jobs beyond its old range. Better thrusters shorten a voyage. A hyperjump ticket makes a particular portal route affordable for one trip. Fuel depots keep the ship moving, while shipyards give the crew a destination worth saving for.
 
 Two additional upgrade ideas are a cargo winch that lets one person move a bulky crate in zero gravity and an emergency battery that buys time during a repair. Both change what the crew can accomplish with the ship it already knows.
+
+Two more keep setting off from becoming a chore. A skip panel lets the crew skip a launch game for a penalty that fits it, and a flight computer plays one game of the crew’s choice at an average level, with no bonus and no penalty.
 
 ### Communications
 
@@ -109,7 +111,7 @@ Use a player-hosted session for the prototype. The host resolves gravity changes
 | Two-player movement room | Build a corridor, a shaft, rails, one tank, and a gravity switch. Two friends on separate machines can cross the shaft, recover after a miss, and pass the tank into a socket. Both see who holds it. |
 | One emergency | Connect the navigation room, a utility room, and the engine room. A bridge alarm, tanks, and a spare cartridge give two first-time players enough information and equipment to diagnose and fix a recycler failure. |
 | One complete voyage | Offer jobs aboard, provide a route choice, run the recycler contract, dock, pay the crew, and fit an upgrade at a shipyard. Resume the saved ship and choose the next job. |
-| Repeat voyages | Add distress pickups, breaches, gravity failures, and route-dependent incidents. Check that two players can keep up and three can each find useful work. |
+| Repeat voyages | Add distress pickups, breaches, gravity failures, route-dependent incidents, the launch games and, last, flying by hand. Check that two players can keep up and three can each find useful work. |
 | Combat | Try one encounter with one reloadable gun in its artillery room, then add the second gun. Check whether evasion, reloading, and repairs create interesting choices while the crew still cares about its contract. |
 
-The first design decisions to settle in play are how much control a pilot has between route choices, which grips feel natural on a mouse, and how much information belongs on the bridge versus at the failing machine. How crews handle the tank crossing and the recycler delivery should guide those decisions.
+The first design decisions to settle in play are which grips feel natural on a mouse and how much information belongs on the bridge versus at the failing machine. How crews handle the tank crossing and the recycler delivery should guide those decisions.

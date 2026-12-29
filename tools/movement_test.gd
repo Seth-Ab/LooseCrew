@@ -21,9 +21,32 @@ extends SceneTree
 ## Exits 0 when every phase passes, 1 on the first failure.
 
 const DEFAULT_PORT := 24612
-const OVERALL_TIMEOUT_S := 150.0  # The Jerry-Rig takes about 85 s. Each phase has its own limit too.
+## How fast each push of a zero-g route launches (m/s), whatever PUSH_MAX_SPEED is.
+const ROUTE_PUSH_SPEED := 3.0
+const OVERALL_TIMEOUT_S := 300.0  # The Jerry-Rig takes about 195 s with every upgrade. Each phase has its own limit too.
 const ROOM_MARGIN := 0.05
 const STILL_SPEED := 0.1
+## The even-movement phase: the frame rates it draws at, how long each move settles
+## and is then watched, how far a drawn frame's movement may be off (as a share of
+## an average frame's), and how far a held item or the grip marker may move
+## against the view in a frame (m).
+const DRAWN_FPS: Array[int] = [60, 120, 144]
+const EVEN_MOVES: Array[String] = ["walk", "drift", "rail", "item"]
+const EVEN_SETTLE_S := 0.45
+const EVEN_WATCH_S := 0.3
+const EVEN_TOLERANCE := 0.1
+const VIEW_TOLERANCE := 0.005
+## Climbs onto a deck to watch (_phase_mantle): the frame rate, and what happens.
+## "gravity off" and "black out" happen that many ticks into the climb.
+const MANTLES: Array[Dictionary] = [
+	{"fps": 60}, {"fps": 120, "item": true}, {"fps": 144, "let_go": true},
+	{"fps": 60, "gravity off": 1}, {"fps": 60, "gravity off": 4}, {"fps": 60, "gravity off": 7},
+	# Going over the edge, past the rungs and between the uprights.
+	{"fps": 60, "gravity off": 9}, {"fps": 60, "gravity off": 10}, {"fps": 60, "gravity off": 11},
+	{"fps": 60, "gravity off": 12}, {"fps": 60, "gravity off": 13}, {"fps": 60, "gravity off": 14},
+	{"fps": 60, "gravity off": 16}, {"fps": 60, "black out": 10},
+]
+const MOVE_KEYS: Array[String] = ["move_forward", "move_right", "move_back", "move_left"]
 
 ## Per world: the regions the player's feet must stay in, where each phase
 ## starts ([feet position, yaw]), the stretch of the ladder climb that's timed
@@ -41,17 +64,27 @@ const STILL_SPEED := 0.1
 ## forward to z "walk_to_z", face "back_yaw", back off the edge, grip the ladder
 ## once the feet pass x "grip_x" and climb down to "floor_y".
 ## "zero_g_route" (optional): "start" beside a ladder ([feet position, yaw]), the
-## feet height to pull up to, then legs of [where to push toward, the region the
-## feet must end up in, whether to catch something there or just drift through].
-## "deck_route" (optional): another such route. "railing" (optional): "starts"
-## to walk into a railing from, facing "yaw", staying in "deck", and a floor area
-## "under" the deck that must have "headroom" (m) clear of anything solid.
+## feet height to pull up to ("pull_to_y"), then legs of [where to push toward,
+## the region the feet must end up in, whether to catch something there or just
+## drift through].
+## "deck_route" (optional): another such route. Without "pull_to_y" it starts by
+## gripping the floor at "start", and nothing moves by hand.
+## "railing" (optional): "starts" to walk into a railing from, facing "yaw",
+## staying in "deck", and floor areas "under" the deck that must have "headroom"
+## (m) clear of anything solid.
+## "under_upgraded" is those areas when every upgrade is fitted.
 ## "sealed_from" (optional): eye positions that must see only the ship's inside.
 ## "stabilizer" (optional): the gravity stabilizer's path under Main, "stand"
 ## (feet) to work its controls from, and "aisle": [feet, yaw, the z to walk to],
 ## the way past it.
 ## "engine_reach" (optional): the path under Main of an EngineView, and where to
 ## stand (feet) to reach each bay's port and the hose rack.
+## "lounge" and "desk" (optional): a deck's height "deck_y" and the places to walk to on
+## it ("walk", x and z). A desk also has the "rails" to drift to.
+## "solid" (optional): things nobody can pass through: [name, its two ends seen from
+## above (x and z), the feet positions to move at the middle of it from, and the
+## heights to throw items at it from]. "solid_upgraded" is more of them, there when
+## every upgrade is fitted.
 ## "exterior" (optional): the exterior hull's path under Main, and
 ## "exterior_probe": [from, to] for a ray from outside that must hit it.
 const WORLDS := {
@@ -109,6 +142,8 @@ const WORLDS := {
 		"open_space": [Vector3(3.5, 3.6, 8.05), PI / 2.0],
 		# Facing +z, near the rail's starboard end: the rail is 3.2 m long, and D slides about 2.7 m to -x.
 		"rail_slide": [Vector3(1.3, 0.05, 10.9), PI, "EngineRailStern"],
+		# Facing starboard, so D slides aft, past the fuel pump at z 6.2, and A back.
+		"rail_slide_upgraded": [Vector3(5.97, 0.05, 5.3), -PI / 2.0, "EngineRailStarboard"],
 		# Engine room, under the observation deck, facing the port wall forward of the recycler.
 		"hook_reel": [Vector3(0.5, 0.5, 6.0), PI / 2.0],
 		# Engine room, forward of the gas tank, facing the bow down the hall to the bridge.
@@ -128,6 +163,7 @@ const WORLDS := {
 			# Onto the platform, short of its guard rail.
 			["bridge ladder", Vector3(0.0, 3.55, -5.5), 0.0, 2.1],
 			["observation deck", Vector3(0.0, 3.55, 2.5), PI, 2.6],
+			["electrical room", Vector3(3.0, 3.55, 5.3), -PI / 2.0, 2.6],
 		],
 		"bridge_climb": {
 			"ladder": [Vector3(-2.05, 0.05, -7.7), -PI / 2.0],  # facing +x, at the rungs
@@ -143,7 +179,8 @@ const WORLDS := {
 			"start": [Vector3(-2.05, 0.05, -7.7), -PI / 2.0],
 			"pull_to_y": 3.75,
 			"legs": [
-				[Vector3(-0.1, 4.5, -8.2), AABB(Vector3(-1.5, 3.4, -8.3), Vector3(2.8, 1.4, 1.2)), true],
+				# Right through, past the uprights: the push to the crew hall needs the run.
+				[Vector3(-0.1, 4.5, -8.2), AABB(Vector3(-1.1, 3.4, -8.3), Vector3(2.4, 1.4, 1.2)), true],
 				[Vector3(0.0, 5.4, -5.0), AABB(Vector3(-1.4, 3.4, -6.6), Vector3(2.8, 1.4, 4.0)), true],
 				[Vector3(-0.1, 4.9, -8.2), AABB(Vector3(-1.5, 3.4, -8.3), Vector3(2.8, 1.4, 1.2)), true],
 				[Vector3(-3.0, 4.9, -7.7), AABB(Vector3(-3.2, 2.8, -8.6), Vector3(1.2, 2.0, 1.6)), false],
@@ -152,27 +189,31 @@ const WORLDS := {
 		# The observation deck: walk into the railing at each x, facing the
 		# stern. Over "under", nothing solid is lower than "headroom".
 		"railing": {
-			"starts": [Vector3(-6.3, 3.55, 5.6), Vector3(-1.0, 3.55, 5.0), Vector3(1.5, 3.55, 5.0), Vector3(4.9, 3.55, 5.0)],
+			"starts": [Vector3(-6.3, 3.55, 5.6), Vector3(-1.0, 3.55, 5.0), Vector3(1.0, 3.55, 5.0), Vector3(3.3, 3.55, 5.0)],
 			"yaw": PI,
-			"deck": AABB(Vector3(-6.85, 3.4, 4.15), Vector3(12.35, 1.5, 2.27)),
-			"under": AABB(Vector3(-6.7, 0.0, 4.9), Vector3(9.6, 0.0, 1.5)),  # To the stabilizer.
+			"deck": AABB(Vector3(-6.85, 3.4, 4.15), Vector3(10.8, 1.5, 2.27)),
+			# To the stabilizer, and past it to the starboard wall, under the electrical room.
+			"under": [AABB(Vector3(-6.7, 0.0, 4.9), Vector3(9.6, 0.0, 1.5)), AABB(Vector3(5.6, 0.0, 4.4), Vector3(1.0, 0.0, 2.0))],
+			# Clear of the battery and the fuel pump.
+			"under_upgraded": [AABB(Vector3(-6.1, 0.0, 4.9), Vector3(9.0, 0.0, 1.5)), AABB(Vector3(5.6, 0.0, 4.4), Vector3(0.85, 0.0, 2.0))],
 			"headroom": 3.2,
 		},
-		# From the engine room floor up EngineRailUp and round the deck's open
-		# end. Along the deck and over the railing and the gas tank to the stern,
-		# between the thruster bays, down to the floor, and back the same way.
+		# Push off the engine room floor at the stern to the ceiling, in over the
+		# railing, and along it. In through the electrical room's doorway and
+		# out again, along the deck, and back over the railing and the gas tank to the
+		# stern, between the thruster bays, and down to the floor.
 		"deck_route": {
-			"start": [Vector3(6.05, 0.05, 5.0), -PI / 2.0],
-			"pull_to_y": 3.75,
+			"start": [Vector3(-1.2, 0.05, 10.3), 0.0],
 			"legs": [
-				[Vector3(3.6, 4.6, 6.42), AABB(Vector3(-6.85, 3.4, 4.15), Vector3(12.35, 1.8, 2.27)), true],
-				[Vector3(-2.5, 5.4, 4.15), AABB(Vector3(-6.85, 3.4, 4.15), Vector3(5.85, 1.8, 2.27)), true],
-				[Vector3(-2.6, 6.5, 5.6), AABB(Vector3(-6.85, 3.9, 4.15), Vector3(5.85, 1.3, 2.27)), true],
+				[Vector3(-1.2, 6.5, 9.6), AABB(Vector3(-2.45, 3.8, 8.0), Vector3(4.9, 1.4, 3.0)), true],
+				[Vector3(-1.6, 6.3, 4.15), AABB(Vector3(-6.85, 3.4, 4.15), Vector3(5.85, 1.8, 2.0)), true],
+				[Vector3(3.2, 4.6, 6.42), AABB(Vector3(2.2, 3.4, 4.8), Vector3(1.7, 1.8, 1.62)), true],
+				[Vector3(5.5, 5.3, 4.6), AABB(Vector3(4.6, 3.4, 4.4), Vector3(1.9, 0.9, 2.0)), true],
+				[Vector3(2.5, 5.1, 6.0), AABB(Vector3(-6.85, 3.4, 4.15), Vector3(10.6, 1.8, 2.27)), true],  # It slides a long way.
+				[Vector3(-2.6, 6.5, 5.9), AABB(Vector3(-6.85, 3.9, 4.15), Vector3(5.85, 1.3, 2.27)), true],
 				[Vector3(-0.8, 6.5, 5.6), AABB(Vector3(-2.4, 3.9, 4.15), Vector3(2.4, 1.3, 2.27)), true],
 				[Vector3(-1.2, 6.3, 11.85), AABB(Vector3(-2.45, 3.0, 9.5), Vector3(4.9, 2.2, 2.35)), true],
 				[Vector3(-1.2, 0.0, 10.3), AABB(Vector3(-2.45, -0.1, 9.06), Vector3(4.9, 1.2, 2.8)), true],
-				[Vector3(-1.2, 6.5, 9.6), AABB(Vector3(-2.45, 3.8, 8.0), Vector3(4.9, 1.4, 3.0)), true],
-				[Vector3(-1.6, 6.3, 4.15), AABB(Vector3(-6.85, 3.4, 4.15), Vector3(5.85, 1.8, 2.0)), true],
 			],
 		},
 		"sealed_from": [
@@ -181,7 +222,9 @@ const WORLDS := {
 			Vector3(3.0, 4.5, -9.5), Vector3(-2.35, 1.6, -7.7), Vector3(0.0, 1.6, -11.0),
 			# Round the observation deck's doorway, in it, and under the deck.
 			Vector3(0.0, 5.1, 2.5), Vector3(0.0, 5.1, 3.75), Vector3(-0.8, 3.6, 3.75), Vector3(0.8, 5.85, 3.75),
-			Vector3(0.0, 5.1, 5.2), Vector3(-6.5, 6.3, 4.4), Vector3(6.2, 4.5, 4.6), Vector3(0.0, 1.6, 5.2),
+			Vector3(0.0, 5.1, 5.2), Vector3(-6.5, 6.3, 4.4), Vector3(0.0, 1.6, 5.2),
+			# In the electrical room, at its window and in its corners, and under it.
+			Vector3(5.2, 5.1, 5.4), Vector3(5.1, 5.1, 6.3), Vector3(6.7, 3.6, 6.3), Vector3(4.15, 6.4, 6.3), Vector3(6.7, 5.9, 4.3), Vector3(6.2, 1.6, 4.6),
 		],
 		"stabilizer": {
 			"view": "World/Rooms/EngineRoom/GravityStabilizer",
@@ -201,6 +244,25 @@ const WORLDS := {
 			"walk": [Vector2(0.0, -3.0), Vector2(0.6, -0.6), Vector2(5.1, -0.6), Vector2(5.1, 1.6), Vector2(5.1, -0.6), Vector2(0.6, 0.6), Vector2(0.6, 2.4)],
 			"tops": [["the table", Vector2(5.85, 2.6), 0.785], ["the aft stool", Vector2(4.9, 2.9), 0.465], ["the fore stool", Vector2(5.9, 1.75), 0.465]],
 		},
+		# From where the chart's user stands, behind the seats, to where the signal's
+		# does, and back. Then each wing's rail, and where to drift to it from (feet).
+		"desk": {
+			"deck_y": 0.0,
+			"walk": [Vector2(-1.67, -11.5), Vector2(-1.75, -10.35), Vector2(1.75, -10.35), Vector2(1.67, -11.5), Vector2(1.75, -10.35), Vector2(-1.75, -10.35)],
+			"rails": [["DeskRailPort", Vector3(-1.2, 0.5, -9.4)], ["DeskRailStarboard", Vector3(1.2, 0.5, -9.4)]],
+		},
+		# The bridge ladder from the bridge, from under the platform, and close to
+		# the wall on both sides. A height between two rungs, and one at a rung.
+		"solid": [
+			["the bridge ladder", Vector2(-1.6, -8.2), Vector2(-1.6, -7.25),
+				[Vector3(-2.7, 0.05, -7.7), Vector3(-0.5, 0.05, -7.7), Vector3(-2.7, 0.05, -7.5),
+				Vector3(-0.5, 0.05, -7.5), Vector3(-2.7, 1.4, -8.0), Vector3(-0.5, 1.4, -8.0)], [1.19, 1.34]],
+		],
+		# The hook, and the cable over it.
+		"solid_upgraded": [
+			["the winch", Vector2(4.95, 0.6), Vector2(4.95, 0.6),
+				[Vector3(3.8, 0.05, 0.6), Vector3(4.95, 0.05, 1.8), Vector3(4.95, 0.8, 1.8)], [1.37, 1.9]],
+		],
 		# scenes/ship/jerry_rig_exterior.tscn. The probe comes down onto the
 		# spine over the crew deck.
 		"exterior": "World/Exterior",
@@ -218,6 +280,7 @@ var _phases: Array = []
 var _run_name := ""  # The world, and the engine preset if there's one.
 var _world := "test_room"
 var _preset := ""
+var _upgraded := false  # --upgrades=all
 var W: Dictionary  # WORLDS[_world]
 var _phase := -1
 var _phase_t := 0.0
@@ -240,18 +303,28 @@ func _initialize() -> void:
 			_world = arg.trim_prefix("--world=")
 		elif arg.begins_with("--engine-preset="):
 			_preset = arg.trim_prefix("--engine-preset=")
+		elif arg == "--upgrades=all":
+			_upgraded = true
 	if not WORLDS.has(_world):
 		printerr("FAIL: no movement config for world '%s'" % _world)
 		quit(1)
 		return
 	W = WORLDS[_world]
 	_run_name = _world if _preset == "" else "%s, %s engines" % [_world, _preset]
+	if _upgraded:
+		_run_name += ", all upgrades"
 	print("WORLD %s" % _run_name)
 	_phases = [
 		["ladder climb and mantle (gravity on)", 8.0, _phase_ladder.bind(W)],
-		["floor grip stores no speed (zero-g)", 4.0, _phase_floor_grip],
+		["the climb onto the deck: smooth, item in hand, gravity off and a blackout partway", 30.0,
+			_phase_mantle.bind(W)],
+		["no push off the ladder with gravity on, nor from a charge started in zero-g", 8.0,
+			_phase_no_push.bind(W)],
+		["floor grip holds still under WASD and stores no speed (zero-g)", 6.0, _phase_floor_grip],
+		["a tap of Space pushes off at the lowest speed (zero-g)", 4.0, _phase_push_tap],
 		["charged push up the shaft and catch", 8.0, _phase_push],
 		["thruster pulse and cooldown", 5.0, _phase_thruster],
+		["the view and loose items move evenly at %s fps" % ", ".join(DRAWN_FPS), 20.0, _phase_even_frames],
 		["slide along a rail across the view with D and A (gravity on)", 6.0,
 			_phase_rail_slide.bind(true)],
 		["slide along a rail across the view with D and A (zero-g)", 6.0,
@@ -267,6 +340,8 @@ func _initialize() -> void:
 		["no jetpack: WASD, Ctrl and Q do nothing while drifting, Space still pulses", 3.0,
 			_phase_no_jetpack],
 	]
+	if _upgraded:
+		_phases.append(["slide along the rail under the fuel pump (zero-g)", 6.0, _phase_rail_slide.bind(false, "rail_slide_upgraded")])
 	if W.has("engine_reach"):
 		_phases.append(["engines: every port and the hose rack are in reach, standing (gravity on)", 8.0, _phase_engine_reach])
 	if W.has("stabilizer"):
@@ -278,17 +353,28 @@ func _initialize() -> void:
 	if W.has("bridge_climb"):
 		_phases.append(["bridge ladder: climb and mantle onto the platform (gravity on)", 8.0,
 			_phase_ladder.bind(W.bridge_climb)])
+		_phases.append(["bridge ladder: the climb onto the platform: smooth, item in hand, gravity off and a blackout partway", 30.0,
+			_phase_mantle.bind(W.bridge_climb)])
+		_phases.append(["bridge ladder: no push off it with gravity on", 8.0, _phase_no_push.bind(W.bridge_climb)])
 		_phases.append(["bridge ladder: from the crew hall back down (gravity on)", 10.0, _phase_descent])
 	if W.has("zero_g_route"):
 		_phases.append(["bridge ladder: pull up, through to the crew hall and back (zero-g)", 20.0,
 			_phase_zero_g_route.bind(W.zero_g_route)])
+	if W.has("solid"):
+		var solid: Array = W.solid + (W.solid_upgraded if _upgraded else [])
+		for gravity: bool in [true, false]:
+			_phases.append(["nobody passes through %s (%s)" % [" or ".join(solid.map(func(thing: Array) -> String: return thing[0])),
+				"gravity on" if gravity else "zero-g"], 25.0, _phase_solid.bind(gravity, solid)])
 	if W.has("deck_route"):
-		_phases.append(["observation deck: round the open end and over the railing (zero-g)", 30.0,
+		_phases.append(["observation deck: over the railing, into the electrical room and back (zero-g)", 35.0,
 			_phase_zero_g_route.bind(W.deck_route)])
 	if W.has("railing"):
 		_phases.append(["observation deck: the railing holds, with headroom below (gravity on)", 20.0, _phase_railing])
 	if W.has("lounge"):
-		_phases.append(["crew deck: walk round the hatch to the lounge and back (gravity on)", 15.0, _phase_lounge])
+		_phases.append(["crew deck: walk round the hatch to the lounge and back (gravity on)", 15.0, _phase_walk.bind(W.lounge)])
+	if W.has("desk"):
+		_phases.append(["pilot's desk: from one wing to the other, behind the seats (gravity on)", 10.0, _phase_walk.bind(W.desk)])
+		_phases.append(["pilot's desk: drift to each wing's rail and hold it (zero-g)", 12.0, _phase_desk_rails])
 	if W.has("doorways"):
 		_phases.append(["walk through every doorway and back (gravity on)", 30.0, _phase_doorways])
 	_phases.append(["grappling hook: fire at a wall, coast, fire again and reel in (zero-g)", 10.0,
@@ -364,7 +450,7 @@ func _next_phase() -> void:
 # The first call has _d empty, which is where setup happens.
 
 ## Gravity on: grip the shaft ladder with W held, climb at CLIMB_SPEED, then
-## step onto the upper deck at the top.
+## climb onto the upper deck at the top.
 func _phase_ladder(_delta: float, climb: Dictionary) -> bool:
 	if _d.is_empty():
 		_set_gravity(true)
@@ -382,10 +468,16 @@ func _phase_ladder(_delta: float, climb: Dictionary) -> bool:
 				_d.stage = "climb"
 				_d.waiting = "the climb to reach y=%.1f" % climb.climb_timed.y
 		"climb":
+			if _player._mantle:
+				if not _d.has("t8"):
+					return _fail("mantled at y=%.2f before the climb was measured" % pos.y)
+				_d.stage = "mantle"
+				_d.mantle_t = _phase_t
+				_d.last = pos
+				_d.waiting = "the end of the climb onto the deck"
+				return false
 			if not _player.is_gripping():
-				if pos.y < climb.deck_floor_y - 1.0:
-					return _fail("let go of the ladder at y=%.2f" % pos.y)
-				return _check_mantle(pos, climb)
+				return _fail("let go of the ladder at y=%.2f" % pos.y)
 			if pos.y >= climb.climb_timed.x and not _d.has("t3"):
 				_d.t3 = _phase_t
 			if pos.y >= climb.climb_timed.y and not _d.has("t8"):
@@ -395,6 +487,11 @@ func _phase_ladder(_delta: float, climb: Dictionary) -> bool:
 				print("  climb speed %.2f m/s (CLIMB_SPEED %.1f)" % [speed, P.CLIMB_SPEED])
 				_d.t8 = _phase_t
 				_d.waiting = "the mantle at the top"
+		"mantle":
+			if not _check_mantle_tick(pos):
+				return false
+			if _player._mantle == null:
+				return _check_mantle(pos, climb)
 		"standing":
 			if pos.y < climb.deck_floor_y - 0.15:
 				return _fail("fell back off the deck to y=%.2f" % pos.y)
@@ -405,21 +502,236 @@ func _phase_ladder(_delta: float, climb: Dictionary) -> bool:
 	return false
 
 
+## No tick of the climb may move the feet further than its top speed allows.
+func _check_mantle_tick(pos: Vector3) -> bool:
+	var moved: float = pos.distance_to(_d.last)
+	_d.last = pos
+	_d.fastest = maxf(_d.get("fastest", 0.0), moved)
+	if moved > P.MANTLE_SPEED / Engine.physics_ticks_per_second + 0.001:
+		return _fail("moved %.2f m in one tick of the climb onto the deck" % moved)
+	return true
+
+
 func _check_mantle(pos: Vector3, climb: Dictionary) -> bool:
-	if not _d.has("t8"):
-		return _fail("mantled at y=%.2f before the climb was measured" % pos.y)
 	if absf(pos.y - climb.deck_floor_y) > 0.2:
 		return _fail("mantle put the feet at y=%.2f, expected ~%.1f" % [pos.y, climb.deck_floor_y])
 	if not climb.mantle_area.has_point(pos):
 		return _fail("mantle put the feet at %s, inside a wall or off the deck (expected in %s)" % [
 			_fmt(pos), climb.mantle_area])
-	print("  mantled onto the deck at %s" % _fmt(pos))
+	var took: float = _phase_t - _d.mantle_t
+	print("  mantled onto the deck at %s in %.2f s, at most %.3f m a tick" % [_fmt(pos), took, _d.fastest])
+	if took < 0.25 or took > 0.45:
+		return _fail("the climb onto the deck took %.2f s, expected 0.3 to 0.4" % took)
 	Input.action_release("move_forward")
 	Input.action_release("grip")
 	_d.stage = "standing"
 	_d.mantle_t = _phase_t
 	_d.waiting = "the player to settle on the deck"
 	return false
+
+
+## Climb onto the deck again and again, once per entry of MANTLES, looking around
+## meanwhile. The drawn view must keep moving, by no more than the climb's top speed
+## in any frame. The player must end up standing on the deck, or drifting clear of
+## everything solid if gravity went off, or where a blackout wakes them.
+func _phase_mantle(_delta: float, climb: Dictionary) -> bool:
+	if _d.is_empty():
+		_d.watcher = FrameWatcher.new()
+		_d.watcher.watch = _watch_mantle
+		_d.watcher.process_priority = 10000
+		root.add_child(_d.watcher)
+		_d.i = 0
+		_d.stage = "start"
+	var pos := _player.global_position
+	var case: Dictionary = MANTLES[_d.i]
+	match _d.stage:
+		"start":
+			_release_all()
+			Engine.max_fps = case.fps
+			if case.has("item"):
+				if _take_hook() == null:
+					return false
+			elif _player.held_item():
+				_player.held_item().request_release(_player.hand_transform(), Vector3.ZERO)
+			_set_gravity(true)
+			var foot: Vector3 = climb.ladder[0]
+			_teleport(Vector3(foot.x, climb.deck_floor_y - 2.2, foot.z), climb.ladder[1], 0.0)
+			Input.action_press("grip")
+			Input.action_press("move_forward")
+			_d.ticks = 0
+			_d.frames = 0
+			_d.erase("seen")
+			_d.stage = "climb"
+			_d.waiting = "the climb with %s" % case
+		"climb":
+			if _player._mantle:
+				_d.stage = "mantle"
+				_d.last = pos
+		"mantle":
+			_d.ticks += 1
+			if case.has("black out") and _d.ticks == case["black out"]:
+				_player.black_out(climb.ladder[0])
+				_release_all()
+			if _player.is_blacked_out():
+				_d.stage = "after"
+				_d.stage_t = _phase_t
+				return false
+			if not _check_mantle_tick(pos):
+				return false
+			_player.rotate_y(0.02)  # Looking around doesn't bend the climb.
+			if case.has("let_go") and _d.ticks == 3:
+				_release_all()
+			if case.has("gravity off") and _d.ticks == case["gravity off"]:
+				_set_gravity(false)
+			if _player._mantle == null:
+				# Not for a climb cut short, which draws only a few.
+				if _d.ticks > 15 and _d.frames < _d.ticks * case.fps / 60 * 0.5:
+					return _fail("drew only %d frames in %d ticks at %d fps" % [_d.frames, _d.ticks, case.fps])
+				if case.has("gravity off"):
+					if _player.velocity.length() > P.CLIMB_SPEED + 0.01:
+						return _fail("drifts off at %.2f m/s with %s" % [_player.velocity.length(), case])
+				elif not climb.mantle_area.has_point(pos):
+					return _fail("ended at %s with %s" % [_fmt(pos), case])
+				_release_all()
+				_d.stage = "after"
+				_d.stage_t = _phase_t
+		"after":
+			if case.has("gravity off") and not _player._fits(pos, false):
+				return _fail("in something solid at %s with %s" % [_fmt(pos), case])
+			var wait := 0.5 + (_blackout_s() if case.has("black out") else 0.0)
+			if _phase_t - _d.stage_t < wait:
+				return false
+			if case.has("black out"):
+				if _player.is_blacked_out() or pos.distance_to(climb.ladder[0]) > 0.1:
+					return _fail("woke up at %s, expected %s" % [_fmt(pos), _fmt(climb.ladder[0])])
+			elif case.has("gravity off"):
+				if _player.is_gripping() or _player._mantle:
+					return _fail("still holding on with %s" % case)
+				var ahead := Vector3.FORWARD.rotated(Vector3.UP, climb.ladder[1]) * 0.3
+				if _player.test_move(_player.global_transform, ahead) and _player.test_move(_player.global_transform, -ahead):
+					return _fail("stuck at %s with %s" % [_fmt(pos), case])
+			elif not _player.is_on_floor() or absf(pos.y - climb.deck_floor_y) > 0.1:
+				return _fail("not standing on the deck, at %s, with %s" % [_fmt(pos), case])
+			print("  %s: ended at %s" % [case, _fmt(pos)])
+			_d.i += 1
+			_d.stage = "start"
+			if _d.i == MANTLES.size():
+				Engine.max_fps = 0
+				_d.watcher.queue_free()
+				return true
+	return false
+
+
+func _blackout_s() -> float:
+	return load("res://scripts/ship/life_support.gd").BLACKOUT_S
+
+
+func _watch_mantle(delta: float) -> void:
+	if _done or _d.get("stage", "") != "mantle" or _player._mantle == null:
+		return
+	var at := _camera.global_position
+	if _d.has("seen"):
+		var speed := at.distance_to(_d.seen) / delta
+		_d.frames += 1
+		if speed > P.MANTLE_SPEED * (1.0 + EVEN_TOLERANCE) or speed < 1.0:
+			_fail("the view moved at %.1f m/s in a frame of the climb with %s" % [speed, MANTLES[_d.i]])
+	_d.seen = at
+
+
+## Holding on partway up a ladder, looking up: Space held for a full charge and
+## let go must neither charge nor launch with gravity on. Then a charge started
+## in zero-g must be gone once gravity comes on, both when Space is let go right
+## then and when it's held until gravity is off again.
+func _phase_no_push(_delta: float, climb: Dictionary) -> bool:
+	if _d.is_empty():
+		_set_gravity(true)
+		_teleport(climb.ladder[0], climb.ladder[1], 0.0)
+		Input.action_press("grip")
+		Input.action_press("move_forward")
+		_d.stage = "climb"
+		_d.waiting = "the climb to y=%.1f" % climb.climb_timed.x
+	var pos := _player.global_position
+	var t: float = _phase_t - _d.get("stage_t", 0.0)
+	if _d.stage == "climb":
+		if pos.y >= climb.climb_timed.x:
+			Input.action_release("move_forward")
+			_head.rotation.x = deg_to_rad(80.0)  # up the ladder
+			_no_push_stage("settle", "the grip to settle")
+		return false
+	if not _player.is_gripping() or _player._grip_rail == null:
+		return _fail("let go of the ladder during '%s'" % _d.stage)
+	if _d.has("from"):
+		if pos.distance_to(_d.from) > 0.05:
+			return _fail("moved %.2f m up the ladder during '%s'" % [pos.y - _d.from.y, _d.stage])
+		if _player.velocity.length() > STILL_SPEED:
+			return _fail("velocity %.2f m/s during '%s'" % [_player.velocity.length(), _d.stage])
+	var hud: Dictionary = _player.hud_state()
+	var charging: bool = hud.charge >= 0.0
+	var offered: bool = hud.status.contains("Space to push")
+	# Gravity and input changes take a frame to reach the player.
+	if t > 0.1:
+		var zero_g: bool = _d.stage in ["charge in zero-g", "charge again", "gravity off again", "let go in zero-g"]
+		if offered != zero_g:
+			return _fail("the HUD %s the push during '%s'" % ["offers" if offered else "doesn't offer", _d.stage])
+		if charging != (_d.stage in ["charge in zero-g", "charge again"]):
+			return _fail("the push is %s during '%s'" % ["charging" if charging else "not charging", _d.stage])
+	match _d.stage:
+		"settle":
+			if t > 0.5:
+				_d.from = pos
+				Input.action_press("push")
+				_no_push_stage("hold Space", "Space held with gravity on")
+		"hold Space":
+			if t > P.CHARGE_TIME_S + 0.15:
+				Input.action_release("push")
+				_no_push_stage("let go", "Space let go with gravity on")
+		"let go":
+			if t > 0.4:
+				_set_gravity(false)
+				_no_push_stage("zero-g", "gravity off")
+		"zero-g":
+			if t > 0.05:
+				Input.action_press("push")
+				_no_push_stage("charge in zero-g", "a charge in zero-g")
+		"charge in zero-g":
+			if t > 0.3:
+				_set_gravity(true)
+				_no_push_stage("gravity on", "gravity to drop the charge")
+		"gravity on":
+			if t > 0.2:
+				Input.action_release("push")
+				_no_push_stage("let go after the charge", "Space let go after gravity came on")
+		"let go after the charge":
+			if t > 0.4:
+				_set_gravity(false)
+				_no_push_stage("zero-g again", "gravity off")
+		"zero-g again":
+			if t > 0.05:
+				Input.action_press("push")
+				_no_push_stage("charge again", "a second charge in zero-g")
+		"charge again":
+			if t > 0.3:
+				_set_gravity(true)
+				_no_push_stage("gravity on again", "gravity to drop the second charge")
+		"gravity on again":
+			if t > 0.2:
+				_set_gravity(false)
+				_no_push_stage("gravity off again", "gravity off with Space still held")
+		"gravity off again":
+			if t > 0.2:
+				Input.action_release("push")
+				_no_push_stage("let go in zero-g", "Space let go in zero-g")
+		"let go in zero-g":
+			if t > 0.4:
+				print("  held on at %s throughout" % _fmt(pos))
+				return true
+	return false
+
+
+func _no_push_stage(stage: String, waiting: String) -> void:
+	_d.stage = stage
+	_d.stage_t = _phase_t
+	_d.waiting = waiting
 
 
 ## Gravity on: from the crew hall, walk through the opening onto the platform,
@@ -476,15 +788,23 @@ func _phase_descent(_delta: float) -> bool:
 func _phase_zero_g_route(_delta: float, route: Dictionary) -> bool:
 	if _d.is_empty():
 		_set_gravity(false)
-		_teleport(route.start[0], route.start[1], 0.0)
+		var pull: bool = route.has("pull_to_y")
+		_teleport(route.start[0], route.start[1], 0.0 if pull else deg_to_rad(-80.0))
 		Input.action_press("grip")
-		Input.action_press("move_forward")
-		_d.stage = "pull"
+		if pull:
+			Input.action_press("move_forward")
+		_d.stage = "pull" if pull else "floor"
 		_d.leg = -1
-		_d.waiting = "the pull up the ladder"
+		_d.waiting = "the pull up the ladder" if pull else "a floor grip"
 	var pos := _player.global_position
 	var t: float = _phase_t - _d.get("stage_t", 0.0)
 	match _d.stage:
+		"floor":
+			if _player.is_gripping():
+				if _player._grip_rail != null:
+					return _fail("gripped a rail instead of the floor")
+				_d.stage = "rest"
+				_d.stage_t = _phase_t
 		"pull":
 			if pos.y >= route.pull_to_y:
 				Input.action_release("move_forward")
@@ -509,7 +829,7 @@ func _phase_zero_g_route(_delta: float, route: Dictionary) -> bool:
 				_d.stage_t = _phase_t
 				_d.waiting = "the push of leg %d" % _d.leg
 		"charge":
-			if t > 0.2:
+			if t > P.CHARGE_TIME_S * inverse_lerp(P.PUSH_MIN_SPEED, P.PUSH_MAX_SPEED, ROUTE_PUSH_SPEED):
 				Input.action_release("push")
 				_d.stage = "flight"
 				_d.stage_t = _phase_t
@@ -533,6 +853,108 @@ func _phase_zero_g_route(_delta: float, route: Dictionary) -> bool:
 	return false
 
 
+## Move at each solid thing from each of its starts, walking or adrift, then away
+## again: the body must reach it, never get into it and come away freely. Then
+## items are thrown at it, end on and side on, which must stay on their side of it.
+func _phase_solid(_delta: float, gravity: bool, things: Array) -> bool:
+	const TOWARD_S := 0.5
+	const AWAY_S := 0.35
+	const THROW_S := 0.35
+	const THROWN: Array[String] = ["AirTank1", "Cartridge2"]
+	if _d.is_empty():
+		_set_gravity(gravity)
+		_d.runs = []
+		for thing: Array in things:
+			var middle: Vector2 = (thing[1] + thing[2]) / 2.0
+			for start: Vector3 in thing[3]:
+				# Straight at a ladder, at whatever part of it is in front of the start.
+				var to := Geometry2D.get_closest_point_to_segment(Vector2(start.x, start.z), thing[1], thing[2])
+				_d.runs.append({"thing": thing, "from": start, "to": to})
+			for item_name in THROWN:
+				for height: float in thing[4]:
+					for end_on: bool in [false, true]:
+						for side: float in [-1.0, 1.0]:
+							_d.runs.append({"thing": thing, "item": item_name, "end_on": end_on, "to": middle,
+								"from": Vector3(middle.x + side * 0.7, height, middle.y)})
+		_d.i = -1
+		_d.stage = "next"
+	var t: float = _phase_t - _d.get("stage_t", 0.0)
+	if _d.stage != "next":
+		var run: Dictionary = _d.runs[_d.i]
+		var body: Node3D = _d.item if run.has("item") else _player
+		var at := Vector2(body.global_position.x, body.global_position.z)
+		var from := Vector2(run.from.x, run.from.z)
+		var dir: Vector2 = (run.to - from).normalized()
+		var nearest := Geometry2D.get_closest_point_to_segment(at, run.thing[1], run.thing[2])
+		var off := at.distance_to(nearest)
+		_d.closest = minf(_d.closest, off)
+		if run.has("item"):
+			# Past it, within its width: it went through. Beside it is a miss.
+			if (at - run.to).dot(dir) > 0.0 and absf((at - nearest).dot(dir.orthogonal())) < 0.02:
+				return _fail("%s went through %s at %s" % [run.item, run.thing[0], _fmt(body.global_position)])
+			if t > THROW_S:
+				if _d.closest > 0.4:
+					return _fail("%s never reached %s (%.2f m)" % [run.item, run.thing[0], _d.closest])
+				_d.stage = "next"
+		else:
+			if off < 0.33:
+				return _fail("the player got into %s: %.2f m from it at %s" % [run.thing[0], off, _fmt(_player.global_position)])
+			if _d.stage == "toward" and t > TOWARD_S:
+				if _d.closest > 0.5:
+					return _fail("never reached %s from %s (%.2f m)" % [run.thing[0], _fmt(run.from), _d.closest])
+				Input.action_release("move_forward")
+				if gravity:
+					Input.action_press("move_back")
+				else:
+					_player.velocity = Vector3(-dir.x, 0.0, -dir.y) * 3.0
+				_d.left_from = at
+				_d.stage = "away"
+				_d.stage_t = _phase_t
+			elif _d.stage == "away" and t > AWAY_S:
+				Input.action_release("move_back")
+				if (at - _d.left_from).dot(-dir) < 0.6:
+					return _fail("stuck at %s, at %s" % [run.thing[0], _fmt(_player.global_position)])
+				_d.stage = "next"
+	if _d.stage == "next":
+		_d.i += 1
+		if _d.i == _d.runs.size():
+			print("  %d walks or drifts and throws all stopped" % _d.runs.size())
+			return true
+		var run: Dictionary = _d.runs[_d.i]
+		var dir: Vector2 = (run.to - Vector2(run.from.x, run.from.z)).normalized()
+		_d.closest = INF
+		_d.stage_t = _phase_t
+		_d.waiting = "%s at %s" % [run.get("item", "the player"), run.thing[0]]
+		if run.has("item"):
+			_d.item = root.get_node_or_null("Main/Items/" + run.item)
+			if _d.item == null:
+				return _fail("no %s under Main/Items" % run.item)
+			if not _throw(_d.item, run.from, Vector3(dir.x, 0.0, dir.y), run.end_on):
+				return false
+			_d.stage = "thrown"
+		else:
+			_teleport(run.from, atan2(-dir.x, -dir.y), 0.0)
+			if gravity:
+				Input.action_press("move_forward")
+			else:
+				_player.velocity = Vector3(dir.x, 0.0, dir.y) * 3.0
+			_d.stage = "toward"
+	return false
+
+
+## The player, out of the way, takes `item` and throws it from `from`, upright or
+## with its long side along the throw.
+func _throw(item: Node3D, from: Vector3, dir: Vector3, end_on: bool) -> bool:
+	_teleport(from - dir * 1.2 + Vector3.DOWN * from.y, atan2(-dir.x, -dir.z), 0.0)
+	item.global_position = _camera.global_position - _camera.global_basis.z * 0.5
+	item.request_pickup()
+	if _player.held_item() != item:
+		return _fail("the host didn't hand %s to the player" % item.name)
+	var turn := Basis(Quaternion(Vector3.UP, dir)) if end_on else Basis.IDENTITY
+	item.request_release(Transform3D(turn, from), dir * P.THROW_MAX_SPEED)
+	return true
+
+
 ## Gravity on: from each start, walk at the railing for a while. The feet must
 ## reach it and stay on the deck. (A running jump does clear it.)
 func _phase_railing(_delta: float) -> bool:
@@ -540,13 +962,13 @@ func _phase_railing(_delta: float) -> bool:
 	if _d.is_empty():
 		_set_gravity(true)
 		var space := _player.get_world_3d().direct_space_state
-		var under: AABB = railing.under
-		for i in 25:
-			for j in 5:
-				var from := under.position + under.size * Vector3(i / 24.0, 0, j / 4.0) + Vector3.UP * 1.0
-				var up := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.UP * 6.0, P.LAYER_WORLD))
-				if up.is_empty() or up.position.y < railing.headroom or up.position.y > W.deck_floor_y:
-					return _fail("over %s the deck is %s" % [_fmt(from), "missing" if up.is_empty() else "at y=%.2f" % up.position.y])
+		for under: AABB in railing.under_upgraded if _upgraded else railing.under:
+			for i in 25:
+				for j in 5:
+					var from := under.position + under.size * Vector3(i / 24.0, 0, j / 4.0) + Vector3.UP * 1.0
+					var up := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.UP * 6.0, P.LAYER_WORLD))
+					if up.is_empty() or up.position.y < railing.headroom or up.position.y > W.deck_floor_y:
+						return _fail("over %s the deck is %s" % [_fmt(from), "missing" if up.is_empty() else "at y=%.2f" % up.position.y])
 		_d.i = -1
 		_d.stage_t = -INF
 		_d.waiting = "the walk into the railing"
@@ -569,7 +991,9 @@ func _phase_railing(_delta: float) -> bool:
 
 
 ## Gravity off: grip the floor you're pressed against. The spring pulls you
-## into it, and none of that may build up as velocity.
+## into it, and none of that may build up as velocity. Holding each movement
+## key must move neither the grip point nor the player: only rails can be
+## pulled along. The HUD must not offer it either.
 func _phase_floor_grip(_delta: float) -> bool:
 	if _d.is_empty():
 		_set_gravity(false)
@@ -595,7 +1019,32 @@ func _phase_floor_grip(_delta: float) -> bool:
 				return _fail("crewmates see the palm %.3f m off the floor, expected %.3f" % [lift, ShipKit.PANEL_DEPTH])
 			if held > 0.4 and speed > STILL_SPEED:
 				return _fail("velocity %.2f m/s while gripping the floor (stored-up speed)" % speed)
-			if held > 1.0:
+			if held <= 0.4:
+				return false
+			if not _d.has("grip_point"):
+				_d.grip_point = _player._grip_point
+				_d.from = _player.global_position
+				_d.key = -1
+				_d.key_t = -INF
+				var status: String = _player.hud_state().status
+				if status.contains("WASD") or not status.contains("Space to push"):
+					return _fail("the HUD says '%s' on a surface, expected the push and no WASD" % status)
+			var key: String = MOVE_KEYS[_d.key] if _d.key >= 0 else "no key"
+			var slid: float = _player._grip_point.distance_to(_d.grip_point)
+			if slid > 0.001:
+				return _fail("the grip point moved %.2f m along the floor with %s held" % [slid, key])
+			var dragged: float = _player.global_position.distance_to(_d.from)
+			if dragged > 0.05:
+				return _fail("moved %.2f m while gripping the floor with %s held" % [dragged, key])
+			if _phase_t - _d.key_t > 0.4:
+				if _d.key >= 0:
+					Input.action_release(key)
+				_d.key += 1
+				_d.key_t = _phase_t
+				if _d.key < MOVE_KEYS.size():
+					Input.action_press(MOVE_KEYS[_d.key])
+					return false
+				print("  held still at %s under each movement key" % _fmt(_player.global_position))
 				Input.action_release("grip")
 				_d.stage = "released"
 				_d.release_t = _phase_t
@@ -608,6 +1057,35 @@ func _phase_floor_grip(_delta: float) -> bool:
 				var moved: float = _player.global_position.distance_to(_d.release_pos)
 				if moved > STILL_SPEED:
 					return _fail("drifted %.2f m after letting go of the floor" % moved)
+				return true
+	return false
+
+
+## Gravity off: tap Space while gripping the shaft floor, looking up. The launch
+## is PUSH_MIN_SPEED plus at most the few ticks the tap charged for.
+func _phase_push_tap(_delta: float) -> bool:
+	if _d.is_empty():
+		_set_gravity(false)
+		_teleport(W.shaft_floor[0], W.shaft_floor[1], deg_to_rad(-80.0))
+		Input.action_press("grip")
+		_d.stage = "catch"
+		_d.waiting = "a floor grip"
+	match _d.stage:
+		"catch":
+			if _player.is_gripping():
+				_head.rotation.x = deg_to_rad(85.0)  # look up the shaft
+				Input.action_press("push")
+				_d.stage = "tap"
+				_d.tap_t = _phase_t
+				_d.waiting = "the launch"
+		"tap":
+			if _phase_t > _d.tap_t:
+				Input.action_release("push")
+			if not _player.is_gripping():
+				var speed := _player.velocity.length()
+				if speed < P.PUSH_MIN_SPEED - 0.01 or speed > P.PUSH_MIN_SPEED + 0.25:
+					return _fail("a tap pushed off at %.2f m/s, expected ~%.1f" % [speed, P.PUSH_MIN_SPEED])
+				print("  a tap pushed off at %.2f m/s (PUSH_MIN_SPEED %.1f)" % [speed, P.PUSH_MIN_SPEED])
 				return true
 	return false
 
@@ -744,8 +1222,8 @@ func _phase_thruster(_delta: float) -> bool:
 ## Grip a horizontal rail across the view. W must not move the player along it.
 ## D must slide them right along it at about CLIMB_SPEED, and A left, without
 ## losing the rail.
-func _phase_rail_slide(_delta: float, gravity: bool) -> bool:
-	var slide: Array = W.rail_slide
+func _phase_rail_slide(_delta: float, gravity: bool, place := "rail_slide") -> bool:
+	var slide: Array = W[place]
 	if _d.is_empty():
 		_set_gravity(gravity)
 		_teleport(slide[0], slide[1], 0.0)
@@ -1134,6 +1612,117 @@ func _phase_no_jetpack(_delta: float) -> bool:
 	return false
 
 
+## Runs after every other node each drawn frame, when what's drawn is in place.
+class FrameWatcher extends Node:
+	var watch: Callable
+
+	func _process(delta: float) -> void:
+		watch.call(delta)
+
+
+## The player and loose items move 60 times a second, but must be drawn moving by
+## an even amount in every frame at any frame rate. At each of DRAWN_FPS: walk,
+## drift, slide along a rail, and watch an item drift, all at a steady speed.
+## Every drawn frame must move by its share of that speed (_watch_frame), and the
+## teleport to each start must not slide.
+func _phase_even_frames(_delta: float) -> bool:
+	if _d.is_empty():
+		_d.watcher = FrameWatcher.new()
+		_d.watcher.watch = _watch_frame
+		_d.watcher.process_priority = 10000
+		root.add_child(_d.watcher)
+		_d.i = -1
+		_d.stage_t = -INF
+	if _phase_t - _d.stage_t < EVEN_SETTLE_S + EVEN_WATCH_S:
+		return false
+	var count := EVEN_MOVES.size()
+	if _d.i >= 0:
+		var fps: int = DRAWN_FPS[_d.i / count]
+		if _d.frames < fps * EVEN_WATCH_S * 0.5:
+			return _fail("drew only %d frames in %.1f s at %d fps" % [_d.frames, EVEN_WATCH_S, fps])
+		print("  %d fps, %s: %d frames, worst %.0f%% off" % [fps, _d.move, _d.frames, _d.worst * 100.0])
+	_d.i += 1
+	if _d.i == count * DRAWN_FPS.size():
+		Engine.max_fps = 0
+		_d.watcher.queue_free()
+		return true
+	_release_all()
+	Engine.max_fps = DRAWN_FPS[_d.i / count]
+	_d.move = EVEN_MOVES[_d.i % count]
+	_d.waiting = "%s at %d fps" % [_d.move, Engine.max_fps]
+	_d.stage_t = _phase_t
+	_d.frames = 0
+	_d.worst = 0.0
+	_d.erase("last")
+	var hook := _take_hook()
+	if hook == null:
+		return false
+	_d.hook = hook
+	_set_gravity(_d.move == "walk")
+	var start: Array = W.rail_slide if _d.move == "rail" else W.hook_reel
+	_teleport(Vector3(start[0].x, 0.05, start[0].z), start[1], 0.0)
+	_d.teleported = true
+	match _d.move:
+		"walk":
+			Input.action_press("move_forward")
+		"drift":
+			_player.velocity = -_player.global_basis.z * 2.5
+		"rail":
+			var eyes := _player.global_position + Vector3.UP * _head.position.y
+			var to_rail: Vector3 = root.get_node("Main/World/Rails/" + start[2]).closest_point(eyes) - eyes
+			_head.rotation.x = atan2(to_rail.y, Vector2(to_rail.x, to_rail.z).length())
+			Input.action_press("grip")
+			Input.action_press("move_right")
+		"item":
+			hook.request_release(Transform3D(Basis.IDENTITY, _player.global_position + Vector3.UP),
+				-_player.global_basis.z * 2.0)
+	return false
+
+
+func _watch_frame(delta: float) -> void:
+	if _done or not _d.has("move"):
+		return
+	if _d.teleported:
+		# The first frame after the teleport already shows the new place, give or
+		# take a tick of movement.
+		_d.teleported = false
+		var off: float = _camera.global_position.distance_to(_player.global_position + Vector3.UP * 1.6)
+		if off > 0.15:
+			_fail("%s: the view is %.2f m from the body right after a teleport" % [_d.waiting, off])
+			return
+	if _phase_t - _d.stage_t < EVEN_SETTLE_S:
+		return
+	var item: bool = _d.move == "item"
+	var shell: Node3D = _d.hook.get_node("Barrel")
+	var now := {
+		"at": shell.global_position if item else _camera.global_position,
+		"hand": _camera.global_transform.affine_inverse() * shell.global_position,
+		"marker": _player.get_node("GripMarker").global_position - _camera.global_position,
+	}
+	if _d.has("last"):
+		var speed: float = _d.hook.linear_velocity.length() if item else _player.velocity.length()
+		if speed < 1.0:
+			_fail("%s: only moving at %.2f m/s" % [_d.waiting, speed])
+			return
+		var moved: float = now.at.distance_to(_d.last.at)
+		var off := absf(moved - speed * delta) * Engine.max_fps / speed
+		_d.worst = maxf(_d.worst, off)
+		_d.frames += 1
+		if off > EVEN_TOLERANCE:
+			_fail("%s: a frame of %.1f ms moved %.1f mm, expected %.1f" % [
+				_d.waiting, delta * 1000.0, moved * 1000.0, speed * delta * 1000.0])
+			return
+		if not item and now.hand.distance_to(_d.last.hand) > VIEW_TOLERANCE:
+			_fail("%s: the held item moved %.1f mm against the view in a frame" % [
+				_d.waiting, now.hand.distance_to(_d.last.hand) * 1000.0])
+			return
+		if _d.move == "rail" and now.marker.distance_to(_d.last.marker) > VIEW_TOLERANCE:
+			_fail("%s: the grip marker moved %.1f mm against the view in a frame" % [
+				_d.waiting, now.marker.distance_to(_d.last.marker) * 1000.0])
+			return
+	_d.last = now
+
+
 ## Gravity off, a jetpack on, at the open-space start, level and still.
 func _jet_start() -> void:
 	_set_gravity(false)
@@ -1486,13 +2075,57 @@ func _phase_stabilizer(_delta: float) -> bool:
 	return true
 
 
+## Drift at the grab rail of each of the desk's wings from the middle of the bridge,
+## holding Grip: the hand must catch that rail and nothing before it, and stop there.
+func _phase_desk_rails(_delta: float) -> bool:
+	const SPEED := 1.5
+	var rails: Array = W.desk.rails
+	if _d.is_empty():
+		_set_gravity(false)
+		_d.next = -1
+	if _d.next < 0 or _d.get("done", false):
+		_d.next += 1
+		if _d.next == rails.size():
+			return true
+		_d.done = false
+		_d.erase("caught_t")
+		Input.action_release("grip")
+		_teleport(rails[_d.next][1], 0.0, 0.0)
+		_d.waiting = "a grip on %s" % rails[_d.next][0]
+		return false
+	var rail: Node3D = root.get_node("Main/World/Rails/" + rails[_d.next][0])
+	if not _player.is_gripping():
+		if _d.has("caught_t"):
+			return _fail("lost the grip on %s" % rail.name)
+		var to: Vector3 = rail.global_position - _camera.global_position
+		_player.reset_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
+		if not Input.is_action_pressed("grip"):
+			Input.action_press("grip")
+			_player.velocity = to.normalized() * SPEED
+		return false
+	if _player._grip_rail != rail:
+		return _fail("caught %s instead of %s" % [_player._grip_rail.name if _player._grip_rail else "a surface", rail.name])
+	if not _d.has("caught_t"):
+		_d.caught_t = _phase_t
+	# The hand catches it from further away than it holds, and pulls the body in first.
+	if _phase_t < _d.caught_t + 0.6 or _player.velocity.length() > STILL_SPEED:
+		if _phase_t > _d.caught_t + 3.0:
+			return _fail("still moving at %.2f m/s on %s" % [_player.velocity.length(), rail.name])
+		return false
+	var reach: float = _camera.global_position.distance_to(_player._grip_point)
+	if reach > P.HOLD_DISTANCE + 0.3:
+		return _fail("stopped %.2f m from %s, hold distance %.2f" % [reach, rail.name, P.HOLD_DISTANCE])
+	print("  held %s at %s" % [rail.name, _fmt(_player.global_position)])
+	_d.done = true
+	return false
+
+
 ## Walk each leg in turn, looking where it leads.
-func _phase_lounge(_delta: float) -> bool:
-	var config: Dictionary = W.lounge
+func _phase_walk(_delta: float, config: Dictionary) -> bool:
 	var walk: Array = config.walk
 	if _d.is_empty():
 		_set_gravity(true)
-		for top: Array in config.tops:
+		for top: Array in config.get("tops", []):
 			var over := Vector3(top[1].x, config.deck_y + 1.5, top[1].y)
 			var hit := _player.get_world_3d().direct_space_state.intersect_ray(
 				PhysicsRayQueryParameters3D.create(over, over + Vector3.DOWN * 2.0, P.LAYER_WORLD))
@@ -1506,7 +2139,7 @@ func _phase_lounge(_delta: float) -> bool:
 	var to: Vector2 = walk[_d.next] - Vector2(pos.x, pos.z)
 	_d.waiting = "the walk to %s, from %s" % [walk[_d.next], _fmt(pos)]
 	if pos.y < config.deck_y - 0.1:
-		return _fail("fell through the hatch at %s" % _fmt(pos))
+		return _fail("fell through the floor at %s" % _fmt(pos))
 	if to.length() < 0.15:
 		_d.next += 1
 		if _d.next == walk.size():

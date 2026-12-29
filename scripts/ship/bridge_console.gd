@@ -1,9 +1,17 @@
 extends StaticBody3D
 ## The base bridge console in the navigation room. It shows the alarm, which
 ## system failed and in which compartment, and the cabin air with the time left
-## on it. Everything it shows is host-authoritative state that has been
-## replicated (OxygenRecycler, LifeSupport), so every peer reads the same.
+## on it. With nothing failed it also shows the trip: where to, and the time left, or
+## before leaving what the job on the clip costs on the crew's course (StarChart). Then
+## the gas, how far it goes with what's running, and whether that's enough. Without a way on it says how to call a tow.
+## Before a knock (RockKnocks) its first line counts down to it, in an alarm too, and
+## with nothing failed the lamp flashes yellow.
+## Everything it shows is host-authoritative state that has been replicated
+## (OxygenRecycler, LifeSupport, ShipState, RockKnocks), so every peer reads the same.
 ## Sensor upgrades (thermal, oxygen readers, cameras) come later.
+##
+## It's the middle of the wraparound pilot's desk. The wings are DeskWing. The yoke and
+## the flight computer have empty mounts here, under Desk.
 ##
 ## The screen is sunk into the desk so it doesn't hide the window. The text is
 ## as large as fits it, so one emergency reads bigger than two.
@@ -31,9 +39,17 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var failed := LifeSupport.failed_systems(get_tree())
 	var flash := fmod(Time.get_ticks_msec() / 1000.0, 1.0) < 0.5
-	var lines := PackedStringArray(["SHIP STATUS"])
+	var knocks := RockKnocks.find(get_tree())
+	var rocks := knocks != null and knocks.coming
+	var lines := PackedStringArray(["ROCKS IN %s  SECURE LOOSE ITEMS" % _clock(knocks.seconds_left()) if rocks else "SHIP STATUS"])
 	if failed.is_empty():
 		lines.append("ALL SYSTEMS NORMAL")
+		var trip := _trip()
+		if trip != "":
+			lines.append(trip)
+		var gas := _gas()
+		if gas != "":
+			lines.append(gas)
 	for system: Node in failed:
 		lines.append("ALARM: %s FAILED" % system.system_name.to_upper())
 		lines.append("LOCATION: %s" % system.compartment.to_upper())
@@ -52,13 +68,71 @@ func _process(_delta: float) -> void:
 		lines.append(line)
 		if level < 1.0:
 			color = WARN_COLOR
+	var ship := ShipState.find(get_tree())
+	if ship and (ship.offers_tow() or ship.is_travelling() and (ship.speed <= 0.0 or not ship.will_reach())):
+		color = WARN_COLOR
+	if rocks:
+		color = WARN_COLOR
 	if not failed.is_empty():
 		color = ALARM_COLOR if flash else ALARM_FLASH_COLOR
 	_show("\n".join(lines))
 	_screen.modulate = color
 	var lamp := OK_COLOR if failed.is_empty() else (ALARM_COLOR if flash else Color(0.3, 0.05, 0.05))
+	if rocks and failed.is_empty():
+		lamp = WARN_COLOR if flash else Color(0.3, 0.2, 0.05)
 	_lamp_material.albedo_color = lamp
 	_lamp_material.emission = lamp
+
+
+## Where the ship is on its way to, or what the job on the clip takes. "" without either.
+func _trip() -> String:
+	var ship := ShipState.find(get_tree())
+	if ship == null:
+		return ""
+	if ship.phase == ShipState.Phase.PARKED:
+		return _offer()
+	var place := ship.contract().place_name().to_upper()
+	if ship.phase == ShipState.Phase.ARRIVED:
+		return "ARRIVED AT %s  DOCKING" % place
+	if ship.phase == ShipState.Phase.DOCKED:
+		return "DOCKED AT %s  HAND IN DOCKET FOR PAY" % place
+	if ship.speed <= 0.0:
+		return "TO %s  STOPPED: NO %s" % [place, "GAS" if ship.needs_tow() else "THRUST"]
+	return "TO %s  %s LEFT" % [place, _clock(ship.seconds_left())]
+
+
+## What flying the taken contract would take with what's running now.
+func _offer() -> String:
+	var board := ContractBoard.find(get_tree())
+	var def := board.taken() if board else null
+	if def == null:
+		return ""
+	var place := def.place_name().to_upper()
+	var trip := board.check(def)
+	match trip.reach:
+		ContractBoard.Reach.HERE:
+			return "ALREADY AT %s" % place
+		ContractBoard.Reach.NO_THRUST:
+			return "%s: NO THRUST" % place
+		ContractBoard.Reach.TOO_FAR:
+			return "%s: TOO FAR" % place
+	if not StarChart.find(get_tree()).leads_to(def.place):
+		return "%s: PLOT A COURSE" % place
+	return "%s: %d GAS  %d MIN" % [place, ceili(trip.gas), roundi(trip.flying)]
+
+
+## The gas aboard and how far it goes.
+func _gas() -> String:
+	var ship := ShipState.find(get_tree())
+	var engines := EngineSystem.find(get_tree())
+	if ship == null or engines == null:
+		return ""
+	var gas := "GAS %d" % floori(engines.state.fuel)
+	if ship.offers_tow():
+		return gas + "  HOLD LEVER FOR TOW"
+	if engines.thrust() <= 0.0:
+		return gas
+	return gas + "  RANGE %.1f PC%s" % [engines.fuel_range(), "" if ship.will_reach() else "  WON'T REACH"]
 
 
 func _show(text: String) -> void:
@@ -75,10 +149,8 @@ func _desk() -> Node3D:
 	kit.block("teal", Vector3(2.4, 0.9, 0.62), ShipKit.at(0, 0.47, -0.06))
 	kit.block("panel", Vector3(2.7, 0.12, 0.95), ShipKit.at(0, 0.98, -0.02))
 	kit.block("bone", Vector3(0.5, 0.5, 0.06), ShipKit.at(-0.7, 0.5, 0.27))
-	kit.panel("dark", Vector2(0.62, 0.5), ShipKit.at(0.55, 0.5, 0.25), 0.03)
-	var knobs: Array[String] = ["bone", "brass", "plum", "steel"]
-	for i in 9:
-		kit.cylinder(knobs[i % 4], 0.028, 0.05, ShipKit.at(-1.0 + i * 0.13, 1.05, 0.28))
+	kit.mount("Flight computer", Vector2(0.76, 0.56), ShipKit.at(0.55, 0.5, 0.25))
+	kit.mount("Yoke", Vector2(0.5, 0.3), ShipKit.at(-0.5, 1.04, 0.27, Vector3(-PI / 2.0, 0, 0)))
 	kit.block("frame", Vector3(2.12, 0.86, 0.1), ShipKit.at(0, 1.3, -0.18, Vector3(-0.42, 0, 0)), 0.05)
 	return kit.build("Desk")
 

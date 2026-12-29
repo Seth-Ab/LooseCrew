@@ -7,6 +7,12 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/oxygen_recycler.tscn" id="4_recycler"]
 [ext_resource type="Script" path="res://scripts/ship/life_support.gd" id="6_life"]
 [ext_resource type="Script" path="res://scripts/ship/engine_system.gd" id="9_engines"]
+[ext_resource type="Script" path="res://scripts/ship/ship_upgrades.gd" id="11_upgrades"]
+[ext_resource type="Script" path="res://scripts/systems/contract_board.gd" id="10_contracts"]
+[ext_resource type="PackedScene" path="res://scenes/ship/contract_terminal.tscn" id="11_terminal"]
+[ext_resource type="Script" path="res://scripts/ship/ship_state.gd" id="12_ship_state"]
+[ext_resource type="Script" path="res://scripts/systems/crew_funds.gd" id="15_funds"]
+[ext_resource type="Script" path="res://scripts/ship/rock_knocks.gd" id="13_knocks"]
 [ext_resource type="PackedScene" path="res://scenes/ship/jerry_rig_exterior.tscn" id="7_exterior"]
 [ext_resource type="PackedScene" path="res://scenes/ship/rooms/bridge.tscn" id="room_bridge"]
 [ext_resource type="PackedScene" path="res://scenes/ship/rooms/corridor.tscn" id="room_corridor"]
@@ -15,10 +21,12 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/rooms/utility.tscn" id="room_utility"]
 [ext_resource type="PackedScene" path="res://scenes/ship/rooms/cargo.tscn" id="room_cargo"]
 [ext_resource type="PackedScene" path="res://scenes/ship/rooms/engine_room.tscn" id="room_engine_room"]
+[ext_resource type="PackedScene" path="res://scenes/ship/rooms/electrical.tscn" id="room_electrical"]
 [ext_resource type="PackedScene" path="res://scenes/ship/rooms/crew_deck.tscn" id="room_crew_deck"]
 [ext_resource type="PackedScene" path="res://scenes/ship/rooms/crew_1.tscn" id="room_crew_1"]
 [ext_resource type="PackedScene" path="res://scenes/ship/rooms/crew_2.tscn" id="room_crew_2"]
 [ext_resource type="PackedScene" path="res://scenes/ship/rooms/crew_3.tscn" id="room_crew_3"]
+[ext_resource type="PackedScene" path="res://scenes/ship/book_hook.tscn" id="14_book_hook"]
 
 [sub_resource type="Environment" id="Environment_ship"]
 background_mode = 1
@@ -439,6 +447,8 @@ material = SubResource("Mat_hatch")
 
 [node name="EngineRoom" parent="Rooms" instance=ExtResource("room_engine_room")]
 
+[node name="Electrical" parent="Rooms" instance=ExtResource("room_electrical")]
+
 [node name="CrewDeck" parent="Rooms" instance=ExtResource("room_crew_deck")]
 
 [node name="Crew1" parent="Rooms" instance=ExtResource("room_crew_1")]
@@ -527,10 +537,6 @@ position = Vector3(6.72, 1.2, 8)
 rotation_degrees = Vector3(90, 0, 0)
 length = 7
 
-[node name="EngineRailUp" parent="Rails" instance=ExtResource("1_rail")]
-position = Vector3(6.72, 3.25, 5)
-length = 5.5
-
 [node name="EngineRailCeiling" parent="Rails" instance=ExtResource("1_rail")]
 position = Vector3(0, 6.2, 8)
 rotation_degrees = Vector3(90, 0, 0)
@@ -558,19 +564,41 @@ position = Vector3(1.15, 4.8, 4.27)
 length = 2.2
 
 [node name="ObservationDeckRailing" parent="Rails" instance=ExtResource("1_rail")]
-position = Vector3(-0.63, 4.55, 6.42)
+position = Vector3(-1.45, 4.55, 6.42)
 rotation_degrees = Vector3(0, 0, 90)
-length = 12.3
+length = 10.7
+
+[node name="ElectricalRail" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(5.9, 4.9, 6.28)
+length = 1.8
 
 [node name="BridgeLadderAft" parent="Rails" instance=ExtResource("1_rail")]
-position = Vector3(-1.6, 2.45, -7.4)
+position = Vector3(-1.6, 2.45, -7.25)
 length = 4.7
-blocks_bodies = false
+rungs = 12
+rung_reach = -0.475
+rung_start = 0.04
 
 [node name="BridgeLadderFore" parent="Rails" instance=ExtResource("1_rail")]
-position = Vector3(-1.6, 2.45, -8)
+position = Vector3(-1.6, 2.45, -8.2)
+length = 4.7
+rungs = 12
+rung_reach = 0.475
+rung_start = 0.04
+
+[node name="BridgeLadderAftCatch" parent="Rails" instance=ExtResource("1_rail")]
+visible = false
+position = Vector3(-1.6, 2.45, -7.25)
 length = 4.7
 blocks_bodies = false
+catch_radius = 0.2
+
+[node name="BridgeLadderForeCatch" parent="Rails" instance=ExtResource("1_rail")]
+visible = false
+position = Vector3(-1.6, 2.45, -8.2)
+length = 4.7
+blocks_bodies = false
+catch_radius = 0.2
 
 [node name="BridgePlatformRailFore" parent="Rails" instance=ExtResource("1_rail")]
 position = Vector3(-0.1, 4.5, -8.2)
@@ -581,6 +609,16 @@ length = 2.75
 position = Vector3(1.25, 4.5, -7.68)
 rotation_degrees = Vector3(90, 0, 0)
 length = 0.98
+
+[node name="DeskRailPort" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(-2.049, 0.95, -11.792)
+rotation_degrees = Vector3(0, 40, 90)
+length = 1.44
+
+[node name="DeskRailStarboard" parent="Rails" instance=ExtResource("1_rail")]
+position = Vector3(2.049, 0.95, -11.792)
+rotation_degrees = Vector3(0, -40, 90)
+length = 1.44
 
 [node name="BridgeConsole" parent="." instance=ExtResource("3_console")]
 position = Vector3(0, 0, -12.6)
@@ -596,8 +634,31 @@ rotation_degrees = Vector3(0, 90, 0)
 [node name="GravitySwitchEngine" parent="." instance=ExtResource("2_switch")]
 position = Vector3(-2.5, 1.3, 4.15)
 
+[node name="ShipUpgrades" type="Node" parent="."]
+script = ExtResource("11_upgrades")
+
 [node name="EngineSystem" type="Node" parent="."]
 script = ExtResource("9_engines")
+
+[node name="ContractBoard" type="Node" parent="."]
+script = ExtResource("10_contracts")
+
+[node name="ShipState" type="Node" parent="."]
+script = ExtResource("12_ship_state")
+
+[node name="CrewFunds" type="Node" parent="."]
+script = ExtResource("15_funds")
+
+[node name="RockKnocks" type="Node" parent="."]
+script = ExtResource("13_knocks")
+
+[node name="ContractTerminal" parent="." instance=ExtResource("11_terminal")]
+position = Vector3(4.85, 0, -10.4)
+rotation_degrees = Vector3(0, -90, 0)
+
+[node name="CodeBookHook" parent="." instance=ExtResource("14_book_hook")]
+position = Vector3(-4.81, 1.5, -10.4)
+rotation_degrees = Vector3(0, 90, 0)
 
 [node name="LifeSupport" type="Node" parent="."]
 script = ExtResource("6_life")
@@ -642,6 +703,10 @@ metadata/socket = "HoseReel3"
 [node name="FuelHose4" type="Marker3D" parent="ItemSpawns"]
 position = Vector3(0.63, 0.72, 9.36)
 metadata/socket = "HoseReel4"
+
+[node name="CodeBook1" type="Marker3D" parent="ItemSpawns"]
+position = Vector3(-4.77, 1.45, -10.4)
+metadata/socket = "CodeBookHook"
 
 [node name="SpawnPoints" type="Node3D" parent="."]
 

@@ -1,14 +1,16 @@
 extends Node3D
 ## The observation deck: a balcony in the top half of the engine room, level
-## with the crew deck, through the doorway at the aft end of the crew hall. It
-## stops at x 5.5, so the upright rail on the starboard wall (EngineRailUp) runs
-## past its open end: float up there, or drop to the engine room floor. The
-## rails you hold (the top of the railing and the uprights beside the doorway)
+## with the crew deck, through the doorway at the aft end of the crew hall. It runs
+## from wall to wall, and its starboard end is the floor of the electrical room
+## (electrical_room.gd). In zero-g, the way between here and the engine room is over
+## the railing. The rails you hold (the top of the railing and the uprights beside the doorway)
 ## are under Rails in jerry_rig.tscn, and the doorway's walls are under Hull.
 
 const DECK_Y := 3.5
 const PORT := -6.85
-const STARBOARD := 5.5
+const STARBOARD := 6.85
+## Where the railing stops: the electrical room's wall.
+const RAILING_END := 3.94
 const FORE := 4.15
 const AFT := 6.5
 const THICKNESS := 0.24
@@ -47,12 +49,11 @@ func _deck(kit: ShipKit) -> void:
 	for i in panels:
 		kit.panel("panel", Vector2(WIDTH / panels - 0.1, DEPTH - 0.1), ShipKit.at(PORT + (i + 0.5) * WIDTH / panels,
 			underside + 0.012, MIDDLE.y, Vector3(PI / 2.0, 0, 0)), 0.012, 0.05)
-	for x: float in [-4.6, -1.4, 1.8, 4.4]:
+	for x: float in [-4.6, -1.4, 1.8, 4.4, 6.1]:
 		kit.strip(ShipKit.at(x, underside - 0.01, 5.55, Vector3(PI / 2.0, 0, 0)))
 
-	# Beams round the open sides. The starboard one is orange: the way through in zero-g.
+	# A beam along the open side.
 	kit.block("frame", Vector3(WIDTH, 0.34, 0.12), ShipKit.at(MIDDLE.x, DECK_Y - 0.13, AFT + 0.03), 0.03)
-	kit.block("door", Vector3(0.14, 0.34, DEPTH), ShipKit.at(STARBOARD + 0.04, DECK_Y - 0.13, MIDDLE.y), 0.03)
 	add_child(ShipKit.lettering("Observation deck", ShipKit.at(0, DECK_Y - 0.13, AFT + 0.093), Vector2(2.6, 0.2), "pale"))
 
 	# Braces down to the wall. Their feet stay above the engine room door.
@@ -63,13 +64,15 @@ func _deck(kit: ShipKit) -> void:
 ## Each bar and post collides by itself, so hands, lines and small things fit
 ## between them but a player doesn't.
 func _railing(kit: ShipKit) -> void:
+	var length := RAILING_END - PORT
+	var middle := (PORT + RAILING_END) / 2.0
 	var x := PORT + 0.35
-	while x < STARBOARD - 0.2:
+	while x < RAILING_END - 0.2:
 		_bar(kit, "frame", Vector3(0.07, 1.08, 0.07), Vector3(x, DECK_Y + 0.54, RAILING_Z))
 		x += 1.72
-	_bar(kit, "frame", Vector3(0.09, 1.12, 0.09), Vector3(STARBOARD - 0.06, DECK_Y + 0.56, RAILING_Z))
-	_bar(kit, "steel", Vector3(WIDTH, 0.05, 0.04), Vector3(MIDDLE.x, DECK_Y + 0.55, RAILING_Z))
-	_bar(kit, "tug", Vector3(WIDTH, 0.16, 0.03), Vector3(MIDDLE.x, DECK_Y + 0.09, RAILING_Z))
+	_bar(kit, "frame", Vector3(0.09, 1.12, 0.09), Vector3(RAILING_END - 0.06, DECK_Y + 0.56, RAILING_Z))
+	_bar(kit, "steel", Vector3(length, 0.05, 0.04), Vector3(middle, DECK_Y + 0.55, RAILING_Z))
+	_bar(kit, "tug", Vector3(length, 0.16, 0.03), Vector3(middle, DECK_Y + 0.09, RAILING_Z))
 
 
 func _bar(kit: ShipKit, tint: String, size: Vector3, center: Vector3) -> void:
@@ -92,7 +95,7 @@ func _furniture(kit: ShipKit) -> void:
 	for x: float in [-4.7, -3.02]:
 		kit.block("frame", Vector3(0.09, 0.34, 0.5), ShipKit.at(x, DECK_Y + 0.17, 5.15), 0.02)
 
-	kit.crate("bone", Vector3(0.8, 0.6, 0.7), ShipKit.at(2.9, DECK_Y + 0.3, 4.75, Vector3(0, 0.12, 0)), true)
+	kit.crate("bone", Vector3(0.8, 0.6, 0.7), ShipKit.at(2.1, DECK_Y + 0.3, 4.62, Vector3(0, 0.12, 0)), true)
 
 	# The mount hangs on a board that stands proud of the wall's ribs.
 	kit.panel("panel", Vector2(1.5, 1.1), ShipKit.at(-5.4, DECK_Y + 1.65, FORE), 0.09)

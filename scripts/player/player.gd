@@ -6,11 +6,12 @@ extends CharacterBody3D
 ##
 ## Controls:
 ##   Gravity on:  WASD walk, Space jump. Grip (LMB) works on rails only, so
-##                ladders can be climbed.
+##                ladders can be climbed. Space does nothing while gripping:
+##                pushing off is for zero-g only.
 ##   Gravity off: hold Grip to catch any surface or rail in reach (hold it
 ##                before you arrive and it catches as soon as one is in reach).
-##                While gripping a surface, WASD pulls you hand over hand
-##                along it.
+##                A surface only holds you in place: WASD moves you by hand
+##                along rails and ladders only (see Rails).
 ##                Hold Space to charge a push in the look direction and
 ##                release Space to push off. Let go of Grip to drift.
 ##                Drifting free, Space fires a slow suit-thruster pulse that
@@ -32,7 +33,8 @@ extends CharacterBody3D
 ##                A/D slide you left and right along a rail across your view.
 ##                W/S move you along a ladder or a rail that runs away from
 ##                you (W toward where you look, or up a ladder in front of
-##                you).
+##                you). With gravity on, W at the top of a ladder climbs onto
+##                the deck. That short climb (_start_mantle()) finishes by itself.
 ##   Items:       E picks up, puts into a socket you're looking at, hands to a
 ##                player you're looking at, or uses a switch. G releases the
 ##                held item to drift. Hold G for a harder throw.
@@ -54,6 +56,19 @@ extends CharacterBody3D
 ##                back or in someone's hand can't be grabbed. After the hand
 ##                empties while Grip is down (a throw, a socket, a denied
 ##                grab), let go of Grip before grabbing another item.
+##   Crewmates:   with gravity off and an empty hand, hold Grip on a crewmate in
+##                reach (or on what they carry) to grab them, and let go to
+##                release them. While one holds the other, the two move as one
+##                (CrewGrab): their speeds average on the grab, and either one's
+##                grip on the ship stops both, with the other hanging on. Then
+##                neither can slide along a rail if both hold on. A push, a
+##                pulse and the grappling hook move both, whoever uses them. The
+##                one who's held can't fly a jetpack, but has the pulse instead.
+##                The grabber's other hand still catches rails and surfaces while
+##                Grip is held, so tow them to a rail, aim at it and it's caught.
+##                Push off to leave it again. The hand counts as full: no picking
+##                up. Stepping up to the contract terminal lets go. Gravity
+##                coming on, a blackout and leaving end it too.
 ##   Hook:        with the grappling hook in hand and gravity off, press Use
 ##                (RMB) to fire its line up to 15 m along the look direction.
 ##                It attaches to the ship or misses. Hold Use to reel in toward
@@ -62,18 +77,46 @@ extends CharacterBody3D
 ##                holds you in place: the reel pulls only while you drift.
 ##                Use does nothing with gravity on. Dropping, throwing or
 ##                handing over the hook detaches it.
+##   Contracts:   E at the contract terminal on the bridge steps up to it, if
+##                nobody else is using it. Then A/D show the previous or next
+##                offer, W/S the map or the list, and a tap of E steps away.
+##                Holding E pulls the lever, which prints the offer's docket.
+##                Clip that to the pilot's desk to take the job, and take it
+##                off to give the job up (Docket). Once the ship has docked,
+##                take it off and press E with it at the terminal to get paid.
+##                The mouse still looks around. You stay where you are
+##                meanwhile, with gravity off too. The host decides who uses it
+##                (ContractTerminal), and an alarm or a blackout ends it.
+##   Leaving:     hold E on the lever at the port end of the pilot's desk to
+##                leave for the taken job's place (FlightLever), or calls a tow
+##                once the ship can't go on by itself. The docket is
+##                then locked on the desk until the ship has docked.
+##   Controls:    tap E on a button or a switch, or hold E to turn a key
+##                (HandControl). Hold E on a dial or a number wheel and move the
+##                mouse to turn it (TurnControl): the view stays still meanwhile.
+##                Letting go of E, moving away, an alarm or a blackout ends it.
 ##   Air tanks:   E with a tank in hand (and nothing targeted) puts it on your
 ##                back, dropping the one you wore. E with empty hands (and
 ##                nothing targeted) takes the worn tank back into your hand.
 ##   Locker:      C opens the crew locker (CrewLocker) to change how you look.
 ##                Your player stands still or keeps its grip meanwhile
 ##                (input_locked).
+##   Settings:    Esc opens the settings (SettingsMenu), which lock the input
+##                the same way. Settings holds the mouse sensitivity, invert
+##                and field of view used here.
 ##   Debug:       F6 (host only) fails the oxygen recycler.
 ##
 ## Look: the owning peer sends its look (CrewLook) to the host, which cleans it
 ## up, gives it a free suit color if a crewmate already wears that one, and
 ## sends the result to every peer. Every peer then builds and poses the visible
 ## body (CrewBody) itself, from the replicated state below.
+##
+## Smooth view: the body moves 60 times a second, but the screen may draw more
+## often. So in _process() the owning peer shifts the head, and with it the
+## camera, the hand and the back, to where the body is between two ticks
+## (TickSmoother). Each physics tick starts by putting the head back, so
+## movement and rays work from the real eyes. The mouse, rolling and the ease
+## upright turn the view every frame, with no smoothing to lag behind.
 ##
 ## Running out of air (see LifeSupport) blacks the player out: the owning peer
 ## fades the screen, moves the player to the bridge and fades back in.
@@ -98,7 +141,7 @@ const CATCH_DAMPING := 8.0
 const GRIP_SPRING := 10.0
 const REGRIP_COOLDOWN_S := 0.3
 const PUSH_MIN_SPEED := 1.5
-const PUSH_MAX_SPEED := 6.0
+const PUSH_MAX_SPEED := 3.5
 const THROW_MIN_SPEED := 1.0
 const THROW_MAX_SPEED := 7.0
 const CHARGE_TIME_S := 0.6
@@ -117,21 +160,49 @@ const ROLL_SPEED := deg_to_rad(90.0)
 const UPRIGHT_S := 0.5
 ## How far ahead to look for a ledge to climb onto from a rail.
 const MANTLE_REACHES: Array[float] = [0.9, 1.2, 1.5]
+## The climb onto that ledge: its top speed (m/s), how fast it gets there and
+## slows down (m/s²), and how round the corner from up to forward is (m).
+const MANTLE_SPEED := 8.4
+const MANTLE_ACCEL := 80.0
+const MANTLE_CORNER := 0.3
+## How far above the ledge to carry the feet, the lowest that's clear: a hatch
+## has a raised rim.
+const MANTLE_LIFTS: Array[float] = [0.0, 0.1, 0.2]
+## The hand stays where it held the ladder until it's this far from the eyes.
+const MANTLE_LET_GO := 1.0
 ## Fade out and back in around a blackout. The move to the bridge happens
 ## while the screen is black.
 const BLACKOUT_FADE_S := 1.0
+## At the contract terminal, letting go of E this soon after pressing it steps away.
+## Holding it longer pulls the lever.
+const TAP_MS := 400
 const REMOTE_SMOOTHING := 15.0
 const REMOTE_SNAP_DISTANCE := 3.0
+## How fast a crewmate eases to where they really are after a grab or a release (1/s).
+const SLIP_EASE := 3.0
 ## Hide a crewmate whose head is closer to the camera than this, so it doesn't
 ## fill the view (players don't collide).
 const HIDE_DISTANCE := 0.4
 ## The visible body walks when moving faster than this, with a stride this long.
 const WALK_POSE_SPEED := 0.5
 const STRIDE_LENGTH := 1.9
+## Where a crewmate's palm holds on: this high above the feet, and this far from the
+## middle of the chest.
+const HARNESS := 1.0
+const CHEST_DEPTH := 0.17
 
 const LAYER_WORLD := 1
 const LAYER_PLAYERS := 2
 const LAYER_ITEMS := 4
+
+## Where the bots stand to use the contract terminal: in front of it, and beside that.
+const BOT_AT_TERMINAL := Vector3(3.2, 0.05, -10.4)
+const BOT_BESIDE_TERMINAL := Vector3(3.2, 0.05, -9.8)
+const BOT_AT_THRUSTER := Vector3(-3.6, 0.05, 8.6)
+const BOT_AT_DESK := Vector3(0.4, 0.05, -11.75)
+const BOT_AT_LEVER := Vector3(-0.4, 0.05, -11.75)
+## How long a waiting bot step waits before the bot gives up, says so and quits.
+const BOT_WAIT_LIMIT_S := 30.0
 
 ## When true, the local player walks in a circle by itself. Set by the --bot
 ## flag for headless smoke tests.
@@ -162,10 +233,33 @@ var bot := false
 ##             tools/emergency_test.sh).
 ##   "gravity": turns gravity off, then on again, then quits (host, for
 ##             tools/gravity_test.sh).
+##   "contracts", "contracts-late", "contracts-host": step through the offers,
+##             take one and stop a thruster.
+##   "terminal", "terminal-late", "terminal-host": take turns at the contract
+##             terminal.
+##   "docket", "docket-host", "docket-late", "docket-watch": print, pass and clip
+##             a contract's docket. The last two watch it, and "docket-late" leaves
+##             when it's moved. (All of these are for tools/contract_test.sh, which
+##             says who does what. They wait for each other, not for fixed times.)
+##   "grab", "grab-other", "grab-late", "grab-host": hold and tow each other in the test
+##             room, and let go in every way there is. "grab" is the one who's towed.
+##   "tow", "tow-host": the same aboard the Jerry-Rig, with jetpacks, the grappling
+##             hook, the doorways, the contract terminal and a blackout. (All of these are
+##             for tools/grab_test.sh, which says who does what. They wait for each other.)
 ##   "engines": works a thruster's lever and the fuel hoses, then quits with a
 ##             hose in its hand (client, for tools/engine_test.sh).
 ##   "engines-host": takes the hose the "engines" client also asks for, then
 ##             quits (host, for tools/engine_test.sh).
+##   "mantle": climbs onto the test room's upper deck three times, then quits
+##             (client, for tools/mantle_test.sh).
+##   "upgrades": tries to fit an upgrade itself, which only the host can
+##             (client, for tools/upgrades_test.sh).
+##   "upgrades-host": fits and removes upgrades, tries what it can't, then
+##             quits (host, for tools/upgrades_test.sh).
+##   "travel", "travel-host", "travel-late", "travel-after", "travel-fitted",
+##   "travel-dry", "travel-dry-late": fly a contract, with everything that can stop it.
+##   "knocks", "knocks-host", "knocks-late": fly through rocks. (All of these are for
+##             tools/travel_test.sh, which says who does what. They wait for each other.)
 ## Empty means just walk in a circle.
 var bot_script := ""
 ## Whether this player has a jetpack, a suit upgrade (see the header). The host
@@ -175,7 +269,8 @@ var has_jetpack := false
 ## What this player looks like, as the host decided it (see CrewLook). It
 ## travels like has_jetpack: in the spawn data, then by reliable RPC.
 var look := CrewLook.DEFAULT.duplicate()
-## Owning peer: ignore movement and actions while the crew locker is open.
+## Owning peer: ignore movement and actions while the crew locker or the settings
+## are open.
 var input_locked := false:
 	set(value):
 		input_locked = value
@@ -193,6 +288,13 @@ var sync_head := Quaternion.IDENTITY
 var sync_free := false
 var sync_gripping := false
 var sync_grip_point := Vector3.ZERO
+## Linked with a crewmate (CrewGrab): the peer id of the one this player follows, or 0,
+## where this player is from them, and the rank that decides who leads.
+var sync_tow := 0
+var sync_tow_offset := Vector3.ZERO
+var sync_tow_rank := 0
+## Owning peer: the crewmate this player followed in the last tick, or null.
+var following: Player
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _gripping := false
@@ -206,12 +308,23 @@ var _grab_item: Item
 var _grab_armed := true
 var _hand_was_full := false
 var _regrip_timer := 0.0
+# The climb onto a deck: the path of the feet, or null, how far along it they
+# are, how fast they go, and the last place on it clear of everything solid.
+var _mantle: Curve3D
+var _mantle_at := 0.0
+var _mantle_speed := 0.0
+var _mantle_safe := Vector3.ZERO
 var _push_charge := -1.0
 var _throw_charge := -1.0
 var _thruster_timer := 0.0
 var _bot_time := 0.0
 var _bot_step := 0
+var _bot_waited := 0.0  # Since the last step.
+var _bot_step_frame := -1
+var _bot_host_sees := Vector3.INF  # Where the host last said it sees this player.
+var _bot_word := ""  # The docket the "docket-late" bot came for.
 var _bot_grip := false
+var _bot_move := Vector2.ZERO  # As _move_input() returns it: x right, y back.
 var _bot_use := false
 var _use_was_held := false
 # Seconds the HUD still shows a hook miss, or 0.
@@ -236,9 +349,25 @@ var _upright_pitch := 0.0
 # Set when an E press interacted, so E doesn't also roll until it's let go.
 var _roll_right_blocked := false
 var _bot_roll := 0.0
+# When E went down at the contract terminal, or -1.
+var _terminal_press_ms := -1
+# What E is being held on, and since when (hold_interact()).
+var _hold_target: Node
+var _hold_ms := 0
 # How far the body follows the head's orientation: 0 upright, 1 free.
 var _body_follow := 0.0
 var _body_rest := Vector3.ZERO
+var _head_rest := Vector3.ZERO
+# Where to draw our own body and the grip marker between physics ticks.
+var _view := TickSmoother.new()
+var _grip_view := TickSmoother.new()
+# Crewmates: where they're drawn, from the player they follow (a peer id) or, with 0, in
+# the ship. _slip is what's left of the jump when that changed, and eases away.
+var _placed := Vector3.ZERO
+var _placed_by := 0
+var _slip := Vector3.ZERO
+# The frame update_view() last ran in.
+var _view_frame := -1
 # $Body/Back relative to the visible body, which faces the other way.
 var _back_rest := Transform3D.IDENTITY
 
@@ -249,6 +378,7 @@ var _back_rest := Transform3D.IDENTITY
 @onready var _body: Node3D = $Body
 @onready var _crew: CrewBody = $Body/CrewBody
 @onready var _grip_marker: MeshInstance3D = $GripMarker
+@onready var grab: CrewGrab = $Grab
 
 
 static func find(tree: SceneTree, peer_id: int) -> Player:
@@ -288,9 +418,12 @@ func _ready() -> void:
 	_camera.current = is_local
 	if is_local:
 		add_to_group("local_player")
+		_use_field_of_view()
+		Settings.changed.connect(_use_field_of_view)
 		_write_sync()
 	else:
 		global_position = sync_position
+		_placed = sync_position
 	# Hide our own body so it doesn't block the first-person camera.
 	_body.visible = not is_local
 	collision_layer = LAYER_PLAYERS
@@ -298,6 +431,7 @@ func _ready() -> void:
 	_grip_marker.top_level = true
 	_grip_marker.material_override = StandardMaterial3D.new()
 	_body_rest = _body.position
+	_head_rest = _head.position
 	_spawn_jetpack = has_jetpack
 	_spawn_look = look
 	_crew.pivot = CrewBody.EYES
@@ -311,6 +445,10 @@ func _ready() -> void:
 		print("[player] %s has a jetpack" % name)
 	if is_local:
 		request_look(CrewLook.mine)
+
+
+func _use_field_of_view() -> void:
+	_camera.fov = Settings.values.field_of_view
 
 
 func peer_id() -> int:
@@ -350,6 +488,7 @@ func is_blacked_out() -> bool:
 func black_out(wake_at: Vector3) -> void:
 	_blackout_t = 0.0
 	_wake_at = wake_at
+	_mantle = null
 	_release_grip()
 	_throw_charge = -1.0
 
@@ -365,6 +504,26 @@ func blackout_alpha() -> float:
 
 func is_gripping() -> bool:
 	return _gripping if is_multiplayer_authority() else sync_gripping
+
+
+## Whether this player holds on to the ship, so a crewmate linked to them stops too.
+## Owning peer only: others go by CrewGrab.is_anchored().
+func holds_on() -> bool:
+	return _gripping or using_terminal() != null
+
+
+func current_velocity() -> Vector3:
+	return velocity if is_multiplayer_authority() else sync_velocity
+
+
+## Where this player holds a crewmate they grabbed: the crewmate's feet from their own.
+func hold_offset() -> Vector3:
+	return _head.global_basis * CrewGrab.HOLD + Vector3.UP * (CrewGrab.EYES - CrewGrab.CHEST)
+
+
+## Where this player is drawn in this frame, once update_view() has run.
+func drawn_position() -> Vector3:
+	return global_position + global_basis * (_head.position - _head_rest)
 
 
 ## The view's roll in degrees: 0 upright, positive rolled left (counterclockwise).
@@ -460,17 +619,100 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_released("roll_right"):
 		_roll_right_blocked = false
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_turn(event.relative * MOUSE_SENSITIVITY)
+		_mouse_moved(event.screen_relative)
+	elif using_terminal() and _drive_terminal(using_terminal(), event):
+		pass
 	elif event.is_action_pressed("interact"):
+		_terminal_press_ms = -1
 		# Jetpacking, E with nothing to act on rolls (roll_right) instead.
 		if not _free or _grab_item or interact_target():
 			_interact()
 			if event.is_action_pressed("roll_right"):
 				_roll_right_blocked = true
+	elif event.is_action_released("interact"):
+		_end_hold()
 	elif event.is_action_pressed("drop") and held_item():
 		_throw_charge = 0.0
 	elif event.is_action_released("drop") and _throw_charge >= 0.0:
 		_throw()
+
+
+## The mouse turns the dial in hand, or else the view.
+func _mouse_moved(pixels: Vector2) -> void:
+	if turning():
+		turning().turn(pixels * Settings.values.mouse_sensitivity / 100.0)
+	else:
+		_turn(Settings.mouse_look(pixels) * MOUSE_SENSITIVITY)
+
+
+## The dial or number wheel this player is turning, or null.
+func turning() -> TurnControl:
+	return _hold_target as TurnControl
+
+
+## The contract terminal, while this player is using it, or null.
+func using_terminal() -> ContractTerminal:
+	var terminal := ContractTerminal.find(get_tree())
+	return terminal if terminal and terminal.user == peer_id() else null
+
+
+## Turns a key into a request at the terminal. False if the key does nothing there.
+func _drive_terminal(terminal: ContractTerminal, event: InputEvent) -> bool:
+	if event.is_action_pressed("interact"):
+		_terminal_press_ms = Time.get_ticks_msec()
+		_roll_right_blocked = event.is_action_pressed("roll_right")
+	elif event.is_action_released("interact"):
+		# The E that stepped up was pressed before, so letting go of it does nothing.
+		_pull_if_held(terminal)
+		if _terminal_press_ms >= 0:
+			terminal.request("leave")
+		_terminal_press_ms = -1
+	elif event.is_action_pressed("move_left"):
+		terminal.request("previous")
+	elif event.is_action_pressed("move_right"):
+		terminal.request("next")
+	elif event.is_action_pressed("move_forward"):
+		terminal.request("map")
+	elif event.is_action_pressed("move_back"):
+		terminal.request("list")
+	else:
+		return false
+	return true
+
+
+## Pulls the lever, once, when E has been down for longer than a tap.
+func _pull_if_held(terminal: ContractTerminal) -> void:
+	if _terminal_press_ms >= 0 and Time.get_ticks_msec() - _terminal_press_ms > TAP_MS:
+		_terminal_press_ms = -1
+		terminal.request_docket(ContractBoard.find(get_tree()).state.showing)
+
+
+## For something that takes holding E: calls its held() once E has been down for its
+## HOLD_MS. Letting go, looking away or losing the keys before that ends it. A
+## HandControl hears of the end too (let_go()), and can end it itself (keeps_hold()).
+## A TurnControl has no HOLD_MS: it's held for as long as E is down.
+func hold_interact(target: Node) -> void:
+	_hold_target = target
+	_hold_ms = Time.get_ticks_msec()
+
+
+func _update_hold() -> void:
+	if _hold_target == null:
+		return
+	if _keys_taken() or is_blacked_out() or not (bot or Input.is_action_pressed("interact")) \
+			or (_hold_target is HandControl and not _hold_target.keeps_hold(self)) \
+			or (not turning() and interact_target() != _hold_target):
+		_end_hold()
+	elif not turning() and Time.get_ticks_msec() - _hold_ms >= _hold_target.HOLD_MS:
+		_hold_target.held()
+		_end_hold()
+
+
+func _end_hold() -> void:
+	var target := _hold_target
+	_hold_target = null
+	if target is HandControl:
+		target.let_go()
 
 
 # --- Simulation (owning peer) ------------------------------------------------
@@ -478,6 +720,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if not is_multiplayer_authority():
 		return
+	_head.position = _head_rest  # _smooth_view() shifted it.
+	following = null
 	_regrip_timer = maxf(_regrip_timer - delta, 0.0)
 	_thruster_timer = maxf(_thruster_timer - delta, 0.0)
 	_hook_miss_t = maxf(_hook_miss_t - delta, 0.0)
@@ -485,35 +729,56 @@ func _physics_process(delta: float) -> void:
 		_throw_charge += delta
 	if bot:
 		_bot_tick(delta)
+	_update_hold()
 	if is_blacked_out():
 		_blackout_tick(delta)
-		_write_sync()
+		_end_tick()
 		return
 
 	var grip_held := _bot_grip if bot else _pressed("grip")
-	if input_locked and not bot:
+	if input_locked:
 		grip_held = _grip_was_held  # Hold on while the locker is open.
+	var at_terminal := using_terminal() != null
+	if at_terminal:
+		grip_held = false
+	if at_terminal and not input_locked:
+		_pull_if_held(using_terminal())
+	else:
+		_terminal_press_ms = -1
 	_grip_was_held = grip_held
 	_update_grab(grip_held)
 	if _gripping and not grip_held:
 		_release_grip()
-	elif grip_held and not _gripping and _grab_item == null and _regrip_timer <= 0.0:
+	elif grip_held and not _gripping and _mantle == null and _grab_item == null and _regrip_timer <= 0.0:
 		_try_catch()
 	var reel_hook := _update_hook(_bot_use if bot else _pressed("use_item"))
-	_update_orientation(delta)
+	_update_orientation()
+
+	if _gripping and _mantle == null and GameState.gravity_on and _move_input().y < -0.5:
+		_start_mantle()
+	if _mantle:
+		_mantle_tick(delta)
+		_end_tick()
+		return
 
 	motion_mode = MOTION_MODE_GROUNDED if GameState.gravity_on else MOTION_MODE_FLOATING
 	if _gripping:
 		_grip_move(delta)
 	elif GameState.gravity_on:
 		_walk(delta)
+	elif at_terminal:
+		_hold_still(delta)
+	elif _must_follow(reel_hook != null):
+		_push_charge = -1.0
+		velocity = grab.follow(following, velocity, delta)
 	elif reel_hook:
 		_reel(delta, reel_hook)
-	elif has_jetpack:
+	elif _can_fly():
 		_fly(delta)
 	else:
 		_drift(delta)
 
+	velocity = grab.hold_back(velocity, delta)
 	move_and_slide()
 	if _gripping or not GameState.gravity_on:
 		# Keep only the motion we actually got, so pulling or drifting into a
@@ -521,6 +786,13 @@ func _physics_process(delta: float) -> void:
 		velocity = get_real_velocity()
 	if not GameState.gravity_on and not _gripping and get_slide_collision_count() > 0:
 		velocity *= exp(-CONTACT_DAMPING * delta)
+	_end_tick()
+
+
+func _end_tick() -> void:
+	_view.tick(Transform3D(Basis.IDENTITY, global_position))
+	if _gripping:
+		_grip_view.tick(Transform3D(Basis.IDENTITY, _grip_point))
 	_write_sync()
 
 
@@ -535,21 +807,27 @@ func _blackout_tick(delta: float) -> void:
 		_blackout_t = -1.0
 
 
-## Input that reads as nothing while the locker is open.
+## Whether the keys don't move the player: a menu is open, or they drive the
+## contract terminal.
+func _keys_taken() -> bool:
+	return input_locked or using_terminal() != null
+
+
+## Input that reads as nothing while the keys are taken.
 func _pressed(action: StringName) -> bool:
-	return not input_locked and Input.is_action_pressed(action)
+	return not _keys_taken() and Input.is_action_pressed(action)
 
 
 func _just_pressed(action: StringName) -> bool:
-	return not input_locked and Input.is_action_just_pressed(action)
+	return not _keys_taken() and Input.is_action_just_pressed(action)
 
 
 func _move_input() -> Vector2:
-	if input_locked:
+	if _keys_taken():
 		return Vector2.ZERO
 	if bot:
 		var walking := bot_script == "" or (bot_script == "items" and _bot_time < 2.0)
-		return Vector2(0.0, -1.0) if walking else Vector2.ZERO
+		return Vector2(0.0, -1.0) if walking else _bot_move
 	return Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 
 
@@ -567,16 +845,21 @@ func _turn(d: Vector2) -> void:
 		_head.rotation.x = clampf(_head.rotation.x - d.y, -MAX_PITCH, MAX_PITCH)
 
 
-## Free orientation while jetpacking (gravity off, not gripping): Q/E roll.
-## Leaving it starts the ease back upright, and entering it stops that ease
-## where it is.
-func _update_orientation(delta: float) -> void:
-	var free := has_jetpack and not GameState.gravity_on and not _gripping
+## Free orientation while jetpacking (gravity off, not gripping or using the contract
+## terminal). Leaving it starts the ease back upright, and entering it stops that
+## ease where it is.
+func _update_orientation() -> void:
+	var free := has_jetpack and not GameState.gravity_on and not _gripping and using_terminal() == null
 	if free and not _free:
 		_upright_t = -1.0
 	elif _free and not free:
 		_start_upright()
 	_free = free
+
+
+## Turns the view by the roll keys while jetpacking, or along the ease back
+## upright. Called every drawn frame, so it's as smooth as the mouse.
+func _turn_view(delta: float) -> void:
 	if _free:
 		var roll := _roll_input()
 		if roll != 0.0:
@@ -614,7 +897,7 @@ func _start_upright() -> void:
 func _roll_input() -> float:
 	if bot:
 		return _bot_roll
-	if input_locked:
+	if input_locked or turning():
 		return 0.0
 	var right := 0.0 if _roll_right_blocked else Input.get_action_strength("roll_right")
 	return Input.get_action_strength("roll_left") - right
@@ -639,9 +922,36 @@ func _walk(delta: float) -> void:
 		velocity.y = JUMP_VELOCITY
 
 
+## Zero-g at the contract terminal: soak up the momentum, as a catch does, and stay.
+func _hold_still(delta: float) -> void:
+	_push_charge = -1.0
+	velocity *= exp(-CATCH_DAMPING * delta)
+
+
+## Whether a crewmate this player is linked with leads (CrewGrab), so this player only
+## follows. Doing something that moves the pair takes the lead, unless the crewmate holds
+## on to the ship.
+func _must_follow(reeling: bool) -> bool:
+	following = grab.leader()
+	if following:
+		var moves := reeling or (_jet_input().length() > 0.01 if _can_fly() else _pulse_wanted())
+		if moves and grab.take_lead():
+			following = null
+	return following != null
+
+
+## A crewmate in someone's hand can't fly: they have the pulse instead.
+func _can_fly() -> bool:
+	return has_jetpack and grab.holder() == null
+
+
+func _pulse_wanted() -> bool:
+	return _just_pressed("push") and _thruster_timer <= 0.0
+
+
 func _drift(_delta: float) -> void:
 	_push_charge = -1.0
-	if _just_pressed("push") and _thruster_timer <= 0.0:
+	if _pulse_wanted():
 		var input := _move_input()
 		var basis := _camera.global_basis
 		var dir := basis * Vector3(input.x, 0.0, input.y)
@@ -665,6 +975,9 @@ func _fly(delta: float) -> void:
 		velocity += dir * clampf(room, 0.0, JET_ACCEL * amount * delta)
 
 
+## Holds the player at the grip point. On a rail or ladder, WASD moves the grip
+## point along it, unless a crewmate linked to this player holds on somewhere too. On
+## any other surface it stays where the hand caught.
 func _grip_move(delta: float) -> void:
 	var cam := _camera.global_transform
 	var eyes := cam.origin
@@ -673,7 +986,8 @@ func _grip_move(delta: float) -> void:
 	var dir := cam.basis.x * input.x - cam.basis.z * forward
 	var climb := Vector3.ZERO
 
-	if _grip_rail:
+	var mate := grab.partner()
+	if _grip_rail and not (mate and mate.grab.is_anchored()):
 		var axis := _grip_rail.axis()
 		# A/D drive the part of the axis along the camera's right, W/S the
 		# part along its forward. A ladder runs straight up across your view,
@@ -686,25 +1000,6 @@ func _grip_move(delta: float) -> void:
 		if absf(along) > 0.05:
 			climb = axis * signf(along) * CLIMB_SPEED * minf(input.length(), 1.0)
 		_grip_point = _grip_rail.closest_point(eyes + climb * delta)
-	elif dir.length_squared() > 0.01:
-		var tangent := dir - _grip_normal * dir.dot(_grip_normal)
-		if tangent.length() < 0.2 and absf(forward) > 0.0:
-			var up := cam.basis.y * forward
-			tangent = up - _grip_normal * up.dot(_grip_normal)
-		if tangent.length() > 0.05:
-			climb = tangent.normalized() * CLIMB_SPEED * minf(input.length(), 1.0)
-			# Hand over hand: move the grip and find the surface under it again.
-			var moved := _grip_point + climb * delta
-			var from := moved + _grip_normal * 0.3
-			var hit := _ray(from, moved - _grip_normal * 0.3, LAYER_WORLD)
-			if hit.is_empty():
-				climb = Vector3.ZERO  # Edge of the surface: hold on here.
-			else:
-				_grip_point = hit.position
-				_grip_normal = hit.normal
-
-	if GameState.gravity_on and forward > 0.5 and _try_mantle():
-		return
 
 	var offset := eyes - _grip_point
 	var dist := offset.length()
@@ -715,8 +1010,11 @@ func _grip_move(delta: float) -> void:
 		spring = offset / dist * minf((HOLD_DISTANCE * 0.5 - dist) * GRIP_SPRING, CLIMB_SPEED)
 	velocity = velocity.lerp(climb + spring, 1.0 - exp(-CATCH_DAMPING * delta))
 
-	# Aimed push: hold to charge, release to launch along the view.
-	if _just_pressed("push"):
+	# Aimed push, in zero-g only (or it would outrun climbing a ladder): hold
+	# to charge, release to launch along the view. Gravity coming on drops the charge.
+	if GameState.gravity_on:
+		_push_charge = -1.0
+	elif _just_pressed("push"):
 		_push_charge = 0.0
 	elif _push_charge >= 0.0:
 		_push_charge += delta
@@ -760,12 +1058,12 @@ func _reel(delta: float, hook: GrapplingHook) -> void:
 
 
 ## With gravity on, at the top of a ladder: if nothing is under the feet and
-## there's floor just ahead, below the eyes, with room to stand, step onto it
-## and let go.
-func _try_mantle() -> bool:
+## there's floor just ahead, below the eyes, with room to stand and a clear way
+## there, start climbing onto it (_mantle_tick() does the rest).
+func _start_mantle() -> void:
 	var feet := global_position
 	if not _ray(feet + Vector3.UP * 0.1, feet + Vector3.DOWN * 0.3, LAYER_WORLD).is_empty():
-		return false  # Standing on something already: just walk.
+		return  # Standing on something already: just walk.
 	var ahead := -global_basis.z
 	ahead.y = 0.0
 	ahead = ahead.normalized()
@@ -778,7 +1076,7 @@ func _try_mantle() -> bool:
 		# The ledge must be on our side of any wall. (CSG collision is a hollow
 		# shell, so a probe inside a wall would find the floor under it.)
 		if not _ray(eyes, probe, LAYER_WORLD).is_empty():
-			return false
+			return
 		var hit := _ray(probe, probe + Vector3.DOWN * 2.5, LAYER_WORLD)
 		if hit.is_empty() or hit.normal.y < 0.7 or hit.collider is GripRail:
 			continue
@@ -793,22 +1091,112 @@ func _try_mantle() -> bool:
 		params.transform = Transform3D(Basis.IDENTITY, target + Vector3.UP * 0.9)
 		if not get_world_3d().direct_space_state.intersect_shape(params, 1).is_empty():
 			continue
-		global_position = target
+		_mantle = _mantle_path(feet, target)
+		if _mantle:
+			_mantle_at = 0.0
+			_mantle_speed = clampf(velocity.y, 0.0, MANTLE_SPEED)
+			_mantle_safe = feet
+			_push_charge = -1.0
+			return
+
+
+## The way for the feet from `from` to over `to`: up, round a corner, and forward.
+## Null if the ship is in the way.
+func _mantle_path(from: Vector3, to: Vector3) -> Curve3D:
+	for lift: float in MANTLE_LIFTS:
+		var top := Vector3(from.x, maxf(from.y, to.y + lift), from.z)
+		var end := Vector3(to.x, top.y, to.z)
+		var ahead := (end - top).normalized()
+		var corner := minf(MANTLE_CORNER, top.y - from.y)
+		var path := Curve3D.new()
+		path.bake_interval = 0.02
+		path.add_point(from)
+		if corner > 0.01:
+			# Handles this long make the corner close to a quarter circle.
+			var handle := corner * 0.55
+			path.add_point(top + Vector3.DOWN * corner, Vector3.ZERO, Vector3.UP * handle)
+			path.add_point(top + ahead * corner, -ahead * handle)
+		path.add_point(end)
+		var length := path.get_baked_length()
+		var steps := ceili(length / 0.1)
+		var clear := true
+		for i in range(1, steps + 1):
+			if not _fits(path.sample_baked(length * i / steps), true):
+				clear = false
+				break
+		if clear:
+			return path
+	return null
+
+
+## One tick of the climb. It speeds up from the climbing speed and slows to a
+## stop, or to a walk while W is held. The path was clear of the ship when it
+## started, and the uprights of the ladder don't stop it. If gravity goes off, it
+## ends as soon as the body is clear of them, and the player drifts on from there.
+func _mantle_tick(delta: float) -> void:
+	var left := _mantle.get_baked_length() - _mantle_at
+	var walking := _move_input().y < -0.5
+	var end_speed := WALK_SPEED if walking else 0.0
+	_mantle_speed = minf(minf(_mantle_speed + MANTLE_ACCEL * delta, MANTLE_SPEED),
+		sqrt(end_speed * end_speed + 2.0 * MANTLE_ACCEL * left))
+	_mantle_at += minf(_mantle_speed * delta, left)
+	var to := _mantle.sample_baked(_mantle_at)
+	if not _fits(to, true):
+		# Something is in the way after all.
+		global_position = _mantle_safe
 		velocity = Vector3.ZERO
+		_end_mantle()
+		return
+	velocity = (to - global_position) / delta
+	global_position = to
+	if _fits(to, false):
+		_mantle_safe = to
+		if not GameState.gravity_on:
+			velocity = velocity.limit_length(CLIMB_SPEED)
+			_end_mantle()
+			return
+	if _gripping and _camera.global_position.distance_to(_grip_point) > MANTLE_LET_GO:
 		_release_grip()
-		_regrip_timer = REGRIP_COOLDOWN_S
-		return true
-	return false
+	if _mantle_at >= _mantle.get_baked_length() - 0.001:
+		velocity = velocity.limit_length(end_speed)
+		_end_mantle()
+
+
+func _end_mantle() -> void:
+	_mantle = null
+	_release_grip()
+	_regrip_timer = REGRIP_COOLDOWN_S
+
+
+## Whether the body, a little slimmer so that touching a wall is fine, is clear of
+## the ship with its feet at `feet`. `past_rails` ignores rails.
+func _fits(feet: Vector3, past_rails: bool) -> bool:
+	var body: CapsuleShape3D = $CollisionShape3D.shape
+	var slim := CapsuleShape3D.new()
+	slim.radius = body.radius - 0.03
+	slim.height = body.height - 0.06
+	var params := PhysicsShapeQueryParameters3D.new()
+	params.shape = slim
+	params.collision_mask = LAYER_WORLD
+	params.transform = Transform3D(Basis.IDENTITY, feet + Vector3.UP * body.height * 0.5)
+	for hit in get_world_3d().direct_space_state.intersect_shape(params):
+		if not (past_rails and hit.collider is GripRail):
+			return false
+	return true
 
 
 func _try_catch() -> void:
 	var hit := _grip_query()
 	if not hit.is_empty() and GameState.gravity_on and not hit.collider is GripRail:
 		hit = {}  # With gravity on, only rails can be gripped.
-	if _grab_armed and held_item() == null:
-		var item := _grab_target(hit)
-		if item:
-			_grab(item)
+	if _grab_armed and held_item() == null and not grab.is_busy():
+		var found := _grab_target(hit)
+		if found is Item:
+			_grab(found)
+			return
+		elif found is Player:
+			_hand_was_full = true  # A denial can land before the next check.
+			grab.ask(found.peer_id())
 			return
 	if hit.is_empty():
 		return
@@ -817,33 +1205,49 @@ func _try_catch() -> void:
 	_grip_rail = rail
 	_grip_point = rail.closest_point(hit.position) if rail else hit.position
 	_grip_normal = hit.normal
+	grab.take_lead(true)
 	if bot:
 		print("[player] %s gripped %s" % [name, "rail" if rail else "surface"])
 
 
-## The loose item the grip ray reaches before `grip_hit` (the rail or surface
-## Grip would catch, or {}), or null.
-func _grab_target(grip_hit: Dictionary) -> Item:
+## The loose item, or with gravity off the crewmate, that the grip ray reaches before
+## `grip_hit` (the rail or surface Grip would catch, or {}), or null.
+func _grab_target(grip_hit: Dictionary) -> Node3D:
 	var from := _camera.global_position
 	var to := from - _camera.global_basis.z * REACH
-	var item: Item = null
+	var mask := LAYER_ITEMS if GameState.gravity_on else LAYER_ITEMS | LAYER_PLAYERS
+	var found: Node3D = null
 	var at := Vector3.ZERO
-	var hit := _ray(from, to, LAYER_WORLD | LAYER_ITEMS)
-	if not hit.is_empty() and hit.collider is Item and _is_grabbable(hit.collider):
-		item = hit.collider
+	var hit := _ray(from, to, LAYER_WORLD | mask)
+	if not hit.is_empty():
+		found = _grabbable(hit.collider)
 		at = hit.position
-	else:
-		# A near miss still grabs, unless a wall is between us and the item.
-		var swept := _sphere_cast(from, to, INTERACT_ASSIST_RADIUS, LAYER_ITEMS)
-		if not swept.is_empty() and _is_grabbable(swept.collider) \
-				and _ray(from, swept.position, LAYER_WORLD).is_empty():
-			item = swept.collider
+	if found == null:
+		# A near miss still grabs, unless a wall is between us and what it hit.
+		var swept := _sphere_cast(from, to, INTERACT_ASSIST_RADIUS, mask)
+		if not swept.is_empty() and _ray(from, swept.position, LAYER_WORLD).is_empty():
+			found = _grabbable(swept.collider)
 			at = swept.position
-	if item == null:
+	if found == null:
 		return null
 	if not grip_hit.is_empty() and from.distance_to(grip_hit.position) < from.distance_to(at):
 		return null
-	return item
+	return found
+
+
+## What Grip would grab by touching `target`: a loose item, a crewmate, or the crewmate
+## who holds or wears that item. Or null.
+func _grabbable(target: Object) -> Node3D:
+	if _is_grabbable(target):
+		return target
+	if GameState.gravity_on:
+		return null
+	var mate := target as Player
+	if target is Item and target.state() in [Item.State.HELD, Item.State.WORN]:
+		mate = find(get_tree(), target.holder())
+	if mate == null or mate == self or mate.grab.partner() or grab.partner():
+		return null
+	return mate
 
 
 func _is_grabbable(target: Object) -> bool:
@@ -859,10 +1263,12 @@ func _grab(item: Item) -> void:
 
 
 ## Lets go of a grabbed item when Grip is let go, and forgets it when it left
-## the hand some other way (denied, socketed, thrown, handed over).
+## the hand some other way (denied, socketed, thrown, handed over). A grabbed crewmate
+## goes the same way.
 func _update_grab(grip_held: bool) -> void:
 	if not grip_held:
 		_grab_armed = true
+		grab.let_go()
 	if _grab_item:
 		if not is_instance_valid(_grab_item) or _grab_item.state() != Item.State.HELD \
 				or _grab_item.holder() != peer_id():
@@ -872,7 +1278,7 @@ func _update_grab(grip_held: bool) -> void:
 			_grab_item = null
 			item.request_release(hand_transform(), velocity)
 			print("[player] %s let go of %s" % [name, item.name])
-	var full := held_item() != null
+	var full := held_item() != null or grab.is_busy()
 	if _hand_was_full and not full and grip_held:
 		_grab_armed = false
 	_hand_was_full = full
@@ -901,23 +1307,24 @@ func _interact() -> void:
 		return
 	var target := interact_target()
 	var item := held_item()
+	var empty := item == null and not grab.is_busy()
 	if target is ItemSocket:
 		if item and target.accepts(item) and target.shown_occupant() == null:
 			item.request_insert(target)
-		elif item == null and target.shown_occupant():
+		elif empty and target.shown_occupant() and not target.is_locked():
 			target.shown_occupant().request_pickup()
 	elif target is Item:
-		if item == null and target.state() != Item.State.HELD:
+		if empty and target.state() != Item.State.HELD and not target.is_locked():
 			target.request_pickup()
 	elif target is Player:
-		if item and target.held_item() == null:
+		if item and target.held_item() == null and target.grab.target == 0:
 			item.request_pass(target.peer_id())
 	elif target and target.has_method("interact"):
 		target.interact(self)
 	elif target == null:
 		if item and item.wearable:
 			item.request_wear()
-		elif item == null and worn_item():
+		elif empty and worn_item():
 			worn_item().request_pickup()
 
 
@@ -929,7 +1336,8 @@ func interact_target() -> Object:
 	if not hit.is_empty() and _is_interactable(hit.collider):
 		return hit.collider
 	var mask := LAYER_ITEMS | (LAYER_PLAYERS if held_item() else 0)
-	hit = _sphere_cast(from, to, INTERACT_ASSIST_RADIUS, mask)
+	# What's in our own hand is near enough to the middle to get in the way.
+	hit = _sphere_cast(from, to, INTERACT_ASSIST_RADIUS, mask, held_item())
 	if not hit.is_empty() and _is_interactable(hit.collider):
 		return hit.collider
 	return null
@@ -961,15 +1369,15 @@ func _ray(from: Vector3, to: Vector3, mask: int) -> Dictionary:
 
 
 ## Sweeps a sphere from `from` to `to` and returns {collider, position, normal}
-## for the first contact, or {}.
-func _sphere_cast(from: Vector3, to: Vector3, radius: float, mask: int) -> Dictionary:
+## for the first contact, or {}. It passes through `ignored`.
+func _sphere_cast(from: Vector3, to: Vector3, radius: float, mask: int, ignored: Item = null) -> Dictionary:
 	var space := get_world_3d().direct_space_state
 	var shape := SphereShape3D.new()
 	shape.radius = radius
 	var params := PhysicsShapeQueryParameters3D.new()
 	params.shape = shape
 	params.collision_mask = mask
-	params.exclude = [get_rid()]
+	params.exclude = [get_rid(), ignored.get_rid()] if ignored else [get_rid()]
 	params.transform = Transform3D(Basis.IDENTITY, from)
 	params.motion = to - from
 	var fractions := space.cast_motion(params)
@@ -994,29 +1402,90 @@ func _write_sync() -> void:
 	# Crewmates see the palm lifted off a wall, so it doesn't sink into the panels
 	# there, which have no collision.
 	sync_grip_point = _grip_point if _grip_rail else _grip_point + _grip_normal * ShipKit.PANEL_DEPTH
+	sync_tow = following.peer_id() if following else 0
+	sync_tow_offset = global_position - following.global_position if following else Vector3.ZERO
+	sync_tow_rank = grab.rank()
 
 
 # --- Presentation (every peer) ----------------------------------------------
 
 func _process(delta: float) -> void:
-	if not is_multiplayer_authority():
-		var blend := 1.0 - exp(-REMOTE_SMOOTHING * delta)
-		if global_position.distance_to(sync_position) > REMOTE_SNAP_DISTANCE:
-			global_position = sync_position
-		else:
-			global_position = (global_position + sync_velocity * delta).lerp(sync_position, blend)
-		rotation.y = lerp_angle(rotation.y, sync_yaw, blend)
-		_head.quaternion = _head.quaternion.slerp(sync_head, blend)
-	var free := _free if is_multiplayer_authority() else sync_free
-	_body_follow = move_toward(_body_follow, 1.0 if free else 0.0, delta / UPRIGHT_S)
-	_pose_body()
+	update_view(delta)
+	var mate := grab.held()
+	if mate:
+		mate.update_view(delta)  # The hand goes to where they are in this frame.
 	# Our own body is never built, and as a session ends we briefly stop being
 	# our own player's authority.
 	if _crew.is_built():
 		_pose_crew(delta)
 	_grip_marker.visible = is_gripping()
 	if _grip_marker.visible:
-		_grip_marker.global_position = _grip_point if is_multiplayer_authority() else sync_grip_point
+		_grip_marker.global_position = _shown_grip_point() if is_multiplayer_authority() \
+			else sync_grip_point
+
+
+## Places the head and body for this frame, once a frame: whoever is drawn from this
+## player's position may need it before this player's own _process().
+func update_view(delta: float) -> void:
+	if _view_frame == Engine.get_process_frames():
+		return
+	_view_frame = Engine.get_process_frames()
+	if is_multiplayer_authority():
+		if not is_blacked_out():
+			_turn_view(delta)
+		_smooth_view()
+	else:
+		var blend := 1.0 - exp(-REMOTE_SMOOTHING * delta)
+		_place_remote(delta, blend)
+		rotation.y = lerp_angle(rotation.y, sync_yaw, blend)
+		_head.quaternion = _head.quaternion.slerp(sync_head, blend)
+	var free := _free if is_multiplayer_authority() else sync_free
+	_body_follow = move_toward(_body_follow, 1.0 if free else 0.0, delta / UPRIGHT_S)
+	_pose_body()
+
+
+## Moves a crewmate toward their last replicated position, or, while they follow a
+## crewmate they're linked with (CrewGrab), toward their place beside that one as drawn
+## here. Neither lags behind the other then. A change between the two doesn't show as a
+## jump: the difference eases away.
+func _place_remote(delta: float, blend: float) -> void:
+	var lead: Player = null
+	if sync_tow != 0:
+		lead = grab.partner()
+		if lead and (lead.peer_id() != sync_tow or lead.sync_tow == peer_id()):
+			lead = null
+	var from := Vector3.ZERO
+	var goal := sync_position
+	var speed := sync_velocity
+	if lead:
+		lead.update_view(delta)
+		from = lead.drawn_position()
+		goal = sync_tow_offset
+		speed = Vector3.ZERO
+	var by := sync_tow if lead else 0
+	if by != _placed_by:
+		_placed_by = by
+		_placed = goal
+		_slip = global_position - from - goal
+		if _slip.length() > REMOTE_SNAP_DISTANCE:
+			_slip = Vector3.ZERO
+	elif _placed.distance_to(goal) > REMOTE_SNAP_DISTANCE:
+		_placed = goal
+		_slip = Vector3.ZERO
+	else:
+		_placed = (_placed + speed * delta).lerp(goal, blend)
+	_slip *= exp(-SLIP_EASE * delta)
+	global_position = from + _placed + _slip
+
+
+## Shifts the head to where the body is between the last two physics ticks.
+func _smooth_view() -> void:
+	var shown := _view.shown(Transform3D(Basis.IDENTITY, global_position)).origin
+	_head.position = _head_rest + global_basis.inverse() * (shown - global_position)
+
+
+func _shown_grip_point() -> Vector3:
+	return _grip_view.shown(Transform3D(Basis.IDENTITY, _grip_point)).origin
 
 
 ## Turns the body, and the tank on its back, about the eyes to follow the head
@@ -1024,13 +1493,15 @@ func _process(delta: float) -> void:
 ## 1. Only the look is turned: the collision capsule stays upright.
 func _pose_body() -> void:
 	var tilt := Basis(Quaternion.IDENTITY.slerp(_head.quaternion, _body_follow))
-	_body.transform = Transform3D(tilt, _head.position + tilt * (_body_rest - _head.position))
+	_body.transform = Transform3D(tilt, _head.position + tilt * (_body_rest - _head_rest))
 
 
 ## Poses a crewmate's visible body from what this peer knows about them. First
 ## match wins: blacked out, gripping, jetpacking, drifting, walking, standing.
 func _pose_crew(delta: float) -> void:
 	var item := held_item()
+	var mate := grab.held()
+	var busy := item != null or mate != null
 	var air := LifeSupport.find(get_tree())
 	var limp: bool = air != null and air.breathing_of(peer_id())[0] == LifeSupport.Source.BLACKOUT
 	var pose := "stand"
@@ -1051,12 +1522,14 @@ func _pose_crew(delta: float) -> void:
 	_crew.stride_size = move_toward(_crew.stride_size, 0.26 if walking else 0.0, delta)
 	if item and not limp:
 		_crew.reach[&"hand_r"] = _palm_on(item)
+	elif mate and not limp:
+		_crew.reach[&"hand_r"] = mate.harness_toward(_head.global_position + Vector3.DOWN * 0.5)
 	if pose == "grip":
 		if _grip_hand == &"":
 			# The nearer hand, or the free one.
 			var on_right := _crew.to_local(sync_grip_point).x < 0.0
-			_grip_hand = &"hand_r" if on_right and item == null else &"hand_l"
-		elif item and _grip_hand == &"hand_r":
+			_grip_hand = &"hand_r" if on_right and not busy else &"hand_l"
+		elif busy and _grip_hand == &"hand_r":
 			_grip_hand = &"hand_l"
 		_crew.reach[_grip_hand] = sync_grip_point
 	else:
@@ -1075,11 +1548,16 @@ func _pose_crew(delta: float) -> void:
 		or camera.global_position.distance_to(_head.global_position) > HIDE_DISTANCE
 
 
-## Where the right palm goes to hold `item`: its outer side, at hand height.
+## Where a crewmate whose shoulder is at `shoulder` takes hold of this player: the harness,
+## on the near side of the chest.
+func harness_toward(shoulder: Vector3) -> Vector3:
+	var chest := _body.to_global(Vector3.UP * (HARNESS - _body_rest.y))
+	return chest + chest.direction_to(shoulder) * CHEST_DEPTH
+
+
+## Where the right palm goes to hold `item`.
 func _palm_on(item: Item) -> Vector3:
-	var hand := hand_transform()
-	var out := (hand.basis.x * 0.8 + hand.basis.z * 0.6).normalized()
-	return hand.origin + out * item.grip_radius
+	return hand_transform() * item.palm_offset()
 
 
 ## Read by the HUD for the local player.
@@ -1087,18 +1565,26 @@ func hud_state() -> Dictionary:
 	var hint := ""
 	var target := interact_target()
 	var item := held_item()
+	var empty := item == null and not grab.is_busy()
+	var grabs := _grab_target(_grip_query()) as Player if empty and not GameState.gravity_on else null
 	if target is ItemSocket:
 		hint = target.interact_hint()
 		if item and target.accepts(item) and target.shown_occupant() == null:
 			hint = "E: %s" % target.insert_hint(item)
-		elif item == null and target.shown_occupant():
-			hint = "E: %s" % target.take_hint(target.shown_occupant())
-	elif target is Item and item == null:
-		hint = "E: %s" % target.pickup_hint()
+		elif empty and target.shown_occupant():
+			hint = ("%s" if target.is_locked() else "E: %s") % target.take_hint(target.shown_occupant())
+	elif target is Item and empty:
+		hint = ("%s" if target.is_locked() else "E: %s") % target.pickup_hint()
 		if _is_grabbable(target):
 			hint += " · LMB: grab"
+	elif grabs:
+		hint = "LMB: grab %s" % crew_name(grabs.peer_id())
 	elif target is Player and item:
 		hint = "E: hand %s to %s" % [item.display_name, crew_name(target.peer_id())]
+	elif turning():
+		hint = turning().hold_hint()
+	elif target is FlightLever or target is HandControl:
+		hint = target.hold_hint()
 	elif target and target.has_method("interact_hint"):
 		var works: bool = not target.has_method("can_interact") or target.can_interact()
 		hint = ("E: %s" if works else "%s") % target.interact_hint()
@@ -1108,10 +1594,14 @@ func hud_state() -> Dictionary:
 		hint = "LMB: grip"
 
 	var status := PackedStringArray()
-	if _gripping:
-		status.append("Gripping %s · WASD pull · hold Space to push" % (
-			"rail" if _grip_rail else "surface"))
-	elif not GameState.gravity_on and has_jetpack:
+	if using_terminal():
+		hint = ""
+		status.append("Contract terminal · A/D offer · W map · S list · E step away")
+		status.append(using_terminal().lever_hint())
+	elif _gripping:
+		status.append("Gripping %s%s" % ["rail · WASD pull" if _grip_rail else "surface",
+			"" if GameState.gravity_on else " · hold Space to push"])
+	elif not GameState.gravity_on and _can_fly():
 		status.append("Jetpack %.1f m/s · WASD Space Ctrl thrust · Q/E roll" % velocity.length())
 	elif not GameState.gravity_on:
 		status.append("Drifting %.1f m/s · Thruster %s" % [velocity.length(),
@@ -1129,14 +1619,23 @@ func hud_state() -> Dictionary:
 			status.append("Grappling hook ready · RMB to fire (%.0f m)" % GrapplingHook.RANGE)
 	if item and item == _grab_item:
 		status.append("Grabbing %s · let go of LMB to release · E to keep holding" % item.display_name)
+	elif grab.held():
+		status.append("Holding %s · let go of LMB to release" % crew_name(grab.held().peer_id()))
 	elif item:
 		status.append("Holding %s · %s" % [item.display_name, item.hold_hint()])
+	var by := grab.holder()
+	if by:
+		status.append("%s has hold of you" % crew_name(by.peer_id()))
 	var worn := worn_item()
 	if worn:
 		status.append("Wearing %s (%s)%s" % [worn.display_name, worn.detail(),
 			"" if item or _free else " · E with empty hands to take it off"])
 	var charge := -1.0
-	if _push_charge >= 0.0:
+	if _terminal_press_ms >= 0:
+		charge = clampf(float(Time.get_ticks_msec() - _terminal_press_ms) / TAP_MS, 0.0, 1.0)
+	elif _hold_target and not turning():
+		charge = clampf(float(Time.get_ticks_msec() - _hold_ms) / _hold_target.HOLD_MS, 0.0, 1.0)
+	elif _push_charge >= 0.0:
 		charge = clampf(_push_charge / CHARGE_TIME_S, 0.0, 1.0)
 	elif _throw_charge >= 0.0:
 		charge = clampf(_throw_charge / CHARGE_TIME_S, 0.0, 1.0)
@@ -1157,14 +1656,38 @@ func _bot_tick(delta: float) -> void:
 	if bot_script == "":
 		return
 	_bot_time += delta
+	_bot_waited += delta
 	var steps := _bot_steps()
+	if _bot_step < steps.size() and steps[_bot_step][0] is String:
+		_bot_wait_tick(steps[_bot_step])
+		return
 	while _bot_step < steps.size() and _bot_time >= steps[_bot_step][0]:
 		print("[bot] step %d" % _bot_step)
 		steps[_bot_step][1].call()
 		_bot_step += 1
 
 
-## [time since spawn, action] pairs for the current bot_script.
+## Takes a waiting step once what it waits for is true. At most one a frame, so what
+## each one changes is drawn and logged before the next.
+func _bot_wait_tick(step: Array) -> void:
+	if Network.is_in_session() and not _bot_arrived():
+		_bot_ask_host.rpc_id(1, global_position)
+	if Engine.get_process_frames() == _bot_step_frame:
+		return
+	if step[1].call():
+		print("[bot] step %d: %s" % [_bot_step, step[0]])
+		_bot_step_frame = Engine.get_process_frames()
+		_bot_step += 1
+		_bot_waited = 0.0
+		step[2].call()
+	elif _bot_waited > BOT_WAIT_LIMIT_S:
+		print("[bot] %s gave up at step %d, waiting for: %s" % [bot_script, _bot_step, step[0]])
+		_bot_step = 1 << 30
+		get_tree().quit()
+
+
+## Steps for the current bot_script, in order. Each is [time since spawn, action], or
+## [what it waits for, whether that's true, action], which takes as long as it takes.
 func _bot_steps() -> Array:
 	match bot_script:
 		"host":
@@ -1179,6 +1702,21 @@ func _bot_steps() -> Array:
 				[16.5, func() -> void: _bot_teleport(Vector3(-2.0, 1.0, 0.0))],
 				[17.0, func() -> void: _bot_item().request_release(hand_transform(), Vector3(0.3, 0, 0))],
 				[32.0, func() -> void: get_tree().quit()],                         # host quits
+			]
+		"mantle":
+			var climb := func() -> void:
+				# Low enough for the host to see the hand on the ladder for a while.
+				_bot_aim(Vector3(18.2, 8.8, 0.1), -PI / 2.0)
+				_bot_grip = true
+				_bot_move = Vector2(0, -1)
+			var stop := func() -> void:
+				_bot_grip = false
+				_bot_move = Vector2.ZERO
+			return [
+				[1.0, climb], [2.4, stop],
+				[3.4, climb], [4.8, stop],
+				[5.8, climb], [7.2, stop],
+				[9.2, func() -> void: get_tree().quit()],
 			]
 		"holder":
 			return [
@@ -1206,11 +1744,15 @@ func _bot_steps() -> Array:
 				[22.0, func() -> void: _bot_teleport(Vector3(-5.0, 0.1, -0.1))],     # spares shelf
 				[22.5, func() -> void: _bot_named("AirTank2").request_pickup()],
 				[23.5, func() -> void: _bot_named("AirTank2").request_wear()],
-				[24.5, func() -> void: _bot_named("AirTank2").request_pickup()],
+				[25.0, func() -> void: _bot_named("AirTank2").request_pickup()],
 			]
 		"late":
 			return [
 				[1.0, func() -> void: _bot_teleport(Vector3(1.8, 0.1, 5.6))],       # engine room
+				# Wear a tank, then hold it until the blackout drops it.
+				[1.5, func() -> void: _bot_named("AirTank4").request_pickup()],
+				[2.5, func() -> void: _bot_named("AirTank4").request_wear()],
+				[4.0, func() -> void: _bot_named("AirTank4").request_pickup()],
 			]
 		"look":
 			return [
@@ -1272,6 +1814,769 @@ func _bot_steps() -> Array:
 				[18.5, func() -> void: _bot_named("FuelHose3").request_pickup()],
 				[30.0, func() -> void: get_tree().quit()],
 			]
+		# For tools/contract_test.sh, whose host offers recycler, goats, beacon and
+		# inspector. Every step waits for what it needs, and bots tell each other what
+		# they've seen (_bot_tell).
+		"contracts":
+			var board := ContractBoard.find(get_tree())
+			var engines := EngineSystem.find(get_tree())
+			var terminal := ContractTerminal.find(get_tree())
+			var shows := func(id: String) -> bool: return board.state.showing == id
+			var step_up := func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)
+			return [
+				["the offers", shows.bind("recycler"), step_up],
+				["a free terminal in reach", _bot_can_step_up, _interact],
+				["its turn at the terminal", _bot_is_user, func() -> void: _bot_key("move_right")],
+				["goats to show", shows.bind("goats"), func() -> void: _bot_key("move_right"); _bot_key("move_right")],
+				["inspector to show, two on", shows.bind("inspector"), func() -> void: _bot_key("move_right")],
+				["recycler to show, round the end", shows.bind("recycler"), func() -> void: _bot_key("move_left")],
+				["inspector to show, back round the end", shows.bind("inspector"),
+					func() -> void: _bot_take(board, "recycler")],                  # only the host can
+				["its own try to take a contract", _bot_go, func() -> void: _bot_teleport(BOT_AT_THRUSTER)],  # out of the terminal's reach
+				["the host to see it at thruster 1", _bot_arrived, func() -> void: engines.request_lever(0, false)],
+				["the late joiner to see inspector taken and no thrust", _bot_told.bind("no thrust"), step_up],
+				["a free terminal in reach again", _bot_can_step_up, _interact],
+				["its second turn at the terminal", _bot_is_user, func() -> void: _bot_key("move_right")],
+				["recycler to show, with the late joiner there", shows.bind("recycler"),
+					func() -> void: _bot_teleport(BOT_AT_THRUSTER)],
+				["the host to see it at thruster 1 again", _bot_arrived, func() -> void: engines.request_lever(0, true)],
+				["thrust", func() -> bool: return engines.thrust() > 0.0, func() -> void: _bot_tell("thrust on")],
+			]
+		"contracts-late":
+			var board := ContractBoard.find(get_tree())
+			var engines := EngineSystem.find(get_tree())
+			return [
+				["inspector taken and no thrust",
+					func() -> bool: return board.state.taken == "inspector" and engines.thrust() <= 0.0,
+					func() -> void: _bot_tell("no thrust")],
+				["recycler to show, with thrust",
+					func() -> bool: return board.state.showing == "recycler" and engines.thrust() > 0.0,
+					func() -> void: _bot_tell("thrust on")],
+			]
+		"contracts-host":
+			var board := ContractBoard.find(get_tree())
+			var engines := EngineSystem.find(get_tree())
+			return [
+				["the client to shut thruster 1 off", func() -> bool: return engines.thrust() <= 0.0,
+					func() -> void: _bot_take(board, "drums")],                     # not on offer
+				["its next try", _bot_go, func() -> void: _bot_take(board, "goats")],
+				["goats taken", func() -> bool: return board.state.taken == "goats",
+					func() -> void: _bot_take(board, "recycler")],                  # already on one
+				["its try to take a second", _bot_go, func() -> void: board.host_give_up()],
+				["goats given up", func() -> bool: return board.state.taken == "",
+					func() -> void: _bot_take(board, "inspector")],
+				["both clients to see recycler with thrust", _bot_all_told.bind("thrust on", 2),
+					func() -> void: get_tree().quit()],
+			]
+		# Also for tools/contract_test.sh: three peers at one terminal.
+		"terminal":
+			var terminal := ContractTerminal.find(get_tree())
+			var board := ContractBoard.find(get_tree())
+			var step_up := func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)
+			return [
+				["the offers", func() -> bool: return board.state.showing == "recycler", step_up],
+				["a free terminal in reach", _bot_can_step_up, _interact],
+				["its turn at the terminal", _bot_is_user, func() -> void: _bot_key("move_right")],
+				["goats to show", func() -> bool: return board.state.showing == "goats", func() -> void: _bot_key("move_back")],
+				["the list", func() -> bool: return terminal.page == "list", func() -> void: _bot_key("push")],  # nothing
+				["the host to be refused", _bot_told.bind("refused"), func() -> void: _bot_key("interact")],  # step away
+				# Step up while drifting.
+				["gravity to go off", func() -> bool: return not GameState.gravity_on,
+					func() -> void: _bot_look_from(BOT_AT_TERMINAL + Vector3.UP * 0.3, terminal.glass); velocity = Vector3(0, 0.2, 0.3)],
+				["a free terminal in reach, drifting", _bot_can_step_up, _interact],
+				["its second turn at the terminal", _bot_is_user, func() -> void: pass],
+				# The test checks that it doesn't drift, from positions logged once a second.
+				["7 s without drifting", func() -> bool: return _bot_waited > 7.0, func() -> void: pass],
+				["the late joiner to be refused", _bot_told.bind("denied"), func() -> void: _bot_key("interact")],
+				["the terminal to be free", func() -> bool: return terminal.user != peer_id(),
+					func() -> void: _bot_teleport(Vector3(0, 0.1, -9.0))],
+				["its screen to show beacon in the list", _bot_screen_has.bind("3 of 4", " Min | Danger | Pay "),
+					func() -> void: _bot_tell("saw list")],
+				["its screen to show beacon on the map", _bot_screen_has.bind("3 of 4", "A voice on the beacon", "Cargo"),
+					func() -> void: _bot_tell("saw map")],
+				["its screen to show the alarm", _bot_screen_has.bind("Oxygen recycler failed"),
+					func() -> void: _bot_tell("saw alarm")],
+				["its screen to show beacon again", _bot_screen_has.bind("3 of 4", "A voice on the beacon", "Cargo"),
+					func() -> void: _bot_tell("saw repair")],
+				["the late joiner to leave", func() -> bool: return get_parent().get_child_count() == 2, step_up],
+				["a free terminal in reach at the end", _bot_can_step_up, _interact],
+				["its last turn at the terminal", _bot_is_user, func() -> void: _bot_key("move_right")],
+				["its screen to show inspector", _bot_screen_has.bind("4 of 4"), func() -> void: _bot_tell("saw last")],
+			]
+		"terminal-late":
+			var terminal := ContractTerminal.find(get_tree())
+			var step_up := func() -> void: _bot_look_from(BOT_BESIDE_TERMINAL, terminal.glass)
+			var browse := func() -> void: _bot_key("move_right"); terminal.request("next")
+			return [
+				["the client at the terminal", func() -> bool: return terminal.user > 1, step_up],
+				["the terminal in reach", _bot_aims_at.bind(terminal), _interact],  # the hint says it's taken
+				["its first E", _bot_go, func() -> void: terminal.request("use")],  # and the host does
+				["its request", _bot_go, browse],
+				["its try to browse", _bot_go, func() -> void: _bot_tell("denied")],
+				["the client to leave the terminal", _bot_can_step_up, _interact],
+				["its turn at the terminal", _bot_is_user, func() -> void: _bot_key("move_right")],
+				["its screen to show beacon in the list", _bot_screen_has.bind("3 of 4", " Min | Danger | Pay "),
+					func() -> void: _bot_tell("saw list")],
+				["the others to see beacon in the list", _bot_all_told.bind("saw list", 2),
+					func() -> void: _bot_key("move_forward")],
+				["its screen to show beacon on the map", _bot_screen_has.bind("3 of 4", "A voice on the beacon", "Cargo"),
+					func() -> void: _bot_tell("saw map")],
+				["its screen to show the alarm, away from the terminal",
+					func() -> bool: return _bot_screen_has("Oxygen recycler failed") and terminal.user == 0,
+					func() -> void: terminal.request("use")],
+				["its request in the alarm", _bot_go, browse],
+				["its try to browse in the alarm", _bot_go, func() -> void: _bot_tell("saw alarm")],
+				["its screen to show beacon again", _bot_screen_has.bind("3 of 4", "A voice on the beacon", "Cargo"),
+					func() -> void: _bot_tell("saw repair")],
+				["a free terminal after the repair", _bot_can_step_up, _interact],
+				["the blackout", is_blacked_out, func() -> void: pass],
+				["to wake up", func() -> bool: return not is_blacked_out() \
+					and LifeSupport.find(get_tree()).breathing_of(peer_id())[0] != LifeSupport.Source.BLACKOUT, step_up],
+				["the host to have had its turn", _bot_told.bind("had turn"), func() -> void: pass],
+				["a free terminal after the host's turn", _bot_can_step_up, _interact],
+				["its last turn at the terminal", _bot_is_user, func() -> void: get_tree().quit()],  # leave while using it
+			]
+		"terminal-host":
+			var terminal := ContractTerminal.find(get_tree())
+			var step_up := func() -> void: _bot_look_from(BOT_BESIDE_TERMINAL, terminal.glass)
+			var cartridge := func() -> RecyclerCartridge: return _bot_named("Cartridge1") as RecyclerCartridge
+			return [
+				["the client at the list", func() -> bool: return terminal.user > 1 and terminal.page == "list", step_up],
+				["the terminal in reach", _bot_aims_at.bind(terminal), func() -> void: terminal.request("use")],  # taken
+				["its request", _bot_go, func() -> void: _bot_tell("refused")],
+				["the client to step away", func() -> bool: return terminal.user == 0,
+					func() -> void: GameState.request_gravity(false)],
+				["its screen to show beacon in the list", _bot_screen_has.bind("3 of 4", " Min | Danger | Pay "),
+					func() -> void: _bot_tell("saw list")],
+				["every screen to show beacon on the map", func() -> bool:
+					return _bot_screen_has("3 of 4", "A voice on the beacon", "Cargo") and _bot_all_told("saw map", 2),
+					func() -> void: cartridge.call().host_set_spent(true)],
+				["every screen to show the alarm", func() -> bool:
+					return _bot_screen_has("Oxygen recycler failed") and _bot_all_told("saw alarm", 2),
+					func() -> void: cartridge.call().host_set_spent(false)],
+				["every screen to show beacon again, and the late joiner back at it", func() -> bool:
+					return _bot_screen_has("3 of 4", "A voice on the beacon", "Cargo") and _bot_all_told("saw repair", 2) \
+						and terminal.user == get_parent().get_child(2).peer_id(),
+					func() -> void: LifeSupport.find(get_tree())._host_black_out(get_parent().get_child(2))],
+				["the blackout to free the terminal", func() -> bool: return terminal.user == 0, step_up],
+				["a free terminal in reach", _bot_can_step_up, _interact],
+				["its turn at the terminal", _bot_is_user, func() -> void: _bot_key("interact")],
+				["the terminal to be free", func() -> bool: return terminal.user == 0, func() -> void: _bot_tell("had turn")],
+				["the client's screen and its own to show inspector", func() -> bool:
+					return _bot_screen_has("4 of 4") and _bot_told("saw last"), func() -> void: get_tree().quit()],
+			]
+		"upgrades":
+			return [
+				[4.0, func() -> void: _bot_upgrade("fit", "switchboard")],          # only the host can
+			]
+		"upgrades-host":
+			return [
+				[8.0, func() -> void: _bot_upgrade("fit", "warp_drive")],           # no such thing
+				[8.2, func() -> void: _bot_upgrade("fit", "fuel_cell_2")],
+				[8.4, func() -> void: _bot_upgrade("fit", "battery")],              # has it already
+				[8.6, func() -> void: _bot_upgrade("fit", "camera_screens")],
+				[9.0, func() -> void: _bot_upgrade("remove", "winch")],
+				[9.2, func() -> void: _bot_upgrade("remove", "winch")],             # gone already
+				[15.0, func() -> void: _bot_upgrade("fit", "stabilizer_mk2")],      # with the late joiner there
+				[15.2, func() -> void: _bot_upgrade("fit", "call_box")],
+				[15.4, func() -> void: _bot_upgrade("remove", "fuel_cell_2")],
+				[15.6, func() -> void: _bot_upgrade("remove", "battery")],
+				[20.0, func() -> void: get_tree().quit()],
+			]
+		# Also for tools/contract_test.sh, with recycler, goats, beacon and seeds on
+		# offer. Bots that watch tell the others each place they see the docket in, such
+		# as "2 held" (_bot_docket_word), and the docket stays there until they have.
+		"docket":
+			var terminal := ContractTerminal.find(get_tree())
+			var board := ContractBoard.find(get_tree())
+			var step_up := func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)
+			var look_at_docket := func(from: Vector3) -> void: _bot_look_from(from, _bot_docket().get_node("Band"))
+			var hand := func() -> void: print("[bot] hand %s" % (held_item().name if held_item() else &"empty"))
+			var shows := func(id: String) -> bool: return board.state.showing == id
+			var pull := func() -> void: _bot_press("interact", true)
+			var let_go := func() -> void: _bot_press("interact", false)
+			var pulled := func() -> bool: return _terminal_press_ms < 0
+			var printed := func(word: String) -> bool: return _terminal_press_ms < 0 and _bot_docket_word() == word
+			var leave := func() -> void: _bot_key("interact")
+			var at_docket := func() -> bool: return _bot_arrived() and _bot_aims_at_docket()
+			var has_docket := func() -> bool: return _bot_docket() != null \
+				and _bot_docket().net_state == Item.State.HELD and _bot_docket().net_holder == peer_id()
+			return [
+				["the offers", shows.bind("recycler"), step_up],
+				["the terminal in reach", _bot_can_step_up, func() -> void: terminal.request_docket("goats")],  # not at the terminal
+				["its request", _bot_go, _interact],
+				["its turn at the terminal", _bot_is_user, func() -> void: _bot_key("move_left")],
+				["seeds to show, round the end", shows.bind("seeds"), pull],        # too far
+				["the lever, for seeds", pulled, let_go],
+				["its try to print seeds", _bot_go, func() -> void: terminal.request_docket("drums")],  # not on offer
+				["its request for drums", _bot_go, func() -> void: _bot_key("move_right")],
+				["recycler to show", shows.bind("recycler"), pull],
+				["Docket1 in the slot", printed.bind("1 slot"), let_go],
+				["its look at Docket1", _bot_go, func() -> void: _bot_key("move_right")],
+				["goats to show", shows.bind("goats"), pull],                       # for the one in the slot
+				["Docket2 in the slot", printed.bind("2 slot"), let_go],
+				["to let go of the lever", _bot_go, leave],
+				["a late joiner to see Docket2 in the slot", _bot_told.bind("2 slot"),
+					func() -> void: look_at_docket.call(BOT_AT_TERMINAL)],
+				["Docket2 in reach", at_docket, _interact],
+				["Docket2 in hand, and the host at the desk", func() -> bool: return has_docket.call() \
+					and find(get_tree(), 1).global_position.distance_to(Vector3(0.1, 0.05, -11.6)) < 0.2,
+					func() -> void: _bot_look_from(Vector3(0.1, 0.05, -10.2), find(get_tree(), 1)._head)],
+				["the host in reach", _bot_aims_at.bind(find(get_tree(), 1)), _interact],  # hand it to the host
+				# The host clips it, so the lever won't print.
+				["a late joiner to see Docket2 on the clip", _bot_told.bind("2 clip"), step_up],
+				["a free terminal, with goats taken", _bot_can_step_up, _interact],
+				["its turn at the terminal, with goats taken", _bot_is_user, pull],
+				["the lever, with goats taken", pulled, let_go],
+				["to let go of the lever again", _bot_go, leave],
+				["the terminal to be free", func() -> bool: return terminal.user == 0,
+					func() -> void: look_at_docket.call(BOT_AT_DESK)],
+				["Docket2 on the clip in reach", at_docket, _interact],             # give goats up
+				# Print over the docket in this hand.
+				["Docket2 back in hand, and gravity off", func() -> bool: return has_docket.call() and not GameState.gravity_on \
+					and _bot_told("2 held"), step_up],
+				["a free terminal, with gravity off", _bot_can_step_up, _interact],
+				["its turn at the terminal, with gravity off", _bot_is_user, func() -> void: _bot_key("move_right")],
+				["beacon to show", shows.bind("beacon"), hand],
+				["its look at its hand", _bot_go, pull],
+				["Docket3 in the slot", printed.bind("3 slot"), let_go],
+				["to let go of the lever for Docket3", _bot_go, hand],
+				["its second look at its hand", _bot_go, leave],
+				["a late joiner to see Docket3 in the slot", func() -> bool: return terminal.user == 0 and _bot_told("3 slot"),
+					func() -> void: look_at_docket.call(BOT_AT_TERMINAL)],
+				["Docket3 in reach", at_docket, _interact],
+				["a late joiner to see Docket3 in hand", func() -> bool: return has_docket.call() and _bot_told("3 held"),
+					func() -> void: _bot_docket().request_release(hand_transform(), Vector3(-0.2, 0.1, 0.1))],
+				["a late joiner to see Docket3 loose", func() -> bool: return _bot_docket_word() == "3 loose" and _bot_told("3 loose"),
+					step_up],
+				["a free terminal, with Docket3 loose", _bot_can_step_up, _interact],
+				["its last turn at the terminal", _bot_is_user, pull],              # for a loose one
+				["Docket4 in the slot", printed.bind("4 slot"), let_go],
+				["to let go of the lever for Docket4", _bot_go, leave],
+				["a late joiner to see Docket4 in the slot", func() -> bool: return terminal.user == 0 and _bot_told("4 slot"),
+					func() -> void: look_at_docket.call(BOT_AT_TERMINAL)],
+				["Docket4 in reach", at_docket, _interact],
+				["a late joiner to see Docket4 in hand", func() -> bool: return has_docket.call() and _bot_told("4 held"),
+					func() -> void: get_tree().quit()],                             # leave with it in hand
+			]
+		"docket-host":
+			var terminal := ContractTerminal.find(get_tree())
+			var board := ContractBoard.find(get_tree())
+			var clip := ItemSocket.find(get_tree(), "DocketClip")
+			var to_clip := func() -> void: _bot_look_from(BOT_AT_DESK, clip)
+			var has_docket := func() -> bool: return _bot_docket() != null and _bot_docket().net_holder == 1
+			var at_loose := func() -> bool:
+				# It drifts, so look again until it's in reach.
+				var at := _bot_docket().global_position
+				_bot_look_from(Vector3(at.x, 0.05, at.z + 0.8), _bot_docket().get_node("Band"))
+				return _bot_aims_at_docket()
+			return [
+				["the session", _bot_go, func() -> void: _bot_teleport(Vector3(0.1, 0.05, -11.6))],
+				["the client to hand it Docket2, and a late joiner to see that",
+					func() -> bool: return has_docket.call() and _bot_told("2 held"), to_clip],
+				["the clip in reach", _bot_aims_at.bind(clip), _interact],          # take goats
+				["goats taken", func() -> bool: return board.state.taken == "goats",
+					func() -> void: _bot_teleport(Vector3(-0.6, 0.05, -10.6))],
+				["the client to give goats up", func() -> bool: return board.state.taken == "",
+					func() -> void: GameState.request_gravity(false)],
+				# With the thruster off the lever won't print, but the clip still works.
+				["the client to leave, and a late joiner to see Docket4 loose", _bot_told.bind("4 loose"),
+					func() -> void: _bot_teleport(BOT_AT_THRUSTER)],
+				["to be at thruster 1", _bot_go, func() -> void: EngineSystem.find(get_tree()).request_lever(0, false)],
+				["no thrust", func() -> bool: return EngineSystem.find(get_tree()).thrust() <= 0.0,
+					func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)],
+				["a free terminal in reach", _bot_can_step_up, _interact],
+				["its turn at the terminal", _bot_is_user, func() -> void: _bot_press("interact", true)],
+				["the lever, without thrust", func() -> bool: return _terminal_press_ms < 0,
+					func() -> void: _bot_press("interact", false)],
+				["to let go of the lever", _bot_go, func() -> void: _bot_key("interact")],
+				["the terminal to be free", func() -> bool: return terminal.user == 0, func() -> void: pass],
+				["Docket4 in reach", at_loose, _interact],
+				["a late joiner to see it hold Docket4", func() -> bool: return has_docket.call() and _bot_told("4 held"), to_clip],
+				["the clip in reach again", _bot_aims_at.bind(clip), _interact],
+				["a late joiner to see Docket4 on the clip", _bot_told.bind("4 clip"), func() -> void: get_tree().quit()],
+			]
+		"docket-late":
+			return [
+				["a docket", func() -> bool: return _bot_docket_word() != "",
+					func() -> void: _bot_word = _bot_docket_word(); _bot_tell(_bot_word)],
+				["the docket to move on from where it was", func() -> bool: return _bot_docket_word() != _bot_word,
+					func() -> void: get_tree().quit()],
+			]
+		"docket-watch":
+			return ["2 clip", "2 held", "3 slot", "3 held", "3 loose", "4 slot", "4 held", "4 loose", "4 held", "4 clip"].map(
+				func(word: String) -> Array: return ["Docket" + word, func() -> bool: return _bot_docket_word() == word,
+					func() -> void: print("[bot] sees %s (%s)" % [_bot_docket().name, _bot_docket().describe()]); _bot_tell(word)])
+		# For tools/grab_test.sh, in the test room with gravity on. The host spawns first,
+		# then "grab" and "grab-other".
+		"grab":
+			var host := _bot_crewmate(0)
+			return [
+				["the session", _bot_go, func() -> void: _bot_teleport(Vector3(-3.0, 0.05, 1.0)); _bot_tell("ready")],
+				["the host to be ready to catch it", _bot_told.bind("catch"),
+					func() -> void: _bot_teleport(Vector3(-5.0, 1.5, 1.0)); velocity = Vector3(0.6, 0, 0)],
+				["the host to hold it", _bot_sees_tow.bind(0, 1), func() -> void: _bot_tell("held")],
+				["to ask for someone while it's held", _bot_go, func() -> void: grab.ask(_bot_crewmate(2).peer_id())],
+				["the answer", _bot_answered, func() -> void: _bot_tell("asked")],
+				["both to stop at the host's grip", _bot_sees_stop.bind(0, 1), func() -> void: _bot_tell("stopped")],
+				# Catch the ceiling while the host pushes both along.
+				["the host's push", func() -> bool: return _bot_told("pushed") and velocity.x < -1.2,
+					func() -> void: reset_look(PI / 2.0, deg_to_rad(80.0)); _bot_grip = true],
+				["both to stop at its own grip", func() -> bool: return _gripping and _bot_sees_stop(1, 0),
+					func() -> void: _bot_tell("hung")],
+				["the others to see that", _bot_told.bind("push"),
+					func() -> void: reset_look(PI / 2.0, 0.0); Input.action_press("push")],
+				["to push both off", _bot_go, func() -> void: Input.action_release("push")],
+				["to leave the ceiling", func() -> bool: return not _gripping, func() -> void: _bot_grip = false],
+				["the host to let go", func() -> bool: return grab.partner() == null,
+					func() -> void: _bot_say_speed("held"); _bot_tell("free")],
+				# This one and "grab-other" grab each other at once.
+				["to meet", _bot_told.bind("meet"),
+					func() -> void: _bot_look_at_spot(Vector3(-0.6, 1.5, 0), Vector3(0.6, 1.5, 0)); _bot_tell("there")],
+				["to grab at once", _bot_told.bind("both"),
+					func() -> void: _bot_grip = true; grab.ask(_bot_crewmate(2).peer_id())],
+				["one of them to hold the other", func() -> bool: return grab.partner() != null and _bot_answered(),
+					func() -> void: _bot_tell("answered")],
+				["to let go", _bot_told.bind("let go"), func() -> void: _bot_grip = false],
+				["to be free again", func() -> bool: return grab.partner() == null, func() -> void: _bot_tell("free2")],
+				["the host to hold it a second time", _bot_sees_tow.bind(0, 1), func() -> void: _bot_tell("held2")],
+				["gravity to end that", func() -> bool: return GameState.gravity_on and grab.partner() == null,
+					func() -> void: _bot_tell("fell")],
+				["the host to hold it a third time", _bot_sees_tow.bind(0, 1), func() -> void: _bot_tell("held3")],
+				["everyone to see that", _bot_told.bind("quit"), func() -> void: get_tree().quit()],  # while held
+			]
+		"grab-other", "grab-late":
+			var late := bot_script == "grab-late"
+			var steps := [
+				["the host to hold the client", _bot_sees_tow.bind(0, 1), func() -> void: _bot_tell("held")],
+				["both to stop at the host's grip", _bot_sees_stop.bind(0, 1), func() -> void: _bot_tell("stopped")],
+				["both to stop at the client's grip", _bot_sees_stop.bind(1, 0), func() -> void: _bot_tell("hung")],
+				["the host to let go", func() -> bool: return _bot_crewmate(0).grab.target == 0, func() -> void: _bot_tell("free")],
+			]
+			if not late:
+				steps = [
+					["the session", _bot_go, func() -> void: _bot_teleport(Vector3(4.5, 0.05, -3.5)); _bot_tell("ready")],
+				] + steps.slice(0, 1) + [
+					["to ask for someone who's held", _bot_go, func() -> void: grab.ask(_bot_crewmate(1).peer_id())],
+					["the answer", _bot_answered, func() -> void: grab.ask(1)],         # who holds someone
+					["the second answer", _bot_answered, func() -> void: _bot_tell("asked")],
+				] + steps.slice(1) + [
+					["to meet", _bot_told.bind("meet"),
+						func() -> void: _bot_look_at_spot(Vector3(0.6, 1.5, 0), Vector3(-0.6, 1.5, 0)); _bot_tell("there")],
+					["to grab at once", _bot_told.bind("both"),
+						func() -> void: _bot_grip = true; grab.ask(_bot_crewmate(1).peer_id())],
+					["one of them to hold the other", func() -> bool: return grab.partner() != null and _bot_answered(),
+						func() -> void: _bot_tell("answered")],
+					["to let go", _bot_told.bind("let go"), func() -> void: _bot_grip = false],
+					["to be free again", func() -> bool: return grab.partner() == null,
+						func() -> void: _bot_look_at_spot(Vector3(0.6, 1.5, 0), Vector3(-0.6, 1.5, 0)); _bot_tell("free2")],
+					# Not before the host holds it, or this one may get it first.
+					["to ask for the client the host holds again", _bot_sees_tow.bind(0, 1),
+						func() -> void: grab.ask(_bot_crewmate(1).peer_id())],
+					["the answer to that", _bot_answered, func() -> void: pass],
+				]
+			return steps + [
+				["the host to hold the client a second time", _bot_sees_tow.bind(0, 1), func() -> void: _bot_tell("held2")],
+				["gravity to end that", func() -> bool: return GameState.gravity_on and _bot_crewmate(0).grab.target == 0,
+					func() -> void: _bot_tell("fell")],
+				["the host to hold the client a third time", _bot_sees_tow.bind(0, 1), func() -> void: _bot_tell("held3")],
+				["the client to be gone", func() -> bool: return get_parent().get_child_count() == 3 \
+					and _bot_crewmate(0).grab.target == 0, func() -> void: _bot_tell("gone")],
+			]
+		"grab-host":
+			var held := func() -> Player: return _bot_crewmate(1)
+			var catch := func() -> bool:
+				_bot_face(held.call())
+				return grab.target != 0
+			return [
+				["both clients", _bot_all_told.bind("ready", 2), func() -> void: _bot_teleport(Vector3(-3.0, 0.05, 2.2))],
+				["the client in reach", func() -> bool: return held.call().global_position.distance_to(Vector3(-3.0, 0.05, 1.0)) < 0.2,
+					func() -> void: grab.ask(held.call().peer_id()); GameState.request_gravity(false)],  # not with gravity on
+				["gravity to go off", func() -> bool: return not GameState.gravity_on,
+					func() -> void: _bot_teleport(Vector3(-3.5, 1.0, -2.0)); _bot_item().request_pickup()],
+				["the tank in hand", func() -> bool: return held_item() != null, func() -> void:
+					grab.ask(held.call().peer_id())                                    # with a full hand
+					_bot_item().request_release(hand_transform(), Vector3.ZERO)],
+				["an empty hand", func() -> bool: return held_item() == null,
+					func() -> void: grab.ask(_bot_crewmate(2).peer_id())],              # out of reach
+				["to be ready to catch the client", _bot_go,
+					func() -> void: _bot_teleport(Vector3(-3.0, 1.5, 2.2)); _bot_tell("catch")],
+				["the client to drift", func() -> bool: return held.call().sync_velocity.x > 0.5 and held.call().sync_position.y > 1.0,
+					func() -> void: _bot_grip = true],
+				["the client to drift into reach", catch, func() -> void: _bot_say_speed("grabbed")],
+				["the late joiner, and all to see it tow", _bot_have_told.bind(["asked", "asked", "held"]),
+					func() -> void: reset_look(-PI / 2.0, 0.0); Input.action_press("push")],
+				["its pulse", func() -> bool: return velocity.x > 0.9, func() -> void: Input.action_release("push")],
+				["1.5 s of towing", func() -> bool: return _bot_waited > 1.5, func() -> void: _bot_say_time("steady from")],
+				["to catch the wall", func() -> bool: return _gripping, func() -> void: _bot_say_time("steady to")],
+				["all to see both stop", _bot_all_told.bind("stopped", 3),
+					func() -> void: reset_look(PI / 2.0, 0.0); Input.action_press("push")],
+				["to push both off", _bot_go, func() -> void: Input.action_release("push")],
+				["to move off", func() -> bool: return velocity.x < -1.2, func() -> void: _bot_tell("pushed")],
+				["all to see both stop at the client's grip", _bot_all_told.bind("hung", 3), func() -> void: _bot_tell("push")],
+				["the client's push to carry it for a second", func() -> bool:
+					if velocity.x > -1.3:
+						_bot_waited = 0.0 if _bot_waited < 5.0 else _bot_waited
+					return velocity.x < -1.3 and _bot_waited > 1.0, func() -> void: _bot_grip = false],
+				["to let go", func() -> bool: return grab.target == 0, func() -> void: _bot_say_speed("grabber")],
+				["all to see it let go", _bot_all_told.bind("free", 3), func() -> void: _bot_tell("meet")],
+				["the clients to meet", _bot_have_told.bind(["there", "there", "free"]), func() -> void:
+					_bot_teleport(Vector3(-0.6, 1.5, 1.2)); _bot_tell("both")],
+				["one client to hold the other", _bot_have_told.bind(["answered", "answered", "free"]), func() -> void: _bot_tell("let go")],
+				["the clients to let go", _bot_have_told.bind(["free2", "free2", "free"]), func() -> void: _bot_grip = true],
+				["to grab the client a second time", catch, func() -> void: pass],
+				["all to see that", _bot_all_told.bind("held2", 3), func() -> void: GameState.request_gravity(true)],
+				["all to see gravity end it", _bot_all_told.bind("fell", 3), func() -> void:
+					_bot_grip = false; GameState.request_gravity(false)],
+				["to grab the client again", func() -> bool: return not GameState.gravity_on, func() -> void:
+					var at: Vector3 = held.call().global_position
+					_bot_teleport(Vector3(clampf(at.x, -4.0, 4.0), at.y, at.z + (1.2 if at.z < 2.0 else -1.2))); _bot_grip = true],
+				["to hold the client a third time", catch, func() -> void: pass],
+				["all to see that again", _bot_all_told.bind("held3", 3), func() -> void: _bot_tell("quit")],
+				["all to see the client gone", _bot_all_told.bind("gone", 2), func() -> void: get_tree().quit()],
+			]
+		# Also for tools/grab_test.sh, aboard the Jerry-Rig, with jetpacks.
+		"tow":
+			var host := _bot_crewmate(0)
+			var terminal := ContractTerminal.find(get_tree())
+			var held_again := func() -> bool: return _bot_told("again") and _bot_sees_tow(0, 1)
+			var apart := func() -> bool: return grab.partner() == null
+			return [
+				["the session", _bot_go, func() -> void: _bot_teleport(Vector3(-5.2, 0.05, 1.0))],
+				["the host to see it at the spares", _bot_arrived, func() -> void: _bot_named("AirTank2").request_pickup()],
+				["a tank in hand", func() -> bool: return held_item() != null, func() -> void: held_item().request_wear()],
+				["the tank on its back", func() -> bool: return worn_item() != null and held_item() == null,
+					func() -> void: _bot_named("GrapplingHook1").request_pickup()],
+				["the hook in hand, and gravity off", func() -> bool: return held_item() is GrapplingHook and not GameState.gravity_on,
+					func() -> void: _bot_teleport(Vector3(0.0, 0.3, 5.0)); _bot_tell("ready")],
+				["the host to let go on the bridge", func() -> bool: return _bot_told("through") and apart.call(),
+					func() -> void: _bot_aim(Vector3(-0.5, 0.6, -9.9), -PI / 2.0); _bot_tell("bridge")],
+				# Held, the pulse works even with a jetpack.
+				["the host to hold it on the bridge", held_again, func() -> void: Input.action_press("push")],
+				["its pulse to move both", func() -> bool: return velocity.x > 0.6 and host.sync_velocity.x > 0.6,
+					func() -> void: Input.action_release("push"); reset_look(PI / 2.0, 0.0); _bot_use = true],
+				["its hook to reel both in", func() -> bool: return velocity.x < -2.0 and host.sync_velocity.x < -2.0,
+					func() -> void: _bot_use = false; _bot_say_speed("reeled"); _bot_tell("reeled")],
+				["the host to let go after that", apart, func() -> void:
+					_bot_teleport(BOT_AT_TERMINAL + Vector3.UP * 0.3); _bot_tell("terminal")],
+				["the host to hold it at the terminal", held_again, func() -> void: pass],
+				["the terminal in reach", func() -> bool:
+					var to := terminal.glass.global_position - _camera.global_position
+					reset_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
+					return interact_target() == terminal, _interact],
+				["its turn, and both to stay for a second", func() -> bool:
+					return using_terminal() != null and _bot_waited > 1.0 and velocity.length() < 0.05 \
+						and host.sync_velocity.length() < 0.05 and _bot_sees_tow(0, 1),
+					func() -> void: _bot_key("interact")],
+				["the terminal to be free", func() -> bool: return terminal.user == 0, func() -> void: _bot_tell("left it")],
+				["the host to let go for its own turn", func() -> bool: return apart.call() and terminal.user == 1,
+					func() -> void: _bot_teleport(Vector3(0.0, 0.6, -10.0)); _bot_tell("last")],
+				["the host to hold it a last time", held_again, func() -> void: _bot_tell("held")],
+				["to black out", is_blacked_out, func() -> void: pass],
+				["to be let go and awake", func() -> bool: return apart.call() and not is_blacked_out(), func() -> void: _bot_tell("awake")],
+			]
+		"tow-host":
+			var terminal := ContractTerminal.find(get_tree())
+			var held := func() -> Player: return _bot_crewmate(1)
+			var catch := func() -> bool:
+				_bot_face(held.call())
+				return grab.target != 0
+			# Waits until the client is by `spot`, next to where this goes.
+			var client_at := func(word: String, spot: Vector3) -> bool:
+				return _bot_told(word) and held.call().global_position.distance_to(spot) < 0.4
+			var go := func(at: Vector3) -> void: _bot_teleport(at); _bot_grip = true
+			var close := func() -> bool: return _bot_sees_tow(0, 1)
+			var again := func() -> void: _bot_tell("again")
+			return [
+				["the client", func() -> bool: return held.call() != null, func() -> void: GameState.request_gravity(false)],
+				["the client in the engine room", client_at.bind("ready", Vector3(0.0, 0.3, 5.0)), go.bind(Vector3(0.0, 0.3, 6.2))],
+				["to grab the client", catch, func() -> void: reset_look(0.0, 0.0)],
+				["it to be close", close, func() -> void: _bot_move = Vector2(0, -1)],
+				["to fly to the middle of the corridor", func() -> bool: return global_position.z < 0.0, func() -> void: _bot_move = Vector2.ZERO],
+				["to get the client through both doorways", func() -> bool: return global_position.z < -8.0 and held.call().global_position.z < -7.7,
+					func() -> void: _bot_say_time("through"); _bot_move = Vector2(0, 1)],
+				["to slow down", func() -> bool: return velocity.z > -0.4, func() -> void: _bot_move = Vector2.ZERO; input_locked = true; _bot_grip = false],
+				# As with the settings or the locker open.
+				["to hold on while the input is locked", func() -> bool: return _bot_waited > 0.5 and grab.target != 0,
+					func() -> void: input_locked = false; _bot_tell("through")],
+				["the client on the bridge", client_at.bind("bridge", Vector3(-0.5, 0.6, -9.9)), go.bind(Vector3(-0.5, 0.6, -8.7))],
+				["to grab the client on the bridge", catch, func() -> void: reset_look(0.0, 0.0)],
+				["it to be close on the bridge", close, again],
+				["the client's pulse and hook to carry it", _bot_told.bind("reeled"), func() -> void: _bot_grip = false],
+				["the client at the terminal", client_at.bind("terminal", BOT_AT_TERMINAL + Vector3.UP * 0.3),
+					go.bind(BOT_AT_TERMINAL + Vector3(0, 0.3, 1.2))],
+				["to grab the client at the terminal", catch, func() -> void: reset_look(0.0, 0.0)],
+				["it to be close at the terminal", close, again],
+				["the client to have had its turn", func() -> bool: return _bot_told("left it") and terminal.user == 0, func() -> void: pass],
+				["the terminal in reach", func() -> bool:
+					var to := terminal.glass.global_position - _camera.global_position
+					reset_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
+					return interact_target() == terminal, _interact],
+				["its turn to end its hold", func() -> bool: return using_terminal() != null and grab.target == 0, func() -> void: _bot_grip = false],
+				["the client to be there a last time", client_at.bind("last", Vector3(0.0, 0.6, -10.0)), func() -> void:
+					_bot_key("interact"); go.call(Vector3(0.0, 0.6, -8.8))],
+				["to be free to move", func() -> bool: return using_terminal() == null, func() -> void: pass],
+				["to grab the client a last time", catch, func() -> void: reset_look(0.0, 0.0)],
+				["it to be close a last time", close, again],
+				["the client to see that", _bot_told.bind("held"), func() -> void: LifeSupport.find(get_tree())._host_black_out(held.call())],
+				["the client to be awake", _bot_told.bind("awake"), func() -> void: get_tree().quit()],
+			]
+		# For tools/travel_test.sh, aboard the Jerry-Rig.
+		"travel":
+			var ship := ShipState.find(get_tree())
+			var board := ContractBoard.find(get_tree())
+			var engines := EngineSystem.find(get_tree())
+			var terminal := ContractTerminal.find(get_tree())
+			var clip := ItemSocket.find(get_tree(), "DocketClip")
+			var lever: FlightLever = get_tree().get_first_node_in_group("flight_lever")
+			var recycler: OxygenRecycler = get_tree().get_first_node_in_group("ship_systems")
+			var to_lever := func() -> void: _bot_look_from(BOT_AT_LEVER, lever)
+			var to_clip := func() -> void: _bot_look_from(BOT_AT_DESK, clip)
+			var to_slot := func() -> void: _bot_look_from(BOT_AT_TERMINAL, _bot_docket().get_node("Band"))
+			var press := func() -> void: _bot_press("interact", true)
+			var let_go := func() -> void: _bot_press("interact", false)
+			var at_lever := _bot_aims_at.bind(lever)
+			var at_docket := func() -> bool: return _bot_arrived() and _bot_aims_at_docket()
+			var has_docket := func() -> bool: return _bot_docket() != null and _bot_docket().net_holder == peer_id()
+			# The host's own answer, not only what this peer works out.
+			var told_why := func(why: String) -> bool:
+				return lever._reason == why and hud_state().hint == "Can't leave: " + why
+			var has := func(item_name: String) -> bool: return _bot_named(item_name).net_holder == peer_id()
+			return [
+				["the session", _bot_go, to_lever],
+				["the lever in reach", at_lever, press],
+				["to be told there's no docket", told_why.bind("no docket on the clip"),
+					func() -> void: let_go.call(); _bot_tell("none")],
+				["the host to print seeds", func() -> bool: return _bot_docket_word() == "1 slot", to_slot],
+				["Docket1 in reach", at_docket, _interact],
+				["Docket1 in hand", has_docket, to_clip],
+				["the clip in reach", _bot_aims_at.bind(clip), _interact],
+				["seeds taken", func() -> bool: return board.state.taken == "seeds", to_lever],
+				["the lever, for seeds", at_lever, press],
+				["to be told it's too far", told_why.bind("too far for this ship"),
+					func() -> void: let_go.call(); to_clip.call()],
+				["Docket1 on the clip in reach", at_docket, _interact],
+				["seeds given up", func() -> bool: return board.state.taken == "" and has_docket.call(), func() -> void: _bot_tell("far")],
+				["the host to print inspector", func() -> bool: return _bot_docket_word() == "2 slot", to_slot],
+				["Docket2 in reach", at_docket, _interact],
+				["Docket2 in hand", has_docket, to_clip],
+				["the clip in reach again", _bot_aims_at.bind(clip), _interact],
+				["inspector taken", func() -> bool: return board.state.taken == "inspector",
+					func() -> void: to_lever.call(); _bot_tell("clipped")],
+				["the thruster to stop", func() -> bool: return engines.thrust() <= 0.0 and at_lever.call(), press],
+				["to be told there's no thrust", told_why.bind("no thrust, start a thruster first"),
+					func() -> void: let_go.call(); _bot_tell("dead")],
+				["the thruster to run, and gravity off", func() -> bool: return _bot_told("go") and engines.thrust() > 0.0 \
+					and not GameState.gravity_on and at_lever.call(), func() -> void: _bot_key("interact")],
+				["a tap to do nothing", func() -> bool: return _bot_waited > 1.2 and ship.phase == ShipState.Phase.PARKED \
+					and hud_state().hint == "Hold E: leave for Morrow Yard", press],
+				["the ship to leave", func() -> bool: return ship.is_travelling(), let_go],
+				["to try the lever again", at_lever, press],
+				["to be told it's on its way", told_why.bind("the ship is already on its way"),
+					func() -> void: let_go.call(); to_clip.call()],
+				["the locked docket in reach", func() -> bool: return at_docket.call() and hud_state().hint == DocketClip.LOCKED, _interact],
+				["E to do nothing", func() -> bool: return not _bot_docket()._pred_active,
+					func() -> void: _bot_docket().request_pickup()],                # sent anyway
+				["the host to refuse it", func() -> bool: return not _bot_docket()._pred_active and _bot_docket().is_clipped(),
+					func() -> void: _bot_teleport(BOT_AT_THRUSTER)],
+				["to be at thruster 1", _bot_arrived, func() -> void: _bot_named("FuelHose1").request_pickup()],
+				["the ship to stop, and a late joiner to see it", func() -> bool: return ship.speed <= 0.0 and _bot_told("late"),
+					func() -> void: _bot_named("FuelHose1").request_insert(ItemSocket.find(get_tree(), "ThrusterPort1"))],
+				["the ship to carry on", func() -> bool: return ship.speed > 0.0, func() -> void: _bot_tell("on")],
+				["the recycler to fail", recycler.is_failed, func() -> void: _bot_teleport(Vector3(-4.6, 0.1, 8.0))],
+				["1.5 s of alarm", func() -> bool: return _bot_waited > 1.5 and _bot_arrived(),
+					func() -> void: _bot_named("Cartridge1").request_pickup()],
+				["the spent cartridge", has.bind("Cartridge1"),
+					func() -> void: _bot_named("Cartridge1").request_release(hand_transform(), Vector3.ZERO)],
+				["to let go of it", func() -> bool: return held_item() == null, func() -> void: _bot_teleport(Vector3(-5.0, 0.1, 1.6))],
+				["to be at the spares", _bot_arrived, func() -> void: _bot_named("Cartridge2").request_pickup()],
+				# Not where the spent one floats: the spare would knock it away, maybe into
+				# the socket or a loose tank.
+				["the spare", has.bind("Cartridge2"), func() -> void: _bot_teleport(Vector3(-4.6, 0.1, 9.0))],
+				["to be back at the recycler", _bot_arrived,
+					func() -> void: _bot_named("Cartridge2").request_insert(ItemSocket.find(get_tree(), "RecyclerSocket"))],
+				["the recycler to work, still on the way", func() -> bool: return not recycler.is_failed() and ship.is_travelling(), to_lever],
+				["the ship to arrive", func() -> bool: return ship.phase == ShipState.Phase.ARRIVED and at_lever.call(), press],
+				["to be told it has arrived", told_why.bind("the ship has already arrived"),
+					func() -> void: let_go.call(); to_clip.call()],
+				["the ship to dock, a second late joiner, and the docket in reach", func() -> bool:
+					return ship.phase == ShipState.Phase.DOCKED and _bot_told("after") and at_docket.call(), _interact],
+				["Docket2 in hand again, with the job still taken", func() -> bool:
+					return has_docket.call() and board.state.taken == "inspector", to_lever],
+				["the lever, before getting paid", at_lever, press],
+				["to be told to hand the docket in", told_why.bind("hand in the docket at the contract terminal first"),
+					func() -> void: let_go.call(); _bot_look_from(BOT_AT_TERMINAL, terminal.glass)],
+				["the terminal to take the docket", _bot_can_hand_in, _interact],
+				["the ship to be parked", func() -> bool: return ship.phase == ShipState.Phase.PARKED and board.state.taken == "",
+					func() -> void: _bot_tell("parked")],
+				["everyone to see it parked", _bot_told.bind("leave"), func() -> void: _bot_tell("here")],
+				# Leave again from there, so the host quits with the ship on its way.
+				["the host to print goats", func() -> bool: return _bot_docket_word() == "3 slot", to_slot],
+				["Docket3 in reach", at_docket, _interact],
+				["Docket3 in hand", has_docket, to_clip],
+				["the clip in reach a last time", _bot_aims_at.bind(clip), _interact],
+				["goats taken", func() -> bool: return board.state.taken == "goats", to_lever],
+				["the lever a last time", at_lever, press],
+				["the ship to leave again", func() -> bool: return ship.is_travelling(), func() -> void: let_go.call(); _bot_tell("again")],
+			]
+		"travel-host":
+			var engines := EngineSystem.find(get_tree())
+			var terminal := ContractTerminal.find(get_tree())
+			# Around the terminal's lever, which wouldn't print seeds.
+			var print_docket := func(id: String) -> void: terminal.printing.emit(id, terminal.get_node("DocketSlot"))
+			return [
+				["the client to try without a docket", _bot_told.bind("none"), print_docket.bind("seeds")],
+				["the client to try seeds", _bot_told.bind("far"),
+					func() -> void: print_docket.call("inspector"); _bot_plot(["lantern", "yard"])],
+				["the client to clip inspector", _bot_told.bind("clipped"), func() -> void: _bot_teleport(BOT_AT_THRUSTER)],
+				["to be at thruster 1", _bot_go, func() -> void: engines.request_lever(0, false)],
+				["the client to try without thrust", _bot_told.bind("dead"), func() -> void: engines.request_lever(0, true)],
+				["the thruster to run", func() -> bool: return engines.thrust() > 0.0, func() -> void: GameState.request_gravity(false)],
+				["gravity to go off", func() -> bool: return not GameState.gravity_on,
+					func() -> void: _bot_teleport(Vector3(0.0, 0.6, -10.0)); _bot_tell("go")],
+				["the ship to carry on", _bot_told.bind("on"), func() -> void: pass],
+				["the late joiner to see it move", _bot_told.bind("moving"),
+					func() -> void: get_tree().get_first_node_in_group("ship_systems").host_fail()],
+				["the ship to arrive", func() -> bool: return ShipState.find(get_tree()).phase == ShipState.Phase.ARRIVED, func() -> void: pass],
+				["all to see it parked", _bot_all_told.bind("parked", 3), func() -> void: _bot_tell("leave")],
+				["the client to be ready", _bot_told.bind("here"),
+					func() -> void: print_docket.call("goats"); _bot_plot(["lantern", "berth", "relay"])],
+				["all to see it leave again", _bot_all_told.bind("again", 3), func() -> void: get_tree().quit()],
+			]
+		"travel-late", "travel-after":
+			var ship := ShipState.find(get_tree())
+			# Long enough each time for the stars in the window to come to rest.
+			var steps := [
+				["the ship on its way, stopped", func() -> bool: return ship.is_travelling() and ship.speed <= 0.0 and _bot_waited > 3.5,
+					func() -> void: _bot_tell("late")],
+				["it to carry on", func() -> bool: return ship.speed > 0.0, func() -> void: pass],
+				["3 s of that", func() -> bool: return _bot_waited > 3.0, func() -> void: _bot_tell("moving")],
+			] if bot_script == "travel-late" else []
+			return steps + [
+				["the ship to arrive", func() -> bool: return ship.has_arrived() and _bot_waited > 3.5,
+					func() -> void: _bot_tell("after" if steps.is_empty() else "arrived")],
+				["the ship to be parked", func() -> bool: return ship.phase == ShipState.Phase.PARKED, func() -> void: _bot_tell("parked")],
+				["the ship to leave again", ship.is_travelling, func() -> void: _bot_tell("again")],
+			]
+		"travel-fitted":
+			var ship := ShipState.find(get_tree())
+			var engines := EngineSystem.find(get_tree())
+			var terminal := ContractTerminal.find(get_tree())
+			var clip := ItemSocket.find(get_tree(), "DocketClip")
+			var second := func() -> bool: return _bot_waited > 1.0
+			var levers := func(bays: Array, on: bool) -> void:
+				for bay: int in bays:
+					engines.request_lever(bay, on)
+			# Between the bays on both sides, in reach of all four levers.
+			var to_levers := func() -> void: _bot_teleport(Vector3(0.0, 0.05, 9.4))
+			return [
+				["the client to be there", _bot_told.bind("here"), func() -> void:
+					_bot_plot(["beacon"])
+					terminal.printing.emit("beacon", terminal.get_node("DocketSlot"))
+					_bot_look_from(BOT_AT_TERMINAL, _bot_docket().get_node("Band"))],
+				["the docket in reach", _bot_aims_at_docket, _interact],
+				["the docket in hand", func() -> bool: return held_item() is Docket, func() -> void: _bot_look_from(BOT_AT_DESK, clip)],
+				["the clip in reach", _bot_aims_at.bind(clip), _interact],
+				["beacon taken", func() -> bool: return ContractBoard.find(get_tree()).state.taken == "beacon", to_levers],
+				["all four levers in reach", _bot_go, levers.bind([0, 1], false)],
+				["the efficient two", func() -> bool: return engines.thrust() == 3.0, func() -> void: _bot_tell("go")],
+				["the ship to leave", func() -> bool: return ship.is_travelling(), func() -> void: pass],
+				["a second with two", second, levers.bind([2], false)],
+				["a second with one", second, levers.bind([2], true)],
+				["a second with two again", second, levers.bind([0, 1], true)],
+				["the gas to run out", func() -> bool: return ship.needs_tow(), func() -> void: pass],
+				["the client's tow", _bot_told.bind("towed"), levers.bind([0, 1], false)],
+				["the efficient two again", func() -> bool: return engines.thrust() == 3.0, func() -> void: _bot_tell("go again")],
+				# So little that the crew can't get anywhere from there.
+				["the ship to dock at the beacon", func() -> bool: return ship.phase == ShipState.Phase.DOCKED,
+					func() -> void: engines.host_burn(34.0); engines.host_send_fuel()],
+				["all to be towed from the beacon", _bot_all_told.bind("home", 2), func() -> void: get_tree().quit()],
+			]
+		"travel-dry":
+			var ship := ShipState.find(get_tree())
+			var clip := ItemSocket.find(get_tree(), "DocketClip")
+			var terminal := ContractTerminal.find(get_tree())
+			var lever: FlightLever = get_tree().get_first_node_in_group("flight_lever")
+			var to_lever := func() -> void: _bot_look_from(BOT_AT_LEVER, lever)
+			var press := func() -> void: _bot_press("interact", true)
+			var let_go := func() -> void: _bot_press("interact", false)
+			var at_lever := func(hint: String) -> bool: return _bot_aims_at(lever) and hud_state().hint == hint
+			return [
+				["the session", _bot_go, to_lever],
+				["the lever in reach", _bot_aims_at.bind(lever), ship.request_tow],
+				["to be told it needs no tow", func() -> bool: return lever._reason == "the ship doesn't need a tow", func() -> void: _bot_tell("here")],
+				["the host to be ready", func() -> bool: return _bot_told("go") and at_lever.call("Hold E: leave for Beacon 12"), press],
+				["the ship to leave", func() -> bool: return ship.is_travelling(), let_go],
+				["to run dry, and a late joiner to see it", func() -> bool:
+					return _bot_told("late") and at_lever.call("Hold E: call a tow to Berth 9"), press],
+				["the tow", func() -> bool: return ship.phase == ShipState.Phase.PARKED and ship.place == "berth", func() -> void:
+					let_go.call(); _bot_tell("towed")],
+				["the host to be ready again", func() -> bool: return _bot_told("go again") and at_lever.call("Hold E: leave for Beacon 12"), press],
+				["the ship to leave again", func() -> bool: return ship.is_travelling(), let_go],
+				["the ship to arrive", func() -> bool: return ship.phase == ShipState.Phase.ARRIVED, func() -> void: _bot_look_from(BOT_AT_DESK, clip)],
+				["the ship to dock, with the docket in reach", func() -> bool:
+					return ship.phase == ShipState.Phase.DOCKED and _bot_aims_at_docket(), _interact],
+				["the docket in hand", func() -> bool: return held_item() is Docket,
+					func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)],
+				["the terminal to take the docket", _bot_can_hand_in, _interact],
+				["the ship to be parked there", func() -> bool: return ship.phase == ShipState.Phase.PARKED and ship.place == "beacon", to_lever],
+				["a tow on offer", at_lever.bind("Hold E: call a tow to Berth 9"), press],
+				["the second tow", func() -> bool: return ship.place == "berth", func() -> void: let_go.call(); _bot_tell("home")],
+			]
+		"travel-dry-late":
+			var ship := ShipState.find(get_tree())
+			return [
+				["the ship out of gas, for a while", func() -> bool: return ship.is_travelling() and ship.needs_tow() and _bot_waited > 2.5,
+					func() -> void: _bot_tell("late")],
+				["the tow", func() -> bool: return ship.place == "berth", func() -> void: pass],
+				["the ship to be at the beacon", func() -> bool: return ship.phase == ShipState.Phase.PARKED and ship.place == "beacon", func() -> void: pass],
+				["the second tow", func() -> bool: return ship.place == "berth", func() -> void: _bot_tell("home")],
+			]
+		"knocks-host":
+			var ship := ShipState.find(get_tree())
+			var knocks := RockKnocks.find(get_tree())
+			var terminal := ContractTerminal.find(get_tree())
+			var clip := ItemSocket.find(get_tree(), "DocketClip")
+			return [
+				["the client to be there", _bot_told.bind("here"), func() -> void:
+					GameState.request_gravity(false)
+					_bot_plot(["depot"])
+					terminal.printing.emit("recycler", terminal.get_node("DocketSlot"))
+					_bot_look_from(BOT_AT_TERMINAL, _bot_docket().get_node("Band"))],
+				["the docket in reach", _bot_aims_at_docket, _interact],
+				["the docket in hand", func() -> bool: return held_item() is Docket, func() -> void: _bot_look_from(BOT_AT_DESK, clip)],
+				["the clip in reach", _bot_aims_at.bind(clip), _interact],
+				["the client to hold on", _bot_told.bind("ready"), ship.request_leave],
+				["the first knock", func() -> bool: return knocks.hits == 1, func() -> void: pass],
+				["3 s of drifting", func() -> bool: return _bot_waited > 3.0, func() -> void: GameState.request_gravity(true)],
+				["the second knock", func() -> bool: return knocks.hits == 2, func() -> void: pass],
+				["the ship to arrive, and all to see things at rest", _bot_all_told.bind("rest", 2), func() -> void: get_tree().quit()],
+			]
+		"knocks", "knocks-late":
+			var ship := ShipState.find(get_tree())
+			var knocks := RockKnocks.find(get_tree())
+			var rest := ["things at rest after arriving", func() -> bool: return ship.has_arrived() and _bot_waited > 5.0,
+				func() -> void: _bot_tell("rest")]
+			if bot_script == "knocks-late":
+				return [
+					["the second knock", func() -> bool: return knocks.hits == 2, func() -> void: pass],
+					# As a slow computer does when something loads. The countdown must catch up.
+					["the last warning", func() -> bool: return knocks.coming, func() -> void: OS.delay_msec(2000)],
+					["the ship to arrive", func() -> bool: return ship.phase == ShipState.Phase.ARRIVED, func() -> void: pass],
+					rest,
+				]
+			return [
+				["the session", _bot_go, func() -> void: _bot_tell("here")],
+				["gravity to go off", func() -> bool: return not GameState.gravity_on, _bot_grip_floor.bind(Vector3(0.0, 0.05, -10.0))],
+				["a grip, at rest", func() -> bool: return is_gripping() and _bot_waited > 1.5, func() -> void: _bot_tell("ready")],
+				["the first knock", func() -> bool: return knocks.hits == 1, func() -> void: pass],
+				["the view to shake", func() -> bool: return _camera.h_offset != 0.0, func() -> void: pass],
+				["the view to be still", func() -> bool: return _camera.h_offset == 0.0 and _camera.v_offset == 0.0, func() -> void: pass],
+				["the second knock", func() -> bool: return knocks.hits == 2, func() -> void: pass],
+				["the last knock", func() -> bool: return knocks.hits == 3, func() -> void: pass],
+				["the ship to arrive", func() -> bool: return ship.phase == ShipState.Phase.ARRIVED, func() -> void: pass],
+				rest,
+			]
 		"bridge":
 			return [
 				[30.0, func() -> void: get_tree().quit()],
@@ -1325,6 +2630,14 @@ func _bot_steps() -> Array:
 		# A secured tank can't be grabbed.
 		[14.5, func() -> void: _bot_reach_for(_bot_item(), Vector3(-1.0, 0, 0))],
 		[15.0, func() -> void: _bot_grip = false],
+		# Grip the bay's floor and hold each movement key: the hand stays put.
+		[15.5, func() -> void: _bot_grip_floor(Vector3(2.0, 0.05, 2.0))],
+		[16.0, func() -> void: _bot_move = Vector2(0, -1)],
+		[16.8, func() -> void: _bot_move = Vector2(1, 0)],
+		[17.6, func() -> void: _bot_move = Vector2(0, 1)],
+		[18.4, func() -> void: _bot_move = Vector2(-1, 0)],
+		[19.2, func() -> void: _bot_move = Vector2.ZERO],
+		[19.5, func() -> void: _bot_grip = false],
 		# The "items-host" host takes the tank at host 19 s (about client 17 s).
 		# Grip can't grab it from the host's hand, and a grab sent anyway (as
 		# from a stale view) is denied: the host keeps it.
@@ -1334,8 +2647,192 @@ func _bot_steps() -> Array:
 	]
 
 
+## A tap of a key, through the same code as a real one.
+func _bot_key(action: StringName) -> void:
+	_bot_press(action, true)
+	_bot_press(action, false)
+
+
+func _bot_press(action: StringName, down: bool) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = down
+	_unhandled_input(event)
+
+
+## The one docket there is, or null.
+func _bot_docket() -> Docket:
+	for item in get_tree().get_nodes_in_group("items"):
+		if item is Docket and not item.is_queued_for_deletion():
+			return item
+	return null
+
+
+## Which docket there is and where, as the host last said: "2 held", "2 loose",
+## "2 slot" (the terminal's) or "2 clip" (the desk's). "" if there's none.
+func _bot_docket_word() -> String:
+	var docket := _bot_docket()
+	if docket == null:
+		return ""
+	var where: String = Item.STATE_NAMES[docket.net_state]
+	if docket.net_state == Item.State.SECURED:
+		where = "clip" if docket.is_clipped() else "slot"
+	return "%s %s" % [docket.name.trim_prefix("Docket"), where]
+
+
+# What waiting steps wait for. Each is true as soon as this peer has seen it.
+
+## Nothing: for a step that only has to come after the one before.
+func _bot_go() -> bool:
+	return true
+
+
+## Whether the host sees this player where it is. It checks what's in reach from there.
+func _bot_arrived() -> bool:
+	return multiplayer.is_server() or _bot_host_sees.distance_to(global_position) < 0.3
+
+
+func _bot_aims_at(target: Object) -> bool:
+	return target != null and _bot_arrived() and interact_target() == target
+
+
+## The docket, or the socket it's in.
+func _bot_aims_at_docket() -> bool:
+	var target := interact_target()
+	return target is Docket or (target is ItemSocket and target.shown_occupant() is Docket)
+
+
+func _bot_can_step_up() -> bool:
+	var terminal := ContractTerminal.find(get_tree())
+	return terminal.can_interact() and _bot_aims_at(terminal)
+
+
+## Whether E puts the docket in this player's hand into the terminal, for the pay.
+func _bot_can_hand_in() -> bool:
+	return _bot_aims_at(ContractTerminal.find(get_tree())) and hud_state().hint == "E: hand in the docket to get paid"
+
+
+func _bot_is_user() -> bool:
+	return using_terminal() != null
+
+
+## Whether this peer's contract terminal has drawn all of these.
+func _bot_screen_has(...texts: Array) -> bool:
+	var shown := ContractTerminal.find(get_tree()).screen.text()
+	return texts.all(func(text: String) -> bool: return text in shown)
+
+
+## The player who joined `i`th (0 is the host), or null.
+func _bot_crewmate(i: int) -> Player:
+	return get_parent().get_child(i) as Player if i < get_parent().get_child_count() else null
+
+
+## Whether this peer sees player `by` hold player `who`, close together.
+func _bot_sees_tow(by: int, who: int) -> bool:
+	var one := _bot_crewmate(by)
+	var other := _bot_crewmate(who)
+	if one == null or other == null or one.grab.held() != other:
+		return false
+	var gap := one.drawn_position().distance_to(other.drawn_position())
+	return gap > 0.6 and gap < 1.3
+
+
+## Whether this peer sees linked players `anchor` and `other` at rest, the first one
+## holding on to the ship.
+func _bot_sees_stop(anchor: int, other: int) -> bool:
+	var one := _bot_crewmate(anchor)
+	var two := _bot_crewmate(other)
+	return one.grab.partner() == two and one.is_gripping() and _bot_waited > 0.3 \
+		and one.current_velocity().length() < 0.05 and two.current_velocity().length() < 0.05 \
+		and one.drawn_position().distance_to(two.drawn_position()) < 1.4
+
+
+## Whether the host has answered this player's last grab.
+func _bot_answered() -> bool:
+	return not grab._asking
+
+
+func _bot_say_time(what: String) -> void:
+	print("[bot] %s t=%.3f" % [what, Time.get_unix_time_from_system()])
+
+
+func _bot_say_speed(what: String) -> void:
+	print("[bot] speed of the %s %.3f %.3f %.3f" % [what, velocity.x, velocity.y, velocity.z])
+
+
+## Tells every peer something, such as "saw list", as this player's name (10 letters at
+## most). That's reliable and in order with everything else, and needs no message of its
+## own. The others wait for it with _bot_told() or _bot_all_told().
+func _bot_tell(word: String) -> void:
+	print("[bot] tells: %s" % word)
+	request_look(look.merged({"name": word}, true))
+
+
+## Whether any other player has told that, last.
+func _bot_told(word: String) -> bool:
+	return get_tree().get_nodes_in_group("players").any(
+		func(player: Player) -> bool: return player != self and player.look.name == word)
+
+
+## Whether all the other players have, and there are `count` of them.
+func _bot_all_told(word: String, count: int) -> bool:
+	var others := get_tree().get_nodes_in_group("players").filter(func(player: Player) -> bool: return player != self)
+	return others.size() == count and others.all(func(player: Player) -> bool: return player.look.name == word)
+
+
+## Whether the other players, in the order they joined, have told these.
+func _bot_have_told(words: Array) -> bool:
+	var told := get_parent().get_children().filter(func(player: Player) -> bool: return player != self) \
+		.map(func(player: Player) -> String: return player.look.name)
+	return told == words
+
+
+## A client's waiting bot asks the host whether it sees the bot, and what it carries, where
+## it says it is.
+## Positions go out unreliably, so a request sent after a teleport can overtake them.
+@rpc("authority", "reliable")
+func _bot_ask_host(at: Vector3) -> void:
+	if multiplayer.is_server() and global_position.distance_to(at) < 0.3 and _bot_items_here():
+		_bot_host_answers.rpc_id(peer_id(), global_position)
+
+
+## Host: whether what this player holds or wears came along when the bot teleported.
+## Physics takes a tick to move it and can put it back until then, and the host refuses to
+## put an item in a socket that's far from it.
+func _bot_items_here() -> bool:
+	for item: Item in get_tree().get_nodes_in_group("items"):
+		if item.net_holder != peer_id() or item.net_state not in [Item.State.HELD, Item.State.WORN]:
+			continue
+		var body := PhysicsServer3D.body_get_direct_state(item.get_rid()).transform.origin
+		if maxf(body.distance_to(global_position), item.global_position.distance_to(global_position)) > 3.0:
+			return false
+	return true
+
+
+@rpc("any_peer", "reliable")
+func _bot_host_answers(at: Vector3) -> void:
+	if multiplayer.get_remote_sender_id() == 1:
+		_bot_host_sees = at
+
+
+func _bot_take(board: ContractBoard, id: String) -> void:
+	print("[bot] take %s: %s" % [id, board.host_take(id)])
+
+
+## Host: puts a course on the star chart, leg by leg, for the lever to fly.
+func _bot_plot(places: Array) -> void:
+	for place: String in places:
+		print("[bot] plot %s: %s" % [place, StarChart.find(get_tree()).host_add(place)])
+
+
+func _bot_upgrade(action: String, id: String) -> void:
+	var upgrades := ShipUpgrades.find(get_tree())
+	print("[bot] %s %s: %s" % [action, id, upgrades.host_fit(id) if action == "fit" else upgrades.host_remove(id)])
+
+
 func _bot_teleport(at: Vector3) -> void:
 	global_position = at
+	_bot_host_sees = Vector3.INF
 	velocity = Vector3.ZERO
 
 
@@ -1353,9 +2850,27 @@ func _bot_look_from(at: Vector3, target: Node3D) -> void:
 	reset_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
 
 
+## Puts the feet at `at`, looking level at what's over `spot`.
+func _bot_look_at_spot(at: Vector3, spot: Vector3) -> void:
+	_bot_aim(at, atan2(at.x - spot.x, at.z - spot.z))
+
+
+## Turns to look at a crewmate's chest, without moving.
+func _bot_face(mate: Player) -> void:
+	var to := mate.global_position + Vector3.UP * CrewGrab.CHEST - _camera.global_position
+	reset_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
+
+
 func _bot_aim_at_rail() -> void:
 	_bot_teleport(Vector3(18.0, 12.1, -3.5))
 	reset_look(0.0, deg_to_rad(-20.0))
+	_bot_grip = true
+
+
+## Puts the feet at `at`, looking down, and holds Grip to catch the floor.
+func _bot_grip_floor(at: Vector3) -> void:
+	_bot_teleport(at)
+	reset_look(0.0, deg_to_rad(-80.0))
 	_bot_grip = true
 
 

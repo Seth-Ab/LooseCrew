@@ -9,7 +9,8 @@ extends RigidBody3D
 ## simulate physics for items. They freeze them and place them by hand:
 ##   - held: at the holder's hand, as this peer sees that player, so a held
 ##     item never lags behind its holder.
-##   - worn: on the wearer's back, as this peer sees that player.
+##   - worn: on the wearer's back, as this peer sees that player. The wearer's
+##     own screen doesn't draw it, as it doesn't draw their body.
 ##   - secured: at the socket mount.
 ##   - loose: at the host's last sample, extrapolated forward by its age plus
 ##     the one-way latency, then smoothed, so drifting items don't stutter or
@@ -18,6 +19,9 @@ extends RigidBody3D
 ## insert are predicted and shown at once. The host confirms or denies, and a
 ## release is fast-forwarded on the host by the sender's one-way latency so
 ## both timelines line up.
+##
+## The host's loose items move in physics ticks, so the host draws their parts
+## between ticks (TickSmoother). The body itself stays where physics has it.
 ##
 ## State changes travel as reliable RPCs. The continuous transform travels
 ## through the MultiplayerSynchronizer, tagged with the state epoch so samples
@@ -76,6 +80,11 @@ var _pred_ms := 0
 var _vis_position := Vector3.ZERO
 var _vis_rotation := Quaternion.IDENTITY
 var _vis_ready := false
+# Host: the parts to draw between physics ticks while loose, and where each
+# belongs on the body.
+var _smoother := TickSmoother.new()
+var _parts: Dictionary[Node3D, Transform3D] = {}
+var _parts_shift := Transform3D.IDENTITY
 
 var _band_material := StandardMaterial3D.new()
 
@@ -88,6 +97,9 @@ func _ready() -> void:
 	_band_material.emission_enabled = true
 	_band_material.emission_energy_multiplier = 1.5
 	_band.material_override = _band_material
+	for part: Node3D in find_children("*", "VisualInstance3D", false, false):
+		if not part.top_level:
+			_parts[part] = part.transform
 	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	GameState.gravity_changed.connect(_on_gravity_changed)
 	_on_gravity_changed(GameState.gravity_on)
@@ -143,9 +155,24 @@ func pickup_hint() -> String:
 	return "pick up %s (%s)" % [display_name, STATE_NAMES[state()]]
 
 
+## Where a crewmate's palm holds it, from the item's origin: its outer side.
+func palm_offset() -> Vector3:
+	return Vector3(0.8, 0, 0.6) * grip_radius
+
+
 ## What the HUD says can be done with it while the local player holds it.
 func hold_hint() -> String:
 	return "E socket/hand over · G release (hold to throw)"
+
+
+## Whether it's in a socket that won't let go of it, as this peer sees it.
+func is_locked() -> bool:
+	return state() == State.SECURED and _locked_in(socket_name())
+
+
+func _locked_in(in_socket: String) -> bool:
+	var socket := ItemSocket.find(get_tree(), in_socket)
+	return socket != null and socket.is_locked()
 
 
 # --- Requests from the local player ----------------------------------------
@@ -211,6 +238,7 @@ func _rpc_pickup(grab: bool) -> void:
 	var ok := player != null and net_state != State.HELD \
 		and (not grab or net_state == State.LOOSE) \
 		and (net_state != State.WORN or net_holder == peer) \
+		and not (net_state == State.SECURED and _locked_in(net_socket)) \
 		and player.global_position.distance_to(global_position) <= HOST_REACH \
 		and _holding_count(peer) == 0
 	if not ok:
@@ -315,9 +343,11 @@ func _deny(peer: int) -> void:
 	_rpc_denied.rpc_id(peer)
 
 
-## Items in `peer`'s hand. A worn item doesn't count.
+## What's in `peer`'s hand: items, and a crewmate they hold (CrewGrab). A worn item
+## doesn't count.
 func _holding_count(peer: int) -> int:
-	var count := 0
+	var player := Player.find(get_tree(), peer)
+	var count := 1 if player and player.grab.target != 0 else 0
 	for item: Item in get_tree().get_nodes_in_group("items"):
 		if item.net_state == State.HELD and item.net_holder == peer:
 			count += 1
@@ -411,6 +441,7 @@ func _physics_process(_delta: float) -> void:
 	net_position = global_position
 	net_rotation = global_basis.get_rotation_quaternion()
 	net_velocity = linear_velocity if net_state == State.LOOSE else Vector3.ZERO
+	_smoother.tick(global_transform)
 
 
 func _process(delta: float) -> void:
@@ -454,7 +485,24 @@ func _process(delta: float) -> void:
 		var at := Transform3D(Basis(_vis_rotation.normalized()), _vis_position)
 		if not global_transform.is_equal_approx(at):
 			global_transform = at
+	if multiplayer.is_server():
+		_smooth_parts()
 	_update_visuals()
+
+
+## Host. Shifts the visible parts to where a loose item is between two ticks.
+func _smooth_parts() -> void:
+	var shift := Transform3D.IDENTITY
+	if net_state == State.LOOSE:
+		var shown := _smoother.shown(global_transform)
+		_vis_position = shown.origin
+		if shown != global_transform:
+			shift = global_transform.affine_inverse() * shown
+	if shift == _parts_shift:
+		return  # A resting mesh isn't moved (see _process).
+	_parts_shift = shift
+	for part in _parts:
+		part.transform = shift * _parts[part]
 
 
 func _place_loose_client(delta: float) -> void:
@@ -506,7 +554,10 @@ func _update_visuals() -> void:
 	_band_material.emission = color
 	_label.text = text
 	_label.modulate = color
-	_label.global_position = global_position + Vector3.UP * 0.5
+	_label.global_position = _vis_position + Vector3.UP * 0.5
+	# Your own body isn't drawn, so what's on your back would float behind you.
+	# This hides the label and the shadow too.
+	visible = not (state() == State.WORN and holder() == local_id)
 	# Don't float a label in the holder's own face.
 	_label.visible = not ((state() == State.HELD or state() == State.WORN) \
 		and holder() == local_id)

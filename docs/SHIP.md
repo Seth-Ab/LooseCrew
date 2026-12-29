@@ -1,6 +1,6 @@
 # Jerry-Rig ship design
 
-Status: the kit of parts is built ([`ship_kit.gd`](../scripts/ship/ship_kit.gd), shown in `scenes/ship/kit_preview.tscn`) and each room has its own scene in `scenes/ship/rooms/`. The bridge ladder and the observation deck (without its fitted-out decor) are built too, every room is dressed and lit, and the hull is plated. The day-one ship has been [compared with the design page](#compared-with-the-design-page) view by view. How each part works in the game is in [PLAN.md](./PLAN.md) (M2 decisions). Tickets [#27](https://github.com/Seth-Ab/LooseCrew/issues/27) to [#50](https://github.com/Seth-Ab/LooseCrew/issues/50) build this design.
+Status: the kit of parts is built ([`ship_kit.gd`](../scripts/ship/ship_kit.gd), shown in `scenes/ship/kit_preview.tscn`) and each room has its own scene in `scenes/ship/rooms/`. The bridge ladder and the observation deck (without its fitted-out decor) are built too, every room is dressed and lit, and the hull is plated. The [upgrades](#where-upgrades-go) replace their empty mounts when they're fitted. The day-one ship has been [compared with the design page](#compared-with-the-design-page) view by view. How each part works in the game is in [PLAN.md](./PLAN.md) (M2 decisions). Tickets [#27](https://github.com/Seth-Ab/LooseCrew/issues/27) to [#50](https://github.com/Seth-Ab/LooseCrew/issues/50) build this design.
 
 The Jerry-Rig is what you get when a crew can't afford a ship but can afford parts of several. **Many ships, one hull:** nothing matches and everything holds. It starts bare and working. Every upgrade has a marked empty mount from day one, so the crew can see what's missing, and the ship fills up as they earn it.
 
@@ -17,7 +17,7 @@ Three kinds of statement are mixed in the design, and this page marks them:
 Rooms, doorways, rails and item spots stay where they are, with these exceptions:
 
 - A **bridge ladder** joins the crew deck to the bridge.
-- An **observation deck** opens off the crew-deck hall into the top half of the engine room.
+- An **observation deck** opens off the crew-deck hall into the top half of the engine room, with a small **electrical room** at its starboard end.
 - The **engine room** loses its engine block (done) and gains four thruster bays, a gas tank and the gravity stabilizer. Its stern handrail splits into three.
 - The handrail across the aft end of the crew hall becomes upright rails beside the new doorway.
 
@@ -56,7 +56,8 @@ A few things use one of these colors, or one close to it, for something else on 
 
 - **An item's band** shows its state, not what it is: amber loose, green secured, and the holder's color in someone's hand. The state labels and socket lamps use the same colors, brighter than the ship's.
 - **A stabilizer gauge** below half is orange, as on the design page. It's a warning there, not a way through.
-- **Orange edges** on the bridge ladder's platform and the observation deck mark where you step or float off, so they are ways through. The hull's window brow is the "outer window trim" above.
+- **The cargo winch's hook** is yellow and one of the switchboard's plugs is green, as on the design page, though you can't hold or use either yet.
+- **The orange edge** on the bridge ladder's platform marks where you step or float off, so it's a way through. The hull's window brow is the "outer window trim" above.
 - **Donor brass** (shells, pipes, a pilot seat, a pot) and **plum** are near orange and lilac but browner and duller. Navy panels are darker than air blue.
 
 Shared by every room:
@@ -82,6 +83,8 @@ Donor colors, one per room, for the ship its panels came from:
 | Plum | `#7d5f8c` | `Color(0.490, 0.373, 0.549)` | Crew 1 |
 | Brass | `#b08a4a` | `Color(0.690, 0.541, 0.290)` | Crew 2, pipes |
 
+Room items also use brick, `#a5533f` (`Color(0.647, 0.325, 0.247)`). See [ROOM_ITEMS.md](./ROOM_ITEMS.md).
+
 `ship.js` draws the engine room's panels in a lighter slate, `#687a97` (`Color(0.408, 0.478, 0.592)`), than the `#56657d` its color list gives. Pick one by eye when building the kit. The remaining small colors (dark metal, steel, tape, hull grays) are at the top of `ship.js`.
 
 ## The rooms
@@ -98,8 +101,8 @@ Donor colors, one per room, for the ship its panels came from:
 | Cargo | A shipping container | Navy | One end cut off and a ladder welded in |
 | Engine room | Built round whatever thrusters you can get | Slate | One bad thruster and three empty bays |
 
-- **Bridge.** Five eight-sided panes replace the flat window strip in the same 6 m opening. The status screen drops into the desk and goes from 2.4 to 2 m wide, so it no longer hides the middle of the window. The pilot seats don't match, and one is held together with tape. One wall bay is open to the wiring. It's the second from the bow to starboard, not the third as in `ship.js`, where its pipes would poke through the contract terminal's mount.
-- **Bridge ladder.** An opening at the fore end of the crew hall leads to a 2.8 × 1.1 m platform, just big enough to step out and turn. The ladder hangs off its port end, so the bridge door underneath stays clear. It uses the same rails and 0.6 m spacing as the one in cargo. The bridge ceiling rises to 6.5 m here, 6.4 m wide, inside the sloped hump the hull already has. Someone off duty can reach the console without going round through cargo.
+- **Bridge.** Five eight-sided panes replace the flat window strip in the same 6 m opening. The status screen drops into the desk and goes from 2.4 to 2 m wide, so it no longer hides the middle of the window. A yellow lever at the desk's port end, marked "Leave", starts a trip, and stands forward while the ship is on its way. The desk wraps round the seats with a bone-topped wing on each side, each with a yellow grab rail. The port wing has the star chart, a second green tube screen, with three number wheels, two buttons and a zoom dial below it, and the code book hangs on the wall behind it. Dark plates with pale corners mark where the signal scope and the rest will go. The pilot seats don't match, and one is held together with tape. One wall bay is open to the wiring. It's the second from the bow to starboard, not the third as in `ship.js`, where its pipes would poke through the contract terminal. The terminal is a chunky bone cabinet on a narrow stand, there from the start: a green tube screen at eye height, three dark buttons, a paper slot and a yellow lever. Its screen shows a star map with one offer beside it, or a list of them all. In an alarm it shows the alarm instead.
+- **Bridge ladder.** An opening at the fore end of the crew hall leads to a 2.8 × 1.1 m platform, just big enough to step out and turn. The ladder hangs off its port end, so the bridge door underneath stays clear. It uses the same rails as the one in cargo, but they stand 0.95 m apart, not 0.6 m, so a player fits between them above the platform. The bridge ceiling rises to 6.5 m here, 6.4 m wide, inside the sloped hump the hull already has. Someone off duty can reach the console without going round through cargo.
 - **Corridor.** Ribs frame every doorway and break the 11 m run into short bays. Light strips and room signs sit on the sloped upper panels, so the ceiling rail stays clear. It has one patch and one open bay. The signs at its ends hang just under the ceiling rail, lower than on the design page, where the rail runs through their lettering.
 - **Artillery rooms.** An eight-sided ring in the outer wall marks where the gun goes, bolted shut for now. A rack of spent shells explains the room. The two mirror each other so reloading works the same way, and olive against navy tells you which side you're on, even upside down.
 - **Utility.** The 4 m spares shelf faces the door and is the clearest thing in the room: pale panels sit behind the blue tanks and green cartridges. The counter and mug are the only leftovers, well away from the shelf.
@@ -115,10 +118,12 @@ Donor colors, one per room, for the ship its panels came from:
 | Crew 2 | A sleeper ship | Brass |
 | Crew 3 | A sleeper ship | Teal |
 | Observation deck | A balcony over the engine | None: seats in plum and teal |
+| Electrical room | A corner of the balcony, walled off later | None: cabinets in teal, bone, slate and plum |
 
 - **Crew-deck hall.** The same hallway upstairs, opening into a small common space round the hatch. A crate table and two stools are the lounge. The open bay is beside the camera screens' mount, not behind it as on the design page. There are two ways down: the hatch to cargo and the ladder to the bridge.
 - **Crew rooms.** Bunk, locker, nothing else. The bare rooms are the point: crew members fill them as they finish jobs. All three have the same layout, so nobody gets a worse room, and a marked wall space shows where the first cosmetic goes.
-- **Observation deck.** Somewhere to sit and watch the engines, and a second way between decks when gravity fails. The starboard end is open, with an orange edge: float up from the engine room there, or over the railing anywhere. The upright rail on the starboard wall runs past the open end. The deck stops short of the engines, so the rest of the room keeps its full 6.5 m height.
+- **Observation deck.** Somewhere to sit and watch the engines, and a second way between decks when gravity fails. In zero-g, go over the railing: it stays open to the engine room all along. The deck stops short of the engines, so the rest of the room keeps its full 6.5 m height.
+- **Electrical room.** Behind a door at the deck's starboard end, 2.8 × 2.25 m, so two people fit. A switchboard with three cabinets of breakers (one is out, and taped over), a cable tray and two server racks. A small window looks down over the engines and whoever is working on them. Nothing in it works yet, so nothing is yellow but the rail. The cabinets are pale, so they don't look like the emergency battery.
 
 ### Outside
 
@@ -139,8 +144,11 @@ Donor colors, one per room, for the ship its panels came from:
 - **The bridge console's text** is larger and in capitals, so it reads from the ladder platform. The stars in the window are bigger and there are more of them.
 - **Props.** The utility room has a pot and a mug with a handle where the page has plain shapes. The shell racks have a guard bar. The bunks have a folded blanket, and the lockers have handles.
 - **An extra sign,** "Crew deck", hangs over the observation deck's doorway.
+- **The electrical room.** The page has the observation deck's open end there, with an upright rail on the engine room's starboard wall. The crew asked for the room instead (#97), so `tools/ship_shots.sh` has its own viewpoints for it.
 - **The engine pods** are eight-sided, like the hull shapes they cover, not round.
 - **Spinning rings and thruster guards cast no shadow.** A moving shadow made every light near it redraw each frame.
+- **The fuel pump** is flatter and 25 cm higher than on the page, where it sits on the engine room's starboard rail and narrows the way past the stabilizer.
+- **Call boxes and camera screens** have no model on the page. The game has a small bone box with a speaker, and a frame of four dark screens.
 - The differences listed under each room above: the bridge's and crew hall's open bays, the corridor's end signs, the cargo ladder's plate and slope, and the starboard pod's collar.
 
 **Still missing, because the thing itself isn't built:**
@@ -148,9 +156,7 @@ Donor colors, one per room, for the ship its panels came from:
 | What the page shows | Comes with |
 | --- | --- |
 | Stars and a planet round the ship from outside (black for now, the menu's view too) | M3's travel, which drives the sky from `ShipState` |
-| The contract terminal and the fuel pump | M3, [#46](https://github.com/Seth-Ab/LooseCrew/issues/46) and [#49](https://github.com/Seth-Ab/LooseCrew/issues/49) |
 | The spare coil on the utility shelf, and controls that work on the stabilizer | [#45](https://github.com/Seth-Ab/LooseCrew/issues/45) |
-| Call boxes, switchboard, emergency battery and cargo winch in place of their empty mounts | M4, [#46](https://github.com/Seth-Ab/LooseCrew/issues/46) |
 | The guns, inside and out, and the sensor dish | [#47](https://github.com/Seth-Ab/LooseCrew/issues/47) |
 | Rugs, made beds, posters, plants and lights in the crew rooms, and the observation deck's rug and scope | [#48](https://github.com/Seth-Ab/LooseCrew/issues/48) |
 
@@ -158,14 +164,14 @@ Check the fitted-out view again as each of these lands.
 
 ## Engines and fuel
 
-Built so far: the models, inside and on the stern ([`engine_view.gd`](../scripts/ship/engine_view.gd)), and working hoses and levers ([`engine_system.gd`](../scripts/ship/engine_system.gd)). A session starts on day one, or fitted out with `--engine-preset=fitted` on the host. Nothing uses gas until there's travel.
+Built so far: the models, inside and on the stern ([`engine_view.gd`](../scripts/ship/engine_view.gd)), and working hoses and levers ([`engine_system.gd`](../scripts/ship/engine_system.gd)). A session starts on day one, or fitted out with `--engine-preset=fitted` on the host. Only travelling uses gas.
 
 The ship has four thruster bays and one shared gas tank.
 
 - **Hoses.** They pull out of a rack on the tank and plug into a thruster by hand. No hose, no thrust. Each one reaches 9 m from its reel, and winds back when it's let go.
 - **Levers.** Each thruster has its own socket, lamp and yellow shut-off lever, all at hand height. A thruster runs when it's fitted, its hose is in, its lever is on and there's gas.
 - **The trade-off.** Shutting some off gets you further. Running more gets you there sooner.
-- **Gas is used by travelling only:** gas = distance × the total use of the running thrusters. Trip time in minutes = 2 × distance ÷ their total thrust, and at least 1.
+- **Gas is used by travelling only:** gas = distance × the total use of the running thrusters. Trip time in minutes = 1 × distance ÷ their total thrust, and at least 4 for each leg ([#43](https://github.com/Seth-Ab/LooseCrew/issues/43)). Out of gas, the ship stops where it is and the crew can call a tow from the flight lever.
 
 | Thruster | Gas per parsec | Thrust | Character |
 | --- | --- | --- | --- |
@@ -173,6 +179,8 @@ The ship has four thruster bays and one shared gas tank.
 | Standard | 2.5 | 2 | Solid all-rounder |
 | Efficient | 1.2 | 1.5 | Sips gas, takes its time |
 | Heavy | 6 | 5 | Very fast, very thirsty |
+
+From where a session starts, by the shortest route on the star map (`assets/star_map.tres`):
 
 | Trip | Parsecs |
 | --- | --- |
@@ -207,12 +215,15 @@ These numbers are placeholders too.
 
 ## Where upgrades go
 
+Built so far: the models of the call boxes, their switchboard, the fuel cells, the fuel pump, the battery, the better stabilizer, the winch and the camera screens. `--upgrades=all` on the host fits them, or `--upgrades=winch,battery` some of them ([`ship_upgrades.gd`](../scripts/ship/ship_upgrades.gd) lists the ids). Apart from the fuel cells, which hold gas, they don't do anything yet.
+
 | Where | Upgrade | Place | Milestone |
 | --- | --- | --- | --- |
 | Outside | Port gun (twin barrels) and starboard gun (single) | Gun mounts, capped on day one | M5 |
 | Outside | Sensor dish (proposal) | Roof, behind the aerial | M4 |
-| Bridge | Contract terminal | Starboard wall | M3 |
 | Bridge | Call box switchboard | Aft wall, by the door | M4 |
+| Bridge | Skip panel ([#132](https://github.com/Seth-Ab/LooseCrew/issues/132)) | A guarded switch by each launch game | M4 |
+| Bridge | Flight computer ([#133](https://github.com/Seth-Ab/LooseCrew/issues/133)) | Bay under the helm | M4 |
 | Artillery rooms | Call boxes | Forward wall | M4 |
 | Engine room | Three more thrusters, and better ones | Four bays on the stern wall | M3 |
 | Engine room | Two more fuel cells | Either side of the first tank | M3 |

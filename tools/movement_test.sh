@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # Headless movement regression test. Hosts a session and drives the host's
 # player with scripted input (tools/movement_test.gd): ladder climb and mantle
-# with gravity on, a zero-g floor grip that must not store up speed, a full
+# with gravity on (smooth in every tick and drawn frame, with an item in hand, and
+# with gravity going off or a blackout partway), no push off a ladder with gravity on (nor from a charge
+# started in zero-g), a zero-g floor grip that must hold still under each
+# movement key and not store up speed, a tapped push at the lowest speed, a full
 # charged push up the shaft with a catch at the top, a thruster pulse with
-# its cooldown, and a slide along a rail across the view with D and then A
+# its cooldown, the view, the grip marker and a drifting item drawn moving evenly
+# in every frame at 60, 120 and 144 fps, and a slide along a rail across the view with D and then A
 # (gravity on and off). With a jetpack, it thrusts along each of the body's
 # six axes (turned and rolled), checks the top speed and the slowdown, rolls
 # 90° with Q and thrusts along the rolled body, picks up a targeted item with
@@ -16,10 +20,14 @@
 # halls and back, after checking that its exterior hull reaches into no room
 # and that rays from around the bridge ladder find no gap in the hull. It climbs
 # the bridge ladder to the crew deck and back down with gravity on, and pulls and
-# pushes through there and back in zero-g.
+# pushes through there and back in zero-g. It walks and drifts into the ladder from
+# both sides, and throws a tank and a cartridge at it: none may get through or stuck.
+# With every upgrade fitted, the cargo winch's hook and cable get the same.
 # On the observation deck it walks into the railing, checks the headroom below,
-# and in zero-g goes up round the open end and over the railing both ways.
+# and in zero-g goes over the railing both ways, and into the electrical room and out.
 # It walks from the crew hall round the hatch to the lounge and back.
+# On the bridge it walks from one wing of the pilot's desk to the other, behind the
+# seats, and in zero-g drifts to each wing's rail and holds it.
 # It walks past the gravity stabilizer to the starboard wall, and its controls must
 # be in reach.
 # Standing on the engine room floor, every thruster port and hose reel must be in
@@ -27,7 +35,8 @@
 # It runs once in the M1 test room (12 m shaft) and once aboard the Jerry-Rig
 # (the shaft from the main deck up through the hatch to the crew deck), and then
 # runs the engine room and exterior phases again with every thruster and fuel cell
-# fitted (--engine-preset=fitted).
+# fitted (--engine-preset=fitted). Last, it runs every phase aboard the Jerry-Rig with
+# every upgrade fitted (--upgrades=all).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
@@ -36,11 +45,14 @@ LOG_DIR="$(mktemp -d)"
 
 fail() { echo "FAIL: $1 (logs in $LOG_DIR)"; exit 1; }
 
-for run in test_room jerry_rig jerry_rig:fitted; do
+for run in test_room jerry_rig jerry_rig:fitted jerry_rig:upgrades; do
 	world="${run%%:*}"
 	PRESET=()
 	NAME="$world"
-	if [ "$run" != "$world" ]; then
+	if [ "$run" = jerry_rig:upgrades ]; then
+		PRESET=(--upgrades=all)
+		NAME="$world, all upgrades"
+	elif [ "$run" != "$world" ]; then
 		PRESET=(--engine-preset="${run#*:}")
 		NAME="$world, ${run#*:} engines"
 	fi

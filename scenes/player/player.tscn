@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/player/crew_body.gd" id="2_crew"]
+[ext_resource type="Script" path="res://scripts/player/crew_grab.gd" id="3_grab"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -35,6 +36,15 @@ properties/5/replication_mode = 1
 properties/6/path = NodePath(".:sync_free")
 properties/6/spawn = true
 properties/6/replication_mode = 1
+properties/7/path = NodePath(".:sync_tow")
+properties/7/spawn = true
+properties/7/replication_mode = 1
+properties/8/path = NodePath(".:sync_tow_offset")
+properties/8/spawn = true
+properties/8/replication_mode = 1
+properties/9/path = NodePath(".:sync_tow_rank")
+properties/9/spawn = true
+properties/9/replication_mode = 1
 
 [node name="Player" type="CharacterBody3D"]
 script = ExtResource("1_player")
@@ -69,3 +79,6 @@ mesh = SubResource("SphereMesh_grip")
 
 [node name="Synchronizer" type="MultiplayerSynchronizer" parent="."]
 replication_config = SubResource("SceneReplicationConfig_player")
+
+[node name="Grab" type="Node" parent="."]
+script = ExtResource("3_grab")

@@ -1,7 +1,7 @@
 extends Node3D
 ## What the crew-deck hall and the common space round the hatch are dressed with:
 ## a sleeper ship's hallway, and a lounge of one crate and two stools. Only the
-## lounge collides. bridge_ladder.gd frames the opening at the hall's fore end,
+## lounge and the fitted camera screens collide. bridge_ladder.gd frames the opening at the hall's fore end,
 ## and observation_deck.gd the doorway at its aft end.
 
 const DECK_Y := 3.5
@@ -74,7 +74,21 @@ func _common_space(kit: ShipKit) -> void:
 	aft.length -= AFT_CORNICE_X
 	kit.cornice(aft, true, false)
 	kit.ceiling(COMMON, "bone")
-	kit.mount("Camera screens", Vector2(1.1, 0.9), ShipKit.at(6.79, DECK_Y + 1.55, 0.7, Vector3(0, -PI / 2.0, 0)))
+	var screens := ShipKit.at(6.79, DECK_Y + 1.55, 0.7, Vector3(0, -PI / 2.0, 0))
+	kit.upgrade("camera_screens", kit.mount("Camera screens", Vector2(1.1, 0.9), screens), _camera_screens(screens))
+
+
+## Four dark screens in one frame. The design page has none.
+func _camera_screens(place: Transform3D) -> Node3D:
+	var kit := ShipKit.new()
+	var size := Vector3(1.1, 0.9, 0.12)
+	var middle := place * ShipKit.at(0, 0, 0.04)
+	kit.block("frame", size, middle, 0.03)
+	for x: float in [-1.0, 1.0]:
+		for y: float in [-1.0, 1.0]:
+			kit.block("ink", Vector3(0.47, 0.37, 0.03), place * ShipKit.at(x * 0.255, y * 0.205, 0.1), 0.012, ShipKit.GLOSS)
+	kit.solid(size, middle)
+	return kit.build()
 
 
 func _floor(kit: ShipKit) -> void:

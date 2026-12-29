@@ -6,6 +6,9 @@ extends CanvasLayer
 const OK_COLOR := Color(0.75, 0.95, 1.0)
 const WARN_COLOR := Color(1.0, 0.75, 0.2)
 const DANGER_COLOR := Color(1.0, 0.3, 0.25)
+## The air text's distance from the bottom and right of the screen.
+const EDGE := 16.0
+const EDGE_RIGHT := 20.0
 
 @onready var _hint: Label = %Hint
 @onready var _status: Label = %Status
@@ -29,6 +32,7 @@ func _process(_delta: float) -> void:
 	_fade.visible = state.blackout > 0.0
 	_fade_text.visible = state.blackout > 0.5
 	_show_air(player)
+	_place_air()
 
 
 func _show_air(player: Player) -> void:
@@ -59,6 +63,19 @@ func _show_air(player: Player) -> void:
 				text += "\nTank on back: %d%%" % roundi(worn.air * 100.0)
 	_air.text = text
 	_air.modulate = color
+
+
+## With a big UI scale there isn't always room for the air beside the status, so
+## it moves up above it.
+func _place_air() -> void:
+	var status := _status.get_minimum_size() if _status.text != "" else Vector2.ZERO
+	var air := _air.get_minimum_size()
+	var room := (get_viewport().get_visible_rect().size.x - status.x) / 2.0
+	var bottom := -EDGE
+	if air.x + EDGE_RIGHT + EDGE > room:
+		bottom -= status.y
+	_air.offset_bottom = bottom
+	_air.offset_top = bottom - air.y
 
 
 static func _clock(seconds: float) -> String:

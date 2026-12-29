@@ -24,10 +24,7 @@ size_flags_horizontal = 3
 [node name="View" type="SubViewportContainer" parent="Root/Stage"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 6
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+layout_mode = 0
 stretch = true
 
 [node name="Top" type="HBoxContainer" parent="Root/Stage"]
@@ -68,11 +65,12 @@ grow_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="Lights" type="HBoxContainer" parent="Root/Stage/Bottom"]
+[node name="Lights" type="HFlowContainer" parent="Root/Stage/Bottom"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
 
 [node name="DistanceBox" type="PanelContainer" parent="Root/Stage/Bottom/Lights"]
 unique_name_in_owner = true
@@ -99,11 +97,12 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 
-[node name="Poses" type="HBoxContainer" parent="Root/Stage/Bottom"]
+[node name="Poses" type="HFlowContainer" parent="Root/Stage/Bottom"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
 
 [node name="Panel" type="PanelContainer" parent="Root"]
 unique_name_in_owner = true

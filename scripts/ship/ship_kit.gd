@@ -28,6 +28,7 @@ const COLORS := {
 	"panel": Color("#b3b8c1"), "frame": Color("#7d838f"), "dark": Color("#3a3e47"),
 	"ink": Color("#25282f"), "pale": Color("#f2efe8"), "steel": Color("#8d929c"),
 	"tape": Color("#cfd3d9"), "lamp": Color("#fff3df"),
+	"coffee": Color("#4b3a33"),  # Room items: what's in the pilot mug.
 	"window": Color("#ffe3b0"), "beacon": Color("#ff8a6b"),  # Seen from outside.
 	"hull": Color("#a9adb5"), "hull2": Color("#979ca6"), "hull3": Color("#b9bcc1"),
 	# These carry meaning. Never use them as decoration.
@@ -41,6 +42,8 @@ const COLORS := {
 	"teal": Color("#3f8f8c"), "bone": Color("#ddd5c2"), "olive": Color("#7b8055"),
 	"navy": Color("#40598c"), "plum": Color("#7d5f8c"), "tug": Color("#687a97"),
 	"brass": Color("#b08a4a"),
+	"brick": Color("#a5533f"),  # Room items (docs/ROOM_ITEMS.md).
+	"slate": Color("#56657d"),  # Room items. The engine room's panels are "tug".
 	# The engines: see scripts/ship/engine_bay.gd and gas_tank.gd.
 	"alloy": Color("#dfe3e8"), "hose": Color("#8b4a69"), "fuel_top": Color("#ffb3d6"),
 	"unlit": Color("#5b616c"), "cold": Color("#2b3340"),
@@ -101,10 +104,18 @@ class Wall:
 
 
 ## A marked place for a part the crew doesn't own yet. fit() swaps it for the
-## part, which is somebody else's node.
+## part: its own `part` if upgrade() gave it one, or else somebody else's node.
 class Mount extends Node3D:
+	## Which of ShipUpgrades' ids goes here, if any, and its model.
+	var upgrade := ""
+	var part: Node3D
+
 	func fit(fitted := true) -> void:
 		visible = not fitted
+		if part:
+			part.visible = fitted
+			for shape: CollisionShape3D in part.find_children("*", "CollisionShape3D", true, false):
+				shape.disabled = not fitted
 
 
 var _builder := CrewMesh.Builder.new()
@@ -226,6 +237,11 @@ func torus(tint: String, radius: float, thickness: float, place: Transform3D, ma
 func tube(tint: String, radius: float, points: PackedVector3Array, place := Transform3D.IDENTITY,
 		material: Material = GLOSS) -> void:
 	_add(tint, CrewMesh.tube(points, radius, false, maxi(8, points.size() * 5), 7), place, material)
+
+
+## Any other shape: its vertices, normals and indices, as the Geometry section makes them.
+func shape(tint: String, arrays: Array, place := Transform3D.IDENTITY, material: Material = MATTE) -> void:
+	_add(tint, arrays, place, material)
 
 
 ## Anything else that goes with the dressing, such as lettering().
@@ -510,11 +526,18 @@ func big_letters(tint: String, text: String, font: Font, size: Vector2, place: T
 func mount(text: String, size: Vector2, place: Transform3D) -> Mount:
 	var kit := ShipKit.new()
 	kit.panel("dark", size, Transform3D.IDENTITY, 0.03, 0.04)
+	# Smaller corners and no bolts on a small one, so its name stays clear.
+	var small := minf(1.0, minf(size.x, size.y) / 0.6)
+	var mark := 0.16 * small
+	var line := 0.035 * small
+	var edge := 0.05 * small
+	var far := edge + (mark - line) / 2.0
 	for x: float in [-1.0, 1.0]:
 		for y: float in [-1.0, 1.0]:
-			kit.panel("pale", Vector2(0.16, 0.035), at(x * (size.x / 2.0 - 0.11), y * (size.y / 2.0 - 0.05), 0.03), 0.012, 0.004)
-			kit.panel("pale", Vector2(0.035, 0.16), at(x * (size.x / 2.0 - 0.05), y * (size.y / 2.0 - 0.11), 0.03), 0.012, 0.004)
-	kit._bolts(at(0, 0, 0.035), size, 0.17)
+			kit.panel("pale", Vector2(mark, line), at(x * (size.x / 2.0 - far), y * (size.y / 2.0 - edge), 0.03), 0.012, 0.004)
+			kit.panel("pale", Vector2(line, mark), at(x * (size.x / 2.0 - edge), y * (size.y / 2.0 - far), 0.03), 0.012, 0.004)
+	if small == 1.0:
+		kit._bolts(at(0, 0, 0.035), size, 0.17)
 	var out := Mount.new()
 	out.name = "Mount" + text.to_pascal_case()
 	out.transform = place
@@ -522,6 +545,18 @@ func mount(text: String, size: Vector2, place: Transform3D) -> Mount:
 	out.add_child(lettering(text, at(0, 0, 0.034), Vector2(minf(size.x * 0.7, 1.0), 0.11), "pale", 500))
 	_nodes.append(out)
 	return out
+
+
+## Gives a mount the model of an upgrade, by its id in ShipUpgrades, which shows one
+## or the other. `part` is another kit's build(), in the same coordinates as this
+## one. It only collides while it's fitted.
+func upgrade(id: String, on: Mount, part: Node3D) -> void:
+	part.name = "Upgrade" + id.to_pascal_case()
+	on.upgrade = id
+	on.part = part
+	on.add_to_group("upgrade_mounts")
+	on.fit(false)
+	_nodes.append(part)
 
 
 # --- Furniture ----------------------------------------------------------------------

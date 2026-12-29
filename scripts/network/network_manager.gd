@@ -23,6 +23,10 @@ var pings_ms := {}
 var simulated_latency_ms := 0
 var simulated_jitter_ms := 0
 
+## Host, for tests (--no-throttle): keep ENet from dropping unreliable packets, in either
+## direction. It drops them on purpose when round trips get uneven, as they do on a busy
+## computer, and then nobody hears where a player is for up to a third of a second.
+var no_throttle := false
 var _latency_peer: SimulatedLatencyPeer
 var _in_session := false
 var _ping_timer := 0.0
@@ -121,6 +125,9 @@ func _on_connected_to_server() -> void:
 func _on_peer_connected(peer_id: int) -> void:
 	print("[net] peer connected: %d" % peer_id)
 	if multiplayer.is_server():
+		if no_throttle and _latency_peer.inner is ENetMultiplayerPeer:
+			# No deceleration: the throttle stays open. ENet tells the other end too.
+			(_latency_peer.inner as ENetMultiplayerPeer).get_peer(peer_id).throttle_configure(5000, 32, 0)
 		player_joined.emit(peer_id)
 
 

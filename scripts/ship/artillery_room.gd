@@ -2,7 +2,7 @@ extends Node3D
 ## What both artillery rooms are dressed with, until M5 gives them guns: a gun
 ## ring bolted shut in the outer wall and a rack of spent shells. The ring, the
 ## rack and the empty mount mirror each other, so reloading will work the same way
-## on both sides. Only the rack collides, and the shells are part of it, not items.
+## on both sides. Only the rack and a fitted call box collide, and the shells are part of it, not items.
 
 ## The port room. The starboard one mirrors it.
 const ROOM := AABB(Vector3(-6.85, 0, -6.85), Vector3(5.2, 3, 4.7))
@@ -36,8 +36,26 @@ func _ready() -> void:
 	kit.tiles(room)
 	_ring(kit, ShipKit.wall(room, "starboard" if side > 0 else "port"))
 	_rack(kit)
-	kit.mount("Call box", Vector2(0.9, 0.7), ShipKit.at(side * 3.4, 1.6, -6.79))
+	var box := ShipKit.at(side * 3.4, 1.6, -6.79)
+	kit.upgrade("call_box", kit.mount("Call box", Vector2(0.9, 0.7), box), _call_box(box))
 	add_child(kit.build("Dressing"))
+
+
+## A small box with a speaker. The design page has none.
+func _call_box(place: Transform3D) -> Node3D:
+	var kit := ShipKit.new()
+	var size := Vector3(0.36, 0.46, 0.12)
+	var middle := place * ShipKit.at(0, 0, 0.04)
+	var speaker := place * ShipKit.at(0, 0.06, 0.1)
+	kit.block("bone", size, middle, 0.03)
+	kit.cylinder("dark", 0.13, 0.012, speaker * ShipKit.at(0, 0, 0, Vector3(PI / 2.0, 0, 0)), -1.0, ShipKit.MATTE)
+	kit.torus("steel", 0.13, 0.012, speaker * ShipKit.at(0, 0, 0.004, Vector3(PI / 2.0, 0, 0)))
+	for i in 5:
+		var y := (i - 2) * 0.042
+		kit.block("steel", Vector3(2.0 * sqrt(0.12 * 0.12 - y * y), 0.012, 0.012), speaker * ShipKit.at(0, y, 0.008), 0.004)
+	kit.panel("dark", Vector2(0.2, 0.05), place * ShipKit.at(0, -0.15, 0.1), 0.008, 0.01)
+	kit.solid(size, middle)
+	return kit.build()
 
 
 func _walls(kit: ShipKit, room: AABB) -> void:

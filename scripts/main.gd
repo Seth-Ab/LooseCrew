@@ -8,7 +8,10 @@ extends Node
 ##                     --world=NAME, --bot, --bot-NAME, --log-players,
 ##                     --quit-on-end, --fail-recycler[=SECONDS], --air-scale=X,
 ##                     --jetpack, --look=SLOT:ID,..., --locker,
-##                     --engine-preset=NAME, --fuel=N, --stabilizer-preset=NAME
+##                     --engine-preset=NAME, --fuel=N, --stabilizer-preset=NAME,
+##                     --contracts=ID,..., --upgrades=ID,...|all,
+##                     --settings=PATH, --travel-scale=X,
+##                     --knocks=FIRST,WARNING,GAP, --no-throttle
 ## --world picks a scene from WORLDS (default jerry_rig). Every peer in a
 ## session must use the same one. The --bot-* flags pick a scripted sequence
 ## for the local player (see the end of scripts/player/player.gd).
@@ -16,6 +19,12 @@ extends Node
 ## cleanup has been logged. --fail-recycler (host) fails the oxygen recycler
 ## SECONDS after the session starts (default 0), like the F6 debug key.
 ## --air-scale (host) scales LifeSupport's air durations, for tests.
+## --travel-scale (host) makes trips X times faster (ShipState), for tests.
+## --knocks (host) sets when rocks knock the ship (RockKnocks), for tests: seconds from
+## entering a rocky lane to the first warning, from a warning to its knock, and from a
+## knock to the next warning.
+## --no-throttle (host) keeps ENet from dropping position updates on a busy computer, for
+## tests that check how smoothly players are drawn (Network.no_throttle).
 ## --jetpack (host) gives every player a jetpack, until the shipyard sells it.
 ## --look plays with that look instead of the saved one (see CrewLook), for
 ## example --look=name:Moss,suit_color:teal. --locker opens the crew locker.
@@ -23,7 +32,12 @@ extends Node
 ## EngineView.PRESETS (day-one or fitted), and --fuel (host) with that much gas.
 ## --stabilizer-preset shows the gravity stabilizer in a state from
 ## GravityStabilizerView.PRESETS (day-one, dry, crooked, flicker, failed or
-## better), on this peer only, until wear exists.
+## better), on this peer only, until wear exists. --contracts (host) offers these
+## contracts, by id from assets/contracts/, instead of a random four or five.
+## --upgrades (host) starts the session with these upgrades fitted, by id from
+## ShipUpgrades.IDS, or all of them. Thrusters aren't among them: see --engine-preset.
+## --settings uses that settings file instead of the saved one (read by the
+## Settings autoload, scripts/systems/settings.gd).
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 ## Item scenes by spawn-marker name minus its trailing digits. Each one must
@@ -34,6 +48,8 @@ const ITEM_SCENES := {
 	"Cartridge": preload("res://scenes/items/recycler_cartridge.tscn"),
 	"GrapplingHook": preload("res://scenes/items/grappling_hook.tscn"),
 	"FuelHose": preload("res://scenes/items/fuel_hose.tscn"),
+	"Docket": preload("res://scenes/items/docket.tscn"),  # Printed, not placed by a marker.
+	"CodeBook": preload("res://scenes/items/code_book.tscn"),
 }
 const WORLDS := {
 	"jerry_rig": "res://scenes/ship/jerry_rig.tscn",
@@ -41,6 +57,7 @@ const WORLDS := {
 }
 const DEFAULT_WORLD := "jerry_rig"
 const LOG_INTERVAL_S := 1.0
+const TOW_LOG_INTERVAL_S := 0.1
 const SESSION_END_CHECK_DELAY_S := 0.5
 
 var _bot := false
@@ -48,10 +65,14 @@ var _bot_script := ""
 var _log_players := false
 var _quit_on_end := false
 var _log_timer := 0.0
+var _tow_log_timer := 0.0
+var _logged := {}  # What _log_changes() printed last, by kind.
 var _fail_recycler_after := -1.0
 var _jetpack := false
 ## scenes/main.tscn starts with the default world loaded.
 var _world_name := DEFAULT_WORLD
+# How many dockets this host has printed. Each gets its own name.
+var _dockets := 0
 
 @onready var _players: Node3D = $Players
 @onready var _player_spawner: MultiplayerSpawner = $PlayerSpawner
@@ -67,6 +88,8 @@ func _ready() -> void:
 	Network.session_ended.connect(_on_session_ended)
 	_players.child_entered_tree.connect(_on_player_added)
 	$MainMenu.locker_pressed.connect($CrewLocker.open)
+	$MainMenu.settings_pressed.connect(_open_settings)
+	$SettingsMenu.closed.connect(func() -> void: $MainMenu.visible = not Network.is_in_session())
 	_use_menu_view()
 	if not Array(OS.get_cmdline_user_args()).any(
 			func(arg: String) -> bool: return arg.begins_with("--look=")):
@@ -82,6 +105,8 @@ func _apply_command_line() -> void:
 	var engine_preset := "day-one"
 	var fuel := -1.0
 	var stabilizer_preset := ""
+	var contracts := ""
+	var upgrades := ""
 	for arg in OS.get_cmdline_user_args():
 		var parts := arg.split("=", true, 1)
 		var value := parts[1] if parts.size() > 1 else ""
@@ -106,6 +131,16 @@ func _apply_command_line() -> void:
 				_fail_recycler_after = maxf(value.to_float(), 0.0)
 			"--air-scale":
 				LifeSupport.time_scale = maxf(value.to_float(), 0.01)
+			"--travel-scale":
+				ShipState.travel_scale = maxf(value.to_float(), 0.01)
+			"--knocks":
+				var times := value.split_floats(",")
+				if times.size() == 3:
+					RockKnocks.fixed_times = times
+				else:
+					push_warning("--knocks needs FIRST,WARNING,GAP, not '%s'" % value)
+			"--no-throttle":
+				Network.no_throttle = true
 			"--jetpack":
 				_jetpack = true
 			"--look":
@@ -116,8 +151,14 @@ func _apply_command_line() -> void:
 				fuel = maxf(value.to_float(), 0.0)
 			"--stabilizer-preset":
 				stabilizer_preset = value
+			"--contracts":
+				contracts = value
+			"--upgrades":
+				upgrades = value
 			"--locker":
 				$CrewLocker.open.call_deferred()
+			"--settings":
+				pass  # Settings has read it already.
 			_:
 				if parts[0].begins_with("--bot-"):
 					_bot = true
@@ -126,9 +167,15 @@ func _apply_command_line() -> void:
 					push_warning("Unknown argument: %s" % arg)
 	if not load_world(world):
 		return
+	var ship_upgrades := ShipUpgrades.find(get_tree())
+	if ship_upgrades:
+		ship_upgrades.set_start(upgrades.split(",", false))
 	var engines := EngineSystem.find(get_tree())
 	if engines:
 		engines.set_start(engine_preset, fuel)
+	var board := ContractBoard.find(get_tree())
+	if board:
+		board.set_start(contracts.split(",", false))
 	if stabilizer_preset != "":
 		get_tree().call_group("gravity_stabilizers", "show_preset", stabilizer_preset)
 	var err := OK
@@ -223,6 +270,24 @@ func _spawn_items() -> void:
 				push_warning("No socket %s for spawn marker %s" % [marker.get_meta("socket"), marker.name])
 
 
+## Host only. Puts the docket for a contract in the terminal's slot, and removes the
+## one printed before, wherever it is. Its state is set before it's spawned, so it
+## reaches every peer with the docket.
+func _print_docket(contract_id: String, slot: ItemSocket) -> void:
+	for old in _items.get_children():
+		if old is Docket:
+			_items.remove_child(old)
+			old.queue_free()
+	_dockets += 1
+	var docket: Docket = ITEM_SCENES["Docket"].instantiate()
+	docket.name = "Docket%d" % _dockets
+	docket.contract_id = contract_id
+	docket.net_state = Item.State.SECURED
+	docket.net_socket = slot.name
+	docket.transform = slot.mount_transform()
+	_items.add_child(docket, true)
+
+
 func _despawn_player(peer_id: int) -> void:
 	var player := _players.get_node_or_null(str(peer_id))
 	if player:
@@ -233,9 +298,18 @@ func _on_session_started() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if multiplayer.is_server():
 		_spawn_items()
+		var upgrades := ShipUpgrades.find(get_tree())
+		if upgrades:
+			upgrades.host_start()
 		var engines := EngineSystem.find(get_tree())
 		if engines:
 			engines.host_start()
+		var board := ContractBoard.find(get_tree())
+		if board:
+			board.host_start()
+		var terminal := ContractTerminal.find(get_tree())
+		if terminal and not terminal.printing.is_connected(_print_docket):
+			terminal.printing.connect(_print_docket)
 		if _fail_recycler_after >= 0.0:
 			get_tree().create_timer(_fail_recycler_after).timeout.connect(_fail_recyclers)
 
@@ -266,8 +340,17 @@ func _after_session_end() -> void:
 	print("[main] after session end: %d players, %d items, menu %s" % [
 		_players.get_child_count(), _items.get_child_count(),
 		"shown" if $MainMenu.visible else "hidden"])
+	var ship := ShipState.find(get_tree())
+	if ship:
+		print("[main] trip after session end: %s" % ship.describe())
 	if _quit_on_end:
 		get_tree().quit()
+
+
+## The main menu hides meanwhile, so keys can't reach its buttons.
+func _open_settings() -> void:
+	$MainMenu.hide()
+	$SettingsMenu.open()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -279,7 +362,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		$CrewLocker.open()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		$SettingsMenu.open()
+		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.pressed \
 			and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -289,6 +373,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not _log_players:
 		return
+	_log_changes()
+	_log_tows(delta)
 	_log_timer += delta
 	if _log_timer < LOG_INTERVAL_S:
 		return
@@ -296,10 +382,14 @@ func _process(delta: float) -> void:
 	for player: Player in _players.get_children():
 		print("[main] player %s at %s roll %+.0f" % [player.name, player.position.snappedf(0.01),
 			player.roll_degrees()])
+		if player.is_gripping():
+			print("[main] grip %s at %s" % [player.name, player.sync_grip_point.snappedf(0.01)])
 	var now := Time.get_unix_time_from_system()
 	for item: Item in _items.get_children():
 		print("[main] item %s at %s (%s) t=%.3f" % [item.name, item.position.snappedf(0.01),
 			item.describe(), now])
+		print("[main] drawn %s %s (%s) t=%.3f" % [item.name,
+			"yes" if item.is_visible_in_tree() else "no", item.describe(), now])
 	var air := LifeSupport.find(get_tree())
 	if air and Network.is_in_session():
 		print("[main] air %s t=%.3f" % [air.describe(), now])
@@ -311,10 +401,59 @@ func _process(delta: float) -> void:
 	if engines and Network.is_in_session():
 		print("[main] engines %s t=%.3f" % [engines.describe(), now])
 		print("[main] engines drawn %s t=%.3f" % [engines.describe_shown(), now])
-	var screen := get_node_or_null("World/BridgeConsole/Screen") as Label3D
-	if screen and Network.is_in_session():
-		print("[main] console %s t=%.3f" % [screen.text.replace("\n", " | "), now])
+	var upgrades := ShipUpgrades.find(get_tree())
+	if upgrades and Network.is_in_session():
+		print("[main] upgrades %s, shown %s t=%.3f" % [upgrades.describe(), upgrades.describe_shown(), now])
+	var ship := ShipState.find(get_tree())
+	if ship and Network.is_in_session():
+		print("[main] trip %s t=%.3f" % [ship.describe(), now])
+	var window := get_node_or_null("World/Rooms/Bridge/WindowView")
+	if window and Network.is_in_session():
+		print("[main] window %s t=%.3f" % [window.describe(), now])
+	_log_console.call_deferred()
 	for stabilizer: GravityStabilizerView in get_tree().get_nodes_in_group("gravity_stabilizers"):
 		print("[main] stabilizer spin %.2f" % stabilizer.spin)
 	for peer_id in Network.pings_ms:
 		print("[main] ping to %d: %d ms" % [peer_id, Network.pings_ms[peer_id]])
+
+
+## Prints the bridge console's text at the end of the frame, once the console has written
+## it: before that it's the last frame's, which is long ago after a stall.
+func _log_console() -> void:
+	var screen := get_node_or_null("World/BridgeConsole/Screen") as Label3D
+	if screen and Network.is_in_session():
+		print("[main] console %s t=%.3f" % [screen.text.replace("\n", " | "), Time.get_unix_time_from_system()])
+
+
+## Prints how far apart linked players (CrewGrab) are drawn, ten times a second.
+func _log_tows(delta: float) -> void:
+	_tow_log_timer += delta
+	if _tow_log_timer < TOW_LOG_INTERVAL_S:
+		return
+	_tow_log_timer = 0.0
+	for player: Player in _players.get_children():
+		var mate := player.grab.held()
+		if mate:
+			player.update_view(delta)
+			mate.update_view(delta)
+			print("[main] tow %s %s gap %.3f at %s t=%.3f" % [player.name, mate.name,
+				player.drawn_position().distance_to(mate.drawn_position()),
+				mate.drawn_position().snappedf(0.001), Time.get_unix_time_from_system()])
+
+
+## Prints the contracts on offer and the contract terminal's screen in the first frame
+## that shows something new, so a log has everything this peer showed, however briefly.
+func _log_changes() -> void:
+	if not Network.is_in_session():
+		return
+	var board := ContractBoard.find(get_tree())
+	var terminal := ContractTerminal.find(get_tree())
+	var now := {}
+	if board:
+		now.contracts = board.describe()
+	if terminal:
+		now.terminal = "%s: %s" % [terminal.describe(), terminal.screen.text().replace("\n", " ")]
+	for kind: String in now:
+		if _logged.get(kind) != now[kind]:
+			print("[main] %s %s" % [kind, now[kind]])
+	_logged = now

@@ -1,8 +1,9 @@
 extends Node3D
 ## What the cargo room is dressed with: a shipping container with one end cut off
 ## and a ladder welded in. It also builds the ladder's rungs, up through the
-## hatch, and what's on the hatch lid. Only the crates collide. The rails you hold
-## are under Rails in jerry_rig.tscn, and the hatch itself is under Hatch.
+## hatch, and what's on the hatch lid. Only the crates and a fitted winch, down to
+## its hook, collide. The rails you hold are under Rails in jerry_rig.tscn, and the
+## hatch itself is under Hatch.
 
 const ROOM := AABB(Vector3(1.65, 0, -1.85), Vector3(5.2, 3, 5.7))
 const DECK_Y := 3.5
@@ -60,7 +61,31 @@ func _ceiling(kit: ShipKit) -> void:
 	kit.ceiling(ROOM, "navy", func(cell: Rect2) -> bool: return cell.intersects(opening))
 	# A shorter panel in what's left between the hatch and the fore wall.
 	kit.panel("panel", Vector2(1.89, 1.86), ShipKit.at(3.225, ROOM.end.y, -0.29, Vector3(PI / 2.0, 0, 0)), 0.04, 0.1)
-	kit.mount("Cargo winch", Vector2(1, 1), ShipKit.at(4.95, 2.97, 0.6, Vector3(PI / 2.0, 0, 0)))
+	kit.upgrade("winch", kit.mount("Cargo winch", Vector2(1, 1),
+		ShipKit.at(4.95, 2.97, 0.6, Vector3(PI / 2.0, 0, 0))), _winch())
+
+
+## A drum under the ceiling, with a cable and a hook, all solid. The hook hangs low
+## enough that a walking player meets its side, not its underside, and slides off.
+func _winch() -> Node3D:
+	const HOOK := 0.09
+	var kit := ShipKit.new()
+	var housing := Vector3(0.6, 0.3, 0.5)
+	kit.block("dark", housing, ShipKit.at(4.95, 2.78, 0.6))
+	kit.cylinder("brass", 0.14, 0.46, ShipKit.at(4.95, 2.58, 0.6, Vector3(0, 0, PI / 2.0)))
+	kit.cylinder("steel", 0.012, 1.1, ShipKit.at(4.95, 2.0, 0.6))
+	var bend := PackedVector3Array()
+	for i in 9:
+		# Three quarters of a turn, over the top and open at the front.
+		var at := Vector2.from_angle(i / 8.0 * PI * 1.5) * HOOK
+		bend.append(Vector3(at.x, at.y, 0))
+	kit.tube("grip", 0.025, bend, ShipKit.at(4.95, 1.37, 0.6))
+	kit.solid(housing, ShipKit.at(4.95, 2.78, 0.6))
+	kit.solid(Vector3(0.46, 0.2, 0.28), ShipKit.at(4.95, 2.54, 0.6))
+	# The cable, a little fatter than it looks, and the hook with its hole filled in.
+	kit.round_solid(0.03, 1.1, ShipKit.at(4.95, 2.0, 0.6))
+	kit.solid(Vector3(0.23, 0.23, 0.06), ShipKit.at(4.95, 1.37, 0.6))
+	return kit.build()
 
 
 func _ladder(kit: ShipKit) -> void:

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CosmeticDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/cosmetic_def.gd" id="1_def"]
+[ext_resource type="PackedScene" path="res://scenes/ship/cosmetics/clamp_lamp.tscn" id="2_model"]
+
+[resource]
+script = ExtResource("1_def")
+id = "clamp_lamp"
+name = "Clamp lamp"
+note = "Light on, light off. Off by itself in an alarm."
+surface = "top"
+pool = "General"
+size = Vector3(0.36, 0.4, 0.21)
+usable = true
+model = ExtResource("2_model")

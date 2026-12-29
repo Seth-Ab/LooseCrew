@@ -1,6 +1,10 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ship/bridge_console.gd" id="1_console"]
+[ext_resource type="Script" path="res://scripts/ship/docket_clip.gd" id="2_clip"]
+[ext_resource type="Script" path="res://scripts/ship/flight_lever.gd" id="3_lever"]
+[ext_resource type="Script" path="res://scripts/ship/desk_wing.gd" id="4_wing"]
+[ext_resource type="PackedScene" path="res://scenes/ship/star_chart.tscn" id="5_chart"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_desk"]
 size = Vector3(2.7, 1.04, 0.95)
@@ -19,6 +23,16 @@ emission = Color(0.02, 0.08, 0.1, 1)
 [sub_resource type="SphereMesh" id="SphereMesh_lamp"]
 radius = 0.1
 height = 0.2
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_clip"]
+size = Vector3(0.28, 0.34, 0.04)
+
+[sub_resource type="SphereMesh" id="SphereMesh_clip_lamp"]
+radius = 0.01
+height = 0.02
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lever"]
+size = Vector3(0.2, 0.26, 0.3)
 
 [node name="BridgeConsole" type="StaticBody3D"]
 script = ExtResource("1_console")
@@ -48,3 +62,43 @@ text = "SHIP STATUS"
 [node name="AlarmLamp" type="MeshInstance3D" parent="."]
 position = Vector3(1.17, 1.05, 0.25)
 mesh = SubResource("SphereMesh_lamp")
+
+[node name="DocketClip" type="StaticBody3D" parent="."]
+position = Vector3(0.55, 1.049, 0.27)
+rotation = Vector3(-1.5184, 0, 0)
+script = ExtResource("2_clip")
+accepted_type = &"docket"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="DocketClip"]
+shape = SubResource("BoxShape3D_clip")
+
+[node name="Mount" type="Marker3D" parent="DocketClip"]
+position = Vector3(0, -0.055, 0.013)
+
+[node name="Lamp" type="MeshInstance3D" parent="DocketClip"]
+position = Vector3(0.12, 0.156, 0.01)
+mesh = SubResource("SphereMesh_clip_lamp")
+
+[node name="Label" type="Label3D" parent="DocketClip"]
+visible = false
+
+[node name="FlightLever" type="StaticBody3D" parent="."]
+position = Vector3(-1.2, 1.04, 0.1)
+script = ExtResource("3_lever")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FlightLever"]
+position = Vector3(0, 0.13, 0)
+shape = SubResource("BoxShape3D_lever")
+
+[node name="WingPort" type="StaticBody3D" parent="."]
+position = Vector3(-2.25, 0, 0.35)
+rotation_degrees = Vector3(0, 40, 0)
+script = ExtResource("4_wing")
+
+[node name="StarChart" parent="WingPort" instance=ExtResource("5_chart")]
+
+[node name="WingStarboard" type="StaticBody3D" parent="."]
+position = Vector3(2.25, 0, 0.35)
+rotation_degrees = Vector3(0, -40, 0)
+script = ExtResource("4_wing")
+side = 1

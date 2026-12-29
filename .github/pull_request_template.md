@@ -38,12 +38,22 @@ Closes #
 | --- | --- | --- |
 | `tools/smoke_test.sh` | | |
 | `tools/movement_test.sh` | | n/a |
+| `tools/mantle_test.sh` | | |
+| `tools/grab_test.sh` | | |
 | `tools/session_test.sh` | | |
 | `tools/emergency_test.sh` | | |
 | `tools/gravity_test.sh` | | |
 | `tools/engine_test.sh` | | |
+| `tools/contract_test.sh` | | |
+| `tools/travel_test.sh` | | |
+| `tools/payout_test.sh` | | |
+| `tools/chart_test.sh` | | |
+| `tools/upgrades_test.sh` | | |
+| `tools/controls_test.sh` | | |
 | `tools/look_test.sh` | | |
+| `tools/settings_test.sh` | | |
 | `tools/rooms_test.sh` | | n/a |
+| `tools/cosmetics_test.sh` | | n/a |
 | New tests (name them) | | |
 
 Manual checks done (for example `tools/run_two.sh`, two machines):

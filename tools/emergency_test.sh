@@ -12,14 +12,18 @@
 #                          it. Then it puts on a spare tank (which drops the
 #                          one it wore) and takes that one off again.
 #   late (--bot-late)      joins at 10 s, while the recycler is down, and
-#                          waits in the engine room with no tank.
+#                          waits in the engine room. It puts on the tank there
+#                          and takes it off again, so it has none on its back
+#                          when the cabin air is gone.
 #
 # Checks: the failure, alarm, air drain and console text replicate to the
 # clients and match the host. The late joiner sees the failed recycler, the alarm, the host's
 # air level and every item's state. The worn tank drains once the cabin air
 # is gone. Fitting the spare repairs the recycler on every peer and the air
 # recovers. The late joiner (no tank) blacks out and wakes on the bridge;
-# the bot with the tank never does. When the host quits, both clients clean
+# the bot with the tank never does. A worn tank isn't drawn on its wearer's own
+# screen, is on everyone else's, and is drawn again once it's off the back (into
+# the hand, dropped for another tank, dropped from the hand in a blackout). When the host quits, both clients clean
 # up. Pass --latency=MS to run it with simulated delay.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -84,23 +88,40 @@ air() {
 item() {  # item LOG NAME
 	sed -n "s/.*\[main\] item $2 at ([^)]*) ([^:]*: \(.*\)) t=\([0-9.]*\)$/\2 \1/p" "$1"
 }
+# How long the news of the failure can take to reach a client: the simulated
+# delay, its jitter (DEFAULT_SIMULATED_JITTER_MS in network_manager.gd) and 50 ms
+# for the few frames in which both ends send, receive and sample.
+LATENCY_MS=0
+for arg in "$@"; do
+	case "$arg" in --latency=*) LATENCY_MS="${arg#*=}" ;; esac
+done
+NEWS_DELAY_S="$(awk -v ms="$LATENCY_MS" 'BEGIN { print (ms + (ms > 0 ? 30 : 0) + 50) / 1000 }')"
 # compare_air HOST_AIR CLIENT_AIR: for every client sample taken while the
 # host's air was running down (both neighbouring host samples alarmed and
 # above 0), print the largest gap to the host's interpolated level. Exit 1 if
-# it's above AIR_TOLERANCE or there are fewer than 3 such samples.
+# it's above AIR_TOLERANCE, there are fewer than 3 such samples, or the client
+# shows no alarm in one of them. --fail-recycler fires in step with the
+# once-a-second samples, so the host's first alarmed one can come before the
+# client can know. So one client sample may still be without the alarm, only
+# within NEWS_DELAY_S of that host sample, and only if the client's next one has it.
 compare_air() {
-	awk -v tol="$AIR_TOLERANCE" '
-		NR == FNR { t[NR] = $1; c[NR] = $2; a[NR] = $4; n = NR; next }
-		{
-			for (i = 1; i < n; i++) if (t[i] <= $1 && $1 <= t[i + 1]) break
-			if (i >= n || a[i] != "on" || a[i + 1] != "on" || c[i + 1] <= 0 || c[i] >= 100) next
-			if ($4 != "on") { printf "client shows alarm %s at t=%s while the host has it on", $4, $1; exit 1 }
-			h = c[i] + (c[i + 1] - c[i]) * ($1 - t[i]) / (t[i + 1] - t[i])
-			d = h - $2; if (d < 0) d = -d
-			if (d > worst) worst = d
-			count++
-		}
+	awk -v tol="$AIR_TOLERANCE" -v news="$NEWS_DELAY_S" '
+		NR == FNR { t[NR] = $1; c[NR] = $2; a[NR] = $4; n = NR; if ($4 == "on" && !first) first = NR; next }
+		{ m++; ct[m] = $1; cc[m] = $2; ca[m] = $4 }
 		END {
+			for (k = 1; k <= m; k++) {
+				for (i = 1; i < n; i++) if (t[i] <= ct[k] && ct[k] <= t[i + 1]) break
+				if (i >= n || a[i] != "on" || a[i + 1] != "on" || c[i + 1] <= 0 || c[i] >= 100) continue
+				if (ca[k] != "on") {
+					if (!skipped && i == first && ct[k] - t[i] <= news && ca[k + 1] == "on") { skipped = 1; continue }
+					printf "client shows alarm %s at t=%s while the host has it on", ca[k], ct[k]
+					exit 1
+				}
+				h = c[i] + (c[i + 1] - c[i]) * (ct[k] - t[i]) / (t[i + 1] - t[i])
+				d = h - cc[k]; if (d < 0) d = -d
+				if (d > worst) worst = d
+				count++
+			}
 			if (count < 3) { printf "only %d comparable samples", count; exit 1 }
 			printf "%d samples, worst %.1f points", count, worst
 			exit (worst <= tol ? 0 : 1)
@@ -126,16 +147,43 @@ console="$(sed 's/.*\[main\] console \(.*\) t=.*/\1/' <<<"$console")"
 REPORT+=("client's bridge console: $console")
 # Both clients' consoles show the host's text. The air level and the clock keep
 # moving, so they're compared as numbers above and masked here.
-console_views() {  # console_views LOG: each different console text, in order
-	sed -n 's/.*\[main\] console \(.*\) t=.*/\1/p' "$1" | sed 's/[0-9]*%/N%/; s/[0-9]*:[0-9][0-9] LEFT/N LEFT/' | uniq
+console_texts() {  # console_texts LOG: the console text of every sample
+	sed -n 's/.*\[main\] console \(.*\) t=.*/\1/p' "$1"
 }
+console_views() {  # console_views < TEXTS: each different console text, in order
+	sed 's/[0-9]*%/N%/; s/[0-9]*:[0-9][0-9] LEFT/N LEFT/' | uniq
+}
+# The failure and the air's new rate reach a client as two RPCs, about a frame
+# apart. In between, its console shows the alarm with the air still at 100% and
+# no time left. --fail-recycler fires in step with the once-a-second samples, so
+# one often lands there on the client and not on the host. skip_failure_gap
+# drops that one sample, only if the sample before it is all normal and the one
+# after it is the same alarm with the time left. Anything else is still compared.
+skip_failure_gap() {  # skip_failure_gap < TEXTS
+	awk '
+		{ text[NR] = $0 }
+		END {
+			normal = "SHIP STATUS | ALL SYSTEMS NORMAL | CABIN AIR 100%"
+			alarm = "SHIP STATUS | ALARM: OXYGEN RECYCLER FAILED | LOCATION: ENGINE ROOM | FAULT: CARTRIDGE SPENT | CABIN AIR "
+			for (i = 1; i <= NR; i++) {
+				if (!skipped && text[i] == alarm "100%" && text[i - 1] == normal \
+						&& index(text[i + 1], alarm) == 1 && text[i + 1] ~ /[0-9]%  [0-9]+:[0-9][0-9] LEFT$/) {
+					skipped = 1
+					continue
+				}
+				print text[i]
+			}
+		}'
+}
+HOST_VIEWS="$(console_texts "$H" | console_views)"
 for log in "$R" "$L"; do
 	name="$(basename "$log" .log)"
-	console_views "$log" | grep "ALARM: OXYGEN RECYCLER FAILED | LOCATION: ENGINE ROOM" >/dev/null \
+	views="$(console_texts "$log" | skip_failure_gap | console_views)"
+	grep "ALARM: OXYGEN RECYCLER FAILED | LOCATION: ENGINE ROOM" <<<"$views" >/dev/null \
 		|| fail "$name client's console never showed the alarm"
 	while IFS= read -r view; do
-		console_views "$H" | grep -xF "$view" >/dev/null || fail "$name client's console showed '$view', which the host's never did"
-	done < <(console_views "$log")
+		grep -xF "$view" <<<"$HOST_VIEWS" >/dev/null || fail "$name client's console showed '$view', which the host's never did"
+	done <<<"$views"
 done
 REPORT+=("both clients' consoles, the late joiner's included, show the same texts as the host's")
 
@@ -199,6 +247,42 @@ for log in "$H" "$R" "$L"; do
 		|| fail "$(basename "$log" .log) ends with AirTank2 '$(last_view "$log" AirTank2)', expected held by $REPAIR_NAME"
 done
 REPORT+=("tank swap: wearing AirTank2 dropped AirTank1, taking it off put it in hand, on all three peers")
+
+# 3c. A worn tank is drawn on every screen but its wearer's own, and on that one
+# again once it's off the back. Samples come from lines like
+#   [main] drawn AirTank1 no (Air tank: worn by crew 12, air 63%) t=...
+drawn() {  # drawn LOG ITEM STATE: "yes" or "no", once each, over its samples in STATE
+	awk -v item="$2" -v state=": $3," '$1 == "[main]" && $2 == "drawn" && $3 == item && index($0, state) { print $4 }' "$1" \
+		| sort -u | tr '\n' ' '
+}
+expect_drawn() {  # expect_drawn LOG ITEM STATE yes|no
+	local got
+	got="$(drawn "$1" "$2" "$3")"
+	[ "$got" = "$4 " ] || fail "$(basename "$1" .log) drew $2 while $3: '${got}', expected '$4' in every sample"
+}
+LATE_NAME="crew $((LATE_ID % 1000))"
+for worn in "AirTank1 $REPAIR_NAME" "AirTank2 $REPAIR_NAME" "AirTank4 $LATE_NAME"; do
+	name="${worn%% *}"
+	wearer="${worn#* }"
+	for log in "$H" "$R" "$L"; do
+		own=yes
+		if { [ "$log" = "$R" ] && [ "$wearer" = "$REPAIR_NAME" ]; } \
+				|| { [ "$log" = "$L" ] && [ "$wearer" = "$LATE_NAME" ]; }; then
+			own=no
+		fi
+		expect_drawn "$log" "$name" "worn by $wearer" "$own"
+		expect_drawn "$log" "$name" loose yes
+	done
+done
+expect_drawn "$R" AirTank2 "held by $REPAIR_NAME" yes  # taken into the hand
+expect_drawn "$L" AirTank4 "held by $LATE_NAME" yes
+[ "$(last_view "$L" AirTank1)" = "loose" ] && [ "$(last_view "$L" AirTank4)" = "loose" ] \
+	|| fail "late joiner doesn't end with AirTank1 (swapped) and AirTank4 (blackout) loose"
+BLACKOUT_LINE="$(grep -n "\[air\] blackout $LATE_ID" "$H" | sed -n 1p | cut -d: -f1)"
+DROPPED_LINE="$(grep -n "\[item\] AirTank4 -> loose" "$H" | tail -1 | cut -d: -f1)"
+[ -n "$BLACKOUT_LINE" ] && [ -n "$DROPPED_LINE" ] && [ "$DROPPED_LINE" -lt "$BLACKOUT_LINE" ] \
+	&& [ "$((BLACKOUT_LINE - DROPPED_LINE))" -le 2 ] || fail "the late joiner's blackout didn't drop AirTank4 from its hand"
+REPORT+=("worn tanks drawn for everyone but their wearer, and for the wearer again in hand, swapped and dropped in a blackout")
 
 # 4. The late joiner's first view: failed recycler, alarm, air level, items.
 first_recycler="$(grep "\[recycler\]" "$L" | sed -n 1p)"
