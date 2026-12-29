@@ -12,13 +12,17 @@ extends Node
 ## Authority: the host picks the times and the direction, and gives loose items their
 ## impulse, which reaches clients like any other movement (Item). It sends a warning, a
 ## knock and the end of a warning as reliable RPCs, and a warning still running to a peer
-## when it connects. Each peer counts the seconds down and shakes its own view.
+## when it connects. While one runs it also sends the seconds left, RESYNC_INTERVAL_S
+## apart. Clients count on from there by the clock and not in physics ticks, because a
+## peer that stalls skips ticks. Each peer shakes its own view.
 
 ## Seconds, placeholders to tune in play. The least and the most from entering the rocks
 ## to the first warning, and from a knock to the next warning.
 const FIRST_S: Array[float] = [10.0, 25.0]
 const GAP_S: Array[float] = [60.0, 100.0]
 const WARNING_S := 20.0
+## Seconds between updates of the seconds left. What waited out a stall is up to this old.
+const RESYNC_INTERVAL_S := 0.25
 ## What a knock adds to a loose item's velocity (m/s): sideways, and up, so it also
 ## lifts what's lying down. Then how much each item differs, and its spin (rad/s).
 const PUSH_SIDE := 2.5
@@ -41,8 +45,11 @@ var hits := 0
 
 # Host: seconds until the next warning. INF outside the rocks.
 var _wait := INF
-# Seconds until the knock that's coming. It runs on every peer.
+# Seconds until the knock that's coming. Host: now. Clients: at the last update (see
+# seconds_left()).
 var _left := 0.0
+var _sample_ms := 0
+var _resync_timer := 0.0  # Host only.
 var _shake_left := 0.0
 var _shaken: Camera3D
 
@@ -69,7 +76,12 @@ static func find(tree: SceneTree) -> RockKnocks:
 
 ## Seconds until the knock that's coming, or 0.
 func seconds_left() -> float:
-	return maxf(_left, 0.0) if coming else 0.0
+	if not coming:
+		return 0.0
+	if multiplayer.is_server():
+		return maxf(_left, 0.0)
+	var age: float = (Time.get_ticks_msec() - _sample_ms) / 1000.0 + Network.pings_ms.get(1, 0) / 2000.0
+	return maxf(_left - age, 0.0)
 
 
 func _ready() -> void:
@@ -81,10 +93,10 @@ func _ready() -> void:
 # --- Host --------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
-	if coming:
-		_left -= delta
 	if not multiplayer.is_server() or not Network.is_in_session():
 		return
+	if coming:
+		_left -= delta
 	var ship := ShipState.find(get_tree())
 	var rocks_left := ship.rocks_left()
 	if rocks_left <= 0.0:
@@ -93,8 +105,12 @@ func _physics_process(delta: float) -> void:
 			_apply_warning.rpc(false, hits, 0.0)
 		return
 	if coming:
+		_resync_timer += delta
 		if _left <= 0.0:
 			_host_hit()
+		elif _resync_timer >= RESYNC_INTERVAL_S:
+			_resync_timer = 0.0
+			_apply_left.rpc(_left)
 		return
 	if _wait == INF:
 		_wait = fixed_times[0] if fixed_times else randf_range(FIRST_S[0], FIRST_S[1])
@@ -131,14 +147,21 @@ func _on_peer_connected(peer_id: int) -> void:
 @rpc("authority", "call_local", "reliable")
 func _apply_warning(is_coming: bool, hits_so_far: int, left: float) -> void:
 	hits = hits_so_far
-	if not multiplayer.is_server():
-		left -= Network.pings_ms.get(1, 0) / 2000.0
-	if is_coming:
-		print("[knock] %d in %.1f s t=%.3f" % [hits + 1, left, Time.get_unix_time_from_system()])
-	elif coming:
+	if coming and not is_coming:
 		print("[knock] %d won't hit" % (hits + 1))
 	coming = is_coming
 	_left = left
+	_sample_ms = Time.get_ticks_msec()
+	_resync_timer = 0.0
+	if coming:
+		print("[knock] %d in %.1f s t=%.3f" % [hits + 1, seconds_left(), Time.get_unix_time_from_system()])
+
+
+## The knock that's coming is `left` seconds away.
+@rpc("authority", "reliable")
+func _apply_left(left: float) -> void:
+	_left = left
+	_sample_ms = Time.get_ticks_msec()
 
 
 @rpc("authority", "call_local", "reliable")

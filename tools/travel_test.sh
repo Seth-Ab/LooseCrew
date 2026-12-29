@@ -44,10 +44,12 @@
 #                                   gravity on 3 s after the first knock.
 #   rocks-client (--bot-knocks)     holds on to the bridge floor for the first knock, and
 #                                   checks that its view shakes and stops.
-#   rocks-late (--bot-knocks-late)  joins once the second warning is out.
+#   rocks-late (--bot-knocks-late)  joins once the second warning is out, and stalls for
+#                                   2 s in the third.
 # Every peer must get the same knocks at the same time, and count down to them on the
 # console. The knock moves every loose item, and nothing in a socket nor the player who
-# holds on. At the end everything lies in the same place for every peer. The other trips
+# holds on. After arriving everything is in the same place at the same moment on every
+# peer, also what still rolls. The other trips
 # run with --knocks=1,1,1 and must have none, because their lanes are clear.
 #
 # Pass --latency=MS to run it with simulated delay.
@@ -331,12 +333,37 @@ awk -v holder="$CLIMBER" '
 		for (key in seen) if (loose[key]) { items++; if (most[key] < 0.3) { print key " moved only " most[key] + 0 " m"; bad = 1 } } else still++
 		if (items < 6 || still < 7 || !(("grip " holder) in seen)) { print items + 0 " loose, " still + 0 " held fast"; bad = 1 }
 		exit bad }' "$RH" || fail "the first knock moved the wrong things"
-# At rest at the end, in the same places.
-rest() { awk '/^\[main\] item/ { at = $0; sub(/^[^(]*\(/, "", at); sub(/\).*/, "", at); last[$3] = at } END { for (name in last) print name ", " last[name] }' "$1" | sort; }
+# After arriving, everything is in the same places. A tank can roll for a long time, and
+# each peer logs at its own moments, so each place a peer logs is compared with where the
+# host had the item at that time, on the line between its two samples around it. That line
+# is wrong where an item hits something, so a sample that's off is left out if the host's
+# line bends by more than 5 cm there. Every item must have one that matches.
 for name in rocks-client rocks-late; do
-	paste -d, <(rest "$RH") <(rest "$LOG_DIR/$name.log") | awk -F', *|,' '
-		{ d = sqrt(($2 - $6) ^ 2 + ($3 - $7) ^ 2 + ($4 - $8) ^ 2); if ($1 != $5 || d > 0.05) { print $0 ": " d " m apart"; bad = 1 } count++ }
-		END { exit bad || count < 12 }' || fail "$name has things in other places than the host"
+	awk '
+		{ t = $0; sub(/.*t=/, "", t); t += 0 }
+		/^\[ship\] arrived/ && NR != FNR { arrived = 1 }
+		!/^\[main\] item .* t=/ { next }
+		{ at = $0; sub(/^[^(]*\(/, "", at); sub(/\).*/, "", at); split(at, p, ", "); key = $3 }
+		NR == FNR { i = ++n[key]; ht[key, i] = t; for (a = 1; a <= 3; a++) h[key, i, a] = p[a]; next }
+		!arrived { next }
+		!(key in n) { print key " is not on the host"; bad = 1; next }
+		{
+			for (i = 2; i < n[key]; i++) if (ht[key, i] <= t && t < ht[key, i + 1]) {
+				span = ht[key, i + 1] - ht[key, i]; before = ht[key, i] - ht[key, i - 1]
+				d = bend = 0
+				for (a = 1; a <= 3; a++) {
+					step = h[key, i + 1, a] - h[key, i, a]
+					d += (h[key, i, a] + step * (t - ht[key, i]) / span - p[a]) ^ 2
+					bend += (step - (h[key, i, a] - h[key, i - 1, a]) * span / before) ^ 2
+				}
+				if (sqrt(d) <= 0.05) matched[key]++
+				else if (sqrt(bend) <= 0.05) { printf "%s at %.3f: %.3f m apart\n", key, t, sqrt(d); bad = 1 }
+			}
+		}
+		END {
+			for (key in n) { items++; if (!matched[key]) { print key " was never where the host has it"; bad = 1 } }
+			exit bad || items < 12
+		}' "$RH" "$LOG_DIR/$name.log" || fail "$name has things in other places than the host"
 done
 
 echo "PASS: a trip matches on every peer:"
