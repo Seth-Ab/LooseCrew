@@ -125,10 +125,10 @@ These are design commitments that span many files. Follow them in new code:
 Work is tracked as GitHub issues on `Seth-Ab/LooseCrew`, through three skills in `.claude/skills/`:
 
 - `/make-ticket <description>` files a ticket in the house format (classification, roadmap link into `docs/PLAN.md`, evidence, scope, acceptance criteria, dependencies, out of scope), after checking for duplicates.
-- `/do-ticket <n>` takes one ticket to a review-ready PR: validate, branch, implement, run the headless tests, commit, push, open the PR with `Closes #<n>`. It never merges.
-- `/do-next-ticket` picks the next ready ticket that won't conflict with work in flight (open PRs, `issue-*` branches and worktrees, Herdr agents) and runs `/do-ticket` on it.
+- `/do-ticket <n>` takes one ticket to a review-ready PR: validate, mark the issue `active` and assign it, branch, implement, run the headless tests, commit, push, open the PR with `Closes #<n>`. It never merges.
+- `/do-next-ticket` picks the next ready ticket that won't conflict with work in flight (`active` tickets, open PRs, `issue-*` branches and worktrees, Herdr agents) and runs `/do-ticket` on it.
 
-Labels: one type (`bug`, `enhancement`, `documentation`, `accessibility`, `question`), one or more areas (`area:player`, `area:items`, `area:ship`, `area:networking`, `area:ui`, `area:voyage`, `area:voice`, `area:tooling`, `area:documentation`), and the status labels `agent-ready` (can be done without asking), `needs-owner-decision` (needs a design call first, never with `agent-ready`) and `needs-playtest` (acceptance needs a human playtest). Planned work for a milestone isn't ready until the previous milestone's playtest has passed in `docs/PLAN.md`; fixes, test gaps, tooling and docs aren't gated.
+Labels: one type (`bug`, `enhancement`, `documentation`, `accessibility`, `question`), one or more areas (`area:player`, `area:items`, `area:ship`, `area:networking`, `area:ui`, `area:voyage`, `area:voice`, `area:tooling`, `area:documentation`), and the status labels `agent-ready` (can be done without asking), `needs-owner-decision` (needs a design call first, never with `agent-ready`), `needs-playtest` (acceptance needs a human playtest) and `active` (someone is working on it: `/do-ticket` adds it). Planned work for a milestone isn't ready until the previous milestone's playtest has passed in `docs/PLAN.md`; fixes, test gaps, tooling and docs aren't gated.
 
 Tickets done in parallel use separate worktrees (`../LooseCrew-issue-<n>`). A new worktree needs `godot --headless --path . --import` before its first run, and parallel test runs need their own port: every `tools/*_test.sh` reads `PORT`.
 
