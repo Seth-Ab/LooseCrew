@@ -16,7 +16,6 @@ script = ExtResource("7_room")
 
 [node name="WindowView" type="MeshInstance3D" parent="."]
 material_override = SubResource("Mat_sky")
-position = Vector3(0, 1.9, -13.775)
 script = ExtResource("8_view")
 
 [node name="LightBridge" type="OmniLight3D" parent="." groups=["room_lights"]]
