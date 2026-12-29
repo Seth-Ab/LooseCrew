@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/v2/v2_room.gd" id="1_room"]
+[ext_resource type="Script" path="res://scripts/ship/v2/gray_block.gd" id="2_block"]
+
+[node name="Wash" type="Node3D"]
+script = ExtResource("1_room")
+room = "wash"
+
+[node name="Shower" type="StaticBody3D" parent="."]
+position = Vector3(7.85, 4.55, -7.1)
+script = ExtResource("2_block")
+size = Vector3(1, 2.1, 1)
+tint = "teal"
+
+[node name="Basin" type="StaticBody3D" parent="."]
+position = Vector3(6.6, 3.925, -5.7)
+script = ExtResource("2_block")
+size = Vector3(1.5, 0.85, 0.4)
+tint = "bone"
+
+[node name="Toilet" type="StaticBody3D" parent="."]
+position = Vector3(8.05, 3.75, -5.85)
+script = ExtResource("2_block")
+size = Vector3(0.6, 0.5, 0.5)
+tint = "bone"
+
+[node name="Light" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(6.6, 6.1, -6.6)
+light_color = Color(0.6, 0.95, 0.95, 1)
+light_energy = 1.1
+shadow_enabled = true
+distance_fade_enabled = true
+distance_fade_begin = 30.0
+distance_fade_shadow = 14.0
+distance_fade_length = 4.0
+omni_range = 4
+omni_attenuation = 0.5

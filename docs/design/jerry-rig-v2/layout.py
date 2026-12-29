@@ -1,7 +1,8 @@
 """The Jerry-Rig v2 layout: the numbers, the checks, the plan drawings and the tables.
 
-    python3 layout.py          check everything, then write layout.json, decks.svg and the
-                               tables in ../../SHIP_V2.md
+    python3 layout.py          check everything, then write layout.json, decks.svg, the
+                               tables in ../../SHIP_V2.md, and the copy of layout.json
+                               that the game builds the rooms from (../../../assets/ship/)
     python3 layout.py --check  only check, and say if a written file is out of date
 
 Game coordinates in meters: x port is negative, z bow is negative, y is up. The main deck's
@@ -87,8 +88,14 @@ LADDERS = {
     "hold": ("hold", "crew_aft", 2.6, 8.85, None),
     "stern": ("engine", "observation", -5.95, 12.1, (-6.1, -4.9, 11.5, 12.7)),
 }
-PIT = dict(x0=-1.6, x1=1.6, z0=4.5, z1=7.7, bottom=-0.8, core=(0, 0.6, 6.1), core_radius=1.1)
-BLISTER = dict(z=-3.0, y=1.55, opening=3.2, reaches_x=9.8)
+# ramp: how far the slope at its fore and aft end reaches in, so that people walk out of it.
+PIT = dict(room="hold", x0=-1.6, x1=1.6, z0=4.5, z1=7.7, bottom=-0.8, ramp=1.0, core=(0, 0.6, 6.1), core_radius=1.1)
+BLISTER = dict(rooms=("gun_port", "gun_starboard"), z=-3.0, y=1.55, opening=3.2, reaches_x=9.8)
+# Along every open edge of the crew deck, but for the gap at the hold's ladder. The guards
+# are the same railing beside the openings in the floor, on the side people walk past. The
+# gap is wider than the ladder: its rails fill the middle, so people get onto it from beside it.
+RAILING = dict(height=1.0, gap=dict(x0=1.3, x1=3.15, z=9.05),
+    guards=[dict(room="landing", x=-3.8, z0=-7.6, z1=-6.4), dict(room="observation", x=-4.9, z0=11.4, z1=12.7)])
 TERMINALS = {
     "suit": (-1.4, -14.6), "fore": (-3.2, -13.9), "port": (-4.85, -5.1), "starboard": (4.85, 6.6), "aft": (1.7, 10.9),
     "engine": (-1.7, 11.6), "engine ": (-5.0, 17.5), "bridge": (2.7, -14.6), "landing": (0, -7.4), "crew_aft": (0, 10.9),
@@ -102,6 +109,8 @@ HULL = [(-24.3, .35, 2.5, 3.3, 2.0), (-24.0, 1.25, 1.75, 4.0, 2.1), (-23.2, 2.35
 # Where walls lean in so that they fit the hull: on the crew deck above y 5.6, and in the
 # engine room below y 1.4, by as much as the height past that.
 LEAN_ABOVE, LEAN_BELOW = 5.6, 1.4
+# The bridge's ceiling comes down from the usual height at the first z to this y at the second.
+BRIDGE_SLOPE = (-17.6, -21.6, 5.1)
 
 def hull_half(z, y):
     z = max(HULL[0][0], min(HULL[-1][0], z))
@@ -181,10 +190,11 @@ def check():
                 inset = 0.0
                 if y > LEAN_ABOVE: inset = y - LEAN_ABOVE
                 if n == "engine" and y < LEAN_BELOW: inset = LEAN_BELOW - y
-                if n == "bridge" and y > 5.1 + 1.4 * max(0, min(1, (z + 21.6) / 4)): continue
+                if n == "bridge" and y > BRIDGE_SLOPE[2] + (6.5 - BRIDGE_SLOPE[2]) * max(0, min(1, (z - BRIDGE_SLOPE[1]) / (BRIDGE_SLOPE[0] - BRIDGE_SLOPE[1]))): continue
                 if w - inset > hull_half(z, y) + .005: bad.append(f"{n} reaches {w - inset - hull_half(z, y):.2f} out of the hull at z {z:.1f}, y {y:.1f}"); break
             else: continue
             break
+    if PIT["ramp"] <= -PIT["bottom"]: bad.append("the pit's ramps are too steep to walk up")
     if PIT["bottom"] < -.95: bad.append("the pit goes through the bottom of the hull")
     for k, (x, z) in {**{f"terminal {k}": v for k, v in TERMINALS.items()}, **{f"start {i + 1}": s for i, s in enumerate(STARTS)}}.items():
         deck = "crew" if k.startswith("start") or k.split(" ", 1)[1] in ("bridge", "landing", "crew_aft") else "main"
@@ -246,10 +256,12 @@ def main():
     for b in bad: print("WRONG:", b)
     data = dict(lean=dict(crew_deck_above=LEAN_ABOVE, engine_room_below=LEAN_BELOW), units="meters, x port negative, z bow negative, y up; outlines run along the middle of 0.3 m walls", floors=FLOOR, ceilings=CEIL,
         rooms={n: dict(deck=d, title=t, outline=o) for n, (d, t, o, _) in ROOMS.items()}, doors=[dict(zip(("from", "to", "x", "z", "width", "height"), d)) for d in DOORS],
-        ladders={n: dict(zip(("from", "to", "x", "z", "opening"), l)) for n, l in LADDERS.items()}, pit=PIT, blister=BLISTER,
+        ladders={n: dict(zip(("from", "to", "x", "z", "opening"), l)) for n, l in LADDERS.items()}, pit=PIT, blister=BLISTER, railing=RAILING,
+        bridge_ceiling=dict(slopes_from_z=BRIDGE_SLOPE[0], fore_z=BRIDGE_SLOPE[1], fore_y=BRIDGE_SLOPE[2]),
         terminals=[dict(room=k.strip(), x=x, z=z) for k, (x, z) in TERMINALS.items()], starts=STARTS, hull=HULL)
     doc = os.path.join(HERE, "..", "..", "SHIP_V2.md"); text = open(doc, encoding="utf-8").read(); a, b = "<!-- layout:start -->", "<!-- layout:end -->"
-    files = {os.path.join(HERE, "layout.json"): json.dumps(data, indent=1) + "\n", os.path.join(HERE, "decks.svg"): svg(), doc: text[:text.index(a) + len(a)] + "\n\n" + tables() + "\n\n" + text[text.index(b):]}
+    layout = json.dumps(data, indent=1) + "\n"
+    files = {os.path.join(HERE, "layout.json"): layout, os.path.join(HERE, "..", "..", "..", "assets", "ship", "jerry_rig_v2.json"): layout, os.path.join(HERE, "decks.svg"): svg(), doc: text[:text.index(a) + len(a)] + "\n\n" + tables() + "\n\n" + text[text.index(b):]}
     for p, t in files.items():
         old = open(p, encoding="utf-8").read() if os.path.exists(p) else None
         if old == t: continue

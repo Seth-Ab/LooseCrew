@@ -1,0 +1,112 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/v2/v2_room.gd" id="1_room"]
+[ext_resource type="Script" path="res://scripts/ship/v2/gray_block.gd" id="2_block"]
+
+[node name="Mess" type="Node3D"]
+script = ExtResource("1_room")
+room = "mess"
+
+[node name="Table" type="StaticBody3D" parent="."]
+position = Vector3(-3.2, 3.875, -11.2)
+script = ExtResource("2_block")
+size = Vector3(4, 0.75, 1)
+tint = "olive"
+
+[node name="BenchFore" type="StaticBody3D" parent="."]
+position = Vector3(-3.2, 3.725, -12.15)
+script = ExtResource("2_block")
+size = Vector3(3.6, 0.45, 0.35)
+tint = "bone"
+
+[node name="BenchAft" type="StaticBody3D" parent="."]
+position = Vector3(-3.2, 3.725, -10.25)
+script = ExtResource("2_block")
+size = Vector3(3.6, 0.45, 0.35)
+tint = "bone"
+
+[node name="GalleyFore" type="StaticBody3D" parent="."]
+position = Vector3(-7.05, 3.95, -10.84)
+rotation_degrees = Vector3(0, -20.56, 0)
+script = ExtResource("2_block")
+size = Vector3(0.6, 0.9, 1.9)
+tint = "bone"
+
+[node name="GalleyAft" type="StaticBody3D" parent="."]
+position = Vector3(-7.72, 3.95, -9)
+rotation_degrees = Vector3(0, -13.74, 0)
+script = ExtResource("2_block")
+size = Vector3(0.6, 0.9, 1.5)
+tint = "bone"
+
+[node name="LowTable" type="StaticBody3D" parent="."]
+position = Vector3(3.8, 3.7, -11.3)
+script = ExtResource("2_block")
+size = Vector3(0.9, 0.4, 0.9)
+tint = "olive"
+
+[node name="CouchFore" type="StaticBody3D" parent="."]
+position = Vector3(3.8, 3.725, -12.75)
+script = ExtResource("2_block")
+size = Vector3(2.2, 0.45, 0.7)
+tint = "plum"
+
+[node name="CouchSide" type="StaticBody3D" parent="."]
+position = Vector3(5.5, 3.725, -11.3)
+script = ExtResource("2_block")
+size = Vector3(0.7, 0.45, 2)
+tint = "plum"
+
+[node name="CouchAft" type="StaticBody3D" parent="."]
+position = Vector3(3.8, 3.725, -9.9)
+script = ExtResource("2_block")
+size = Vector3(2, 0.45, 0.7)
+tint = "plum"
+
+[node name="Arcade1" type="StaticBody3D" parent="."]
+position = Vector3(4.6, 4.4, -8.25)
+script = ExtResource("2_block")
+size = Vector3(0.7, 1.8, 0.6)
+tint = "navy"
+
+[node name="Arcade2" type="StaticBody3D" parent="."]
+position = Vector3(5.6, 4.4, -8.25)
+script = ExtResource("2_block")
+size = Vector3(0.7, 1.8, 0.6)
+tint = "navy"
+
+[node name="Light1" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(-4, 6.15, -10.4)
+light_color = Color(1, 0.9, 0.72, 1)
+light_energy = 1.2
+shadow_enabled = true
+distance_fade_enabled = true
+distance_fade_begin = 30.0
+distance_fade_shadow = 14.0
+distance_fade_length = 4.0
+omni_range = 6
+omni_attenuation = 0.5
+
+[node name="Light2" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(4, 6.15, -10.4)
+light_color = Color(1, 0.74, 0.86, 1)
+light_energy = 1.2
+shadow_enabled = true
+distance_fade_enabled = true
+distance_fade_begin = 30.0
+distance_fade_shadow = 14.0
+distance_fade_length = 4.0
+omni_range = 6
+omni_attenuation = 0.5
+
+[node name="Light3" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(0, 6.15, -11.2)
+light_color = Color(1, 0.9, 0.72, 1)
+light_energy = 0.9
+shadow_enabled = true
+distance_fade_enabled = true
+distance_fade_begin = 30.0
+distance_fade_shadow = 14.0
+distance_fade_length = 4.0
+omni_range = 5
+omni_attenuation = 0.5

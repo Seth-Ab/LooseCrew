@@ -1,0 +1,551 @@
+class_name V2Room
+extends Node3D
+## One room of the Jerry-Rig v2, in gray blocks. It builds the room's shell from the layout
+## (V2Layout): floor, ceiling and walls with their doorways, windows, signs and railings. The
+## room's scene (scenes/ship/v2/) adds the furniture (GrayBlock) and the light.
+##
+## Every room is closed by itself. A wall between two rooms is two halves, one in each
+## room's scene, and both leave the same doorways open. So one room can be rebuilt without
+## touching its neighbors, and nothing between two rooms can leak.
+##
+## The hold and the engine room are two decks tall. The crew deck's rooms round the hold
+## have a railing where they look into it, and the observation deck stands in the engine
+## room, which has the walls and the ceiling for both.
+##
+## Everything solid is made of convex blocks, so nothing ends up inside a hollow wall.
+## Positions are the ship's, so a room's scene goes at the ship's origin.
+
+## Floors and ceilings are this thick, and walls go this far into them.
+const SLAB := 0.25
+const FRAME := 0.12
+const FRAME_DEPTH := 0.03
+const POST_SPACING := 1.6
+const GUARD_BAR := 0.06
+## The gun's blister, from the wall out: how far from the ship's middle, and how wide,
+## as a share of its opening. The last one is the end's inside.
+const BLISTER_STEPS: Array[Vector2] = [Vector2(8.25, 1.0), Vector2(8.95, 0.92), Vector2(9.4, 0.68), Vector2(9.65, 0.36)]
+
+@export var room := ""
+## Glass in the outer walls: "x" and "z" of its middle on the wall's line, its "width", and
+## its "sill" and "top" over the floor.
+@export var windows: Array[Dictionary] = []
+
+var _kit := ShipKit.new()
+var _outline: PackedVector2Array
+var _floor := 0.0
+var _parts: Array[Array] = []  # Per wall: [from, to, kind] along it, see _parts_of().
+var _outside: Array[bool] = []  # Per wall: whether there's only space behind it.
+
+
+func _ready() -> void:
+	if not V2Layout.data.rooms.has(room):
+		push_error("no room '%s' in the v2 layout" % room)
+		return
+	_outline = V2Layout.outline(room)
+	_floor = V2Layout.floor_y(room)
+	for i in _outline.size():
+		_outside.append(_is_outside(i))
+		_parts.append(_parts_of(i))
+	_floor_and_ceiling()
+	for i in _outline.size():
+		_wall(i)
+	for door in V2Layout.doorways(room):
+		_door_signs(door)
+	for guard: Dictionary in V2Layout.data.railing.guards:
+		if guard.room == room:
+			_railing(Vector2(guard.x, guard.z0), Vector2(guard.x, guard.z1))
+	if V2Layout.data.pit.room == room:
+		_pit()
+	if room in V2Layout.data.blister.rooms:
+		_blister()
+	add_child(_kit.build("Shell"))
+
+
+# --- What the layout says about each wall ----------------------------------------------
+
+func _start(wall: int) -> Vector2:
+	return _outline[posmod(wall, _outline.size())]
+
+
+func _length(wall: int) -> float:
+	return _start(wall).distance_to(_start(wall + 1))
+
+
+func _along(wall: int) -> Vector2:
+	return _start(wall).direction_to(_start(wall + 1))
+
+
+func _in(wall: int) -> Vector2:
+	return V2Layout.inward(_along(wall))
+
+
+## A place on a wall's line, a bit into the room or, below 0, behind the wall.
+func _beside(wall: int, along: float, into: float) -> Vector2:
+	return _start(wall) + _along(wall) * along + _in(wall) * into
+
+
+func _is_outside(wall: int) -> bool:
+	var length := _length(wall)
+	for i in 40:
+		var beyond := _beside(wall, length * (i + 0.5) / 40.0, -0.05)
+		if V2Layout.room_at(V2Layout.deck(room), beyond) != "" or V2Layout.tall_at(beyond) != "":
+			return false
+	return true
+
+
+## A wall in stretches: "wall", "open" where the crew deck looks down into a tall room, or
+## "none" where that room has the wall for both decks.
+func _parts_of(wall: int) -> Array:
+	var length := _length(wall)
+	var cuts: Array[float] = [0.0, length]
+	for tall in V2Layout.TALL:
+		for point in V2Layout.outline(tall):
+			var along := (point - _start(wall)).dot(_along(wall))
+			if absf((point - _start(wall)).dot(_in(wall))) < 0.01 and along > 0.01 and along < length - 0.01:
+				cuts.append(along)
+	cuts.sort()
+	var out := []
+	for i in cuts.size() - 1:
+		var kind := "wall"
+		var middle := (cuts[i] + cuts[i + 1]) / 2.0
+		var beyond := _beside(wall, middle, -0.05)
+		if V2Layout.deck(room) == "crew" and V2Layout.room_at("crew", beyond) == "":
+			if V2Layout.tall_at(beyond) != "":
+				kind = "open"
+			elif V2Layout.tall_at(_beside(wall, middle, 0.05)) != "":
+				kind = "none"
+		out.append([cuts[i], cuts[i + 1], kind])
+	return out
+
+
+## How high a wall goes. A tall room's stops at the crew deck, where the rooms up there
+## have their own wall or railing: under their floor, or level with it.
+func _wall_top(wall: int) -> float:
+	if room not in V2Layout.TALL:
+		return V2Layout.top_y(room) + SLAB
+	var middle := _length(wall) / 2.0
+	if V2Layout.room_at("crew", _beside(wall, middle, -0.05)) == "":
+		return V2Layout.TOP + SLAB
+	var crew: float = V2Layout.data.floors.crew
+	return crew if V2Layout.room_at("crew", _beside(wall, middle, 0.05)) == "" else crew - SLAB
+
+
+## How far from its line a wall's face is, into the room, or its back, behind it.
+func _depth(wall: int, y: float, back: bool) -> float:
+	if back:
+		return -V2Layout.HALF_WALL if _outside[wall] else 0.0
+	return V2Layout.HALF_WALL + (V2Layout.lean(room, y) if _leans(wall) else 0.0)
+
+
+## Walls across the ship stand straight.
+func _leans(wall: int) -> bool:
+	return _outside[wall] and absf(_along(wall).y) > 0.1
+
+
+## Where the faces of two walls meet, at the start of `wall`. Next to an opening, a wall
+## goes on to its line.
+func _corner(wall: int, y: float, back: bool) -> Vector2:
+	var count := _outline.size()
+	var next := posmod(wall, count)
+	var before := posmod(wall - 1, count)
+	var a := _in(before)
+	var b := _in(next)
+	var a_depth := _depth(before, y, back) if _parts[before][-1][2] == "wall" else 0.0
+	var b_depth := _depth(next, y, back) if _parts[next][0][2] == "wall" else 0.0
+	var cross := a.cross(b)
+	if absf(cross) < 0.001:
+		return _start(next) + b * b_depth
+	return _start(next) + Vector2(a_depth * b.y - b_depth * a.y, b_depth * a.x - a_depth * b.x) / cross
+
+
+# --- Walls -------------------------------------------------------------------------------
+
+func _wall(wall: int) -> void:
+	var length := _length(wall)
+	var bottom := _floor - SLAB
+	var top := _wall_top(wall)
+	var holes := _holes_in(wall, top)
+	var cuts: Array[float] = [0.0, length]
+	for part: Array in _parts[wall]:
+		cuts.append(part[1])
+	for hole in holes:
+		cuts.append_array([hole.from, hole.to])
+	if room == "bridge":  # Where its ceiling starts to come down.
+		var to_slope: float = V2Layout.data.bridge_ceiling.slopes_from_z - _start(wall).y
+		if absf(_along(wall).y) > 0.1 and to_slope / _along(wall).y > 0.0 and to_slope / _along(wall).y < length:
+			cuts.append(to_slope / _along(wall).y)
+	cuts.sort()
+	for i in cuts.size() - 1:
+		var from := cuts[i]
+		var to := cuts[i + 1]
+		if to - from < 0.001:
+			continue
+		var middle := (from + to) / 2.0
+		if _kind_at(wall, middle) != "wall":
+			continue
+		var y := bottom
+		for hole in holes:  # From the lowest up.
+			if hole.from < middle and hole.to > middle:
+				_wall_piece(wall, from, to, y, hole.bottom)
+				y = hole.top
+		_wall_piece(wall, from, to, y, top)
+	for hole in holes:
+		if hole.glass:
+			_pane(wall, hole)
+	for part: Array in _parts[wall]:
+		if part[2] == "open":
+			_open_edge(wall, part[0], part[1])
+
+
+func _kind_at(wall: int, along: float) -> String:
+	for part: Array in _parts[wall]:
+		if along >= part[0] and along <= part[1]:
+			return part[2]
+	return "none"
+
+
+func _holes_in(wall: int, top: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for door in V2Layout.doorways(room):
+		if _is_on(wall, door.at):
+			var middle: float = (door.at - _start(wall)).dot(_along(wall))
+			out.append({"from": middle - door.width / 2.0, "to": middle + door.width / 2.0, "bottom": _floor - SLAB,
+				"top": top if door.open else _floor + door.height, "glass": false})
+	for window in windows:
+		var at := Vector2(window.x, window.z)
+		if _is_on(wall, at):
+			var middle := (at - _start(wall)).dot(_along(wall))
+			out.append({"from": middle - window.width / 2.0, "to": middle + window.width / 2.0,
+				"bottom": _floor + window.sill, "top": _floor + window.top, "glass": true})
+	var blister: Dictionary = V2Layout.data.blister
+	if room in blister.rooms and _outside[wall] and absf(_along(wall).y) > 0.9:
+		var middle: float = absf(blister.z - _start(wall).y)
+		out.append({"from": middle - blister.opening / 2.0, "to": middle + blister.opening / 2.0,
+			"bottom": _floor - SLAB, "top": top, "glass": false})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.bottom < b.bottom)
+	return out
+
+
+func _is_on(wall: int, at: Vector2) -> bool:
+	var along := (at - _start(wall)).dot(_along(wall))
+	return absf((at - _start(wall)).dot(_in(wall))) < 0.02 and along > 0.0 and along < _length(wall)
+
+
+## A stretch of wall between two heights, in blocks that end where it bends, or the wall
+## it meets in a corner does.
+func _wall_piece(wall: int, from: float, to: float, low: float, high: float) -> void:
+	var levels: Array[float] = [low, high]
+	if _leans(wall) or _leans(posmod(wall - 1, _outline.size())) or _leans(posmod(wall + 1, _outline.size())):
+		for bend: float in [0.0, V2Layout.data.lean.engine_room_below, V2Layout.data.lean.crew_deck_above, V2Layout.TOP]:
+			if bend > low + 0.001 and bend < high - 0.001:
+				levels.append(bend)
+	levels.sort()
+	for i in levels.size() - 1:
+		if levels[i + 1] - levels[i] > 0.001:
+			_prism("wall", _wall_ring(wall, from, to, levels[i]), _wall_ring(wall, from, to, levels[i + 1]))
+
+
+## The four corners of a stretch of wall at a height, or under the ceiling if that's lower.
+func _wall_ring(wall: int, from: float, to: float, y: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for corner: Array in [[from, true], [to, true], [to, false], [from, false]]:
+		var along: float = corner[0]
+		var here := minf(y, V2Layout.ceiling_y(room, _beside(wall, along, 0.0).y) + SLAB)
+		var at: Vector2
+		if along < 0.001:
+			at = _corner(wall, here, corner[1])
+		elif along > _length(wall) - 0.001:
+			at = _corner(wall + 1, here, corner[1])
+		else:
+			at = _beside(wall, along, _depth(wall, here, corner[1]))
+		out.append(Vector3(at.x, here, at.y))
+	return out
+
+
+func _pane(wall: int, hole: Dictionary) -> void:
+	var rings: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
+	for i in 2:
+		for corner: Array in [[hole.from, -0.03], [hole.to, -0.03], [hole.to, 0.03], [hole.from, 0.03]]:
+			var at := _beside(wall, corner[0], corner[1])
+			rings[i].append(Vector3(at.x, hole.top if i else hole.bottom, at.y))
+	_prism("glass", rings[0], rings[1], ShipKit.GLASS)
+
+
+# --- Railings ------------------------------------------------------------------------------
+
+## The crew deck's edge over a tall room. Where that room has no wall below it, the floor
+## goes on a little, for the railing to stand on.
+func _open_edge(wall: int, from: float, to: float) -> void:
+	var a := _beside(wall, from, 0.0)
+	var b := _beside(wall, to, 0.0)
+	var middle := (from + to) / 2.0
+	if V2Layout.tall_at(_beside(wall, middle, 0.05)) != "":
+		_box("floor", Vector3(minf(a.x, b.x), _floor - 2.0 * SLAB, a.y), Vector3(maxf(a.x, b.x), _floor, a.y + 0.1))
+	var gap: Dictionary = V2Layout.data.railing.gap
+	if absf(a.y - gap.z) < 0.01 and absf(b.y - gap.z) < 0.01:
+		var left := minf(a.x, b.x)
+		var right := maxf(a.x, b.x)
+		if gap.x0 > left:
+			_railing(Vector2(left, a.y), Vector2(gap.x0, a.y))
+		if gap.x1 < right:
+			_railing(Vector2(gap.x1, a.y), Vector2(right, a.y))
+	else:
+		_railing(a, b)
+
+
+## Bars between posts, with room for a hand, a line or a small thing between them.
+func _railing(a: Vector2, b: Vector2) -> void:
+	var height: float = V2Layout.data.railing.height
+	var length := a.distance_to(b)
+	var middle := (a + b) / 2.0
+	var turn := Vector3(0, -(b - a).angle(), 0)
+	var place := func(along: float, y: float) -> Transform3D:
+		var at := middle + (b - a).normalized() * along
+		return ShipKit.at(at.x, _floor + y, at.y, turn)
+	for bar: Array in [[height - 0.04, 0.08], [height * 0.62, GUARD_BAR], [height * 0.34, GUARD_BAR], [0.06, 0.12]]:
+		_bar(Vector3(length, bar[1], GUARD_BAR), place.call(0.0, bar[0]))
+	var posts := maxi(1, ceili(length / POST_SPACING))
+	for i in posts + 1:
+		var along := clampf(length * i / posts, 0.04, length - 0.04) - length / 2.0
+		_bar(Vector3(0.08, height, 0.08), place.call(along, height / 2.0))
+
+
+func _bar(size: Vector3, place: Transform3D) -> void:
+	_kit.block("frame", size, place, 0.01)
+	_kit.solid(size, place)
+
+
+# --- Floors and ceilings --------------------------------------------------------------------
+
+func _floor_and_ceiling() -> void:
+	var in_tall := V2Layout.tall_at(_middle()) != "" and room not in V2Layout.TALL
+	var floor_holes: Array[Rect2] = []
+	var ceiling_holes: Array[Rect2] = []
+	for ladder: Dictionary in V2Layout.data.ladders.values():
+		if ladder.opening != null:
+			var hole := Rect2(ladder.opening[0], ladder.opening[2], ladder.opening[1] - ladder.opening[0], ladder.opening[3] - ladder.opening[2])
+			if ladder.to == room:
+				floor_holes.append(_to_the_wall(hole))
+			elif ladder.from == room and room not in V2Layout.TALL:
+				ceiling_holes.append(_to_the_wall(hole))
+	var pit: Dictionary = V2Layout.data.pit
+	if pit.room == room:
+		floor_holes.append(Rect2(pit.x0, pit.z0, pit.x1 - pit.x0, pit.z1 - pit.z0))
+	# Under the observation deck there's no other ceiling, so its floor is as thick as both.
+	var under := _floor - SLAB * (2.0 if in_tall else 1.0)
+	_slab("floor", floor_holes, func(_z: float) -> float: return under, func(_z: float) -> float: return _floor)
+	if not in_tall:
+		_slab("panel", ceiling_holes, func(z: float) -> float: return V2Layout.ceiling_y(room, z),
+			func(z: float) -> float: return V2Layout.ceiling_y(room, z) + SLAB)
+
+
+func _middle() -> Vector2:
+	var sum := Vector2.ZERO
+	for point in _outline:
+		sum += point
+	return sum / _outline.size()
+
+
+## A hole that ends at a wall's face goes on to the wall's line: the wall fills the rest.
+func _to_the_wall(hole: Rect2) -> Rect2:
+	var low := hole.position
+	var high := hole.end
+	for point in _outline:
+		if absf(point.x - low.x) < V2Layout.HALF_WALL + 0.01: low.x = point.x
+		if absf(point.x - high.x) < V2Layout.HALF_WALL + 0.01: high.x = point.x
+		if absf(point.y - low.y) < V2Layout.HALF_WALL + 0.01: low.y = point.y
+		if absf(point.y - high.y) < V2Layout.HALF_WALL + 0.01: high.y = point.y
+	return Rect2(low, high - low)
+
+
+## The whole outline between two heights, which may change with z, but for the holes. It's
+## cut across the ship into blocks that each have two straight sides.
+func _slab(tint: String, holes: Array[Rect2], low: Callable, high: Callable) -> void:
+	var cuts: Array[float] = []
+	for point in _outline:
+		cuts.append(point.y)
+	for hole in holes:
+		cuts.append_array([hole.position.y, hole.end.y])
+	if room == "bridge":
+		cuts.append(V2Layout.data.bridge_ceiling.slopes_from_z)
+	cuts.sort()
+	for i in cuts.size() - 1:
+		var fore := cuts[i]
+		var aft := cuts[i + 1]
+		if aft - fore < 0.001:
+			continue
+		var middle := (fore + aft) / 2.0
+		var pieces: Array[Vector4] = [_sides(middle, fore, aft)]  # Port at fore and aft, then starboard.
+		for hole in holes:
+			if hole.position.y < middle and hole.end.y > middle:
+				var whole: Vector4 = pieces.pop_back()
+				if hole.position.x > whole.x + 0.001:
+					pieces.append(Vector4(whole.x, whole.y, hole.position.x, hole.position.x))
+				if hole.end.x < whole.z - 0.001:
+					pieces.append(Vector4(hole.end.x, hole.end.x, whole.z, whole.w))
+		for piece in pieces:
+			var rings: Array[PackedVector3Array] = []
+			for level: Callable in [low, high]:
+				rings.append(PackedVector3Array([Vector3(piece.x, level.call(fore), fore), Vector3(piece.z, level.call(fore), fore),
+					Vector3(piece.w, level.call(aft), aft), Vector3(piece.y, level.call(aft), aft)]))
+			_prism(tint, rings[0], rings[1])
+
+
+## Where the outline's two sides that pass `middle` are at two places along the ship.
+func _sides(middle: float, fore: float, aft: float) -> Vector4:
+	var found: Array[Vector2] = []
+	for i in _outline.size():
+		var a := _start(i)
+		var b := _start(i + 1)
+		if (a.y > middle) != (b.y > middle):
+			found.append(Vector2(remap(fore, a.y, b.y, a.x, b.x), remap(aft, a.y, b.y, a.x, b.x)))
+	if found[0].x + found[0].y > found[1].x + found[1].y:
+		found.reverse()
+	return Vector4(found[0].x, found[0].y, found[1].x, found[1].y)
+
+
+# --- Doorways ---------------------------------------------------------------------------------
+
+## The orange frame on this room's side, and the name of the room behind it. Where passages
+## meet, the name is on the floor.
+func _door_signs(door: Dictionary) -> void:
+	for wall in _outline.size():
+		if not _is_on(wall, door.at):
+			continue
+		var into := Vector3(_in(wall).x, 0, _in(wall).y)
+		var at := Vector3(door.at.x, _floor, door.at.y)
+		var title := V2Layout.title(door.to)
+		if door.open:
+			var flat := Transform3D(Basis((-into).cross(Vector3.UP), -into, Vector3.UP), at + into * 0.6 + Vector3.UP * 0.006)
+			_kit.add_node(ShipKit.lettering(title, flat, Vector2(1.5, 0.26), "pale"))
+			return
+		var place := Transform3D(Basis(Vector3.UP.cross(into), Vector3.UP, into), at + into * V2Layout.HALF_WALL)
+		var width: float = door.width
+		var height: float = door.height
+		for side: float in [-1.0, 1.0]:
+			_kit.block("door", Vector3(FRAME, height + FRAME, FRAME_DEPTH * 2.0),
+				place * ShipKit.at(side * (width + FRAME) / 2.0, (height + FRAME) / 2.0, 0), 0.01)
+		_kit.block("door", Vector3(width, FRAME, FRAME_DEPTH * 2.0), place * ShipKit.at(0, height + FRAME / 2.0, 0), 0.01)
+		_kit.sign_plate(title, place * ShipKit.at(0, height + FRAME + 0.15, 0), Vector2(clampf(title.length() * 0.085 + 0.2, 0.8, 1.7), 0.22))
+		return
+
+
+# --- The pit and the blisters -------------------------------------------------------------------
+
+func _pit() -> void:
+	var pit: Dictionary = V2Layout.data.pit
+	var bottom: float = pit.bottom
+	var side := V2Layout.HALF_WALL
+	var under := bottom - side
+	_box("floor", Vector3(pit.x0 - side, under, pit.z0 - side), Vector3(pit.x1 + side, bottom, pit.z1 + side))
+	_box("wall", Vector3(pit.x0 - side, bottom, pit.z0 - side), Vector3(pit.x0, -SLAB, pit.z1 + side))
+	_box("wall", Vector3(pit.x1, bottom, pit.z0 - side), Vector3(pit.x1 + side, -SLAB, pit.z1 + side))
+	_box("wall", Vector3(pit.x0, bottom, pit.z0 - side), Vector3(pit.x1, -SLAB, pit.z0))
+	_box("wall", Vector3(pit.x0, bottom, pit.z1), Vector3(pit.x1, -SLAB, pit.z1 + side))
+	# A slope at each end: the core fills the middle, so nobody gets past it to the other one.
+	for end: Vector2 in [Vector2(pit.z0, 1.0), Vector2(pit.z1, -1.0)]:
+		var rings: Array[PackedVector3Array] = []
+		for x: float in [pit.x0, pit.x1]:
+			rings.append(PackedVector3Array([Vector3(x, 0, end.x), Vector3(x, bottom, end.x), Vector3(x, bottom, end.x + end.y * pit.ramp)]))
+		_prism("frame", rings[0], rings[1])
+	# The stripes round the edge. They're only paint.
+	var middle := Vector2(pit.x0 + pit.x1, pit.z0 + pit.z1) / 2.0
+	var half := Vector2(pit.x1 - pit.x0, pit.z1 - pit.z0) / 2.0
+	for turn in 4:
+		var across := half.x if turn % 2 == 0 else half.y
+		var out := half.y if turn % 2 == 0 else half.x
+		var count := roundi(2.0 * across / 0.2)
+		for i in count:
+			var place := ShipKit.at(middle.x, 0, middle.y, Vector3(0, turn * PI / 2.0, 0)) \
+				* ShipKit.at((i + 0.5) * 2.0 * across / count - across, 0.002, out + 0.1)
+			_kit.block("ink" if i % 2 else "pale", Vector3(2.0 * across / count, 0.012, 0.2), place, 0.002)
+
+
+## The round opening in the outer wall, and the bulge behind it for the gunner.
+func _blister() -> void:
+	var blister: Dictionary = V2Layout.data.blister
+	var side := signf(_middle().x)
+	var radius: float = blister.opening / 2.0
+	var middle := Vector2(blister.z, blister.y)
+	var top := V2Layout.top_y(room)
+	var low := PackedVector2Array()  # As (z, y), from one side to the other.
+	var high := PackedVector2Array()
+	for i in 9:
+		var point := Vector2.from_angle(PI + i * PI / 8.0) * radius
+		low.append(Vector2(middle.x + point.x, maxf(middle.y + point.y, _floor)))
+		high.append(Vector2(middle.x + point.x, minf(middle.y - point.y, top)))
+	var wall_x := _outer_x()
+	for i in 8:
+		for piece: Array in [[low[i], low[i + 1], _floor - SLAB], [high[i], high[i + 1], top + SLAB]]:
+			var rings: Array[PackedVector3Array] = []
+			for x: float in [wall_x - V2Layout.HALF_WALL, wall_x + V2Layout.HALF_WALL]:
+				rings.append(PackedVector3Array([Vector3(side * x, piece[0].y, piece[0].x), Vector3(side * x, piece[1].y, piece[1].x),
+					Vector3(side * x, piece[2], piece[1].x), Vector3(side * x, piece[2], piece[0].x)]))
+			_prism("wall", rings[0], rings[1])
+	var opening := low.duplicate()
+	for i in range(7, 0, -1):
+		opening.append(high[i])
+	for step in BLISTER_STEPS.size() - 1:
+		for i in opening.size():
+			var rings: Array[PackedVector3Array] = []
+			for end in 2:
+				var at := BLISTER_STEPS[step + end]
+				var ring := PackedVector3Array()
+				for corner: Array in [[i, 0.0], [i + 1, 0.0], [i + 1, V2Layout.HALF_WALL], [i, V2Layout.HALF_WALL]]:
+					ring.append(_on_blister(opening[corner[0] % opening.size()], middle, at, corner[1], side))
+				rings.append(ring)
+			_prism("wall" if step == 0 else "glass", rings[0], rings[1], ShipKit.MATTE if step == 0 else ShipKit.GLASS)
+	var last := BLISTER_STEPS[-1]
+	var caps: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
+	for point in opening:
+		caps[0].append(_on_blister(point, middle, last, V2Layout.HALF_WALL, side))
+		caps[1].append(_on_blister(point, middle, Vector2(blister.reaches_x, last.y), V2Layout.HALF_WALL, side))
+	_prism("glass", caps[0], caps[1], ShipKit.GLASS)
+
+
+func _on_blister(point: Vector2, middle: Vector2, step: Vector2, out: float, side: float) -> Vector3:
+	var at := middle + (point - middle) * step.y + (point - middle).normalized() * out
+	return Vector3(side * step.x, at.y, at.x)
+
+
+func _outer_x() -> float:
+	var out := 0.0
+	for point in _outline:
+		out = maxf(out, absf(point.x))
+	return out
+
+
+# --- Blocks ---------------------------------------------------------------------------------------
+
+func _box(tint: String, low: Vector3, high: Vector3) -> void:
+	var rings: Array[PackedVector3Array] = []
+	for y: float in [low.y, high.y]:
+		rings.append(PackedVector3Array([Vector3(low.x, y, low.z), Vector3(high.x, y, low.z), Vector3(high.x, y, high.z), Vector3(low.x, y, high.z)]))
+	_prism(tint, rings[0], rings[1])
+
+
+## A solid block between two outlines with the same number of corners, in the same order.
+## It must have no dents. Corners may fall together, which makes it a wedge.
+func _prism(tint: String, low: PackedVector3Array, high: PackedVector3Array, material: Material = ShipKit.MATTE) -> void:
+	var middle := Vector3.ZERO
+	for i in low.size():
+		middle += (low[i] + high[i]) / (2.0 * low.size())
+	var faces: Array[PackedVector3Array] = [low, high]
+	for i in low.size():
+		var j := (i + 1) % low.size()
+		faces.append(PackedVector3Array([low[i], low[j], high[j], high[i]]))
+	var drawn := 0
+	for corners in faces:
+		var flat := PackedVector3Array()
+		for corner in corners:
+			if flat.is_empty() or not (corner.is_equal_approx(flat[-1]) or corner.is_equal_approx(flat[0])):
+				flat.append(corner)
+		if flat.size() < 3 or (flat[1] - flat[0]).cross(flat[2] - flat[0]).length() < 0.00001:
+			continue
+		_kit.face(tint, flat, (flat[0] + flat[1] + flat[2]) / 3.0 - middle, material)
+		drawn += 1
+	if drawn < 4:
+		return
+	var solid := low.duplicate()
+	solid.append_array(high)
+	_kit.hull_solid(solid)

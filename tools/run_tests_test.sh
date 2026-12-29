@@ -59,7 +59,7 @@ same "the hull" "$(picks scripts/ship/jerry_rig_hull.gd)" "cosmetics $SHIP rooms
 same "the hull's lettering" "$(picks assets/fonts/saira_stencil_one/SairaStencilOne-Regular.ttf.import)" "cosmetics rooms"
 same "the bridge window" "$(picks scripts/ship/wheelhouse.gd)" "cosmetics $SHIP rooms smoke travel"
 same "a room" "$(picks scripts/ship/artillery_room.gd)" "cosmetics $SHIP rooms smoke"
-same "the kit" "$(picks scripts/ship/ship_kit.gd)" "controls cosmetics look movement rooms smoke upgrades"
+same "the kit" "$(picks scripts/ship/ship_kit.gd)" "controls cosmetics look movement rooms smoke upgrades v2"
 same "a room item" "$(picks assets/cosmetics/pilot_mug.tres)" "cosmetics rooms"
 same "a contract" "$(picks assets/contracts/soup.tres)" "chart contract cosmetics first_contract payout rooms save shop travel"
 same "the shop" "$(picks scripts/systems/shop.gd)" "contract first_contract payout rooms save shop travel"

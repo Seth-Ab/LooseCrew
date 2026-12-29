@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/v2/v2_room.gd" id="1_room"]
+[ext_resource type="Script" path="res://scripts/ship/v2/gray_block.gd" id="2_block"]
+
+[node name="Workshop" type="Node3D"]
+script = ExtResource("1_room")
+room = "workshop"
+
+[node name="Bench" type="StaticBody3D" parent="."]
+position = Vector3(0, 0.45, -9)
+script = ExtResource("2_block")
+size = Vector3(3.6, 0.9, 1.3)
+tint = "tug"
+
+[node name="ShelfPort" type="StaticBody3D" parent="."]
+position = Vector3(-2, 1, -11.65)
+script = ExtResource("2_block")
+size = Vector3(1.9, 2, 0.5)
+tint = "slate"
+
+[node name="ShelfStarboard" type="StaticBody3D" parent="."]
+position = Vector3(2, 1, -11.65)
+script = ExtResource("2_block")
+size = Vector3(1.9, 2, 0.5)
+tint = "slate"
+
+[node name="Pump" type="StaticBody3D" parent="."]
+position = Vector3(-2.7, 0.55, -5.85)
+script = ExtResource("2_block")
+size = Vector3(0.6, 1.1, 0.6)
+tint = "tug"
+
+[node name="Light1" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(0, 2.6, -7.2)
+light_color = Color(1, 0.97, 0.9, 1)
+light_energy = 1.1
+shadow_enabled = true
+distance_fade_enabled = true
+distance_fade_begin = 30.0
+distance_fade_shadow = 14.0
+distance_fade_length = 4.0
+omni_range = 5.5
+omni_attenuation = 0.5
+
+[node name="Light2" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(0, 2.6, -10.4)
+light_color = Color(1, 0.97, 0.9, 1)
+light_energy = 1.1
+shadow_enabled = true
+distance_fade_enabled = true
+distance_fade_begin = 30.0
+distance_fade_shadow = 14.0
+distance_fade_length = 4.0
+omni_range = 5.5
+omni_attenuation = 0.5

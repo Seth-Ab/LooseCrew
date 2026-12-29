@@ -1139,7 +1139,10 @@ func _mantle_path(from: Vector3, to: Vector3) -> Curve3D:
 		if corner > 0.01:
 			# Handles this long make the corner close to a quarter circle.
 			var handle := corner * 0.55
-			path.add_point(top + Vector3.DOWN * corner, Vector3.ZERO, Vector3.UP * handle)
+			if corner < top.y - from.y - 0.001:
+				path.add_point(top + Vector3.DOWN * corner, Vector3.ZERO, Vector3.UP * handle)
+			else:  # The corner starts right here. A second point in one place has no direction.
+				path.set_point_out(0, Vector3.UP * handle)
 			path.add_point(top + ahead * corner, -ahead * handle)
 		path.add_point(end)
 		var length := path.get_baked_length()

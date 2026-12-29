@@ -56,8 +56,9 @@ func _rpc_open() -> void:
 		return
 	var peer := _sender()
 	var player := Player.find(get_tree(), peer)
+	var air := LifeSupport.find(get_tree())  # The v2 gray box has none yet.
 	if not sealed or player == null or player.global_position.distance_to(global_position) > HOST_REACH \
-			or LifeSupport.find(get_tree()).breathing_of(peer)[0] == LifeSupport.Source.BLACKOUT:
+			or (air and air.breathing_of(peer)[0] == LifeSupport.Source.BLACKOUT):
 		print("[item] %s stays shut for %d" % [name, peer])
 		return
 	_apply_open.rpc(peer)

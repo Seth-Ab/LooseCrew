@@ -1,0 +1,416 @@
+extends SceneTree
+## Checks the Jerry-Rig v2's room scenes against its layout, without a session. Run by
+## tools/v2_test.sh, which runs it once more with --gaps (after `--`) for the slowest check
+## alone: the one for gaps to the outside. Everything is measured with rays and shapes in the built ship, not read
+## back from the scripts that build it.
+
+const ROOMS_DIR := "res://scenes/ship/v2/"
+const SHIP := "res://scenes/ship/jerry_rig_v2.tscn"
+const LAYOUT_COPIES: Array[String] = ["res://assets/ship/jerry_rig_v2.json", "res://docs/design/jerry-rig-v2/layout.json"]
+## Colors with a meaning, which plain blocks must not have. Brass and brick look orange here.
+const TAKEN_TINTS: Array[String] = ["door", "grip", "fuel", "alarm", "brass", "brick"]
+const RADIUS := 0.35  # The player's.
+const HEIGHT := 1.8
+const EYES := 1.6
+const TOLERANCE := 0.011
+const DIRECTIONS := 500
+const HALF_WALL := 0.15
+
+var _layout: Script = load("res://scripts/ship/v2/v2_layout.gd")
+var _failures := 0
+var _ship: Node3D
+var _space: PhysicsDirectSpaceState3D
+var _room_name := &""  # Whose gaps _check_gaps() looks for.
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	if "--gaps" not in OS.get_cmdline_user_args():
+		_check_files()
+	_ship = load(SHIP).instantiate()
+	root.add_child(_ship)
+	for i in 3:
+		await physics_frame
+	_space = root.world_3d.direct_space_state
+	if "--gaps" in OS.get_cmdline_user_args():
+		_check_gaps()
+		if _failures == 0:
+			print("PASS: no gap to the outside from any of %d rooms" % _layout.rooms().size())
+	else:
+		_check_in_ship()
+		_check_doorways()
+		_check_sizes()
+		_check_railings()
+		_check_blocks()
+		_check_starts()
+		_check_items()
+		if _failures == 0:
+			print("PASS: %d rooms load and are in the ship, as big as the layout says, with %d doorways open and clear start points" % [
+				_layout.rooms().size(), _layout.data.doors.size()])
+	quit(1 if _failures else 0)
+
+
+func _check(ok: bool, what: String) -> bool:
+	if not ok:
+		_failures += 1
+		if _failures <= 40:
+			print("FAIL: " + what)
+	return ok
+
+
+func _check_files() -> void:
+	var texts := LAYOUT_COPIES.map(func(path: String) -> String: return FileAccess.get_file_as_string(path).replace("\r", ""))
+	_check(texts[0] != "" and texts[0] == texts[1], "%s and %s differ: run layout.py" % LAYOUT_COPIES)
+	var files: Array[String] = []
+	for file in DirAccess.get_files_at(ROOMS_DIR):
+		if file.ends_with(".tscn"):
+			files.append(file.get_basename())
+			_check(file.get_basename() in _layout.rooms(), "%s isn't a room in the layout" % file)
+	for room: String in _layout.rooms():
+		if not _check(room in files, "%s has no scene" % room):
+			continue
+		var alone: Node3D = load(ROOMS_DIR + room + ".tscn").instantiate()
+		root.add_child(alone)
+		_check(alone.room == room, "%s.tscn builds %s" % [room, alone.room])
+		_check(alone.has_node("Shell") and alone.get_node("Shell").mesh.get_surface_count() > 0, "%s builds nothing" % room)
+		_check(not alone.find_children("*", "OmniLight3D", false).is_empty(), "%s has no light" % room)
+		alone.free()
+
+
+func _check_in_ship() -> void:
+	var found: Array[String] = []
+	for node: Node3D in _ship.get_node("Rooms").get_children():
+		found.append(node.room)
+		_check(node.scene_file_path == ROOMS_DIR + node.room + ".tscn", "%s isn't its scene" % node.name)
+		_check(node.global_transform.is_equal_approx(Transform3D.IDENTITY), "%s isn't at the ship's origin" % node.name)
+	for room: String in _layout.rooms():
+		_check(found.count(room) == 1, "the ship has %d of the room %s" % [found.count(room), room])
+	print("  %d rooms in the ship" % found.size())
+
+
+## Each opening's width and height, inside the wall and on both faces of it, and room for a
+## player to stand on both sides and in the middle.
+func _check_doorways() -> void:
+	for door: Dictionary in _layout.data.doors:
+		var name := "the doorway %s to %s at %s, %s" % [door.from, door.to, door.x, door.z]
+		var floor_y: float = _layout.floor_y(door.from)
+		var across := _is_across(door)
+		var along := Vector3.RIGHT if across else Vector3.BACK
+		var through := Vector3.BACK if across else Vector3.RIGHT
+		var middle := Vector3(door.x, floor_y, door.z)
+		for into: float in [-0.13, -0.02, 0.02, 0.13]:
+			for y: float in [0.1, 1.0, door.height - 0.1]:
+				var from: Vector3 = middle + through * into + Vector3.UP * y
+				var width: float = _reach(from, along) + _reach(from, -along)
+				_check(absf(width - door.width) < TOLERANCE, "%s is %.3f m wide, not %.2f (%.1f m up)" % [name, width, door.width, y])
+				_check(absf(_reach(from, along) - door.width / 2.0) < TOLERANCE, "%s isn't centered" % name)
+			for side: float in [-0.45, 0.0, 0.45]:
+				var from: Vector3 = middle + through * into + along * side * door.width + Vector3.UP
+				var height: float = 1.0 + _reach(from, Vector3.UP)
+				var want: float = _layout.top_y(door.from) - floor_y if door.height >= 3.0 else door.height
+				_check(absf(height - want) < TOLERANCE, "%s is %.3f m high, not %.2f" % [name, height, want])
+				_check(absf(_reach(from, Vector3.DOWN) - 1.0) < TOLERANCE, "%s has a step or a hole in it" % name)
+		for into: float in [-0.7, -0.35, 0.0, 0.35, 0.7]:
+			_check(_fits(middle + through * into), "a player doesn't fit in %s, %.2f m from its middle" % [name, into])
+
+
+func _is_across(door: Dictionary) -> bool:
+	var a: PackedVector2Array = _layout.outline(door.from)
+	for i in a.size():
+		var b := a[(i + 1) % a.size()]
+		if absf(a[i].y - door.z) < 0.01 and absf(b.y - door.z) < 0.01 and minf(a[i].x, b.x) < door.x and maxf(a[i].x, b.x) > door.x:
+			return true
+	return false
+
+
+## From points all over each room, straight at each wall, floor and ceiling: they're where
+## the layout has them. Blocks may be in the way, so what counts is the shell only.
+func _check_sizes() -> void:
+	var measured := 0
+	for room: String in _layout.rooms():
+		var skip := _furniture_rids()
+		var outline: PackedVector2Array = _layout.outline(room)
+		var floor_y: float = _layout.floor_y(room)
+		var middle := Vector2.ZERO
+		for point in outline:
+			middle += point / outline.size()
+		for i in outline.size():
+			var a := outline[i]
+			var b := outline[(i + 1) % outline.size()]
+			var into: Vector2 = _layout.inward(a.direction_to(b))
+			for part: float in [0.12, 0.31, 0.5, 0.69, 0.88]:
+				for y: float in [0.3, 1.7, 1.95, 2.3, 2.8]:
+					var at := a.lerp(b, part)
+					var lean: float = _layout.lean(room, floor_y + y) if _is_outer(room, at, into, a.direction_to(b)) else 0.0
+					var from := at + into * (HALF_WALL + lean + 0.3)
+					var ceiling: float = _layout.ceiling_y(room, from.y)
+					if not Geometry2D.is_point_in_polygon(from, outline) or floor_y + y > ceiling - 0.1 \
+							or _in_opening(room, at, y) or not _is_shell(room, at, into) \
+							or not _is_in_air(Vector3(from.x, floor_y + y, from.y), room, skip):
+						continue
+					var hit := _ray(Vector3(from.x, floor_y + y, from.y), Vector3(-into.x, 0, -into.y), 3.0, skip)
+					measured += 1
+					if hit.is_empty():
+						_check(false, "%s has no wall at %s, %.1f m up" % [room, at, y])
+					else:
+						var got: float = hit.position.distance_to(Vector3(from.x, floor_y + y, from.y))
+						_check(absf(got - 0.3) < TOLERANCE, "%s's wall at %s is %.3f m off, %.1f m up" % [room, at, 0.3 - got, y])
+		var from := Vector3(middle.x, floor_y + 1.0, middle.y)
+		var up := _ray(from, Vector3.UP, 20.0, skip)
+		var down := _ray(from, Vector3.DOWN, 20.0, skip)
+		var in_tall: bool = _layout.tall_at(middle) != ""
+		var top: float = _layout.TOP if in_tall else _layout.ceiling_y(room, middle.y)
+		_check(not up.is_empty() and absf(up.position.y - top) < TOLERANCE, "%s's ceiling isn't at %.2f" % [room, top])
+		_check(not down.is_empty() and absf(down.position.y - floor_y) < TOLERANCE, "%s's floor isn't at %.2f" % [room, floor_y])
+	_check(measured > 1500, "only %d places on the walls were measured" % measured)
+	print("  %d places on the walls measured" % measured)
+
+
+## Whether a place on a wall, some height over the floor, is in a doorway, a window or a
+## blister, or too close to one to measure.
+func _in_opening(room: String, at: Vector2, y: float) -> bool:
+	for door: Dictionary in _layout.data.doors:
+		if room in [door.from, door.to] and at.distance_to(Vector2(door.x, door.z)) < door.width / 2.0 + 0.1 and y < door.height + 0.1:
+			return true
+	var node := _ship.get_node("Rooms").get_children().filter(func(one: Node) -> bool: return one.room == room)[0] as Node3D
+	for window: Dictionary in node.windows:
+		if at.distance_to(Vector2(window.x, window.z)) < window.width / 2.0 + 0.1:
+			return true
+	return room in _layout.data.blister.rooms and absf(at.x) > 8.0 and absf(at.y - _layout.data.blister.z) < _layout.data.blister.opening / 2.0 + 0.1
+
+
+## Whether there's a wall there, and not a railing or the other deck's part of a tall room.
+func _is_shell(room: String, at: Vector2, into: Vector2) -> bool:
+	return _layout.deck(room) == "main" or _layout.room_at("crew", at - into * 0.05) != "" or _layout.tall_at(at - into * 0.05) == ""
+
+
+func _is_outer(room: String, at: Vector2, into: Vector2, along: Vector2) -> bool:
+	return absf(along.y) > 0.1 and _layout.room_at(_layout.deck(room), at - into * 0.05) == ""
+
+
+## The edges over the hold and the engine room can't be walked through, but for the gap at
+## the hold's ladder.
+func _check_railings() -> void:
+	var height: float = _layout.data.railing.height
+	var gap: Dictionary = _layout.data.railing.gap
+	var hold := Rect2(-3.15, -5.35, 6.3, 14.4)
+	var checked := 0
+	for z in range(-50, 90, 3):
+		for side: float in [-1.0, 1.0]:
+			checked += _check_railing(Vector2(side * 3.6, z / 10.0), Vector2(-side, 0), height)
+	for x in range(-29, 30, 2):
+		checked += _check_railing(Vector2(x / 10.0, hold.position.y - 0.45), Vector2(0, 1), height)
+		if x / 10.0 < gap.x0 - RADIUS or x / 10.0 > gap.x1 + RADIUS:
+			checked += _check_railing(Vector2(x / 10.0, gap.z + 0.45), Vector2(0, -1), height)
+	for x in range(-58, 59, 3):
+		checked += _check_railing(Vector2(x / 10.0, 13.45), Vector2(0, 1), height)
+	for guard: Dictionary in _layout.data.railing.guards:
+		checked += _check_railing(Vector2(guard.x + 0.5, (guard.z0 + guard.z1) / 2.0), Vector2(-1, 0), height)
+	print("  %d places along the railings" % checked)
+	_check(_fits(Vector3(gap.x0 + 0.95 * 0.5, 3.5, gap.z)), "nobody gets past the hold's ladder at the gap in the railing")
+
+
+func _check_railing(from: Vector2, way: Vector2, height: float) -> int:
+	var shape := PhysicsShapeQueryParameters3D.new()
+	shape.shape = CapsuleShape3D.new()
+	shape.shape.radius = RADIUS
+	shape.shape.height = HEIGHT
+	shape.transform.origin = Vector3(from.x, 3.5 + 0.02 + HEIGHT / 2.0, from.y)
+	shape.motion = Vector3(way.x, 0, way.y) * 1.2
+	shape.collision_mask = 1
+	_check(_space.cast_motion(shape)[0] < 0.5, "nothing stops a player at the railing by %s" % from)
+	var over := _ray(Vector3(from.x, 3.5 + height + 0.05, from.y), Vector3(way.x, 0, way.y), 0.5, [])
+	_check(over.is_empty(), "the railing by %s is higher than %.1f m" % [from, height])
+	return 1
+
+
+func _check_blocks() -> void:
+	var blocks := _ship.find_children("*", "StaticBody3D", true, false).filter(func(body: Node) -> bool: return body is GrayBlock)
+	for block: GrayBlock in blocks:
+		_check(ShipKit.COLORS.has(block.tint) and block.tint not in TAKEN_TINTS, "%s has the color %s" % [block.get_path(), block.tint])
+		_check(_is_inside(block.global_position), "%s isn't in the ship" % block.get_path())
+	for terminal: Dictionary in _layout.data.terminals:
+		var there := blocks.filter(func(block: GrayBlock) -> bool: return block.name.begins_with("Terminal") and block.get_parent().room == terminal.room)
+		_check(there.any(func(block: GrayBlock) -> bool: return Vector2(block.position.x, block.position.z).distance_to(Vector2(terminal.x, terminal.z)) < 0.01), "no terminal at %s" % terminal)
+	print("  %d blocks" % blocks.size())
+
+
+func _check_starts() -> void:
+	var points := _ship.get_node("SpawnPoints").get_children()
+	_check(points.size() == 6 and _layout.data.starts.size() == 6, "%d start points, not 6" % points.size())
+	for i in points.size():
+		var at: Vector3 = points[i].global_position
+		_check(Vector2(at.x, at.z).is_equal_approx(Vector2(_layout.data.starts[i][0], _layout.data.starts[i][1])), "%s isn't where the layout has it" % points[i].name)
+		_check(_fits(at), "%s isn't clear" % points[i].name)
+		_check(absf(_reach(at, Vector3.DOWN) - 0.1) < TOLERANCE, "%s isn't just over the floor" % points[i].name)
+		for other in i:
+			_check(points[other].global_position.distance_to(at) > 1.0, "%s and %s are too close" % [points[i].name, points[other].name])
+
+
+## Items land on something in their room, and nothing they'd go through is there. Crates have
+## a socket each with the same name, so nothing that goes in one may be aboard with several.
+func _check_items() -> void:
+	var kinds := {}
+	for marker: Node3D in _ship.get_node("ItemSpawns").get_children():
+		var kind := marker.name.rstrip("0123456789")
+		kinds[kind] = kinds.get(kind, 0) + 1
+		_check(_layout.holds(marker.global_position), "%s isn't in the ship" % marker.name)
+		_check(_reach(marker.global_position, Vector3.DOWN) < 0.6, "%s has far to fall" % marker.name)
+		var room := PhysicsShapeQueryParameters3D.new()
+		room.shape = SphereShape3D.new()
+		room.shape.radius = 0.15
+		room.transform.origin = marker.global_position
+		room.collision_mask = 1
+		_check(_space.intersect_shape(room, 1).is_empty(), "%s starts inside something" % marker.name)
+	_check(kinds.has_all(["Tank", "Crate", "GrapplingHook"]) and (kinds.Crate == 1 or not kinds.has("Cartridge")), "the wrong items: %s" % kinds)
+
+
+## Looks in every direction from all over the ship, close to each corner too. A ray may never
+## come out of the rooms.
+func _check_gaps() -> void:
+	var ways := PackedVector3Array()
+	for i in DIRECTIONS:
+		var y := 1.0 - 2.0 * (i + 0.5) / DIRECTIONS
+		ways.append(Vector3(cos(i * 2.39996) * sqrt(1.0 - y * y), y, sin(i * 2.39996) * sqrt(1.0 - y * y)))
+	var rays := 0
+	for node: Node3D in _ship.get_node("Rooms").get_children():
+		var room: String = node.room
+		_room_name = node.name
+		var outline: PackedVector2Array = _layout.outline(room)
+		var middle := Vector2.ZERO
+		for point in outline:
+			middle += point / outline.size()
+		var places := PackedVector2Array([middle])
+		for i in outline.size():
+			places.append(outline[i] + (middle - outline[i]).limit_length(0.6))
+			places.append(outline[i].lerp(outline[(i + 1) % outline.size()], 0.5).lerp(middle, 0.35))
+		var out := 0
+		var where := ""
+		for place in places:
+			var floor_y: float = _layout.floor_y(room)
+			for y: float in [0.25, 1.6, 2.75, 5.0]:
+				var from := Vector3(place.x, floor_y + y, place.y)
+				if not _is_in_air(from, room):
+					continue
+				# Turned a bit from place to place, so that no direction is looked in twice.
+				var turn := Basis.from_euler(Vector3(place.x + y, place.y, y))
+				for way in ways:
+					rays += 1
+					var escaped := _escapes(from, turn * way)
+					if escaped != Vector3.INF:
+						out += 1
+						where = "%s, seen from %s" % [escaped.snappedf(0.01), from.snappedf(0.01)]
+		_check(out == 0, "%d rays get out of the ship from %s, the last at %s" % [out, room, where])
+		rays += _check_floor_and_ceiling(room, outline)
+	print("  %d rays looked for gaps" % rays)
+
+
+## Straight down and up every 8 cm: a gap can be as narrow as a wall's half, which the looks
+## in every direction can miss.
+func _check_floor_and_ceiling(room: String, outline: PackedVector2Array) -> int:
+	var bounds := Rect2(outline[0], Vector2.ZERO)
+	for point in outline:
+		bounds = bounds.expand(point)
+	var rays := 0
+	var out := 0
+	var where := Vector3.ZERO
+	var x := bounds.position.x + 0.03
+	while x < bounds.end.x:
+		var z := bounds.position.y + 0.03
+		while z < bounds.end.y:
+			var from := Vector3(x, _layout.floor_y(room) + 0.9, z)
+			if Geometry2D.is_point_in_polygon(Vector2(x, z), outline) and _is_in_air(from, room):
+				for way: Vector3 in [Vector3.DOWN, Vector3.UP]:
+					rays += 1
+					var hit := _ray(from, way, 20.0, [])
+					if hit.is_empty() or not _is_inside(hit.position):
+						out += 1
+						where = from
+			z += 0.08
+		x += 0.08
+	_check(out == 0, "%d places in %s have no floor or no ceiling, the last at %s" % [out, room, where.snappedf(0.01)])
+	return rays
+
+
+func _is_in_air(at: Vector3, room: String, skip: Array[RID] = []) -> bool:
+	if at.y > _layout.ceiling_y(room, at.z) - 0.05:
+		return false
+	var query := PhysicsPointQueryParameters3D.new()
+	query.position = at
+	query.exclude = skip
+	query.collision_mask = 1
+	return _space.intersect_point(query, 1).is_empty()
+
+
+## Where a ray leaves the rooms, or INF. It may not reach nothing, nor pass between two rooms
+## through a gap and hit the next one from outside.
+func _escapes(from: Vector3, way: Vector3) -> Vector3:
+	var hit := _ray(from, way, 80.0, [])
+	if hit.is_empty():
+		return from + way * 80.0
+	if hit.collider.owner == null and hit.collider.get_parent().get_parent().name == _room_name:
+		return Vector3.INF  # This room's own shell, and no room has a corner to look round.
+	var length := from.distance_to(hit.position)
+	var step := 0.4
+	while step < length:
+		var at := from + way * step
+		if not _is_inside(at):
+			return at
+		step += 0.4
+	return Vector3.INF if _is_inside(hit.position) else hit.position
+
+
+## A bit of slack, or a place exactly on the line between two rooms is in neither.
+func _is_inside(at: Vector3) -> bool:
+	return _is_in_rooms(at) or _is_in_rooms(at + Vector3(0.004, 0, 0.003)) or _is_in_rooms(at - Vector3(0.004, 0, 0.003))
+
+
+func _is_in_rooms(at: Vector3) -> bool:
+	var blister: Dictionary = _layout.data.blister
+	if absf(at.x) > 8.0 and absf(at.x) < blister.reaches_x and Vector2(at.z - blister.z, at.y - blister.y).length() < blister.opening / 2.0 + 0.02:
+		return true
+	var pit: Dictionary = _layout.data.pit
+	if at.y < 0.0 and at.y > pit.bottom - 0.02 and at.x > pit.x0 - 0.02 and at.x < pit.x1 + 0.02 and at.z > pit.z0 - 0.02 and at.z < pit.z1 + 0.02:
+		return true
+	if at.y < -0.02 or at.y > _layout.TOP + 0.02:
+		return false
+	var flat := Vector2(at.x, at.z)
+	for room: String in _layout.rooms():
+		if at.y > _layout.floor_y(room) - 0.52 and at.y < _layout.ceiling_y(room, at.z) + 0.02 and Geometry2D.is_point_in_polygon(flat, _layout.outline(room)):
+			return true
+	return false
+
+
+# --- Measuring --------------------------------------------------------------------------
+
+func _furniture_rids() -> Array[RID]:
+	var out: Array[RID] = []
+	for body: CollisionObject3D in _ship.find_children("*", "StaticBody3D", true, false):
+		if body.name != "Solids":
+			out.append(body.get_rid())
+	return out
+
+
+func _ray(from: Vector3, way: Vector3, length: float, skip: Array[RID]) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(from, from + way * length, 1, skip)
+	query.hit_from_inside = true
+	return _space.intersect_ray(query)
+
+
+func _reach(from: Vector3, way: Vector3) -> float:
+	var hit := _ray(from, way, 50.0, [])
+	return INF if hit.is_empty() else from.distance_to(hit.position)
+
+
+## Whether a player can stand with the feet there, over the floor.
+func _fits(feet: Vector3) -> bool:
+	var shape := PhysicsShapeQueryParameters3D.new()
+	shape.shape = CapsuleShape3D.new()
+	shape.shape.radius = RADIUS
+	shape.shape.height = HEIGHT
+	shape.transform.origin = feet + Vector3.UP * (HEIGHT / 2.0 + 0.02)
+	shape.collision_mask = 1
+	return _space.intersect_shape(shape, 1).is_empty()
