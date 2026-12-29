@@ -67,10 +67,12 @@ same "the star chart" "$(picks scripts/ship/star_chart.gd)" "chart contract firs
 same "the console's screen" "$(picks scripts/ship/console_screen.gd)" "chart contract emergency rooms travel"
 same "the engines" "$(picks scripts/ship/engine_view.gd)" "cosmetics emergency engine $SHIP rooms save shop travel upgrades"
 same "the stabilizer" "$(picks scenes/ship/gravity_stabilizer.tscn)" "emergency gravity $SHIP rooms save travel upgrades"
-same "the air" "$(picks scripts/ship/life_support.gd)" "chart contract controls emergency first_contract grab movement payout rooms save travel"
-same "a hand control" "$(picks scripts/ship/turn_key.gd)" "chart controls first_contract rooms"
+same "the air" "$(picks scripts/ship/life_support.gd)" "chart contract controls emergency first_contract grab movement payout rinse rooms save travel"
+same "a hand control" "$(picks scripts/ship/turn_key.gd)" "chart controls first_contract rinse rooms"
+same "the rinse pump's hose" "$(picks scripts/ship/rinse_hose.gd)" "contract emergency first_contract $SHIP rinse rooms save travel"
 same "the settings menu" "$(picks scripts/ui/settings_menu.gd)" "rooms settings"
 same "a crew body" "$(picks scripts/player/crew_body.gd)" "cosmetics emergency grab look mantle rooms settings smoke"
+same "the looks, which bots talk through" "$(picks scripts/player/crew_look.gd)" "chart contract controls cosmetics emergency first_contract gaps grab look mantle payout rinse rooms save session settings shop smoke travel"
 same "grabbing" "$(picks scripts/player/crew_grab.gd | tr ' ' '\n' | grep -E '^(movement|mantle|grab|smoke|controls)$' | paste -sd' ' -)" "controls grab mantle movement smoke"
 same "a suite's own script" "$(picks tools/travel_test.sh)" "travel"
 same "a suite's own .gd and what's beside it" "$(picks tools/look_test.gd.uid)" "look"
@@ -79,7 +81,7 @@ for file in project.godot scripts/main.gd scripts/network/crew_id.gd scripts/sys
 	scripts/ship/something_new.gd something_new.txt tools/new_test.sh; do
 	same "$file" "$(picks "$file")" "$EVERYTHING"
 done
-same "several rows, and docs" "$(picks docs/PLAN.md assets/cosmetics/pilot_mug.tres scripts/ship/turn_key.gd)" "chart controls cosmetics first_contract rooms"
+same "several rows, and docs" "$(picks docs/PLAN.md assets/cosmetics/pilot_mug.tres scripts/ship/turn_key.gd)" "chart controls cosmetics first_contract rinse rooms"
 same "parts of movement from two rows" "$(picks scripts/ship/artillery_room.gd scripts/ship/control_panel.gd)" "controls cosmetics $SHIP,test_room rooms smoke"
 same "all of movement after some" "$(picks scripts/ship/artillery_room.gd scripts/ship/grip_rail.gd | tr ' ' '\n' | grep movement)" "movement"
 

@@ -4,7 +4,7 @@ extends Item
 ## cartridge sits in its socket. A failure spends the fitted cartridge, so the
 ## repair is to take the spent one out and fit a spare. With no fresh spare, a spent
 ## one can be made fresh by hand at the rinse pump in the galley (RinsePump), which takes
-## RINSES strokes and so a good deal longer than a swap.
+## RINSES good strokes and so a good deal longer than a swap.
 ##
 ## `spent` and `rinsed` are host-owned. They are spawn-synced for late joiners and changes
 ## go out as a reliable RPC. So is `customers`, for the one that a contract delivers.
@@ -12,7 +12,7 @@ extends Item
 const RINSES := 10
 
 var spent := false
-## How many strokes of the pump a spent one has had.
+## How many good strokes of the pump a spent one has had.
 var rinsed := 0
 ## Whether it belongs to a customer. It comes in a Crate.
 var customers := false
@@ -39,7 +39,7 @@ func host_set_spent(value: bool) -> void:
 		_apply_spent.rpc(value, 0)
 
 
-## Host only. One stroke of the pump.
+## Host only. One good stroke of the pump.
 func host_rinse() -> void:
 	if spent:
 		_apply_spent.rpc(rinsed + 1 < RINSES, (rinsed + 1) % RINSES)
@@ -88,3 +88,6 @@ func _update_visuals() -> void:
 	if crate:
 		_label.visible = false
 		visible = not crate.is_locked()
+	# Under the tap it would cover the pump's gauge. The pump and its hose say how far it is.
+	elif state() == State.SECURED and socket_name() == RinsePump.CRADLE:
+		_label.visible = false
