@@ -294,7 +294,9 @@ var input_locked := false:
 		_push_charge = -1.0
 		_throw_charge = -1.0
 
-# Replicated by the Synchronizer from the owning peer.
+# Replicated by the Synchronizer from the owning peer. Its replication_interval sends
+# every frame at 60 fps and at most 83 times a second on a faster display: the host passes
+# on every player's to every other, and that has to fit a home upload with six aboard.
 var sync_position := Vector3.ZERO:
 	set(value):
 		sync_position = value

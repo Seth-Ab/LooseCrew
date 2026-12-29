@@ -1,6 +1,6 @@
 class_name CrewLockerStage
 extends SubViewport
-## The 3D side of the crew locker: up to four crew members standing in a stretch
+## The 3D side of the crew locker: up to six crew members standing in a stretch
 ## of the Jerry-Rig's octagonal hall. It has its own world, so it never touches
 ## the ship behind the menu. The hall's section and colors match
 ## scenes/ship/jerry_rig.tscn, but it's only scenery.
@@ -16,9 +16,12 @@ const _SECTION: Array[Vector2] = [Vector2(-0.9, 0), Vector2(0.9, 0), Vector2(1.3
 	Vector2(1.35, 2.55), Vector2(0.9, 3), Vector2(-0.9, 3), Vector2(-1.35, 2.55), Vector2(-1.35, 0.45)]
 const _HALL_BACK := -7.0
 const _HALL_FRONT := 13.0
-## Where each crew member stands in the line-up, the edited one first.
+## Where each crew member stands in the line-up, the edited one first. The flat floor is 0.9
+## either side, and those behind look out between the ones in front.
 const _LINE_UP: Array[Vector3] = [Vector3.ZERO, Vector3(-0.85, 0, -0.25), Vector3(0.85, 0, -0.25),
-	Vector3(1.6, 0, -0.6)]
+	Vector3(-0.4, 0, -1.1), Vector3(0.42, 0, -1.1), Vector3(-0.87, 0, -2.2)]
+## How far each of them turns away from the edited one's yaw.
+const _TURNS: Array[float] = [0.0, 0.18, -0.18, 0.1, -0.1, 0.2]
 
 ## Which way the edited crew member faces. The view eases toward these.
 var yaw := 0.0
@@ -72,6 +75,7 @@ static func _make_tank() -> Node3D:
 
 ## Shows these looks, the edited crew member's first.
 func show_crew(looks: Array) -> void:
+	looks = looks.slice(0, _LINE_UP.size())
 	while _bodies.size() < looks.size():
 		var body := CrewBody.new()
 		body.position = _LINE_UP[_bodies.size()]
@@ -105,7 +109,7 @@ func _process(delta: float) -> void:
 		if not body.visible:
 			continue
 		shown += 1
-		_yaws[i] = lerpf(_yaws[i], yaw + [0.0, 0.18, -0.18, -0.3][i], ease)
+		_yaws[i] = lerpf(_yaws[i], yaw + _TURNS[i], ease)
 		body.rotation.y = _yaws[i]
 		body.tick(delta, pose)
 		var tank: Node3D = body.get_node("Tank")

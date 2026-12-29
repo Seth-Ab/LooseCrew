@@ -78,6 +78,7 @@ visible = false
 mesh = SubResource("SphereMesh_grip")
 
 [node name="Synchronizer" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.012
 replication_config = SubResource("SceneReplicationConfig_player")
 
 [node name="Grab" type="Node" parent="."]
