@@ -65,6 +65,11 @@ func _ready() -> void:
 	Network.session_ended.connect(_on_session_ended)
 
 
+## Whose hand is on it, as this peer sees it: a peer id, or 0. The player's own shows at once.
+func hand() -> int:
+	return multiplayer.get_unique_id() if _mine else holder
+
+
 ## For logs, for example "value 3 holder 1".
 func describe() -> String:
 	return "value %d holder %d" % [value, holder]
@@ -267,6 +272,12 @@ func _process(delta: float) -> void:
 
 func _wake() -> void:
 	set_process(true)
+
+
+## For a part that keeps moving: a shadow would be drawn again every frame.
+func _no_shadow(part: Node3D) -> void:
+	for mesh: GeometryInstance3D in [part] + part.find_children("*", "GeometryInstance3D", true, false):
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## What E aims at and hands grip.

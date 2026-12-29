@@ -73,5 +73,5 @@ func _galley(kit: ShipKit) -> void:
 
 	kit.tube("steel", 0.022, PackedVector3Array([
 		Vector3(0.5, 0.99, -0.23), Vector3(0.5, 1.46, -0.23), Vector3(0.5, 1.56, -0.12), Vector3(0.5, 1.45, 0.02)]), counter)
-	# The cradle under the tap and the pump beside it are in utility.tscn (RinseCradle, RinsePump).
+	# The cradle under the tap and the pump beside it are in utility.tscn (RinseCradle, RinsePump, RinseHose).
 	kit.sign_plate("Rinse spent cartridges", counter * ShipKit.at(0.3, 2.08, -0.262), Vector2(1.1, 0.17))

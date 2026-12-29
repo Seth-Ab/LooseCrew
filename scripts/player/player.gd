@@ -710,7 +710,7 @@ func _pull_if_held(terminal: ContractTerminal) -> void:
 ## For something that takes holding E: calls its held() once E has been down for its
 ## HOLD_MS. Letting go, looking away or losing the keys before that ends it. A
 ## HandControl hears of the end too (let_go()), and can end it itself (keeps_hold()).
-## A TurnControl has no HOLD_MS: it's held for as long as E is down.
+## A TurnControl has no HOLD_MS: it's held for as long as E is down, as with one of INF.
 func hold_interact(target: Node) -> void:
 	_hold_target = target
 	_hold_ms = Time.get_ticks_msec()
@@ -1691,7 +1691,7 @@ func hud_state() -> Dictionary:
 	var charge := -1.0
 	if _terminal_press_ms >= 0:
 		charge = clampf(float(Time.get_ticks_msec() - _terminal_press_ms) / TAP_MS, 0.0, 1.0)
-	elif _hold_target and not turning():
+	elif _hold_target and not turning() and _hold_target.HOLD_MS < INF:
 		charge = clampf(float(Time.get_ticks_msec() - _hold_ms) / _hold_target.HOLD_MS, 0.0, 1.0)
 	elif _push_charge >= 0.0:
 		charge = clampf(_push_charge / CHARGE_TIME_S, 0.0, 1.0)
