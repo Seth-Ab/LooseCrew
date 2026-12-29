@@ -52,6 +52,11 @@ const V2 := {
 	"ladder": [Vector3(-4.0, 1.6, -6.7), Vector3(-5.3, 2.0, -8.7), 68.0, Vector3(-4.6, 0, -10.0), 0.0],
 	"passage-doors": [Vector3(-3.98, 1.6, 7.2), Vector3(-5.5, 1.35, 3.6), 68.0, Vector3(-4.7, 0, 1.0), 0.0],
 	"passage-inner": [Vector3(-5.2, 1.6, 4.4), Vector3(-3.8, 1.75, 1.6), 68.0, Vector3(-4.7, 0, -0.5), 0.0],
+	# Suit room, airlock and bow breaker closet (#228).
+	"airlock": [Vector3(-2.45, 1.48, -17.85), Vector3(-4.54, 1.32, -17.92), 72.0, Vector3(-3.4, 0, -18.2), 110.0],
+	"suit": [Vector3(-1.35, 1.62, -16.85), Vector3(2.2, 1.32, -19.8), 68.0, Vector3(0.4, 0, -19.6), 140.0],
+	"suit-airlock": [Vector3(2.2, 1.58, -18.6), Vector3(-4.54, 1.38, -17.92), 68.0, Vector3(-0.6, 0, -19.4), 110.0],
+	"breakers-bow": [Vector3(2.85, 1.55, -17.1), Vector3(4.85, 1.25, -17.35), 68.0, Vector3(4.2, 0, -17.1), 180.0],
 	# Plain blocks still.
 	"fore": [Vector3(-4.65, 1.6, -15.2), Vector3(3, 1.4, -15), 68.0, Vector3(0, 0, -15), 0.0],
 	"hold": [Vector3(-2.6, 1.6, 9.8), Vector3(0.8, 2.2, -3), 68.0, Vector3(0, 0, 2), 0.0],
@@ -73,9 +78,9 @@ const OUTSIDE := {
 const OUTSIDE_FOV := 34.0
 const SETTLE_FRAMES := 40
 const PERF_VIEWS: Array[String] = ["engine", "corridor", "menu"]
-const V2_PERF_VIEWS: Array[String] = ["pass", "term", "closet", "passage-fore", "passage-aft", "hold", "engine"]
-## Doors that open by themselves are open in these pictures, and the closet's is in all.
-const V2_OPEN: Array[Array] = [["port", "breakers_port"]]
+const V2_PERF_VIEWS: Array[String] = ["pass", "term", "closet", "passage-fore", "passage-aft", "suit", "airlock", "suit-airlock", "breakers-bow", "hold", "engine"]
+## Doors worked by hand that stay open in these pictures.
+const V2_OPEN: Array[Array] = [["port", "breakers_port"], ["suit", "breakers_bow"]]
 const PERF_WARM_UP_MS := 700
 const PERF_MS := 3000
 ## macOS won't show more than 120 frames a second, even without vsync. So the view is
@@ -188,6 +193,10 @@ func _look(view: String) -> void:
 		if _crew:
 			_crew.position = from[3]
 			_crew.rotation.y = deg_to_rad(from[4])
+		# Keep the automatic inner airlock door open when looking into the airlock from the suit room.
+		var host_player: Node3D = root.get_node_or_null("Main/Players/1")
+		if host_player:
+			host_player.global_position = Vector3(-2.6, 0.05, -17.95) if view == "suit-airlock" else root.get_node("Main/World/SpawnPoints/Spawn1").global_position
 	elif ROOMS.has(view):
 		_camera.fov = ROOM_FOV
 		_camera.look_at_from_position(ROOMS[view][0], ROOMS[view][1])

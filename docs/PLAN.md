@@ -362,7 +362,7 @@ The work has six stages. A ticket is filed when its stage is about to start, and
 - [ ] 4E: Six cabins from one scene. The ones nobody lives in are locked.
 - [ ] 4F: Mess and rec hall.
 - [ ] 4G: Two gun rooms, one each side. The guns stay cold until M5.
-- [ ] 4H: Suit room. Its outer door stays shut until #13 and #184 are decided.
+- [x] 4H: Suit room. Its outer door stays shut until #13 and #184 are decided (#228).
 - [ ] 4I: The hull.
 - [ ] 4J: Switch over: every test passes on v2, old saves load, v2 becomes the default and the current ship is removed.
 
