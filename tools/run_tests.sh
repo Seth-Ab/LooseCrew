@@ -21,6 +21,9 @@
 # Each run has ports of its own, checked to be free. They come from one of a few ranges,
 # which a run in another worktree can't take at the same time. PORT=N uses the ports from
 # N on instead. The logs of a suite that failed stay, and are named.
+#
+# On a Mac it keeps the computer from going to sleep by itself until it's done, because the
+# suites fail when it does. Closing the lid still puts it to sleep.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 CONF=tools/run_tests.conf
@@ -197,6 +200,7 @@ claim_range() {  # sets FIRST_PORT, and holds that range until the end
 }
 
 STOPPING=""
+AWAKE=""
 stop_all() {  # Each suite is a process group of its own, with every Godot it started.
 	local pid groups=()
 	for pid in ${R_PID[@]+"${R_PID[@]}"}; do [ -z "$pid" ] || groups+=("-$pid"); done
@@ -208,6 +212,7 @@ stop_all() {  # Each suite is a process group of its own, with every Godot it st
 		done
 		kill -KILL -- "${groups[@]}" 2>/dev/null || true
 	fi
+	[ -z "$AWAKE" ] || kill "$AWAKE" 2>/dev/null || true
 	[ -z "$CLAIM" ] || rm -rf "$CLAIM"
 	CLAIM=""
 }
@@ -256,8 +261,10 @@ start() {  # start RUN [TRY]
 	fi
 	R_START[$1]="$SECONDS"
 	set -m  # For a process group of its own.
+	# macOS sometimes says "child setpgid: Operation not permitted" here, though the group
+	# is there. Nothing else goes to that /dev/null: the suite has its log.
 	# shellcheck disable=SC2086  # Its arguments are words.
-	PORT="${port#-}" bash "tools/${SUITES[$i]}_test.sh" ${R_ARGS[$1]} >"$(log_of "$@")" 2>&1 </dev/null &
+	{ PORT="${port#-}" bash "tools/${SUITES[$i]}_test.sh" ${R_ARGS[$1]} >"$(log_of "$@")" 2>&1 </dev/null & } 2>/dev/null
 	R_PID[$1]=$!
 	set +m
 }
@@ -274,6 +281,10 @@ finish() {  # finish RUN: takes its result, and stops whatever it left running
 COUNT="${#R_SUITE[@]}"
 FAILED=(); DONE=0; TWICE=0
 if [ "$COUNT" -gt 0 ]; then
+	if command -v caffeinate >/dev/null; then
+		caffeinate -i -w $$ </dev/null >/dev/null 2>&1 &
+		AWAKE=$!
+	fi
 	echo "$COUNT runs, $JOBS at once (--jobs=N changes that). Logs in $LOG_DIR"
 fi
 waiting=0; running=()
