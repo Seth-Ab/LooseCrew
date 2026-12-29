@@ -11,7 +11,8 @@ extends Node
 ##                     --engine-preset=NAME, --fuel=N, --stabilizer-preset=NAME,
 ##                     --contracts=ID,..., --upgrades=ID,...|all,
 ##                     --settings=PATH, --travel-scale=X,
-##                     --knocks=FIRST,WARNING,GAP, --no-contract-scripts
+##                     --knocks=FIRST,WARNING,GAP, --no-contract-scripts,
+##                     --crew-id-file=PATH
 ## --world picks a scene from WORLDS (default jerry_rig). Every peer in a
 ## session must use the same one. The --bot-* flags pick a scripted sequence
 ## for the local player (see the end of scripts/player/player.gd).
@@ -38,6 +39,8 @@ extends Node
 ## ShipUpgrades.IDS, or all of them. Thrusters aren't among them: see --engine-preset.
 ## --settings uses that settings file instead of the saved one (read by the
 ## Settings autoload, scripts/systems/settings.gd).
+## --crew-id-file keeps this player's crew id in that file instead of the usual one, so
+## that two windows on one computer can be two crew members (see CrewId).
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 ## Item scenes by spawn-marker name minus its trailing digits. Each one must
@@ -162,6 +165,8 @@ func _apply_command_line() -> void:
 				$CrewLocker.open.call_deferred()
 			"--settings":
 				pass  # Settings has read it already.
+			"--crew-id-file":
+				pass  # CrewId has read it already.
 			_:
 				if parts[0].begins_with("--bot-"):
 					_bot = true

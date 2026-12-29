@@ -237,6 +237,9 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - **The contract terminal isn't an upgrade.** A crew can't take its first job without it, so every ship has it from the start (#72).
 - **A fuel cell bought during a game comes empty.** A session starts with every fitted cell full (unless `--fuel` says otherwise). One that's taken out takes the gas that no longer fits. The shipyard can still sell gas with it.
 
+- **A player is recognized by a crew id** (#155, decided on 2026-12-28). For now it's a random id made on the first start and kept on that computer in `user://crew_id.txt`, apart from the look and the settings. The Steam account replaces it once Steam is in. Waiting for Steam was the alternative.
+- **Someone who changes computers or loses the file gets a new id, and the Captain can let them take their old place in the crew** (#155), instead of locking them out. That comes with locked saves, so nothing offers it yet.
+- **Only the host learns a player's crew id** (#155), so crewmates can't copy it from each other. The player sends it before the host lets them in, and a second player with one that's already aboard is refused and told why. So someone whose connection just dropped may have to wait until the host notices before coming back. This isn't protection against cheating. `tools/session_test.sh` covers it.
 - **Settings belong to the computer, not the crew** (#80). The `Settings` autoload keeps them in `user://settings.json`, apart from the crew look, and nothing about them is sent to other players. Esc opens them in a session, where it used to only free the mouse.
 - **The field of view goes from 70 to 110 degrees** (#94), 80 by default. It stopped at 100 until the crew asked for more in the second playtest on 2026-12-27.
 - **UI scale grows with the window.** 100% covers the same share of any 16:9 window from 1280×720 up, so text no longer shrinks at higher resolutions. It never leaves the menus less room than 853×480, so the biggest scale does less in small windows.
@@ -339,7 +342,6 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 
 - Which grips feel natural on a mouse?
 - How much information belongs on the bridge versus at the failing machine?
-- How is a player recognized as the same crew member across sessions? A Steam ID works once GodotSteam is in, but LAN/ENet testing needs a stand-in such as a local profile.
 - Which voice transport: Steam voice through GodotSteam, or Godot's own microphone capture with Opus over the game's connection? It has to work over LAN/ENet for testing.
 - What does the base bridge console show before the sensor upgrades? The M2 console shows the recycler alarm, the affected compartment, the fault and the cabin air with the time left. Some of that may move behind the oxygen reader upgrade, and per-crew air could be what the upgrade adds.
 - What happens to a locked save if a crew member stops playing? Is it stuck, or can the crew retire or replace them?

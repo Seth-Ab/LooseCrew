@@ -180,7 +180,7 @@ This follows the rules the ship already uses: the host decides, and changes go o
 - **A loaded room is checked like a loaded look.** Anything invalid goes to the stash. A piece this version of the game doesn't know stays in the save, unseen.
 - **Knocked** is a flag on the entry. The host picks which pieces, and each peer draws them crooked.
 
-The save keeps this for each crew member. It must be keyed to the member and not to their network id, which changes every session. How to recognize a member is already an open question in PLAN.md.
+The save keeps this for each crew member. It must be keyed to the member and not to their network id, which changes every session. The crew id does that (#155, in PLAN.md).
 
 ```text
 room      which of the three rooms is theirs
