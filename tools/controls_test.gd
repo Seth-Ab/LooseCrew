@@ -6,9 +6,15 @@ extends SceneTree
 ##
 ## It doesn't use class names, because a -s script compiles before the autoloads exist.
 
-const LIMIT_S := 25.0
+const LIMIT_S := 25.0  # For one step.
+# For another player's word, which can come after dozens of their steps: 20 s of them with
+# --latency=120. Longer than LIMIT_S, so whoever is stuck says so before the others give up.
+const TOLD_LIMIT_S := 60.0
 const STEP_PIXELS := 45.0  # TurnControl.PIXELS_PER_STEP, checked below.
 const STAND_BACK := 1.0
+# How far the view may be off after a physics tick has worked the same angle out again: it
+# comes back rounded, and half a turn as PI or -PI. A turn by one pixel is 25 times this.
+const SAME_ANGLE := 0.0001
 
 var _role := OS.get_environment("ROLE")
 var _port := OS.get_environment("PORT").to_int()
@@ -219,10 +225,8 @@ func _work_all(gripping: bool) -> void:
 		await _settled(control)
 	var key := _control("Key")
 	await _go_to("Key", gripping)
+	await _half_turn(where)
 	var was: int = key.value
-	await _hold("Key", func() -> void: await _seconds(0.3))
-	await _settled("Key")
-	_check(key.value == was, "half a turn doesn't turn the key %s" % where)
 	await _hold("Key", func() -> void: await _seconds(0.9))
 	await _settled("Key")
 	_check(key.value == 1 - was and key.holder == 0, "holding E turns the key once %s: %s" % [where, key.describe()])
@@ -240,7 +244,7 @@ func _work_all(gripping: bool) -> void:
 		var goal: int = posmod(was + pair[1], control.steps)
 		_check(control.value == goal and is_equal_approx(control._at, control._hand), "%s follows the mouse at once %s" % [pair[0], where])
 		_check(control._host_value == was, "before the host has answered")
-		_check(_player.rotation.y == yaw and _player._head.rotation.x == pitch, "the view stays still %s" % where)
+		_check(_turned_from(yaw, pitch) < SAME_ANGLE, "the view stays still %s: it turned by %f" % [where, _turned_from(yaw, pitch)])
 		_check(not gripping or _player.is_gripping(), "still grips")
 		# Late answers mustn't pull it back.
 		var steady := true
@@ -251,7 +255,7 @@ func _work_all(gripping: bool) -> void:
 		_e(false)
 		await _until(func() -> bool: return _player.turning() == null and control.holder == 0, "to let go of the %s" % pair[0])
 		_player._mouse_moved(Vector2(20, 0))
-		_check(control.value == goal and _player.rotation.y != yaw, "the mouse turns the view again")
+		_check(control.value == goal and _turned_from(yaw, pitch) > SAME_ANGLE, "the mouse turns the view again")
 	# The ends: the dial stops, and the wheel goes round (it went from 0 to 8 above).
 	if gripping:
 		await _go_to("Dial", true)
@@ -263,6 +267,33 @@ func _work_all(gripping: bool) -> void:
 			await _mouse(6))
 		await _settled("Dial")
 		_grip(false)
+
+
+## Lets go of the key halfway, which must not turn it. The key turns by this peer's clock
+## from when E goes down, so this doesn't wait for the host's answer first: with simulated
+## latency that alone can take half as long as the key does. On a busy computer this process
+## can also stall while E is down, for so long that the key is right to turn. That hold says
+## nothing about letting go early, so it's undone and tried again.
+func _half_turn(where: String) -> void:
+	var key := _control("Key")
+	for i in 5:
+		var was: int = key.value
+		var from := Time.get_ticks_msec()
+		_e(true)
+		await _until(func() -> bool: return _player._hold_target == key, "to take hold of the Key")
+		await _seconds(0.3)
+		_e(false)
+		await _until(func() -> bool: return _player._hold_target == null, "to let go of the Key")
+		var held_ms := Time.get_ticks_msec() - from  # From before E went down to after it came up.
+		await _settled("Key")
+		if held_ms < key.HOLD_MS:
+			_check(key.value == was, "half a turn doesn't turn the key %s (%d ms)" % [where, held_ms])
+			return
+		print("CHECK stalled: held the key for %d ms" % held_ms)
+		if key.value != was:
+			await _hold("Key", func() -> void: await _seconds(0.9))
+			await _settled("Key")
+	_check(false, "a hold shorter than %d ms in 5 tries" % key.HOLD_MS)
 
 
 func _race() -> void:
@@ -331,6 +362,13 @@ func _go_to(control: String, gripping := false) -> void:
 	var target := _control(control)
 	var at := Vector3(target.global_position.x, 0.05, target.global_position.z - STAND_BACK)
 	_player._bot_look_from(at, target)
+	# The controls are so close together that the view glides from one to the next (a
+	# TickSmoother takes only a longer way for a teleport). E goes by what the view shows, so
+	# until it's there E would work the control before.
+	for i in 3:
+		await physics_frame
+	for i in 2:
+		await process_frame
 	if gripping:
 		_grip(true)
 		await _until(_player.is_gripping, "to grip at the %s" % control)
@@ -353,6 +391,11 @@ func _settled(control: String) -> void:
 
 func _control(what: String) -> Node:
 	return _panel.get_node(what)
+
+
+## How far the view has turned since it was at this yaw and pitch, in radians.
+func _turned_from(yaw: float, pitch: float) -> float:
+	return maxf(absf(angle_difference(yaw, _player.rotation.y)), absf(_player._head.rotation.x - pitch))
 
 
 func _values() -> Array:
@@ -387,7 +430,7 @@ func _tell(word: String) -> void:
 
 
 func _told(word: String) -> void:
-	await _until(_player._bot_told.bind(word), "\"%s\"" % word)
+	await _until(_player._bot_told.bind(word), "\"%s\"" % word, TOLD_LIMIT_S)
 
 
 func _check(ok: bool, what: String) -> void:
@@ -396,11 +439,11 @@ func _check(ok: bool, what: String) -> void:
 		print("  FAILED: %s" % what)
 
 
-func _until(true_when: Callable, what: String) -> void:
-	var deadline := Time.get_ticks_msec() + LIMIT_S * 1000.0
+func _until(true_when: Callable, what: String, limit_s := LIMIT_S) -> void:
+	var deadline := Time.get_ticks_msec() + limit_s * 1000.0
 	while not true_when.call():
 		if Time.get_ticks_msec() > deadline:
-			_check(false, "waited %.0f s for %s" % [LIMIT_S, what])
+			_check(false, "waited %.0f s for %s" % [limit_s, what])
 			_finish()
 			await create_timer(60.0).timeout  # quit() comes first.
 		await process_frame
