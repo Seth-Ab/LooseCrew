@@ -250,7 +250,7 @@ func _find_portals() -> void:
 	for data: Dictionary in V2Layout.data.doors:
 		var place := V2Layout.door_place(data)
 		var top: float = data.height
-		if data.opens == "always":  # Up to the ceiling.
+		if data.closes == "never":  # Up to the ceiling.
 			top = minf(V2Layout.top_y(data.from), V2Layout.top_y(data.to)) - V2Layout.floor_y(data.from)
 		var side: Vector3 = place.basis.x * (data.width / 2.0 + MARGIN)
 		_add_portal(data.from, data.to, place.origin - side - Vector3.UP * MARGIN, place.origin + side + Vector3.UP * (top + MARGIN),

@@ -1,23 +1,23 @@
 class_name V2Doors
 extends Node3D
 ## The doors of the Jerry-Rig v2 (docs/SHIP_V2.md, Doors): one V2Door in every framed doorway of
-## the layout, built when the ship loads, in the layout's order. Two kinds:
-##   - By itself: opens while someone is near on either side, and closes behind them.
-##   - By hand: a tap of E opens or closes it, also with something in hand, and it stays so.
+## the layout, built when the ship loads, in the layout's order. A tap of E opens or closes
+## it, also with something in hand, and walking past never does. Two kinds:
+##   - Those that close by themselves, once nobody is near. Whoever could reach one is near, so
+##     it waits for whoever opened it.
+##   - Those that stay as they were left.
 ##
 ## Authority: the host owns which doors are open, and sends all of them in one reliable RPC on
 ## every change, and to a peer when it connects. Nothing closes while a player, a loose item, a
 ## hose, a hook's line or two linked crewmates are in the doorway. If something gets in while
 ## the leaves are moving, the host opens the door again.
 ##
-## A player's own peer doesn't wait for the host: a door opens at once for its own player who
-## comes near, and for a tap of E, until the host has answered.
+## A player's own peer doesn't wait for the host: a door moves at once for their tap of E, until
+## the host has answered.
 
-## How near someone has to be, from the wall and to the side of the opening. At 5 m/s the door
-## is open before they get there.
+## Someone's eyes this close to the opening or its frame keep it from closing by itself. It has
+## to be more than E reaches (Player.REACH), or a door could close before they get to it.
 const NEAR := 2.2
-const NEAR_ASIDE := 0.8
-const NEAR_BELOW := 1.0
 ## How long after the last one has gone it closes.
 const LINGER_S := 0.6
 ## How far from the player's eyes the host lets a door be worked. It sees players a little late.
@@ -42,15 +42,14 @@ static func find(tree: SceneTree) -> V2Doors:
 func _ready() -> void:
 	add_to_group("v2_doors")
 	for data: Dictionary in V2Layout.data.doors:
-		if data.opens == "always":
+		if data.closes == "never":
 			continue
 		var door := V2Door.new()
 		door.setup(data)
 		door.worn = [data.from, data.to].any(_is_dressed)
 		door.name = "%sTo%s%d" % [data.from.to_pascal_case(), data.to.to_pascal_case(), doors.size() + 1]
 		add_child(door)
-		if door.by_hand:
-			door.body.used.connect(_use.bind(doors.size()))
+		door.body.used.connect(_use.bind(doors.size()))
 		doors.append(door)
 		_alone.append(0.0)
 	multiplayer.peer_connected.connect(_on_peer_connected)
@@ -97,11 +96,12 @@ func host_set(number: int, open: bool) -> bool:
 		return true
 	if not open and not doors[number].is_clear(V2Door.HOST_CLEARANCE):
 		return false
+	_alone[number] = 0.0
 	_apply_state.rpc(_state ^ (1 << number))
 	return true
 
 
-## Host only. For tests: those that open by themselves close again in a session.
+## Host only. For tests: those that close by themselves do so again in a session.
 func host_set_all(open: bool) -> void:
 	for i in doors.size():
 		host_set(i, open)
@@ -114,9 +114,9 @@ func _host_tick(delta: float) -> void:
 		if not is_open(i):
 			# On its way, and something got in.
 			if not door.is_shut() and not door.is_clear(V2Door.HOST_CLEARANCE) \
-					or not door.by_hand and people.any(_is_near.bind(door)):
+					or door.opens_itself and people.any(_is_near.bind(door)):
 				host_set(i, true)
-		elif not door.by_hand:
+		elif door.closes_itself:
 			_alone[i] = 0.0 if people.any(_is_near.bind(door)) else _alone[i] + delta
 			if _alone[i] > LINGER_S:
 				host_set(i, false)
@@ -137,7 +137,7 @@ func _rpc_ask(number: int, open: bool, ask: int) -> void:
 	var sender := multiplayer.get_remote_sender_id()
 	var peer := sender if sender != 0 else multiplayer.get_unique_id()
 	var player := Player.find(get_tree(), peer)
-	if number < 0 or number >= doors.size() or not doors[number].by_hand or player == null or player.is_blacked_out() \
+	if number < 0 or number >= doors.size() or player == null or player.is_blacked_out() \
 			or doors[number].distance_to(player.global_position + Vector3.UP * EYE_HEIGHT) > HOST_REACH \
 			or not host_set(number, open):
 		print("[door] denied %d door %d" % [peer, number])
@@ -152,7 +152,7 @@ func _on_peer_connected(peer_id: int) -> void:
 
 # --- Every peer ------------------------------------------------------------------------------
 
-## A tap of E on a door for hands. It moves at once here, and goes back if the host says no.
+## A tap of E on a door. It moves at once here, and goes back if the host says no.
 func _use(number: int) -> void:
 	if not Network.is_in_session():
 		return
@@ -211,16 +211,12 @@ func _move_doors() -> void:
 		var open := is_open(i)
 		if _mine.has(i):
 			open = _mine[i][0]
-		elif not doors[i].by_hand and not open:
+		elif doors[i].opens_itself and not open:
 			open = me != null and _is_near(me, doors[i])
 		doors[i].open = open
 
 
-## Whether someone stands or drifts close enough for a door to open by itself: in one of its
-## two rooms, and not on the other deck.
+## Whether someone's eyes are close to a door, in one of its two rooms.
 func _is_near(player: Player, door: V2Door) -> bool:
-	var feet := door.to_local(player.global_position)
-	if absf(feet.z) > NEAR or absf(feet.x) > door.width / 2.0 + NEAR_ASIDE or feet.y < -NEAR_BELOW or feet.y > door.height:
-		return false
-	var at := Vector2(player.global_position.x, player.global_position.z)
-	return Geometry2D.is_point_in_polygon(at, V2Layout.outline(door.from)) or Geometry2D.is_point_in_polygon(at, V2Layout.outline(door.to))
+	var eyes := player.global_position + Vector3.UP * EYE_HEIGHT
+	return door.distance_to(eyes) < NEAR and V2Layout.room_of(eyes) in [door.from, door.to]

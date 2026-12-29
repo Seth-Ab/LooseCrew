@@ -57,7 +57,10 @@ const V2 := {
 	"suit": [Vector3(-1.35, 1.62, -16.85), Vector3(2.2, 1.32, -19.8), 68.0, Vector3(0.4, 0, -19.6), 140.0],
 	"suit-airlock": [Vector3(2.2, 1.58, -18.6), Vector3(-4.54, 1.38, -17.92), 68.0, Vector3(-0.6, 0, -19.4), 110.0],
 	"breakers-bow": [Vector3(2.85, 1.55, -17.1), Vector3(4.85, 1.25, -17.35), 68.0, Vector3(4.2, 0, -17.1), 180.0],
+	# A door that closes by itself, and beyond the ladder the one to the parts store, which doesn't.
+	"door-worn": [Vector3(-4.1, 1.6, -5.6), Vector3(-5.6, 1.15, -4.2), 68.0, Vector3(-4.7, 0, -2.0), 0.0],
 	# Plain blocks still.
+	"door-plain": [Vector3(-1.1, 1.6, -15.7), Vector3(0.1, 1.15, -13.9), 68.0, Vector3(1.5, 0, -15), 90.0],
 	"fore": [Vector3(-4.65, 1.6, -15.2), Vector3(3, 1.4, -15), 68.0, Vector3(0, 0, -15), 0.0],
 	"hold": [Vector3(-2.6, 1.6, 9.8), Vector3(0.8, 2.2, -3), 68.0, Vector3(0, 0, 2), 0.0],
 	"engine": [Vector3(-5.2, 1.6, 13.6), Vector3(1.5, 2.6, 21), 68.0, Vector3(-3, 0, 17), 0.0],
@@ -79,7 +82,7 @@ const OUTSIDE_FOV := 34.0
 const SETTLE_FRAMES := 40
 const PERF_VIEWS: Array[String] = ["engine", "corridor", "menu"]
 const V2_PERF_VIEWS: Array[String] = ["pass", "term", "closet", "passage-fore", "passage-aft", "suit", "airlock", "suit-airlock", "breakers-bow", "hold", "engine"]
-## Doors worked by hand that stay open in these pictures.
+## Doors that are open in these pictures. All others are closed.
 const V2_OPEN: Array[Array] = [["port", "breakers_port"], ["suit", "breakers_bow"]]
 const PERF_WARM_UP_MS := 700
 const PERF_MS := 3000
@@ -193,10 +196,13 @@ func _look(view: String) -> void:
 		if _crew:
 			_crew.position = from[3]
 			_crew.rotation.y = deg_to_rad(from[4])
-		# Keep the automatic inner airlock door open when looking into the airlock from the suit room.
+		# Open the airlock's inner door (and stand near it so it doesn't close by itself) for suit-airlock.
 		var host_player: Node3D = root.get_node_or_null("Main/Players/1")
+		var doors := root.get_node("Main/World/Doors")
+		var airlock_door: int = doors.number_of("suit", "airlock")
 		if host_player:
 			host_player.global_position = Vector3(-2.6, 0.05, -17.95) if view == "suit-airlock" else root.get_node("Main/World/SpawnPoints/Spawn1").global_position
+		doors.host_set(airlock_door, view == "suit-airlock")
 	elif ROOMS.has(view):
 		_camera.fov = ROOM_FOV
 		_camera.look_at_from_position(ROOMS[view][0], ROOMS[view][1])

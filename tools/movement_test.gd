@@ -2036,7 +2036,7 @@ func _phase_doorways(_delta: float) -> bool:
 		match _d.stage:
 			"settle":
 				if door.size() > 4 and door[4] and _phase_t - _d.settle_t > 0.1 and not _d.used:
-					_d.used = true  # A door that's opened by hand is right ahead.
+					_d.used = true  # A door is right ahead.
 					_press_e.call_deferred()
 				if _phase_t - _d.settle_t > (0.6 if _d.used else 0.3) and absf(_player.velocity.y) < 0.01:
 					_d.floor_y = pos.y
@@ -2120,7 +2120,7 @@ func _from_layout(world: Dictionary) -> Dictionary:
 			if _layout.room_at(on, at - way * 0.7) == door.from and _layout.room_at(on, at + way * 0.7) == door.to:
 				var from: Vector2 = at - way * 0.7
 				out.v2_doorways.append(["%s to %s" % [door.from, door.to],
-					Vector3(from.x, _layout.floor_y(door.from) + 0.05, from.y), atan2(-way.x, -way.y), 1.4, door.opens == "hand"])
+					Vector3(from.x, _layout.floor_y(door.from) + 0.05, from.y), atan2(-way.x, -way.y), 1.4, door.closes != "never"])
 				break
 	out.routes = _v2_routes()
 	return out
@@ -2132,9 +2132,10 @@ func _v2_routes() -> Dictionary:
 	var start: Array = [Vector3(-3.7, 5.1, -19.6), Vector3(0, CREW_EYES, -16.9), Vector3(0, CREW_EYES, -15.2), Vector3(0, CREW_EYES, -10.3)]
 	var to_crew: Array = start + [Vector3(-2.7, CREW_EYES, -10.1), Vector3(-2.9, CREW_EYES, -7.5)]
 	var crew := to_crew + [Vector3(-4.65, CREW_EYES, -6.1), Vector3(-4.65, CREW_EYES, 10.1), Vector3(-3.9, CREW_EYES, 11.8),
-		Vector3(-3.8, CREW_EYES, 13.4), {"over": Vector3(-3.0, 6.7, _aft_edge("observation"))}, Vector3(-2.3, 5.6, 18.0)]
+		Vector3(-3.8, CREW_EYES, 14.2), {"over": Vector3(-3.0, 6.7, _aft_edge("observation"))}, Vector3(-2.3, 5.6, 18.0)]
 	var to_main := to_crew + [Vector3(-4.9, CREW_EYES, -7.3), Vector3(-4.7, 5.7, -8.5), Vector3(-4.7, MAIN_EYES, -8.5)]
 	var engine_port: Array = [Vector3(-4.7, MAIN_EYES, 10.1), Vector3(-3.6, MAIN_EYES, 11.8), Vector3(-2.5, 1.7, 16.8)]
+	# In the workshop there's no rail at the hold's door: that one is opened while drifting.
 	return {
 		"the crew deck, port side": crew,
 		"the crew deck, starboard side": start.slice(0, 1).map(_mirrored) + crew.slice(1).map(_mirrored),
@@ -2142,7 +2143,7 @@ func _v2_routes() -> Dictionary:
 		"the main deck, starboard side": to_main + [Vector3(-4.6, MAIN_EYES, -14.65), Vector3(4.6, MAIN_EYES, -14.85)]
 			+ engine_port.map(_mirrored),
 		"the workshop and the hold": to_main + [Vector3(-4.6, MAIN_EYES, -10.2), Vector3(-2.9, MAIN_EYES, -9.2),
-			Vector3(0, MAIN_EYES, -7.2), Vector3(-1.9, 2.0, 9.4), Vector3(0.8, MAIN_EYES, 12.0),
+			Vector3(-0.6, MAIN_EYES, -6.0), Vector3(-1.9, 2.0, 9.4), Vector3(0.8, MAIN_EYES, 12.0),
 			Vector3(0, MAIN_EYES, 13.7), Vector3(-1.1, 1.7, 15.6)],
 	}
 
@@ -2420,17 +2421,24 @@ func _phase_rail_ride(_delta: float, deck: String, back: bool) -> bool:
 
 ## Along a route and back: hold a rail, look at the next place, push off at full charge,
 ## and near it hold the closest rail in sight. A pulse helps out when the push falls short.
+## A closed door on the way is opened with E, from the rail or while drifting up to it, and the
+## push goes through its middle. Whoever ends up too far off, or on the wrong side, tries again,
+## more exactly, and then from the stop before.
 func _phase_travel(_delta: float, route: Array) -> bool:
 	const NEAR := 1.0
+	const OFF_STOP := 1.5
 	const PULSES := 2
+	const TRIES := 6
 	if _d.is_empty():
 		_set_gravity(false)
 		_d.stops = route
 		_d.i = 0
 		_d.back = false
 		_d.pulses = 0
+		_d.opened = 0
 		_d.leg_pulses = 0
-		_d.speeds = 0.0
+		_d.tries = 0
+		_d.furthest = 0
 		_teleport(route[0] - Vector3.UP * (_camera.global_position.y - _player.global_position.y), 0.0, 0.0)
 		_stage("take")
 	var eyes := _camera.global_position
@@ -2439,12 +2447,19 @@ func _phase_travel(_delta: float, route: Array) -> bool:
 	_d.waiting = "%s, on the way to stop %d at %s, at %s" % [_d.stage, _d.i, _fmt(stop), _fmt(eyes)]
 	match _d.stage:
 		"take":
-			var near := _nearest_rail(eyes)
+			if Input.is_action_pressed("push"):
+				Input.action_release("push")  # A tick before the grip, or that would be a push off the rail.
+				return false
+			if _player.is_gripping():
+				if _player._grip_rail == null:
+					return _fail("took a surface instead of a rail at %s" % _fmt(_player._grip_point))
+				_stage("rest")
+				return false
+			# Once through a doorway, not one that's back on the other side of it.
+			var near := _nearest_rail(eyes, Vector3.INF if _doorway_between(eyes, stop) else stop)
 			if near.distance_to(eyes) > P.REACH - 0.05:
 				var arriving: bool = _player.velocity.length() > 0.5 and _player.velocity.dot(stop - eyes) > 0.0
-				if Input.is_action_pressed("push"):
-					Input.action_release("push")
-				elif _player._thruster_timer <= 0.0 and not arriving:
+				if _player._thruster_timer <= 0.0 and not arriving:
 					if _d.leg_pulses == PULSES or eyes.distance_to(stop) < 0.2:
 						return _fail("no rail in reach at %s, by stop %d (%s)" % [_fmt(eyes), _d.i, _fmt(stop)])
 					_look_from_to(eyes, stop)
@@ -2452,21 +2467,30 @@ func _phase_travel(_delta: float, route: Array) -> bool:
 					_d.leg_pulses += 1
 					_d.pulses += 1
 				return false
-			Input.action_release("push")
 			_look_from_to(eyes, near)
 			Input.action_press("grip")
-			if _player.is_gripping():
-				if _player._grip_rail == null:
-					return _fail("took a surface instead of the rail at %s" % _fmt(near))
-				_stage("rest")
-			elif t > 6.0:
+			if t > 6.0:
 				return _fail("couldn't take the rail at %s from %s" % [_fmt(near), _fmt(eyes)])
 		"rest":
 			if not _player.is_gripping():
 				return _fail("lost the grip at stop %d" % _d.i)
 			if t > 0.3 and _player.velocity.length() < 0.5:
+				if eyes.distance_to(stop) > OFF_STOP or _doorway_between(eyes, stop):
+					_d.tries += 1
+					if _d.tries == TRIES:
+						return _fail("only got to %s, not to stop %d (%s)" % [_fmt(eyes), _d.i, _fmt(stop)])
+					if _d.tries % 2 == 0 and _d.stops[_d.i - 1] is Vector3:
+						_d.i -= 1
+						stop = _d.stops[_d.i]
+					_look_from_to(eyes, _way_through(eyes, stop))
+					Input.action_press("push")
+					_stage("charge")
+					return false
+				if _d.i > _d.furthest:
+					_d.furthest = _d.i
+					_d.tries = 0
 				if _d.i == _d.stops.size() - 1:
-					print("  %s in %.1f s, %d stops, %d pulses" % ["back" if _d.back else "there", _phase_t - _d.get("turned", 0.0), _d.i + 1, _d.pulses])
+					print("  %s in %.1f s, %d stops, %d pulses, %d doors opened so far" % ["back" if _d.back else "there", _phase_t - _d.get("turned", 0.0), _d.i + 1, _d.pulses, _d.opened])
 					if _d.back:
 						return true
 					_d.back = true
@@ -2474,39 +2498,92 @@ func _phase_travel(_delta: float, route: Array) -> bool:
 					_d.stops = route.duplicate()
 					_d.stops.reverse()
 					_d.i = 0
+					_d.furthest = 0
 					return false
 				_d.i += 1
 				var aim: Variant = _d.stops[_d.i]
 				if aim is Dictionary:
 					_d.i += 1
 					aim = aim.over
-				_look_from_to(eyes, aim)
+				_look_from_to(eyes, _way_through(eyes, aim))
 				Input.action_press("push")
 				_stage("charge")
 		"charge":
-			if t > P.CHARGE_TIME_S:
+			if not _open_ahead(stop) and t > P.CHARGE_TIME_S:
 				Input.action_release("push")
 				_d.leg_pulses = 0
 				_stage("fly")
 		"fly":
+			_open_ahead(stop)
 			if t > 0.1:
 				Input.action_release("grip")
 				var to := stop - eyes
-				if to.length() < NEAR or t > 0.4 and (_player.velocity.length() < 0.5 or to.dot(_player.velocity) < 0.0):
+				if to.length() < (NEAR if _d.tries == 0 else NEAR / 2.0) and not _doorway_between(eyes, stop) or t > 0.4 and (_player.velocity.length() < 0.5 or to.dot(_player.velocity) < 0.0):
 					_stage("take")
 	return false
 
 
+## The doorway that leads from one place to the other, with a door in it or not: one of the
+## layout's, or {}.
+func _doorway_between(from: Vector3, to: Vector3) -> Dictionary:
+	var best := {}
+	var near := INF
+	var rooms := [_layout.room_of(from), _layout.room_of(to)]
+	for door: Dictionary in _layout.data.doors:
+		if rooms == [door.from, door.to] or rooms == [door.to, door.from]:
+			var at := Vector3(door.x, from.y, door.z)
+			var off := at.distance_to(Geometry3D.get_closest_point_to_segment(at, from, to))
+			if off < near:
+				near = off
+				best = door
+	return best
+
+
+## Where to push off to: the next place, or the middle of the doorway that leads there. From
+## higher up that's steeper, so that the head is under its top by the time the body is at the
+## wall. The feet may then slide over the floor.
+func _way_through(from: Vector3, to: Vector3) -> Vector3:
+	const HEAD := 0.4  # The eyes under the top of a doorway.
+	const BODY := 0.5
+	var door := _doorway_between(from, to)
+	if door.is_empty():
+		return to
+	var place: Transform3D = _layout.door_place(door)
+	var here := place.affine_inverse() * from
+	var out := absf(here.z)
+	var fall := maxf(here.y - (door.height - HEAD), 0.0) / maxf(out - BODY, 0.15) * out
+	return place.origin + Vector3.UP * maxf(here.y - fall, 0.3)
+
+
+## A tap of E on a closed door that's in reach, between here and `stop`. True until it's open.
+func _open_ahead(stop: Vector3) -> bool:
+	var target: Object = _player.interact_target()
+	if _d.get("door") and _d.door.is_moving():
+		return true
+	if target == null or not "door" in target:
+		return false
+	var door: Node3D = target.door
+	if door.open or door.to_local(_camera.global_position).z * door.to_local(stop).z > 0.0:
+		return false
+	if _phase_t - _d.get("tapped", -INF) > 0.3:
+		_d.tapped = _phase_t
+		_d.door = door
+		_d.opened += 1
+		_press_e.call_deferred()
+	return true
+
+
 ## The closest place on a rail to `eyes` that nothing is in front of, or somewhere far off.
 ## Whoever drifts past a corner reaches a tick or two later, so nothing may be in front then either.
-func _nearest_rail(eyes: Vector3) -> Vector3:
+## With `beside`, no doorway may be between that and the rail.
+func _nearest_rail(eyes: Vector3, beside := Vector3.INF) -> Vector3:
 	var best := Vector3.INF
 	var space := _player.get_world_3d().direct_space_state
 	for rail: Node3D in root.get_node("Main/World/Rails").get_children():
 		var at: Vector3 = rail.closest_point(eyes)
 		if rail.ring_radius == 0.0:  # Not at its very end, where a moving hand just misses it.
 			at += (rail.global_position - at).limit_length(0.15)
-		if eyes.distance_to(at) >= eyes.distance_to(best):
+		if eyes.distance_to(at) >= eyes.distance_to(best) or beside != Vector3.INF and _doorway_between(at, beside):
 			continue
 		var seen := true
 		for from: Vector3 in [eyes, eyes + _player.velocity * 2.0 / 60.0]:

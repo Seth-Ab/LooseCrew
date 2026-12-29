@@ -9,8 +9,7 @@ extends Node3D
 ## anyone or anything: while something is in the doorway as this peer sees it, the leaves go
 ## back. The host then opens the door for everybody (V2Doors).
 ##
-## A door for hands is worked with E on a leaf, or on either side's frame when it's open. One
-## that opens by itself has nothing to use.
+## It's worked with E on a leaf, or on either side's frame when it's open.
 ##
 ## Its origin is on the floor in the middle of the wall, X along the wall and Z through it.
 
@@ -37,7 +36,7 @@ const HAND_ROOM := 0.05
 const IN_THE_WAY := 2 | 4
 
 
-## What E finds on a door for hands.
+## What E finds on a door.
 class Handle extends StaticBody3D:
 	signal used
 	var door: V2Door
@@ -60,7 +59,11 @@ var from := ""
 var to := ""
 var width := 1.0
 var height := 2.2
-var by_hand := false
+## Whether it closes by itself once nobody is near, or stays as it was left.
+var closes_itself := false
+## Whether it opens for whoever comes near, too. None does: the crew found that annoying in the
+## passages. It's here for an upgrade, which sets it on every peer alike.
+var opens_itself := false
 ## Whether a room beside it is finished, so that it's built with WornKit. Set it before the
 ## door is in the tree.
 var worn := false
@@ -73,8 +76,7 @@ var open := false:
 			set_process(true)
 ## How far it is: 0 closed, 1 open.
 var openness := 0.0
-## The Handle of a door for hands, or a plain body.
-var body: StaticBody3D
+var body: Handle
 
 var _was := 0.0  # openness a physics tick ago.
 var _drawn := -1.0
@@ -87,24 +89,20 @@ func setup(door: Dictionary) -> void:
 	to = door.to
 	width = door.width
 	height = door.height
-	by_hand = door.opens == "hand"
+	closes_itself = door.closes == "itself"
 	transform = V2Layout.door_place(door)
 
 
 func _ready() -> void:
-	if by_hand:
-		body = Handle.new()
-		body.door = self
-	else:
-		body = StaticBody3D.new()
+	body = Handle.new()
+	body.door = self
 	body.name = "Body"
 	body.collision_layer = 1
 	body.collision_mask = 0
 	add_child(body)
 	for side: float in [-1.0, 1.0]:
 		_build_leaf(side)
-	if by_hand:
-		_build_posts()
+	_build_posts()
 	jump(open)
 
 
@@ -258,16 +256,19 @@ func _build_leaf(side: float) -> void:
 
 func _plain_leaf(side: float, size: Vector3, title: String) -> Node3D:
 	var kit := ShipKit.new()
-	kit.block("bone" if by_hand else "slate", size, Transform3D.IDENTITY, 0.008)
-	# A handle on the ones for hands, a dark edge on the others.
+	kit.block("slate" if closes_itself else "bone", size, Transform3D.IDENTITY, 0.008)
+	# A handle, and a dark edge on the ones that close by themselves.
 	for face: float in [-1.0, 1.0]:
-		var at := Vector3(-side * (size.x / 2.0 - (0.09 if by_hand else 0.05)), PLATE_Y - height / 2.0 if by_hand else 0.0, face * DEPTH / 2.0)
-		kit.block("dark", Vector3(0.05, 0.34, 0.03) if by_hand else Vector3(0.06, height, 0.012), Transform3D(Basis.IDENTITY, at), 0.004)
+		var handle := Vector3(-side * (size.x / 2.0 - (0.16 if closes_itself else 0.09)), PLATE_Y - height / 2.0, face * DEPTH / 2.0)
+		kit.block("bone" if closes_itself else "dark", Vector3(0.05, 0.34, 0.03), Transform3D(Basis.IDENTITY, handle), 0.004)
+		if closes_itself:
+			var edge := Vector3(-side * (size.x / 2.0 - 0.05), 0.0, face * DEPTH / 2.0)
+			kit.block("dark", Vector3(0.06, height, 0.012), Transform3D(Basis.IDENTITY, edge), 0.004)
 	return kit.build(title)
 
 
-## Bone with a handle for hands, bare gray with a striped edge if it opens by itself. What's on
-## it stays within the wall's thickness, or it would show through the wall when the door opens.
+## Bone, or bare gray with a striped edge if it closes by itself, with a handle. What's on it
+## stays within the wall's thickness, or it would show through the wall when the door opens.
 func _worn_leaf(side: float, size: Vector3, title: String) -> Node3D:
 	const PROUD := 0.02
 	var kit := WornKit.new((from + to).hash() % 1000 + (1 if side < 0.0 else 2))
@@ -281,16 +282,15 @@ func _worn_leaf(side: float, size: Vector3, title: String) -> Node3D:
 		var middle := -inner * OVERLAP / 2.0
 		var low := 0.62
 		var high := height - low - 0.12
-		for part: Array in [[low, -height / 2.0 + 0.04 + low / 2.0, "ash"], [high, height / 2.0 - 0.04 - high / 2.0, "bone" if by_hand else "ash"]]:
+		for part: Array in [[low, -height / 2.0 + 0.04 + low / 2.0, "ash"], [high, height / 2.0 - 0.04 - high / 2.0, "ash" if closes_itself else "bone"]]:
 			plate.y = part[0]
 			var at := on * ShipKit.at(middle, part[1], 0)
 			kit.plate(part[2], plate, at, PROUD)
 			kit.bolts(at * ShipKit.at(0, 0, PROUD), plate, 0.05, 0.011)
-		if by_hand:
-			var handle := on * ShipKit.at(inner * (size.x / 2.0 - OVERLAP - 0.09), PLATE_Y - height / 2.0, PROUD)
-			kit.plate("gun", Vector2(0.08, 0.4), handle, 0.006)
-			kit.block("iron", Vector3(0.034, 0.3, 0.02), handle * ShipKit.at(0, 0, 0.018), 0.42, 0.45)
-		else:
+		var handle := on * ShipKit.at(inner * (size.x / 2.0 - OVERLAP - (0.19 if closes_itself else 0.09)), PLATE_Y - height / 2.0, PROUD)
+		kit.plate("gun", Vector2(0.08, 0.4), handle, 0.006)
+		kit.block("iron", Vector3(0.034, 0.3, 0.02), handle * ShipKit.at(0, 0, 0.018), 0.42, 0.45)
+		if closes_itself:
 			if inner > 0.0 and width > 2.0:  # So tall that there's hardly room for a sign over it.
 				kit.stencil(V2Layout.title(from if face > 0.0 else to).to_upper(), on * ShipKit.at(middle, 1.75 - height / 2.0, PROUD), 0.2)
 			kit.hazard(Vector2(0.07, high - 0.1), on * ShipKit.at(inner * (size.x / 2.0 - OVERLAP - 0.09), height / 2.0 - 0.04 - high / 2.0, PROUD))

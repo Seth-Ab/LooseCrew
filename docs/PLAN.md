@@ -333,25 +333,35 @@ The work has six stages. A ticket is filed when its stage is about to start, and
 
 - **First part, 2026-12-29, one player alone:** the ship looks good, but the hold, the cabins and the engine room feel a little small. They were smaller than in the pictures, so 2D made the hull 1.15 times as big and gave those rooms most of the space ([the sizes](./SHIP_V2.md#bigger-after-the-first-walk)).
 - **Second walk, 2026-12-29, the same player alone, on the bigger ship:** much better, more roomy, and the size is right. One change asked for: a slightly smaller observation deck, so that the gas column and the rest of the engine room fit better (2E, [why it ends where it does](./SHIP_V2.md#a-smaller-observation-deck)).
-- **Go-ahead for stage 3, 2026-12-29,** from the same player, before the part with two or three players, which is still to do.
-- **Still to do, with two or three players:** the questions above, on the bigger ship. Is anywhere too far to walk? Is the hold still easy to cross without gravity, now that the hook's line is shorter than it?
+- **Go-ahead for stage 3, 2026-12-29,** from the same player, before the part with two or three players.
+- **The rest of it, 2026-12-29, two players:** fine with two, and they like the mix of open rooms and narrow passages.
 
 **Stage 3: Prove the look.** One small piece at final quality.
 
 - [x] 3A: Worn paint and the new kit of parts ([how it looks and its limits](./SHIP_V2.md#the-kit-of-parts), #209).
-- [x] 3B: Draw only what's in view: doors that close, lights off in rooms out of sight (#210). The owner decided on 2026-12-29 how doors open, a mix: by themselves on the way through the ship and into its big shared rooms, by hand into cabins, stores and closets ([which is which](./SHIP_V2.md#doors)).
-- [x] 3C: Finish one passage, with a breaker closet and a terminal as looks only ([the port passage](./SHIP_V2.md#the-port-passage), #212). Its speed is measured on a Windows PC, and on a Mac in playtest 2.
+- [x] 3B: Draw only what's in view: doors that close, lights off in rooms out of sight (#210). Since playtest 2 every door is opened by hand (#218). The ones on the way through the ship and into its big shared rooms still close by themselves, and those into cabins, stores and closets stay as they were left ([which is which](./SHIP_V2.md#doors)).
+- [x] 3C: Finish one passage, with a breaker closet and a terminal as looks only ([the port passage](./SHIP_V2.md#the-port-passage), #212). Its speed is measured on a Windows PC and on a Mac.
 - [x] 3D: The new body with one head, Moss. Working hands stay exactly on their target ([how it works](./CHARACTER_TECH.md#the-species-body), #211). Only `--look=species:moss` shows it until 6B.
 
 **Playtest 2,** a short one: does it look like the pictures, and does it run well on both computers? Host with `godot --path . -- --host --world=jerry_rig_v2 --look=species:moss` and join with `godot --path . -- --join=ADDRESS --world=jerry_rig_v2 --look=species:moss`. The passage is on the port side of the main deck, from the bow to the engine room.
+
+**Notes, 2026-12-29, two players:**
+
+- **The passage** is good, with enough space.
+- **Players pass through each other,** and they noticed. Players who overlap get a gentle push apart (#219).
+- **Doors that open by themselves** are annoying in the passages. Every door is opened by hand now, and the same ones still close by themselves (#218). Opening by themselves is an idea for an upgrade. Everything else about the doors is good.
+- **The new body** is fine for now, but needs better animations, and maybe changes to the characters themselves. The characters are overhauled first, before stage 6 goes on.
+- **Speed:** the second player's laptop lagged a little, maybe because its battery was low. To be checked again on its charger, with the last point below.
+
+What to look at, then and next time:
 
 - Beside `pass.jpg` and `term.jpg` in `docs/design/jerry-rig-v2/img/`: is this the ship from the pictures? Is it too dark, too brown or too dirty anywhere? Is the haze right, also in the rooms that are still gray?
 - Does the passage still feel wide enough, for two people passing each other too? Does anyone notice a shoulder, a hand or an item sinking into a rib, a slope or a pipe?
 - With gravity off (a switch on the hold's wall), is every rail and the ladder easy to see and to catch?
 - Does anyone try to use the terminal or the breakers, and do they see why they can't?
-- Can people read the names over the doors, and tell doors for hands from doors that open by themselves?
+- Can people read the names over the doors? Do they see that every door is opened with E, and that the gray ones close by themselves? Is opening each one by hand right on a long walk, with full hands and without gravity, and does a door ever close too soon or stay open too long?
 - `tools/ship_shots.sh --world=jerry_rig_v2 --light=alarm --out=alarm` takes pictures of the red light. Is it alarming, and can people still see where they're going?
-- On the Mac, after `git pull`: `godot --headless --path . --import && tools/ship_shots.sh --world=jerry_rig_v2 --perf`. It opens a window for about half a minute and prints a line per view. Write the numbers into the [table](./SHIP_V2.md#the-port-passage). None of the first five should be over 8 ms. Then walk the length of the passage: does it stutter anywhere?
+- On the Mac (M4 Pro), `tools/ship_shots.sh --world=jerry_rig_v2 --perf` gave 1.8 to 2.1 ms for the passage's five views on 2026-12-29, well under the 8 ms limit ([table](./SHIP_V2.md#the-port-passage)). Those are still views with nobody else aboard, so still to do: walk the length of the passage. Does it stutter anywhere?
 
 **Stage 4: Move in.** One ticket per room, each bringing its working parts. The current ship stays playable the whole time.
 
@@ -391,6 +401,7 @@ The work has six stages. A ticket is filed when its stage is about to start, and
 - **Stages 1 to 3 run beside what's left of M3,** which is menus, saves and voice and barely touches the ship. M3's own playtest stays on the current ship.
 - **No room or feature of the current ship is dropped.**
 - **Two loops:** each deck has a passage all the way round the hold, so there are always two ways to a problem.
+- **Overlapping players drift gently apart** (#219, decided after playtest 2): players still collide only with the ship so narrow passages and doorways never jam, and each peer gently pushes its own player away from overlapping crewmates (`PlayerPush`), well below walking speed with gravity on (stopping short of ladder holes and the pit) and softer still in zero-g, leaving gripping, mantling, blacked-out, terminal/control users and `CrewGrab` pairs undisturbed.
 - **The hull's shape, the layout and the look are settled.** The size was too, until playtest 1 asked for a bigger ship (#205). Exact measurements may change in the gray box, and `docs/design/jerry-rig-v2/layout.py` checks that they still fit together.
 
 **What the open tickets do:**

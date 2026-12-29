@@ -24,17 +24,20 @@ Orange is a doorway, yellow a ladder, blue a maintenance terminal, green a start
 
 ## Doors
 
-**Decided by the owner on 2026-12-29: a mix** (#210). Every doorway with a frame has a door, of one of two kinds, and the [table of doorways](#doorways) says which:
+**Decided by the owner on 2026-12-29, after playtest 2: every door is opened by hand** (#218). Until then, the ones on the way through the ship opened by themselves (#210), also for whoever only walked past, and in the passages that was annoying: 709 doors opened or closed in about 20 minutes. Opening by themselves may come back as an upgrade.
 
-- **By itself:** the 19 on the way through the ship and into the big rooms everybody uses. They open when somebody comes within 2.2 m on either side, and close 0.6 s after the last one has gone. So they work with full hands and while drifting.
-- **By hand:** the 20 into cabins, stores and closets. A tap of E on the door opens it, also with something in hand, and a tap on the door frame's plate, on either side, closes it. It stays as it was left.
+A tap of E on a door opens it, from either side, also with something in hand, while holding a rail, while drifting and while towing a crewmate. A tap on the plate on its frame closes it. Every doorway with a frame has a door, of one of two kinds, and the [table of doorways](#doorways) says which:
+
+- **Closes by itself:** the 19 on the way through the ship and into the big rooms everybody uses. They close 0.6 s after the last one near them has gone. Near is 2.2 m from the eyes to the opening, in one of its two rooms, which is more than E reaches (1.8 m). So a door waits for whoever opened it, however slowly they drift.
+- **Closes by hand:** the 20 into cabins, stores and closets. They stay as they were left.
 
 The passages of the main deck's loop meet in openings 3 m high with no frame and no door, so nothing closes the loop. The airlock's outer door stays shut. A door that a tripped breaker leaves half open comes with power, in stage 5, and locked cabins with 4E.
 
 - **A door never closes on anything:** a player, a loose item, a hose, the hook's line or a hand in the doorway keeps it open, and if something gets in while it closes, it opens again.
 - **Two leaves slide into the walls beside the doorway,** so none swings into a room, and the opening keeps its full width. `layout.py` checks that there's wall enough for them, and that no two doors slide into the same piece.
-- **Pale for the ones worked by hand, gray for the others.** Those beside a finished room are in worn paint: a handle on the pale ones, a striped edge on the gray ones. The rest are plain until stage 4 gets to their rooms.
-- **Which is which** is `BY_HAND` in [`layout.py`](./design/jerry-rig-v2/layout.py): the rooms whose doors are worked by hand.
+- **Gray for the ones that close by themselves, pale for the others.** Every door has a handle, and a plate on its frame on both sides. Those beside a finished room are in worn paint, the gray ones with a striped edge. The rest are plain until stage 4 gets to their rooms, the gray ones with a dark edge.
+- **Which is which** is `BY_HAND` in [`layout.py`](./design/jerry-rig-v2/layout.py): the rooms whose doors are closed by hand.
+- **For the upgrade,** a door whose `opens_itself` is set ([`v2_door.gd`](../scripts/ship/v2/v2_door.gd)) opens for whoever comes near. None is.
 
 Closed doors also hide what's behind them: each player's computer draws only the rooms their camera can see into, and turns on only the lamps that shine there ([`v2_view.gd`](../scripts/ship/v2/v2_view.gd)). It works that out from the layout and the doors, so a moved wall or doorway needs nothing more.
 
@@ -126,7 +129,7 @@ On a second walk alone, on the bigger ship (2026-12-29), the size was right. One
 
 The middle of the opening on the wall's line, and its clear size. The 3 m high ones are where passages meet, with no frame and no door. [What the doors do](#doors).
 
-| Between | x | z | Width | Height | Door opens |
+| Between | x | z | Width | Height | Door closes |
 | --- | --- | --- | --- | --- | --- |
 | Suit room and fore passage | 0 | -16.1 | 1.5 | 2.2 | By itself |
 | Suit room and airlock | -2.3 | -17.95 | 1.6 | 2.2 | By itself |
@@ -283,13 +286,13 @@ The port passage on the main deck, its breaker closet and its maintenance termin
 
 **How long a view takes to draw,** at 1600×900, from `tools/ship_shots.sh --world=jerry_rig_v2 --perf`. A frame at 60 fps has 16.7 ms for everything.
 
-| View | Windows PC (RTX 3060), gray blocks | Windows PC, finished | Mac |
+| View | Windows PC (RTX 3060), gray blocks | Windows PC, finished | Mac (M4 Pro), finished |
 | --- | --- | --- | --- |
-| `pass`, past the closet's open door | 0.99 ms | 2.03 ms | after playtest 2 |
-| `term`, the terminal | 0.80 ms | 1.80 ms | after playtest 2 |
-| `closet`, inside it | 0.80 ms | 1.83 ms | after playtest 2 |
-| `passage-fore`, down its length to the bow | 0.81 ms | 1.70 ms | after playtest 2 |
-| `passage-aft`, down its length to the stern | 0.90 ms | 1.90 ms | after playtest 2 |
+| `pass`, past the closet's open door | 0.99 ms | 2.03 ms | 2.11 ms |
+| `term`, the terminal | 0.80 ms | 1.80 ms | 1.88 ms |
+| `closet`, inside it | 0.80 ms | 1.83 ms | 1.82 ms |
+| `passage-fore`, down its length to the bow | 0.81 ms | 1.70 ms | 1.82 ms |
+| `passage-aft`, down its length to the stern | 0.90 ms | 1.90 ms | 1.98 ms |
 | **At most** | | **3 ms** | **8 ms** |
 
 8 ms is half a frame, which leaves the other half for the crew, their items and the bigger rooms of stage 4.
@@ -300,8 +303,8 @@ The bow's suit room (`suit_room.gd`), airlock (`airlock_room.gd`) and breaker cl
 
 - **Nothing moved.** The shell and every `GrayBlock` (`Hooks1`–`Hooks6`, `Bench`, `Terminal`, `OuterDoor` and `Breakers`) stay solid in place, undrawn.
 - **Six empty suit places** along the starboard wall (`01`–`06`), each with a steel backing plate, iron hanger hook, dial, lower peg and boot tray. Across from them stands a worn oxide-topped bench under petrol and putty plates, with grating underfoot and a locked maintenance terminal on the aft wall.
-- **The airlock** has its automatic inner door to the suit room and a heavy round outer door in the angled hull wall. Because orange is kept for ways through and yellow for grab rails, the outer door's collar is weathered pale steel and gun metal (not yellow like the concept picture), with an oxide locking wheel, padlock, `OUTSIDE` and `SHUT - LOCKED` markings, a red sealed lamp and an unlit green lamp. It stays shut until #13 and #184 are decided.
-- **The bow breaker closet** off the starboard side mirrors the port passage's breaker closet, with locked breaker banks in cold green light and its door worked by hand.
+- **The airlock** has its inner door to the suit room (opened with E and closing by itself) and a heavy round outer door in the angled hull wall. Because orange is kept for ways through and yellow for grab rails, the outer door's collar is weathered pale steel and gun metal (not yellow like the concept picture), with an oxide locking wheel, padlock, `OUTSIDE` and `SHUT - LOCKED` markings, a red sealed lamp and an unlit green lamp. It stays shut until #13 and #184 are decided.
+- **The bow breaker closet** off the starboard side mirrors the port passage's breaker closet, with locked breaker banks in cold green light and a door that stays as it was left.
 - **Light and alarm:** warm recessed ceiling tubes in the suit room and airlock, a cool porthole glow and red seal lamp in the airlock, and cold green light in the breaker closet. In an alarm the room lamps dim and a pulsing red alarm light comes on in each of the three rooms.
 
 **How long a view takes to draw,** at 1600×900, from `tools/ship_shots.sh --world=jerry_rig_v2 --perf`:
