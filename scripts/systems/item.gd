@@ -316,6 +316,23 @@ func host_drop() -> void:
 	_host_change(State.LOOSE, 0, "", global_position, net_rotation, Vector3.ZERO, 0)
 
 
+## Host only. Loose and at rest somewhere else.
+func host_place(at: Transform3D) -> void:
+	_host_change(State.LOOSE, 0, "", at.origin, at.basis.get_rotation_quaternion(), Vector3.ZERO, 0)
+
+
+## What a save (SaveGame) keeps of this item, besides its socket. Subclasses override it,
+## and host_restore(), with the state that's theirs.
+func saved_state() -> Dictionary:
+	return {}
+
+
+## Host only. Takes back what saved_state() gave. It comes from a file, so anything that
+## isn't that is ignored.
+func host_restore(_saved: Dictionary) -> void:
+	pass
+
+
 ## Host only. Lock this item into `socket`.
 func host_secure(socket: ItemSocket, requester := 0) -> void:
 	var mount := socket.mount_transform()

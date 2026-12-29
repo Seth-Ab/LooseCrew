@@ -63,6 +63,15 @@ func _rpc_open() -> void:
 	_apply_open.rpc(peer)
 
 
+func saved_state() -> Dictionary:
+	return {"sealed": sealed}
+
+
+func host_restore(saved: Dictionary) -> void:
+	if sealed and saved.get("sealed") is bool and not saved.sealed:
+		_apply_open.rpc(0)
+
+
 @rpc("authority", "call_local", "reliable")
 func _apply_open(by: int) -> void:
 	sealed = false

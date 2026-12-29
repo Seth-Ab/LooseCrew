@@ -306,6 +306,40 @@ func host_dock() -> bool:
 	return true
 
 
+## What a save keeps of this. host_restore() takes it back. There's no trip in it, because
+## nothing saves on the way (SaveGame).
+func saved_state() -> Dictionary:
+	return {"place": place, "phase": PHASE_NAMES[phase], "contract": contract_id, "route": Array(route)}
+
+
+## Host only, before ContractBoard's own. Puts the ship where saved_state() says. A ship that
+## had arrived for a job there still has. False, with nothing changed, for an unknown place.
+func host_restore(saved: Dictionary) -> bool:
+	var at: Variant = saved.get("place")
+	if not multiplayer.is_server() or not Network.is_in_session() or not at is String or not at in MAP.places():
+		return false
+	var job: Variant = saved.get("contract")
+	var def := ContractBoard.find(get_tree()).contract(job) if job is String else null
+	if def == null or def.place != at or not saved.get("phase") in [PHASE_NAMES[Phase.ARRIVED], PHASE_NAMES[Phase.DOCKED]]:
+		_send(Phase.PARKED, "", 0.0, 0.0, at, [])
+		return true
+	var way := _route_from(saved.get("route"), at)
+	_send(PHASE_NAMES.find(saved.phase) as Phase, def.id, MAP.parsecs(way), 0.0, at, way)
+	return true
+
+
+## A saved route to this place, or the last leg of some other if the map has changed.
+func _route_from(saved: Variant, to: String) -> PackedStringArray:
+	var way := PackedStringArray()
+	if saved is Array:
+		for id: Variant in saved:
+			if not id is String or id in way or way and MAP.lane(way[-1], id).is_empty():
+				way.clear()
+				break
+			way.append(id)
+	return way if way.size() > 1 and way[-1] == to else PackedStringArray([StarChart.next_places(to)[0], to])
+
+
 ## Whether the player who asked for this is at the lever and `why_not` gives no reason
 ## against it. Tells them if it does.
 func _host_lets_pull(why_not: Callable) -> bool:
