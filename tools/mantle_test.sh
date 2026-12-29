@@ -3,6 +3,9 @@
 # bot does it three times in the test room, and the host (tools/mantle_test.gd) must
 # see it move there with no jump, its hand on the ladder first and off it at the end.
 # tools/movement_test.sh checks the climb itself.
+# The host runs with --no-throttle: on a busy computer ENet otherwise drops position updates
+# for up to a third of a second, and the climber then does jump, with nothing wrong with the
+# climb.
 # Pass --latency=MS to run it with simulated delay.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -11,7 +14,7 @@ PORT="${PORT:-24641}"
 LOG_DIR="$(mktemp -d)"
 fail() { echo "FAIL: $1 (logs in $LOG_DIR)"; exit 1; }
 
-"$GODOT" --headless --path . -s res://tools/mantle_test.gd -- --host --port="$PORT" --world=test_room "$@" \
+"$GODOT" --headless --path . -s res://tools/mantle_test.gd -- --host --port="$PORT" --world=test_room --no-throttle "$@" \
 	>"$LOG_DIR/host.log" 2>&1 &
 HOST_PID=$!
 sleep 1

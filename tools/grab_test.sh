@@ -10,13 +10,13 @@
 #                               both stop when the host catches the wall. The host pushes
 #                               them off, the client catches the ceiling, which stops both,
 #                               and pushes them off again. Then the host lets go. Later it
-#                               and other grab each other at once, the host catches it as
-#                               other asks for it too, gravity comes on, and it quits while
-#                               the host holds it.
+#                               and other grab each other at once, the host catches it again,
+#                               gravity comes on, and it quits while the host holds it.
 #   host (--bot-grab-host)      also tries to grab with gravity on, with a full hand and
 #                               from too far away.
-#   other (--bot-grab-other)    watches, and asks for someone who's held and for someone
-#                               who holds someone.
+#   other (--bot-grab-other)    watches, and asks for someone who's held (twice, each time once
+#                               it sees the host hold them) and for someone who holds
+#                               someone.
 #   late (--bot-grab-late)      joins while the host tows the client.
 #
 # Checks: the host's links and refusals are the expected ones, every client hears of the
@@ -31,6 +31,9 @@
 #                               corridor to the bridge, keeps hold of it while its input is
 #                               locked, as by the settings, and lets go when it steps up to
 #                               the terminal itself.
+#
+# The hosts run with --no-throttle: on a busy computer ENet otherwise drops position updates
+# for up to a third of a second, and the tow then looks unsteady with nothing wrong with it.
 #
 # Pass --latency=MS to run both with simulated delay.
 set -euo pipefail
@@ -90,7 +93,7 @@ finish() {  # finish: wait for every instance of the session
 }
 room_session() {
 	WORLD=test_room
-	run host --host --bot-grab-host
+	run host --host --bot-grab-host --no-throttle
 	wait_for host 1 "^\[net\] hosting" "hosting"
 	run client --join=127.0.0.1 --bot-grab --quit-on-end
 	wait_for host 2 "^\[main\] spawned player" "the client's player"
@@ -101,7 +104,7 @@ room_session() {
 }
 ship_session() {
 	WORLD=jerry_rig
-	run host2 --host --bot-tow-host --jetpack
+	run host2 --host --bot-tow-host --jetpack --no-throttle
 	wait_for host2 1 "^\[net\] hosting" "hosting"
 	run client2 --join=127.0.0.1 --bot-tow --quit-on-end
 	finish

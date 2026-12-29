@@ -1704,17 +1704,18 @@ func _bot_steps() -> Array:
 			]
 		"mantle":
 			var climb := func() -> void:
-				_bot_aim(Vector3(18.2, 9.8, 0.1), -PI / 2.0)
+				# Low enough for the host to see the hand on the ladder for a while.
+				_bot_aim(Vector3(18.2, 8.8, 0.1), -PI / 2.0)
 				_bot_grip = true
 				_bot_move = Vector2(0, -1)
 			var stop := func() -> void:
 				_bot_grip = false
 				_bot_move = Vector2.ZERO
 			return [
-				[1.0, climb], [2.0, stop],
-				[3.0, climb], [4.0, stop],
-				[5.0, climb], [6.0, stop],
-				[8.0, func() -> void: get_tree().quit()],
+				[1.0, climb], [2.4, stop],
+				[3.4, climb], [4.8, stop],
+				[5.8, climb], [7.2, stop],
+				[9.2, func() -> void: get_tree().quit()],
 			]
 		"holder":
 			return [
@@ -2164,8 +2165,9 @@ func _bot_steps() -> Array:
 					["to let go", _bot_told.bind("let go"), func() -> void: _bot_grip = false],
 					["to be free again", func() -> bool: return grab.partner() == null,
 						func() -> void: _bot_look_at_spot(Vector3(0.6, 1.5, 0), Vector3(-0.6, 1.5, 0)); _bot_tell("free2")],
-					# The host grabs the client as it says so.
-					["to ask for the client too", _bot_told.bind("one"), func() -> void: grab.ask(_bot_crewmate(1).peer_id())],
+					# Not before the host holds it, or this one may get it first.
+					["to ask for the client the host holds again", _bot_sees_tow.bind(0, 1),
+						func() -> void: grab.ask(_bot_crewmate(1).peer_id())],
 					["the answer to that", _bot_answered, func() -> void: pass],
 				]
 			return steps + [
@@ -2216,9 +2218,8 @@ func _bot_steps() -> Array:
 				["the clients to meet", _bot_have_told.bind(["there", "there", "free"]), func() -> void:
 					_bot_teleport(Vector3(-0.6, 1.5, 1.2)); _bot_tell("both")],
 				["one client to hold the other", _bot_have_told.bind(["answered", "answered", "free"]), func() -> void: _bot_tell("let go")],
-				["the clients to let go", _bot_have_told.bind(["free2", "free2", "free"]), func() -> void:
-					_bot_tell("one"); _bot_grip = true],
-				["to grab the client before the other does", catch, func() -> void: pass],
+				["the clients to let go", _bot_have_told.bind(["free2", "free2", "free"]), func() -> void: _bot_grip = true],
+				["to grab the client a second time", catch, func() -> void: pass],
 				["all to see that", _bot_all_told.bind("held2", 3), func() -> void: GameState.request_gravity(true)],
 				["all to see gravity end it", _bot_all_told.bind("fell", 3), func() -> void:
 					_bot_grip = false; GameState.request_gravity(false)],
