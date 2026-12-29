@@ -2,16 +2,16 @@
 # Headless check of the Jerry-Rig v2's gray box (--world=jerry_rig_v2): the ship in
 # scenes/ship/jerry_rig_v2.tscn, with a scene per room in scenes/ship/v2/, built from
 # docs/design/jerry-rig-v2/layout.py's numbers. Its parts run at the same time:
-#   rooms    tools/v2_rooms_test.gd: every room scene loads and is in the ship once; every
+#   rooms    tools/v2_test_rooms.gd: every room scene loads and is in the ship once; every
 #            doorway, wall, floor and ceiling is where the layout has it, by measuring the
 #            built ship; players fit through every doorway; the railings hold; the six start
 #            points are clear; items start clear of everything.
 #   gaps     the same script's look from all over every room for a gap to the outside.
 #   main, crew, ways
-#            tools/v2_walk_test.gd: the host's player walks through every doorway of each
+#            tools/v2_test_walk.gd: the host's player walks through every doorway of each
 #            deck and back, round both loops both ways, up and down the three ladders, and
 #            into the pit and out, and never leaves the ship.
-#   session  tools/v2_session_test.gd: a client breaks a crate's seal, takes a tank and turns
+#   session  tools/v2_test_session.gd: a client breaks a crate's seal, takes a tank and turns
 #            gravity off, and a late joiner sees it. In the end all three have the same ship,
 #            and the same items in the same places.
 #
@@ -20,7 +20,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
-PORT="${PORT:-24740}"
+PORT="${PORT:-24880}"
 LOG_DIR="$(mktemp -d)"
 WATCHDOG_S=240
 WORLD=--world=jerry_rig_v2
@@ -56,23 +56,23 @@ wait_all() {
 }
 
 # At most three at once. The walks need no real time, so they run as fast as they can.
-"$GODOT" --headless --path . -s res://tools/v2_rooms_test.gd >"$LOG_DIR/rooms.log" 2>&1 &
+"$GODOT" --headless --path . -s res://tools/v2_test_rooms.gd >"$LOG_DIR/rooms.log" 2>&1 &
 PIDS+=($!)
-"$GODOT" --headless --path . -s res://tools/v2_rooms_test.gd -- --gaps >"$LOG_DIR/gaps.log" 2>&1 &
+"$GODOT" --headless --path . -s res://tools/v2_test_rooms.gd -- --gaps >"$LOG_DIR/gaps.log" 2>&1 &
 PIDS+=($!)
-PART=ways PORT="$PORT" "$GODOT" --headless --fixed-fps 60 --path . -s res://tools/v2_walk_test.gd -- "$WORLD" >"$LOG_DIR/ways.log" 2>&1 &
+PART=ways PORT="$PORT" "$GODOT" --headless --fixed-fps 60 --path . -s res://tools/v2_test_walk.gd -- "$WORLD" >"$LOG_DIR/ways.log" 2>&1 &
 PIDS+=($!)
 wait_all rooms gaps ways
 n=1
 for part in main crew; do
-	PART="$part" PORT=$((PORT + n)) "$GODOT" --headless --fixed-fps 60 --path . -s res://tools/v2_walk_test.gd -- "$WORLD" >"$LOG_DIR/$part.log" 2>&1 &
+	PART="$part" PORT=$((PORT + n)) "$GODOT" --headless --fixed-fps 60 --path . -s res://tools/v2_test_walk.gd -- "$WORLD" >"$LOG_DIR/$part.log" 2>&1 &
 	PIDS+=($!)
 	n=$((n + 1))
 done
 wait_all main crew
 
 run() {  # run ROLE: one peer of the session
-	ROLE="$1" PORT=$((PORT + 3)) "$GODOT" --headless --path . -s res://tools/v2_session_test.gd -- "$WORLD" \
+	ROLE="$1" PORT=$((PORT + 3)) "$GODOT" --headless --path . -s res://tools/v2_test_session.gd -- "$WORLD" \
 		${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} >"$LOG_DIR/$1.log" 2>&1 &
 	PIDS+=($!)
 }

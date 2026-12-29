@@ -323,7 +323,7 @@ The work has six stages. A ticket is filed when its stage is about to start, and
 
 **Stage 2: Walk it.** Plain blocks, no art.
 
-- [ ] 2A: Gray-box both decks as a second ship, `--world=jerry_rig_v2`, with a scene per room (#195).
+- [x] 2A: Gray-box both decks as a second ship, `--world=jerry_rig_v2`, with a scene per room (#195).
 - [ ] 2B: Rails and zero-g routes, with the movement test aboard (#196).
 - [ ] 2C: Let six players join (#197).
 

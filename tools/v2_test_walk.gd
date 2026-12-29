@@ -24,7 +24,7 @@ const LOOPS := {
 const STUCK_S := 1.5
 const CLIMB_LIMIT_S := 6.0
 const DROP_FROM := 3.0  # From the core's middle, to walk into the pit from.
-const DEFAULT_PORT := 24612
+const DEFAULT_PORT := 24880
 
 var _layout: Script = load("res://scripts/ship/v2/v2_layout.gd")
 var _part := OS.get_environment("PART")

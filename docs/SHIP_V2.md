@@ -1,6 +1,6 @@
 # Jerry-Rig v2: the layout
 
-Status: chosen on 2026-12-29, not built. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The ship in the game today is in [SHIP.md](./SHIP.md).
+Status: chosen on 2026-12-29. Both decks stand in the game as plain gray blocks, as a second ship: `godot --path . -- --host --world=jerry_rig_v2`. Only the two gravity switches work aboard. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The ship in the game today is in [SHIP.md](./SHIP.md).
 
 The pictures are on the [Jerry-Rig v2 page](https://claude.ai/artifact/Ehf7UJHF5HQpbgxG69Xkkp), with a pinned copy in [design/jerry-rig-v2/](./design/jerry-rig-v2/README.md). **Where a picture and this page differ, this page wins:** the pictures were made first, and [some of their rooms didn't fit](#where-this-differs-from-the-pictures).
 
@@ -11,7 +11,7 @@ Orange is a doorway, yellow a ladder, blue a maintenance terminal, green a start
 ## What is settled
 
 - **Settled:** which rooms there are, which deck they're on, what is next to what, the two loops, and the shape of the hull.
-- **Placeholder:** every number. Playtest 1 is there to change them. Change them in [`layout.py`](./design/jerry-rig-v2/layout.py), run it, and say why in the PR.
+- **Placeholder:** every number. Playtest 1 is there to change them. Change them in [`layout.py`](./design/jerry-rig-v2/layout.py), run it, and say why in the PR. The game builds the walls, doorways, openings and railings from the same numbers, so they follow by themselves. The furniture is placed by hand in each room's scene.
 
 ## Rules
 
@@ -164,9 +164,12 @@ Start points, in the mess: (-0.7, -12.2), (0.7, -12.2), (-0.7, -11), (0.7, -11),
 
 ## Openings between the decks
 
-- **The hold** is open to the galleries, the landing and the aft passage above it, over its whole length. A railing 1 m high goes all the way round at the edge of the crew deck, with one gap for the hold's ladder at x 2.6, z 9.05.
-- **The pit** holds the gravity stabilizer at the hold's aft end: x −1.6 to 1.6, z 4.5 to 7.7, 0.8 m deep with a step on its fore side, so whoever falls in walks out. The core is a sphere 2.2 m across around (0, 0.6, 6.1), so half of it stands above the floor. A striped edge goes round it.
+- **The hold** is open to the galleries, the landing and the aft passage above it, over its whole length. A railing 1 m high goes all the way round at the edge of the crew deck, with one gap for the hold's ladder, x 1.3 to 3.15 at z 9.05. The ladder is at x 2.6, and the gap is wider than it, because its uprights fill the middle: people get on from beside it.
+- **The pit** holds the gravity stabilizer at the hold's aft end: x −1.6 to 1.6, z 4.5 to 7.7, 0.8 m deep, with a slope 1 m long at its fore end and one at its aft end, so whoever falls in walks out. The core is a sphere 2.2 m across around (0, 0.6, 6.1), so half of it stands above the floor. A striped edge goes round it.
 - **The engine room** is open to the observation deck, which ends in a railing at z 13.9.
+- **The openings for the fore and stern ladders** have the same railing on their inboard side, the one people walk past. The other sides stay open to get on and off.
+- **Getting off the fore and stern ladders:** the wall goes on above them, so at the top people turn away from it and climb onto the deck beside the opening.
+- **The stern ladder** starts 1.2 m above the floor, because the wall behind it leans in below that. It's in reach from the floor.
 
 ## Gun blisters
 
@@ -174,7 +177,7 @@ Each gun room has a round opening 3.2 m across in its outer wall, at z −3 and 
 
 ## Where things go
 
-Placeholders for the gray box, as plain blocks:
+Placeholders, and how the gray box has them, as plain blocks in no color that means something:
 
 | Room | Blocks |
 | --- | --- |
@@ -184,7 +187,7 @@ Placeholders for the gray box, as plain blocks:
 | Workshop | Bench 3.6 × 1.3 at (0, −9). Shelves on the fore wall, both sides of the doorway. Pump and tap in the aft port corner |
 | Hold | Crates at the sides of the fore half. A lane 2 m wide stays clear from the workshop to the side hatches |
 | Gun room | The seat's ring at the opening, one low shelf |
-| Stores and closets | Shelves or breakers on the outer wall and one side wall, 0.5 m deep |
+| Stores and closets | Shelves or breakers on the outer wall and one side wall, 0.5 m deep. Those in the bow have them on the outer wall only, or there's no room to stand |
 | Engine room | Gas column 2.4 m across at (0, 15.2). Drive bays 2.2 m across in the stern wall at x ±3, y 1.6 and 5.0. Recycler on the starboard wall |
 
 ## Rails
@@ -206,6 +209,7 @@ The pictures were drawn by eye. Measured against each other and the hull, some t
 | Suit room | 1 m shorter and 1 m narrower, one corner cut | The same at the bow, and the airlock needs the space |
 | Airlock | 1.2 m further aft, and deep enough for two people | The hull is too narrow at floor height where it was. Its ring on the hull moves with it |
 | Parts and tool stores, shell lockers | Outer walls follow the hull | They reached out of it |
+| Pit's step | A slope at both ends instead of a step on the fore side | The core fills the middle, so someone who falls in behind it can't get round to the front. And a step higher than about 0.1 m needs a jump |
 | Pit | 0.8 m deep instead of 2.6, core half out of the floor, 1.3 m further forward | It went through the bottom, and the hold's aft doorway opened straight onto it |
 | Fore ladder | In the port passage and up to the landing | The pantry's door opened onto it, so the pantry opens into the mess instead |
 | Stern ladder | From the engine room to the observation deck | In the aft passage it blocked the cable store |
