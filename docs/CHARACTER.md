@@ -2,6 +2,12 @@
 
 Status: built in Godot, not yet playtested. [CHARACTER_TECH.md](./CHARACTER_TECH.md) says how it works and what's left.
 
+> **This crew is being replaced.** On 2026-12-29 the crew chose an all-alien cast on new bodies: grown-up proportions, padded work suits, harnesses, boots and big gloves, with six kinds of head (Moss, Burp, Tick, Fern, Dot and Ink are working names). See the [Jerry-Rig v2 page](https://claude.ai/artifact/Ehf7UJHF5HQpbgxG69Xkkp) and [V2 in the plan](./PLAN.md#v2-the-new-jerry-rig).
+>
+> - **Still holds:** [what the character has to do](#what-the-character-has-to-do), one height, eye line and reach for everyone, working hands exactly on their target, [telling the crew apart](#telling-the-crew-apart) by suit color, and [worn gear as game state](#worn-gear-is-game-state).
+> - **Changes:** the round head, the human faces, hair and skin, the hose arms and the proportions in [The body](#the-body).
+> - **Until 3D is built,** the crew in the game stays as described here, so fix and test it by this page.
+
 The crew are chunky, soft-edged people in work suits: big round heads, long hose arms and oversized gloves. They look like people from across the engine room and move like they're only just in charge of their limbs. Detail goes into the face, the hands and the silhouette, and nowhere else.
 
 The [crew locker prototype](https://claude.ai/artifact/FRWP8icZegBhmdXJHy92Xi) (an interactive page) is the original of the in-game locker. Both use the measurements and ids below.
@@ -151,4 +157,4 @@ The in-game crew locker follows the prototype's layout.
 | Do parts have to be unlocked? | No. All of these are free from the start. [IDEA.md](./IDEA.md) makes room cosmetics the mission rewards, and a face shouldn't be something you earn. Novelty headgear could be a reward later. |
 | Can a look change after the save is locked? | Yes, clothes and face. The name stays, because the crew room belongs to it. |
 | Is one player ever a different height? | No, for fairness and for one camera height. |
-| Helmets for play outside the hull? | Leave until that design exists. A clear bubble over the head would keep the face. |
+| Helmets for play outside the hull? | Leave until that design exists. Eyestalks, gills and feelers don't fit one bubble, so each species needs its own (V2, 6C). |

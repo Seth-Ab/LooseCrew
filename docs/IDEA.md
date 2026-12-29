@@ -40,21 +40,31 @@ When the game starts, the save is locked to that crew: the same players, and so 
 
 ## The ship and its rooms
 
-The first ship is **the Jerry-Rig**, a small ship for two or three people. It has three crew rooms, so it takes at most three players, and a crew of four waits for a larger ship. For now it is the only ship in the ship select, and the game is built and tuned around it. Larger presets for bigger crews come once the game works well with the Jerry-Rig.
+The first ship is **the Jerry-Rig**. For now it is the only ship in the ship select, and the game is built and tuned around it. More presets come once the game works well with it.
 
-The Jerry-Rig has a fixed set of rooms:
+A crew is up to **six players** in the end, and the game is tuned for two or three until then. The ship in the game today has three crew rooms and takes at most three. It's being replaced by a bigger one with room for all six, the **[Jerry-Rig v2](https://claude.ai/artifact/Ehf7UJHF5HQpbgxG69Xkkp)** ([the plan](./PLAN.md#v2-the-new-jerry-rig)). It keeps every room below and adds:
+
+- six cabins instead of three. The ones nobody lives in are locked;
+- a mess and rec hall between the cabins and the bridge;
+- a hold two decks tall in the middle, with a passage round it on each deck, so there are always two ways to a problem;
+- four breaker closets, seven small stores and ten maintenance terminals, so that a repair takes the crew to different parts of the ship;
+- a suit room with a door to the outside.
+
+The Jerry-Rig has a fixed set of rooms. As it is today:
 
 - **Engine room:** four thruster bays, the gas tank that feeds them, the gravity stabilizer and the other core ship systems. The crew connects each thruster to the tank with a hose. An observation deck looks out over it from the crew deck, with a small electrical room at one end.
 - **Two artillery rooms:** one for each gun, possibly one gun on each side of the ship.
 - **Navigation room:** the bridge, with the navigation chart and the system management screens. A ladder leads straight up to the crew deck.
 - **Utility rooms:** storage, spares and cargo.
-- **Crew rooms:** three, one for each crew member (see below).
+- **Crew rooms:** three, one for each crew member (see below). Six in v2.
 
-It's pieced together from parts of many ships, starts almost bare, and fills up as the crew earns upgrades. [SHIP.md](./SHIP.md) is its full design.
+It's pieced together from parts of many ships, starts almost bare, and fills up as the crew earns upgrades. [SHIP.md](./SHIP.md) is the full design of the current ship.
 
 Within each room the crew can move and place items that belong to that room. This lets a crew arrange the ship the way it likes to work.
 
 ## Crew and their rooms
+
+The crew are aliens of six kinds, who share one suit and one body size and differ in the head. The people with round heads in the game today are replaced in [V2](./PLAN.md#v2-the-new-jerry-rig).
 
 The players in the lobby when a new game starts are the crew, and each member gets their own room. The crew is locked into the save, so each room stays with its owner. As the crew completes missions, each member unlocks new cosmetics for their room. Members usually get different cosmetics from each other, so the rooms grow apart over time.
 
@@ -111,6 +121,7 @@ Use a player-hosted session for the prototype. The host resolves gravity changes
 | Two-player movement room | Build a corridor, a shaft, rails, one tank, and a gravity switch. Two friends on separate machines can cross the shaft, recover after a miss, and pass the tank into a socket. Both see who holds it. |
 | One emergency | Connect the navigation room, a utility room, and the engine room. A bridge alarm, tanks, and a spare cartridge give two first-time players enough information and equipment to diagnose and fix a recycler failure. |
 | One complete voyage | Offer jobs aboard, provide a route choice, run the recycler contract, dock, pay the crew, and fit an upgrade at a shipyard. Resume the saved ship and choose the next job. |
+| The new Jerry-Rig | Walk the bigger ship as plain blocks first, then do a full job aboard it, then a repair that uses its terminals, stores and breakers, with two players and with three. |
 | Repeat voyages | Add distress pickups, breaches, gravity failures, route-dependent incidents, the launch games and, last, flying by hand. Check that two players can keep up and three can each find useful work. |
 | Combat | Try one encounter with one reloadable gun in its artillery room, then add the second gun. Check whether evasion, reloading, and repairs create interesting choices while the crew still cares about its contract. |
 

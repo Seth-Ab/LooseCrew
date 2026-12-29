@@ -115,8 +115,8 @@ Make the smallest coherent change that meets every acceptance criterion and ever
 - The interior never moves. Items extend `Item`; ship systems join `ship_systems`.
 - Extend or add a headless test in `tools/` for meaningful behavior: what the host does, what a
   client and a late joiner see, and the same under `--latency=120`. A new test gets a
-  `tools/<name>_test.sh` entry in `CLAUDE.md` and a row in the PR template's test table if it
-  should run every time.
+  `tools/<name>_test.sh` entry in `CLAUDE.md`, and a `suite` line in `tools/run_tests.conf` and its
+  name in the rows of the files it covers.
 - Edit `.tscn` files with care: keep the diff small and check it with
   `godot --headless --path . --import` (scene parse errors show there).
 - Update `docs/PLAN.md` when a checkbox is done or its Status, Decisions or playtest notes change.
@@ -132,22 +132,25 @@ described in step 8; never commit them to the ticket branch.
 
 ## 6. Verify Before Committing
 
-Run focused tests while developing, then the full gate:
+Run focused tests while developing (`tools/run_tests.sh travel rooms`), then the gate:
 
 ```sh
 godot --headless --path . --import    # no script or scene errors in the output
-tools/smoke_test.sh
-tools/smoke_test.sh --latency=120
-tools/movement_test.sh
-tools/session_test.sh
-tools/session_test.sh --latency=120
-tools/emergency_test.sh
-tools/emergency_test.sh --latency=120
+tools/run_tests.sh --list             # what will run, and for which file
+tools/run_tests.sh                    # the suites this branch can affect, several at once
 ```
 
-plus any new test, with and without `--latency=120` where it supports it. When another worktree
-may be running tests at the same time, give each run its own port: `PORT=$((30000 + <n>))`, after
+`tools/run_tests.sh` compares the branch with `origin/main`, uncommitted and untracked files
+included, and runs each suite with and without `--latency=120` where it takes it. Also run any suite
+the ticket names that it didn't pick (`tools/run_tests.sh NAME...`), and `--all` when the ticket asks
+for it. If a changed file affects a suite the list leaves out, add it to `tools/run_tests.conf`, and
+a new suite gets a `suite` line there. It takes about five minutes when a change affects
+everything, so run it in the background. It takes free ports by itself, also with another worktree
+testing at the same time. A suite run by hand then needs its own: `PORT=$((30000 + <n>))`, after
 checking that `lsof -nP -iUDP:$PORT` prints nothing.
+
+It runs a failed suite again once, alone. Report "passed on rerun" as that, and look at the first
+try's log for a cause.
 
 Do not weaken, skip or delete tests to get a pass. Diagnose failures and tell regressions apart
 from flaky or pre-existing failures (rerun on `origin/main` to check). A test that fails or was
@@ -177,7 +180,7 @@ every section that applies:
 - the summary, with `Closes #<n>` so GitHub closes the ticket only on merge;
 - the milestone and the `docs/PLAN.md` checkboxes ticked, or "None";
 - the changes, grouped by system, and the design decisions with where each is recorded;
-- the test table, every row filled as pass, fail or not run (with the reason);
+- the test table `tools/run_tests.sh` printed, with rows added for suites run by hand;
 - the manual checks done, or what still needs a manual look or a playtest;
 - what's not covered and the follow-ups;
 - the docs checklist, ticked honestly.
