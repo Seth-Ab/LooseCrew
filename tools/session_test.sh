@@ -158,7 +158,7 @@ fi
 # --- Crew ids ---------------------------------------------------------------------
 REFUSED="session ended: You're already aboard"
 MEMBER_PIDS=()
-trap 'kill "${MEMBER_PIDS[@]}" 2>/dev/null || true' EXIT
+trap 'kill ${MEMBER_PIDS[@]+"${MEMBER_PIDS[@]}"} 2>/dev/null || true' EXIT
 
 member() {  # member PORT_OFFSET NAME FILE ARGS...: an instance with its crew id in FILE
 	local port=$((PORT + $1)) name="$2" file="$3"; shift 3
