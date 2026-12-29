@@ -9,7 +9,7 @@ This plan turns the concept in [IDEA.md](./IDEA.md) into a build order. Each mil
 | Engine | Godot 4.7, GDScript, Jolt physics | Decided, pending the M1 go/no-go test. Fallback: Unity 6 + Photon. |
 | Platform / input | Desktop, mouse and keyboard | Working choice. Gamepad is not planned yet. |
 | VR | Not supported | Decided. Not planned. |
-| Players | Up to 6 online per crew in the end. Tuned for 2–3 until [V2](#v2-the-new-jerry-rig) is done. The current ship holds 3, and networking is tested with up to 4 (#197 raises it to 6). | Decided on 2026-12-29. |
+| Players | Up to 6 online per crew in the end. Tuned for 2–3 until [V2](#v2-the-new-jerry-rig) is done. The current ship holds 3, and networking is tested with up to 6 (#197). | Decided on 2026-12-29. |
 | Networking | Player-hosted, host-authoritative. ENet for local/LAN, GodotSteam for invites and relay. netfox if prediction needs it. | Working choice. |
 | Browser play | Not in scope | Revisit later. |
 | Ships | Preset ships of different sizes, picked when starting a new save. The first and only one for now is the Jerry-Rig. Today it holds 3, and [V2](#v2-the-new-jerry-rig) rebuilds it with room for 6. | Decided. More presets come after the game works with the Jerry-Rig. |
@@ -325,7 +325,7 @@ The work has six stages. A ticket is filed when its stage is about to start, and
 
 - [x] 2A: Gray-box both decks as a second ship, `--world=jerry_rig_v2`, with a scene per room (#195).
 - [ ] 2B: Rails and zero-g routes, with the movement test aboard (#196).
-- [ ] 2C: Let six players join (#197).
+- [x] 2C: Let six players join (#197).
 
 **Playtest 1:** two or three players, gravity on and off. Do they get lost? Do they use both ways round? Is the hold fun to cross?
 

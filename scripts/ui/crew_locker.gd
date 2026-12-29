@@ -273,7 +273,7 @@ func _refresh() -> void:
 		for player in _watched:
 			if is_instance_valid(player):
 				looks.append(player.look)
-	_stage.show_crew(looks.slice(0, 4))
+	_stage.show_crew(looks)
 	_sync_distance()
 
 	var accent := CrewLook.color("suit_color", look.suit_color)

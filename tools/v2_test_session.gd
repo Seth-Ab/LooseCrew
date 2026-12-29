@@ -56,6 +56,7 @@ func _run() -> void:
 # --- The players ------------------------------------------------------------------
 
 func _host() -> void:
+	_check(root.get_node("Network").places == 6, "the ship takes six: %d" % root.get_node("Network").places)
 	await _told("has tank")
 	_check(_item("Tank1").describe().contains("held by"), "the client holds the tank: %s" % _item("Tank1").describe())
 	_check(_item("Crate2").detail() == "empty", "the crate is open and empty: %s" % _item("Crate2").detail())

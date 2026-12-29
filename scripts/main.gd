@@ -66,6 +66,8 @@ const DEFAULT_WORLD := "jerry_rig"
 const LOG_INTERVAL_S := 1.0
 const TOW_LOG_INTERVAL_S := 0.1
 const SESSION_END_CHECK_DELAY_S := 0.5
+## A start point is clear if nobody is this close to it.
+const START_ROOM_M := 1.0
 
 var _bot := false
 var _bot_script := ""
@@ -78,6 +80,8 @@ var _fail_recycler_after := -1.0
 var _jetpack := false
 ## scenes/main.tscn starts with the default world loaded.
 var _world_name := DEFAULT_WORLD
+# Host only: the start point each player aboard was given, by peer id.
+var _starts := {}
 # How many dockets this host has printed. Each gets its own name.
 var _dockets := 0
 # How many items contracts have put aboard, for the same reason.
@@ -101,6 +105,7 @@ func _ready() -> void:
 	$MainMenu.settings_pressed.connect(_open_settings)
 	$SettingsMenu.closed.connect(func() -> void: $MainMenu.visible = not Network.is_in_session())
 	_use_menu_view()
+	_count_places()
 	if not Array(OS.get_cmdline_user_args()).any(
 			func(arg: String) -> bool: return arg.begins_with("--look=")):
 		CrewLook.load_mine()
@@ -231,6 +236,7 @@ func load_world(name: String) -> bool:
 	move_child(world, 0)
 	_world_name = name
 	_use_menu_view()
+	_count_places()
 	print("[main] world %s" % name)
 	return true
 
@@ -245,9 +251,32 @@ func _use_menu_view() -> void:
 		_menu_camera.global_transform = view.global_transform
 
 
+## A world takes as many players as it has start points, up to Network.MAX_PLAYERS.
+func _count_places() -> void:
+	Network.places = clampi($World/SpawnPoints.get_child_count(), 1, Network.MAX_PLAYERS)
+
+
+## Where the next player starts: a point that no one aboard was given and no one stands on.
+## If there's none, one that was given to somebody who has walked away from it, or else the
+## one with the most room.
+func _free_start() -> Node3D:
+	var points := $World/SpawnPoints.get_children()
+	var given := points.filter(func(point: Node3D) -> bool: return _starts.values().has(point))
+	var best: Node3D
+	var best_room := -1.0
+	for point: Node3D in points.filter(func(p: Node3D) -> bool: return not given.has(p)) + given:
+		var room := START_ROOM_M
+		for player: Player in _players.get_children():
+			room = minf(room, player.global_position.distance_to(point.global_position))
+		if room > best_room:
+			best = point
+			best_room = room
+	return best
+
+
 func _spawn_player(peer_id: int) -> void:
-	var spawn_points := $World/SpawnPoints.get_children()
-	var spawn: Node3D = spawn_points[_players.get_child_count() % spawn_points.size()]
+	var spawn := _free_start()
+	_starts[peer_id] = spawn
 	var taken := _players.get_children().map(
 		func(player: Player) -> String: return player.look.suit_color)
 	var look := CrewLook.with_free_suit(CrewLook.DEFAULT, taken)
@@ -326,6 +355,7 @@ func _load_item(kind: String, item_name: String, at: Transform3D, setup: Callabl
 
 
 func _despawn_player(peer_id: int) -> void:
+	_starts.erase(peer_id)
 	var player := _players.get_node_or_null(str(peer_id))
 	if player:
 		player.queue_free()
@@ -367,6 +397,7 @@ func _fail_recyclers() -> void:
 
 
 func _on_session_ended(_reason: String) -> void:
+	_starts.clear()
 	for node in _players.get_children() + _items.get_children():
 		node.queue_free()
 	_menu_camera.current = true

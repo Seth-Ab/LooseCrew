@@ -73,7 +73,7 @@ same "a hand control" "$(picks scripts/ship/turn_key.gd)" "chart controls first_
 same "the rinse pump's hose" "$(picks scripts/ship/rinse_hose.gd)" "contract emergency first_contract $SHIP rinse rooms save travel"
 same "the settings menu" "$(picks scripts/ui/settings_menu.gd)" "rooms settings"
 same "a crew body" "$(picks scripts/player/crew_body.gd)" "cosmetics emergency grab look mantle rooms settings smoke"
-same "the looks, which bots talk through" "$(picks scripts/player/crew_look.gd)" "chart contract controls cosmetics emergency first_contract gaps grab look mantle payout rinse rooms save session settings shop smoke travel"
+same "the looks, which bots talk through" "$(picks scripts/player/crew_look.gd)" "chart contract controls cosmetics emergency first_contract gaps grab look mantle payout rinse rooms save session settings shop six smoke travel"
 same "grabbing" "$(picks scripts/player/crew_grab.gd | tr ' ' '\n' | grep -E '^(movement|mantle|grab|smoke|controls)$' | paste -sd' ' -)" "controls grab mantle movement smoke"
 same "a suite's own script" "$(picks tools/travel_test.sh)" "travel"
 same "a suite's own .gd and what's beside it" "$(picks tools/look_test.gd.uid)" "look"
