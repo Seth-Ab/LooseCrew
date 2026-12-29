@@ -11,7 +11,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
-export SHOTS_VIEWS="" SHOTS_OUT="" SHOTS_PERF=0
+export SHOTS_SCENE="res://scenes/ship/worn_preview.tscn" SHOTS_VIEWS="" SHOTS_OUT="" SHOTS_PERF=0
 for arg in "$@"; do
 	case "$arg" in
 		--views=*) SHOTS_VIEWS="${arg#*=}" ;;

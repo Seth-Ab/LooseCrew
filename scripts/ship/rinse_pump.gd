@@ -300,6 +300,15 @@ func show_green() -> void:
 	_bands[1].visible = is_steady()
 
 
+## A crewmate's fist goes round the bar of the handle, wherever that is.
+func hand_place() -> Vector3:
+	return _handle.to_global(Vector3(0, 0, 0.24))
+
+
+func hand_hold() -> Dictionary:
+	return {"along": global_basis.x}
+
+
 func _build() -> void:
 	var kit := ShipKit.new()
 	kit.cylinder("dark", 0.065, 0.03, ShipKit.at(0, 0.015, 0.08))

@@ -6,7 +6,8 @@ Status: built in Godot, not yet playtested. [CHARACTER_TECH.md](./CHARACTER_TECH
 >
 > - **Still holds:** [what the character has to do](#what-the-character-has-to-do), one height, eye line and reach for everyone, working hands exactly on their target, [telling the crew apart](#telling-the-crew-apart) by suit color, and [worn gear as game state](#worn-gear-is-game-state).
 > - **Changes:** the round head, the human faces, hair and skin, the hose arms and the proportions in [The body](#the-body).
-> - **Until 3D is built,** the crew in the game stays as described here, so fix and test it by this page.
+> - **Built (3D, #211):** the new body, with Moss's head. Only `--look=species:moss` shows it so far. [How it works](./CHARACTER_TECH.md#the-species-body).
+> - **Until the other heads and the locker are built (6A, 6B),** everybody else in the game stays as described here, so fix and test them by this page.
 
 The crew are chunky, soft-edged people in work suits: big round heads, long hose arms and oversized gloves. They look like people from across the engine room and move like they're only just in charge of their limbs. Detail goes into the face, the hands and the silhouette, and nowhere else.
 
