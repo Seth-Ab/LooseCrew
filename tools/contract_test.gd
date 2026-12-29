@@ -409,6 +409,7 @@ func _check_shop(ship: Node, engines: Node) -> void:
 					ship_state.place = place
 					ship_state.phase = 0 if place else 1
 					ship_state.route = PackedStringArray([] if place else ["berth", "depot"])
+					ship_state.contract_id = "" if place else "recycler"
 					var goods: Array = shop.goods()
 					for item: Resource in goods if goods else [null]:
 						terminal.picked = item.id if item else "heavy"
@@ -424,6 +425,7 @@ func _check_shop(ship: Node, engines: Node) -> void:
 							and goods.all(func(each: Resource) -> bool: return text.contains(each.title)), "%s: %s" % [what, text])
 	# Every reason there is.
 	ship_state.route = PackedStringArray()
+	ship_state.contract_id = "recycler"
 	money.funds = 100
 	ship_state.place = "yard"
 	engines.set_start("day-one", 10.0)
@@ -440,6 +442,7 @@ func _check_shop(ship: Node, engines: Node) -> void:
 	for want: Array in [["gas", "the tank is full"], ["fuel_cell_3", "already fitted"], ["standard", "every bay has one as good"]]:
 		_check(shop.problem(want[0]) == want[1], "%s: '%s'" % [want, shop.problem(want[0])])
 	engines.set_start("day-one", -1.0)
+	ship_state.contract_id = ""
 	ship_state.place = ship_state.MAP.start
 	money.funds = 0
 	terminal.page = "map"
