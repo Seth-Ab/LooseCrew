@@ -125,8 +125,7 @@ func _check_bridge() -> void:
 	var ship: Node3D = load("res://scenes/ship/jerry_rig.tscn").instantiate()
 	root.add_child(ship)
 	var console: Node3D = ship.get_node("BridgeConsole")
-	var screen: Label3D = console.get_node("Screen")
-	var panel: MeshInstance3D = console.get_node("Panel")
+	var screen: Control = console.screen
 	var desk: CollisionShape3D = console.get_node("CollisionShape3D")
 	var desk_top := desk.global_position.y + (desk.shape as BoxShape3D).size.y / 2.0
 	var air: Node = ship.get_node("LifeSupport")
@@ -151,25 +150,25 @@ func _check_bridge() -> void:
 			air.cabin_rate = 0.0 if level != 0.5 else -0.01
 			console._process(0.0)
 			var what := "with %d failed, at %d%% air" % [failures, level * 100]
-			_check(screen.text.count("ALARM:") == failures, "the console doesn't show every failure " + what)
-			_check(level > 0.0 or screen.text.contains("EMPTY: USE AIR TANKS"), "the console doesn't say the air is out")
-			_check_fits(screen, panel, desk_top, what)
+			_check(screen.text().count(" failed") == failures and screen.text().contains("ALARM") == (failures > 0), "the console doesn't show every failure " + what)
+			_check(level > 0.0 or screen.text().contains("Empty: use air tanks"), "the console doesn't say the air is out")
+			await _check_fits(console, desk_top, what)
 			knocks.coming = true
 			knocks._left = 20.0
 			console._process(0.0)
-			_check(screen.text.begins_with("ROCKS IN 0:20"), "the console doesn't warn of rocks " + what)
-			_check(screen.text.count("ALARM:") == failures, "the rock warning hides a failure " + what)
-			_check_fits(screen, panel, desk_top, what + ", with rocks coming")
+			_check(screen.text().begins_with("Rocks in 0:20  Secure loose items"), "the console doesn't warn of rocks " + what)
+			_check(screen.text().count(" failed") == failures, "the rock warning hides a failure " + what)
+			await _check_fits(console, desk_top, what + ", with rocks coming")
 			knocks.coming = false
 			console._process(0.0)
-	var most := screen.text.split("\n").size()
+	var most: int = screen.text().split(" | ").size()
 	var ship_state: Node = ship.get_node("ShipState")
 	var parked: int = ship_state.phase
 	ship_state.phase = 1  # Travelling: an alarm hides the trip.
 	ship_state.contract_id = "goats"
 	ship_state.route = ship_state.MAP.routes(ship_state.MAP.start, "relay")[0]
 	console._process(0.0)
-	_check(not screen.text.contains("OLD RELAY"), "the console shows the trip during an alarm")
+	_check(not screen.text().contains("Old Relay"), "the console shows the trip during an alarm")
 	# Every place there is, with the cabin air at its longest. Slow enough to take hours.
 	for system: Node in [recycler, second]:
 		system.working = true
@@ -185,28 +184,28 @@ func _check_bridge() -> void:
 		ship_state._scale = engines.trip_minutes(ship_state.route) / 600.0
 		chart.course = ship_state.route
 		# The phase, the speed, the gas, whether the thruster is on, and what it should say.
-		for trip: Array in [[1, 0.01, 40.0, true, "600:00 LEFT"], [1, 0.01, 4.0, true, "WON'T REACH"],
-				[1, 0.0, 40.0, false, "STOPPED: NO THRUST"], [1, 0.0, 0.0, true, "STOPPED: NO GAS"],
-				[1, 0.0, 0.0, true, "GAS 0  HOLD LEVER FOR TOW"], [2, 0.0, 40.0, true, "ARRIVED AT"],
-				[3, 0.0, 40.0, true, "HAND IN DOCKET FOR PAY"],
-				[0, 0.0, 40.0, true, "RANGE 13.3 PC"], [0, 0.0, 40.0, false, "NO THRUST"], [0, 0.0, 4.0, true, "TOO FAR"]]:
+		for trip: Array in [[1, 0.01, 40.0, true, "600:00 left"], [1, 0.01, 4.0, true, "Won't reach"],
+				[1, 0.0, 40.0, false, "Stopped: no thrust"], [1, 0.0, 0.0, true, "Stopped: no gas"],
+				[1, 0.0, 0.0, true, "Gas 0  Hold lever for tow"], [2, 0.0, 40.0, true, "Arrived at"],
+				[3, 0.0, 40.0, true, "Hand in docket for pay"],
+				[0, 0.0, 40.0, true, "range 13.3 pc"], [0, 0.0, 40.0, false, "No thrust"], [0, 0.0, 4.0, true, "Too far"]]:
 			ship_state.phase = trip[0]
 			ship_state.speed = trip[1]
 			engines.state.fuel = trip[2]
 			engines.state.bays[0].on = trip[3]
 			board.state = {"offers": [def.id], "showing": def.id, "taken": def.id}
 			console._process(0.0)
-			_check(screen.text.contains(trip[4]) and screen.text.contains(def.place_name().to_upper()),
-				"the console doesn't show \"%s\" for %s: %s" % [trip[4], def.id, screen.text])
-			_check_fits(screen, panel, desk_top, "on the way to %s, with \"%s\"" % [def.place, trip[4]])
+			_check(screen.text().contains(trip[4]) and screen.text().contains(def.place_name()),
+				"the console doesn't show \"%s\" for %s: %s" % [trip[4], def.id, screen.text()])
+			await _check_fits(console, desk_top, "on the way to %s, with \"%s\"" % [def.place, trip[4]])
 		# Parked with gas enough: what the course takes, or that there's none.
 		engines.state.fuel = 999.0
 		for course: PackedStringArray in [chart.course, PackedStringArray([ship_state.MAP.start])]:
 			chart.course = course
 			console._process(0.0)
-			var says := " MIN" if course.size() > 1 else ": PLOT A COURSE"
-			_check(screen.text.contains(says), "the console doesn't show \"%s\" for %s: %s" % [says, def.id, screen.text])
-			_check_fits(screen, panel, desk_top, "leaving for %s, with \"%s\"" % [def.place, says])
+			var says := " min" if course.size() > 1 else "Plot a course"
+			_check(screen.text().contains(says), "the console doesn't show \"%s\" for %s: %s" % [says, def.id, screen.text()])
+			await _check_fits(console, desk_top, "leaving for %s, with \"%s\"" % [def.place, says])
 	_check(seen.size() == load("res://scripts/systems/contract_def.gd").PLACES.size(), "not every place has a contract to check the console with")
 	engines.reset()
 	board.state = board.NOTHING.duplicate(true)
@@ -230,24 +229,35 @@ func _check_bridge() -> void:
 		body.transform.origin = spawn.global_position + Vector3.UP * 0.9
 		_check(space.intersect_shape(body, 1).is_empty(), "%s is inside something" % spawn.name)
 	_check_sky(pane)
-	await _check_clip(ship, console, screen, pane)
-	await _check_lever(ship, console, screen, pane)
-	_check_wings(ship, console, screen, pane)
+	await _check_clip(ship, console, pane)
+	await _check_lever(ship, console, pane)
+	_check_wings(ship, console, pane)
 	ship.free()
 
 
-## The console's text, as it is now, is all on its glass, above the desk and readable.
-func _check_fits(screen: Label3D, panel: MeshInstance3D, desk_top: float, what: String) -> void:
-	var glass := panel.mesh.get_aabb()
-	var lines := screen.text.split("\n").size()
-	var size := screen.font.get_multiline_string_size(screen.text, HORIZONTAL_ALIGNMENT_CENTER, -1,
-		screen.font_size) * screen.pixel_size
-	for corner: Vector2 in [size / 2.0, size / -2.0]:
-		var at := screen.global_transform * Vector3(corner.x, corner.y, 0)
-		var on_glass := panel.global_transform.affine_inverse() * at
-		_check(glass.has_point(Vector3(on_glass.x, on_glass.y, 0)), "the console's text overflows its screen " + what)
-		_check(at.y > desk_top, "the desk hides the console's last line " + what)
-	_check(size.y / lines > 0.07, "the console's lines are only %.3f m apart %s" % [size.y / lines, what])
+## The console's screen, as it is now, once it's drawn: every text is on its glass, above
+## the desk, on one line, clear of the others and big enough to read.
+func _check_fits(console: Node3D, desk_top: float, what: String) -> void:
+	console._process(0.0)
+	var screen: Control = console.screen
+	for i in 2:
+		await process_frame
+	_check(not screen.written.is_empty(), "the console's screen is empty " + what)
+	var scale: float = console.GLASS.x / screen.SIZE.x
+	for entry: Array in screen.written:
+		var filled: Rect2 = entry[1]
+		_check(screen.AREA.grow(1.0).encloses(filled), "the console's text overflows its screen %s: %s" % [what, entry])
+		_check(_on_console(console, filled.end).y > desk_top, "the desk hides \"%s\" on the console %s" % [entry[0], what])
+		_check(filled.size.y * scale > 0.07, "\"%s\" on the console is only %.3f m tall %s" % [entry[0], filled.size.y * scale, what])
+		_check(filled.size.y < screen.FONT.get_height(100), "\"%s\" on the console wraps %s" % [entry[0], what])
+		for other: Array in screen.written:
+			_check(other == entry or not filled.grow(-1.0).intersects(other[1]), "\"%s\" is written over \"%s\" on the console %s" % [entry[0], other[0], what])
+
+
+## Where a point of the console's picture is in the ship.
+func _on_console(console: Node3D, at: Vector2) -> Vector3:
+	var from_middle: Vector2 = (at / console.screen.SIZE - Vector2(0.5, 0.5)) * console.GLASS
+	return console.glass.global_transform * Vector3(from_middle.x, -from_middle.y, 0)
 
 
 ## The stars in the window go faster the faster the ship does, but never too fast. They
@@ -284,7 +294,7 @@ func _check_sky(pane: MeshInstance3D) -> void:
 ## The clip on the desk, with a docket on it, hides no part of the screen that text can
 ## fill and none of the window, from anywhere on the bridge a player would look from.
 ## It's clear of the yoke's mount and the alarm lamp.
-func _check_clip(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInstance3D) -> void:
+func _check_clip(ship: Node3D, console: Node3D, pane: MeshInstance3D) -> void:
 	var clip: Node3D = console.get_node("DocketClip")
 	var docket: Node3D = load("res://scenes/items/docket.tscn").instantiate()
 	docket.contract_id = "recycler"
@@ -301,9 +311,9 @@ func _check_clip(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInsta
 	_check(not docket.get_node("StateLabel").visible, "the clipped docket's label floats over the console")
 	var parts := _parts_of([clip, docket])
 	_check(parts.size() >= 10, "only %d parts of the clip and docket were found" % parts.size())
-	_check_hides_nothing("the clip", parts, _to_see(console, screen, pane))
+	_check_hides_nothing("the clip", parts, _to_see(console, pane))
 	var yoke := _parts_of([console.get_node("Desk/MountYoke")])
-	_check_hides_nothing("the yoke's mount", yoke, _to_see(console, screen, pane))
+	_check_hides_nothing("the yoke's mount", yoke, _to_see(console, pane))
 	var lamp: MeshInstance3D = console.get_node("AlarmLamp")
 	var desk: TriangleMesh = (console.get_node("Desk") as MeshInstance3D).mesh.generate_triangle_mesh()
 	var desk_edge := (console.get_node("CollisionShape3D") as CollisionShape3D).global_position.z + 0.95 / 2.0
@@ -322,10 +332,10 @@ func _check_clip(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInsta
 ## The lever at the desk's port end, forward and back, hides none of the screen, the
 ## docket or the window. It's inside its collision shape but for the tips of its travel,
 ## clear of the yoke's mount, and in reach from between the seats.
-func _check_lever(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInstance3D) -> void:
+func _check_lever(ship: Node3D, console: Node3D, pane: MeshInstance3D) -> void:
 	var lever: Node3D = console.get_node("FlightLever")
 	var clip: Node3D = console.get_node("DocketClip")
-	var see := _to_see(console, screen, pane)
+	var see := _to_see(console, pane)
 	for x: float in [-0.14, 0.0, 0.14]:
 		for y: float in [-0.17, 0.0, 0.17]:
 			see.append(["the docket", clip.global_transform * Vector3(x, y, 0.03)])
@@ -362,7 +372,7 @@ func _check_lever(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInst
 ## the screen or the docket. They keep clear of the spawn points, the other rails, the
 ## ways in, the gravity switch and the contract terminal. There's room to stand all
 ## along each one, its rail can be held, and nothing can get stuck behind its inner end.
-func _check_wings(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInstance3D) -> void:
+func _check_wings(ship: Node3D, console: Node3D, pane: MeshInstance3D) -> void:
 	const MOUNTS := {
 		"WingPort": ["MountLaunchKey"],
 		"WingStarboard": ["MountSignalScope", "MountBurnGauge", "MountLaunchKey"],
@@ -371,7 +381,7 @@ func _check_wings(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInst
 	# From past the wings' outer ends the middle pane shows over their screens.
 	const ACROSS: Array[Vector3] = [Vector3(-3.6, 1.6, -11.6), Vector3(3.6, 1.6, -11.6), Vector3(-3.6, 1.6, -12), Vector3(3.6, 1.6, -12)]
 	const DOORS: Array[Vector3] = [Vector3(0, 1, -7.15), Vector3(0, 4.5, -7.15)]  # To the corridor and the crew hall.
-	var see := _to_see(console, screen, pane).filter(func(point: Array) -> bool: return point[0] != "the window")
+	var see := _to_see(console, pane).filter(func(point: Array) -> bool: return point[0] != "the window")
 	var half: Vector2 = pane.PANE / 2.0
 	for i in 13:
 		for j in 9:
@@ -517,12 +527,12 @@ func _parts_of(nodes: Array[Node3D]) -> Array[AABB]:
 
 
 ## Points all over the part of the screen that text can fill, and the window.
-func _to_see(console: Node3D, screen: Label3D, pane: MeshInstance3D) -> Array:
+func _to_see(console: Node3D, pane: MeshInstance3D) -> Array:
 	var seen: Array = []
 	for i in 21:
 		for j in 9:
-			var on_screen: Vector2 = console.TEXT_AREA * Vector2(i / 20.0 - 0.5, j / 8.0 - 0.5)
-			seen.append(["the console's screen", screen.global_transform * Vector3(on_screen.x, on_screen.y, 0)])
+			var area: Rect2 = console.screen.AREA
+			seen.append(["the console's screen", _on_console(console, area.position + area.size * Vector2(i / 20.0, j / 8.0))])
 			var box := pane.get_aabb()
 			seen.append(["the window", pane.global_transform * (box.position + box.size * Vector3(i / 20.0, j / 8.0, 0.5))])
 	return seen

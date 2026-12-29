@@ -154,7 +154,7 @@ The owner picked the outside on the [exterior page](./design/jerry-rig-exterior/
 
 - **Light.** The game's lamps are real lights that cast shadows, so ceilings are a little brighter near a lamp, floors are darker and shadows are stronger than on the page. An alarm dims the strips and the room lights and pulses red over them, where the page keeps the strips white and turns everything red. Colors stay readable that way, which matters when you're looking for a green cartridge.
 - **State bands, item labels and socket labels.** The page has none. The game needs every item's state to be visible.
-- **The bridge console's text** is larger and in capitals, so it reads from the ladder platform. The stars in the window are bigger and there are more of them.
+- **The bridge console's text** is larger, so an alarm reads from the ladder platform. It's a tube screen like the contract terminal's and the star chart's (#166). The stars in the window are bigger and there are more of them.
 - **Props.** The utility room has a pot and a mug with a handle where the page has plain shapes. The shell racks have a guard bar. The bunks have a folded blanket, and the lockers have handles.
 - **An extra sign,** "Crew deck", hangs over the observation deck's doorway.
 - **The electrical room.** The page has the observation deck's open end there, with an upright rail on the engine room's starboard wall. The crew asked for the room instead (#97), so `tools/ship_shots.sh` has its own viewpoints for it.
