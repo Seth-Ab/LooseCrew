@@ -278,6 +278,11 @@ func _seen(at: Vector3) -> Vector2:
 	return Vector2(way.dot(_right), way.dot(_up)) * _far / way.dot(_ahead)
 
 
+## How big something at a place looks from EYE, against one at the map's middle.
+func _looks(id: String) -> float:
+	return _far / (_place(id) - _eye).dot(_ahead)
+
+
 ## A name beside every place on the plane: wherever there's most room.
 func _draw_names() -> void:
 	const DROP := 0.04
@@ -288,8 +293,9 @@ func _draw_names() -> void:
 		taken.append(Rect2(_seen(_above(_state.route[0])), Vector2.ZERO).grow(0.055))
 	var lines: Array[PackedVector2Array] = []
 	for id: String in names():
-		var out := _radius(id) * (1.8 if TubeScreen.SPOTS[id][3] == "ring" else 1.0)
-		taken.append(Rect2(_seen(_place(id)), Vector2.ZERO).grow_individual(out, _radius(id), out, _radius(id)))
+		var high := _radius(id) * _looks(id)
+		var wide := high * (1.8 if TubeScreen.SPOTS[id][3] == "ring" else 1.0)
+		taken.append(Rect2(_seen(_place(id)), Vector2.ZERO).grow_individual(wide, high, wide, high))
 		lines.append(PackedVector2Array([_seen(_place(id)), _seen(_off_plane(foot_of(id)))]))
 	for lane in ShipState.MAP.lanes:
 		var from := _place(lane.between[0])
@@ -302,9 +308,9 @@ func _draw_names() -> void:
 		var drop := DROP if ShipState.MAP.has_fuel(id) else 0.0
 		var size := TubeScreen.FONT.get_string_size(_labels[id].text, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE) * NAME / FONT_SIZE
 		size += Vector2(drop + 0.016, -0.008)
-		var out := Vector2.ONE * (_radius(id) + RINGS)
+		var out := Vector2.ONE * (_radius(id) + RINGS) * _looks(id)
 		if TubeScreen.SPOTS[id][3] == "ring":
-			out.x += _radius(id) * 0.8
+			out.x += _radius(id) * _looks(id) * 0.8
 		var best := Rect2()
 		var least := INF
 		for way: Vector2 in [Vector2(0, -1), Vector2(0, 1), Vector2(1, 0), Vector2(-1, 0), Vector2(0.7, -1), Vector2(-0.7, -1), Vector2(0.7, 1), Vector2(-0.7, 1)]:
