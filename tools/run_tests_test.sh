@@ -83,9 +83,9 @@ for file in project.godot scripts/main.gd scripts/network/crew_id.gd scripts/sys
 	scripts/ship/something_new.gd something_new.txt tools/new_test.sh; do
 	same "$file" "$(picks "$file")" "$EVERYTHING"
 done
-same "the Jerry-Rig v2's rails" "$(picks scripts/ship/v2/v2_rails.gd)" "doors movement:v2,v2_routes rooms v2"
-same "a room of the Jerry-Rig v2" "$(picks scenes/ship/v2/hold.tscn)" "doors movement:v2,v2_routes rooms v2"
-same "the Jerry-Rig v2's measurements" "$(picks assets/ship/jerry_rig_v2.json)" "doors movement:v2,v2_routes rooms v2"
+same "the Jerry-Rig v2's rails" "$(picks scripts/ship/v2/v2_rails.gd)" "doors movement:v2,v2_routes push rooms v2"
+same "a room of the Jerry-Rig v2" "$(picks scenes/ship/v2/hold.tscn)" "doors movement:v2,v2_routes push rooms v2"
+same "the Jerry-Rig v2's measurements" "$(picks assets/ship/jerry_rig_v2.json)" "doors movement:v2,v2_routes push rooms v2"
 same "several rows, and docs" "$(picks docs/PLAN.md assets/cosmetics/pilot_mug.tres scripts/ship/turn_key.gd)" "chart controls cosmetics first_contract rinse rooms"
 same "parts of movement from two rows" "$(picks scripts/ship/artillery_room.gd scripts/ship/control_panel.gd)" "controls cosmetics $SHIP,test_room rooms smoke"
 same "all of movement after some" "$(picks scripts/ship/artillery_room.gd scripts/ship/grip_rail.gd | tr ' ' '\n' | grep movement)" "movement"

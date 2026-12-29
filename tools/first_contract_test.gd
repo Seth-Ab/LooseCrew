@@ -216,6 +216,7 @@ func _repair(crate: Node) -> void:
 	await _pump_strokes(4, spare)
 	_check(spare.rinsed == 4 and spare.spent, "after 4 strokes it's %s" % spare.detail())
 	print("CHECK rinsed 4")
+	_player._bot_teleport(AT_SHELF)
 	_tell("your turn")
 	await _until(func() -> bool: return not spare.spent, "a clean spare")
 	var took := (Time.get_ticks_msec() - from) / 1000.0
@@ -263,6 +264,7 @@ func _late() -> void:
 			await _pump_strokes(6, spare)
 			_check(not spare.spent and spare.detail() == "fresh", "after 10 strokes it's %s" % spare.detail())
 			_check(_player.hud_state().hint == "The cartridge is clean", "the pump says: %s" % _player.hud_state().hint)
+			_player._bot_teleport(AT_SHELF)
 			_tell("rinsed")
 		"used":
 			_check(crate.detail() == "empty" and _customers().net_state == HELD, "the crate is %s" % crate.detail())
