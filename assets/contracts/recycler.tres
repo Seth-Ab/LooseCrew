@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="ContractDef" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="ContractDef" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/contract_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://scripts/systems/contract_scripts/recycler.gd" id="2_events"]
 
 [resource]
 script = ExtResource("1_def")
@@ -16,3 +17,4 @@ handling_minutes = 6.0
 cargo = "1 crate, one person can carry it"
 rule = "None. Get it there"
 reward_pool = "Depot"
+events = ExtResource("2_events")

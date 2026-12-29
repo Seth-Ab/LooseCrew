@@ -11,7 +11,7 @@ extends Node
 ##                     --engine-preset=NAME, --fuel=N, --stabilizer-preset=NAME,
 ##                     --contracts=ID,..., --upgrades=ID,...|all,
 ##                     --settings=PATH, --travel-scale=X,
-##                     --knocks=FIRST,WARNING,GAP
+##                     --knocks=FIRST,WARNING,GAP, --no-contract-scripts
 ## --world picks a scene from WORLDS (default jerry_rig). Every peer in a
 ## session must use the same one. The --bot-* flags pick a scripted sequence
 ## for the local player (see the end of scripts/player/player.gd).
@@ -23,6 +23,8 @@ extends Node
 ## --knocks (host) sets when rocks knock the ship (RockKnocks), for tests: seconds from
 ## entering a rocky lane to the first warning, from a warning to its knock, and from a
 ## knock to the next warning.
+## --no-contract-scripts (host) leaves contracts without their scripted incidents and cargo
+## (ContractEvents), for tests of something else.
 ## --jetpack (host) gives every player a jetpack, until the shipyard sells it.
 ## --look plays with that look instead of the saved one (see CrewLook), for
 ## example --look=name:Moss,suit_color:teal. --locker opens the crew locker.
@@ -47,6 +49,7 @@ const ITEM_SCENES := {
 	"GrapplingHook": preload("res://scenes/items/grappling_hook.tscn"),
 	"FuelHose": preload("res://scenes/items/fuel_hose.tscn"),
 	"Docket": preload("res://scenes/items/docket.tscn"),  # Printed, not placed by a marker.
+	"Crate": preload("res://scenes/items/crate.tscn"),  # Put aboard by a contract's script.
 	"CodeBook": preload("res://scenes/items/code_book.tscn"),
 }
 const WORLDS := {
@@ -71,6 +74,8 @@ var _jetpack := false
 var _world_name := DEFAULT_WORLD
 # How many dockets this host has printed. Each gets its own name.
 var _dockets := 0
+# How many items contracts have put aboard, for the same reason.
+var _loaded := 0
 
 @onready var _players: Node3D = $Players
 @onready var _player_spawner: MultiplayerSpawner = $PlayerSpawner
@@ -137,6 +142,8 @@ func _apply_command_line() -> void:
 					RockKnocks.fixed_times = times
 				else:
 					push_warning("--knocks needs FIRST,WARNING,GAP, not '%s'" % value)
+			"--no-contract-scripts":
+				ContractEvents.enabled = false
 			"--jetpack":
 				_jetpack = true
 			"--look":
@@ -284,6 +291,17 @@ func _print_docket(contract_id: String, slot: ItemSocket) -> void:
 	_items.add_child(docket, true)
 
 
+## Host only. Puts an item aboard for a contract's script, which sets it up before it's
+## spawned, like a docket.
+func _load_item(kind: String, item_name: String, at: Transform3D, setup: Callable) -> void:
+	_loaded += 1
+	var item: Item = ITEM_SCENES[kind].instantiate()
+	item.name = "%s%d" % [item_name, _loaded]
+	item.transform = at
+	setup.call(item)
+	_items.add_child(item, true)
+
+
 func _despawn_player(peer_id: int) -> void:
 	var player := _players.get_node_or_null(str(peer_id))
 	if player:
@@ -306,12 +324,15 @@ func _on_session_started() -> void:
 		var terminal := ContractTerminal.find(get_tree())
 		if terminal and not terminal.printing.is_connected(_print_docket):
 			terminal.printing.connect(_print_docket)
+		var events := ContractEvents.find(get_tree())
+		if events and not events.loading.is_connected(_load_item):
+			events.loading.connect(_load_item)
 		if _fail_recycler_after >= 0.0:
 			get_tree().create_timer(_fail_recycler_after).timeout.connect(_fail_recyclers)
 
 
 ## Host only: the M2 debug trigger for a recycler failure (F6 or
-## --fail-recycler). Contracts and scripted incidents replace it in M3.
+## --fail-recycler). In play, a contract's script fails it (ContractEvents).
 func _fail_recyclers() -> void:
 	if not multiplayer.is_server() or not Network.is_in_session():
 		return

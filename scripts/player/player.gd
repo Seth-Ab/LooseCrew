@@ -1332,6 +1332,8 @@ func _interact() -> void:
 			item.request_insert(target)
 		elif empty and target.shown_occupant() and not target.is_locked():
 			target.shown_occupant().request_pickup()
+		elif empty and target is CrateSocket:
+			target.interact(self)
 	elif target is Item:
 		if empty and target.state() != Item.State.HELD and not target.is_locked():
 			target.request_pickup()
