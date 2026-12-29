@@ -187,13 +187,13 @@ done
 
 # What the host sent, whole and in order. Thruster 1 is off from the first take on.
 ALL="recycler,goats,beacon,inspector"
-NEAR="18.0 gas 18.0 min in range"
-FAR="60.0 gas 55.0 min in range with a fuel stop"
+NEAR="18.0 gas 12.0 min in range"
+FAR="60.0 gas 35.0 min in range with a fuel stop"
 DEAD="0.0 gas inf min no thrust"
 cat >"$LOG_DIR/want.states" <<EOF
 [contracts] $ALL showing recycler taken none: $NEAR
-[contracts] $ALL showing goats taken none: 27.0 gas 26.0 min in range
-[contracts] $ALL showing beacon taken none: 36.0 gas 34.0 min in range
+[contracts] $ALL showing goats taken none: 27.0 gas 17.0 min in range
+[contracts] $ALL showing beacon taken none: 36.0 gas 22.0 min in range
 [contracts] $ALL showing inspector taken none: $FAR
 [contracts] $ALL showing recycler taken none: $NEAR
 [contracts] $ALL showing inspector taken none: $FAR

@@ -11,29 +11,54 @@ const DISTANCES := {"depot": 6.0, "relay": 9.0, "beacon": 12.0, "yard": 20.0, "c
 ## Day one is a scrap thruster (3 gas per parsec, thrust 1) and 40 gas. Fitted is two
 ## heavy and two efficient ones (14.4 and 13) and 120 gas.
 const TRIPS := [
-	["day-one", -1.0, [], {"recycler": ["in range", 18.0, 18.0], "goats": ["in range", 27.0, 26.0],
-		"beacon": ["in range", 36.0, 34.0], "inspector": ["fuel stop", 60.0, 55.0],
-		"seeds": ["too far", 108.0, 80.0], "listening": ["too far", 180.0, 136.0]}],
-	["day-one", 18.0, [], {"recycler": ["in range", 18.0, 18.0], "goats": ["too far", 27.0, 26.0],
-		"inspector": ["fuel stop", 66.0, 59.0]}],  # By the depot, 22 parsecs.
+	["day-one", -1.0, [], {"recycler": ["in range", 18.0, 12.0], "goats": ["in range", 27.0, 17.0],
+		"beacon": ["in range", 36.0, 22.0], "inspector": ["fuel stop", 60.0, 35.0],
+		"seeds": ["too far", 108.0, 44.0], "listening": ["too far", 180.0, 76.0]}],
+	# By the depot, 22 parsecs. The 3 from there to Lantern Stop take the least, 4 minutes.
+	["day-one", 18.0, [], {"recycler": ["in range", 18.0, 12.0], "goats": ["too far", 27.0, 17.0],
+		"inspector": ["fuel stop", 66.0, 38.0]}],
 	["day-one", -1.0, [0], {"recycler": ["no thrust", 0.0, INF], "inspector": ["no thrust", 0.0, INF]}],
 	["day-one", 0.0, [], {"recycler": ["no thrust", 0.0, INF]}],
-	["fitted", -1.0, [], {"recycler": ["in range", 86.4, 7.0], "goats": ["too far", 129.6, 9.3846],
-		"inspector": ["too far", 288.0, 18.0769]}],
-	["fitted", -1.0, [0, 1], {"recycler": ["in range", 14.4, 10.0], "seeds": ["in range", 86.4, 32.0],
-		"listening": ["fuel stop", 144.0, 56.0]}],
+	["fitted", -1.0, [], {"recycler": ["in range", 86.4, 10.0], "goats": ["too far", 129.6, 12.0],
+		"beacon": ["too far", 172.8, 14.0], "inspector": ["too far", 288.0, 23.0]}],
+	["fitted", -1.0, [0, 1], {"recycler": ["in range", 14.4, 10.0], "seeds": ["in range", 86.4, 21.6667],
+		"listening": ["fuel stop", 144.0, 37.6667]}],
 ]
 ## The same from other places: place, engines, gas, then for each contract its reach,
 ## parsecs, gas, minutes and where it must refuel.
 const TRIPS_FROM := [
-	["yard", "day-one", -1.0, {"inspector": ["here", 0.0, 0.0, 15.0, ""], "recycler": ["fuel stop", 16.0, 48.0, 38.0, "lantern"],
-		"goats": ["fuel stop", 29.0, 87.0, 66.0, "lantern berth"], "seeds": ["too far", 16.0, 48.0, 40.0, ""],
-		"listening": ["too far", 40.0, 120.0, 96.0, ""]}],
-	["depot", "day-one", -1.0, {"recycler": ["here", 0.0, 0.0, 6.0, ""], "goats": ["fuel stop", 15.0, 45.0, 38.0, "berth"],
-		"inspector": ["fuel stop", 16.0, 48.0, 47.0, "lantern"]}],
-	["relay", "day-one", -1.0, {"beacon": ["in range", 5.0, 15.0, 20.0, ""], "recycler": ["fuel stop", 15.0, 45.0, 36.0, "berth"]}],
+	["yard", "day-one", -1.0, {"inspector": ["here", 0.0, 0.0, 15.0, ""], "recycler": ["fuel stop", 16.0, 48.0, 23.0, "lantern"],
+		"goats": ["fuel stop", 29.0, 87.0, 37.0, "lantern berth"], "seeds": ["too far", 16.0, 48.0, 24.0, ""],
+		"listening": ["too far", 40.0, 120.0, 56.0, ""]}],
+	["depot", "day-one", -1.0, {"recycler": ["here", 0.0, 0.0, 6.0, ""], "goats": ["fuel stop", 15.0, 45.0, 23.0, "berth"],
+		"inspector": ["fuel stop", 16.0, 48.0, 32.0, "lantern"]}],
+	["relay", "day-one", -1.0, {"beacon": ["in range", 5.0, 15.0, 15.0, ""], "recycler": ["fuel stop", 15.0, 45.0, 21.0, "berth"]}],
 	# The rocky 6 parsecs to the depot are out of reach, and so is everything else.
-	["berth", "day-one", 15.0, {"recycler": ["too far", 6.0, 18.0, 18.0, ""]}],
+	["berth", "day-one", 15.0, {"recycler": ["too far", 6.0, 18.0, 12.0, ""]}],
+]
+## On the way: engines, gas, route, parsecs covered, then what's left to fly in minutes,
+## whether the gas gets there, and where a tow would go.
+const ON_THE_WAY := [
+	["day-one", 20.0, "berth relay", 3.0, 6.0, true, "berth"],
+	["day-one", 14.0, "berth relay", 4.0, 5.0, false, "berth"],
+	["day-one", 0.0, "berth beacon", 9.0, INF, false, "berth"],  # Beacon 12 has no fuel.
+	["day-one", 4.0, "berth lantern yard", 6.0, 14.0, true, "lantern"],
+	["day-one", 2.0, "berth lantern yard", 6.0, 14.0, false, "lantern"],
+	["day-one", 0.0, "berth lantern yard", 3.0, INF, false, "berth"],
+	["day-one", 0.0, "berth lantern yard", 14.0, INF, false, "yard"],
+	["day-one", 0.0, "relay beacon", 2.0, INF, false, "berth"],
+	["fitted", 60.0, "berth lantern yard", 3.5, 6.0, false, "berth"],  # Half of 4 minutes, and 4.
+]
+## Parked: engines, gas, place, offers, and whether the ship needs a tow.
+const PARKED := [
+	["day-one", 4.0, "beacon", ["recycler", "goats"], true],
+	["day-one", 0.0, "relay", ["recycler"], true],
+	["day-one", 16.0, "beacon", ["goats"], true],  # It reaches Old Relay, but no fuel.
+	["day-one", 36.0, "beacon", ["recycler"], false],
+	["day-one", 36.0, "beacon", ["beacon", "listening"], true],  # It reaches fuel, but no job.
+	["day-one", 4.0, "berth", ["goats"], false],
+	["fitted", 20.0, "beacon", ["recycler"], false],  # On one efficient thruster, not on all four.
+	["fitted", 20.0, "survey", ["recycler"], true],
 ]
 
 var _failures := 0
@@ -54,6 +79,8 @@ func _run() -> void:
 	_check_map(ship_state, board)
 	_check_trips(board, engines)
 	_check_trips_from(ship_state, board, engines)
+	_check_on_the_way(ship_state, engines)
+	_check_parked(ship_state, board, engines)
 	_check_picks(board, engines)
 	await _check_screen(ship, board, engines)
 	await _check_dockets(ship, board)
@@ -106,7 +133,7 @@ func _check_map(ship_state: Node, board: Node) -> void:
 	var ways: Array = map.routes(map.start, "depot")
 	_check(ways.size() >= 2 and map.parsecs(ways[0]) < map.parsecs(ways[1]) and map.has_rocks(ways[0]) and not map.has_rocks(ways[1]),
 		"the ways to the depot aren't a short rocky one and a longer clear one: %s" % [ways])
-	for bad: Array in [["start", "nowhere"], ["fuel", ["nowhere"]], ["others", {}],
+	for bad: Array in [["start", "nowhere"], ["fuel", ["nowhere"]], ["fuel", []], ["others", {}],
 			["lanes", map.lanes.slice(1) + [{"between": ["berth", "nowhere"], "parsecs": 1.0, "rocks": false}]],
 			["lanes", map.lanes + [{"between": ["depot", "berth"], "parsecs": 1.0, "rocks": false}]],
 			["lanes", map.lanes + [{"between": ["depot", "yard"], "parsecs": 0.0, "rocks": false}]],
@@ -131,6 +158,45 @@ func _check_trips_from(ship_state: Node, board: Node, engines: Node) -> void:
 					and absf(got.gas - want[2]) < 0.001 and absf(got.minutes - want[3]) < 0.001,
 				"%s from %s with %s, %s gas: %s, not %s" % [id, from[0], from[1], from[2], got, want])
 	ship_state.place = ship_state.MAP.start
+
+
+## What's left of a trip, whether the gas is enough for it, and where a tow would go.
+func _check_on_the_way(ship_state: Node, engines: Node) -> void:
+	ship_state.phase = 1
+	for trip: Array in ON_THE_WAY:
+		engines.set_start(trip[0], trip[1])
+		ship_state.route = PackedStringArray(trip[2].split(" "))
+		ship_state.place = ""
+		ship_state._covered = trip[3]
+		var got := [engines.trip_minutes(ship_state.route, trip[3]), ship_state.will_reach(), ship_state.tow_place()]
+		_check((got[0] == trip[4] or absf(got[0] - trip[4]) < 0.001) and got.slice(1) == trip.slice(5), "%s: %s" % [trip, got])
+		_check(ship_state.needs_tow() == (trip[1] == 0.0), "%s: needs a tow: %s" % [trip, ship_state.needs_tow()])
+	# Thriftier thrusters make a trip that was out of reach possible, and gas is burned
+	# for what runs. It never goes below nothing.
+	engines.set_start("fitted", 30.0)
+	ship_state.route = PackedStringArray(["berth", "beacon"])
+	ship_state._covered = 2.0
+	_check(not ship_state.will_reach(), "30 gas is enough for 10 parsecs on all four")
+	_check(engines.host_burn(1.0) == 1.0 and absf(engines.state.fuel - 15.6) < 0.001, "a parsec on all four leaves %s of 30 gas" % engines.state.fuel)
+	engines.set_start("fitted", 30.0)
+	for bay in 2:
+		engines.state.bays[bay].on = false
+	_check(ship_state.will_reach(), "30 gas isn't enough for 10 parsecs on the efficient ones")
+	_check(absf(engines.host_burn(20.0) - 12.5) < 0.001 and engines.state.fuel == 0.0, "30 gas doesn't last 12.5 parsecs")
+	ship_state.phase = 0
+	ship_state.route = PackedStringArray()
+	ship_state._covered = 0.0
+	ship_state.place = ship_state.MAP.start
+
+
+func _check_parked(ship_state: Node, board: Node, engines: Node) -> void:
+	for case: Array in PARKED:
+		engines.set_start(case[0], case[1])
+		ship_state.place = case[2]
+		board.state = {"offers": case[3], "showing": case[3][0], "taken": ""}
+		_check(ship_state.needs_tow() == case[4] and ship_state.offers_tow() == case[4], "%s: needs a tow: %s" % [case, ship_state.needs_tow()])
+	ship_state.place = ship_state.MAP.start
+	board.state = board.NOTHING.duplicate(true)
 
 
 func _check_trips(board: Node, engines: Node) -> void:

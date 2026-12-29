@@ -6,12 +6,17 @@ extends Node
 ## from here.
 ##
 ## The lever on the pilot's desk (FlightLever) starts a trip along the
-## route ContractBoard.check() picks. Its speed is the route's length over
-## EngineSystem.trip_minutes(), worked out every tick, so it follows the running
-## thrusters. With none running the ship stops where it is, and it's still on its way.
-## Every place with fuel it passes or arrives at fills the tank. While it's travelling
-## the docket is locked on the clip (DocketClip). Taking it off after arriving parks the
-## ship, and the next trip starts from there.
+## route ContractBoard.check() picks. Its speed on each leg is the leg's length over
+## EngineSystem.leg_minutes(), worked out every tick, so it follows the running
+## thrusters, and it burns their gas as it goes. With none running, or no gas left, the
+## ship stops where it is, and it's still on its way. Every place with fuel it passes or
+## arrives at fills the tank. While it's travelling the docket is locked on the clip
+## (DocketClip). Taking it off after arriving parks the ship, and the next trip starts
+## from there.
+##
+## A ship that can't help itself any more can have a tow, from the same lever, to the
+## nearest place with fuel (tow_place()). That's a placeholder: it's free and takes no
+## time. The job stays taken, and if the tow ends at the job's place the ship has arrived.
 ##
 ## Authority: the host owns all of it. It sends it as a reliable RPC on every change,
 ## once a second besides, and to a peer when it connects. Clients extrapolate the
@@ -19,7 +24,7 @@ extends Node
 
 ## The phase, the contract, the place or the speed changed, on every peer. Not sent for progress.
 signal changed
-## The host won't let this player leave, and why. Only on that player's peer.
+## The host won't let this player leave or call a tow, and why. Only on that player's peer.
 signal refused(why: String)
 
 enum Phase { PARKED, TRAVELLING, ARRIVED }
@@ -29,6 +34,9 @@ const PHASE_NAMES := ["parked", "travelling", "arrived"]
 ## Seconds between updates when nothing changes.
 const RESYNC_INTERVAL_S := 1.0
 const MAX_LEAD_S := 2.0
+## A leg is over this many parsecs before its end, so rounding never leaves the ship dry
+## a hair short of a place it had the gas for.
+const CLOSE_ENOUGH := 0.0001
 
 ## Host only. Trips go this many times faster. Set by --travel-scale, for tests.
 static var travel_scale := 1.0
@@ -48,6 +56,8 @@ var speed := 0.0
 # Parsecs covered. Host: now. Clients: at the last update (see covered_now()).
 var _covered := 0.0
 var _sample_ms := 0
+# The host's travel_scale, for the time left.
+var _scale := 1.0
 var _resync_timer := 0.0  # Host only.
 
 
@@ -59,7 +69,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	ContractBoard.find(get_tree()).taken_changed.connect(_on_taken_changed)
-	Network.session_ended.connect(func(_reason: String) -> void: _set_state(Phase.PARKED, "", 0.0, 0.0, MAP.start, []))
+	Network.session_ended.connect(func(_reason: String) -> void: _set_state(Phase.PARKED, "", 0.0, 0.0, MAP.start, [], 1.0))
 
 
 static func find(tree: SceneTree) -> ShipState:
@@ -88,12 +98,13 @@ func trip_parsecs() -> float:
 	return MAP.parsecs(route)
 
 
-## Parsecs covered of this trip.
+## Parsecs covered of this trip. A client never counts past the end of the leg the host's
+## last word was from, because the ship may refuel or change speed there.
 func covered_now() -> float:
 	if multiplayer.is_server():
 		return _covered
 	var lead: float = (Time.get_ticks_msec() - _sample_ms) / 1000.0 + Network.pings_ms.get(1, 0) / 2000.0
-	return minf(_covered + speed * minf(lead, MAX_LEAD_S), trip_parsecs())
+	return minf(_covered + speed * minf(lead, MAX_LEAD_S), _leg_end(_covered))
 
 
 ## How much of the trip is done, from 0 to 1. 0 while parked.
@@ -101,11 +112,37 @@ func progress() -> float:
 	return covered_now() / trip_parsecs() if route else 0.0
 
 
-## Seconds until it arrives at this speed. INF while it's stopped, 0 unless travelling.
+## Seconds until it arrives with what's running now. INF while it's stopped, 0 unless
+## travelling.
 func seconds_left() -> float:
 	if not is_travelling():
 		return 0.0
-	return (trip_parsecs() - covered_now()) / speed if speed > 0.0 else INF
+	if speed <= 0.0:
+		return INF
+	return EngineSystem.find(get_tree()).trip_minutes(route, covered_now()) * 60.0 / _scale
+
+
+## Which leg of the route the ship is on after this many parsecs of it, from 0.
+func _leg_at(covered: float) -> int:
+	var ahead := MAP.left(route, covered)
+	for i in ahead.size():
+		if ahead[i] > 0.0:
+			return i
+	return ahead.size() - 1
+
+
+## How far along the route the leg it's on after this many parsecs ends.
+func _leg_end(covered: float) -> float:
+	return MAP.parsecs(route.slice(0, _leg_at(covered) + 2))
+
+
+## Whether what's left of the trip can be done on the gas aboard, with what's running
+## now and the fuel on the way. True unless travelling.
+func will_reach() -> bool:
+	if not is_travelling():
+		return true
+	var engines := EngineSystem.find(get_tree())
+	return MAP.plan(route, engines.fuel_range(), engines.full_range(), covered_now()).reached
 
 
 ## Seconds until it's out of the rocky lane it's in, at this speed. INF while it's
@@ -144,6 +181,45 @@ func leave_problem() -> String:
 	return ""
 
 
+## Whether the ship can't go on by itself, on any peer. On its way that's with no gas
+## left. Parked at a place without fuel, it's when not even its thriftiest thruster gets
+## it to fuel, or to any job on offer: it only flies to those.
+func needs_tow() -> bool:
+	var engines := EngineSystem.find(get_tree())
+	if is_travelling():
+		return engines.state.fuel <= 0.0
+	if MAP.has_fuel(place):
+		return false
+	var far := engines.thriftiest_range(engines.state.fuel)
+	if not StarMap._covers(far, MAP.nearest_fuel(place).parsecs):
+		return true
+	var full := engines.thriftiest_range(engines.capacity())
+	for def in ContractBoard.find(get_tree()).offers():
+		for way in MAP.routes(place, def.place):
+			if way.size() > 1 and MAP.plan(way, far, full).reached:
+				return false
+	return true
+
+
+## Where a tow would take the ship: the nearest place with fuel, back or ahead.
+func tow_place() -> String:
+	if not is_travelling():
+		return MAP.nearest_fuel(place).place
+	var leg := _leg_at(covered_now())
+	var end := _leg_end(covered_now())
+	var back := MAP.nearest_fuel(route[leg])
+	var ahead := MAP.nearest_fuel(route[leg + 1])
+	var to_back: float = back.parsecs + covered_now() - (end - MAP.legs(route)[leg].parsecs)
+	return back.place if to_back <= ahead.parsecs + end - covered_now() else ahead.place
+
+
+## Why there's no tow, or "". Every peer works it out from replicated state.
+func tow_problem() -> String:
+	if phase == Phase.ARRIVED:
+		return "take the docket off first"
+	return "" if needs_tow() else "the ship doesn't need a tow"
+
+
 ## For logs, for example "parked at yard" or "travelling inspector 5.20/20.0 parsecs,
 ## speed 0.6667, 22.2 s left on berth>lantern>yard".
 func describe() -> String:
@@ -151,6 +227,12 @@ func describe() -> String:
 		return "parked at %s" % place
 	return "%s %s %.2f/%.1f parsecs, speed %.4f, %.1f s left on %s" % [PHASE_NAMES[phase], contract_id,
 		covered_now(), trip_parsecs(), speed, seconds_left(), ">".join(route)]
+
+
+## Whether the lever calls a tow now. Leaving comes first: a crew that can still fly the
+## job on the clip may.
+func offers_tow() -> bool:
+	return tow_problem() == "" and leave_problem() != ""
 
 
 ## Asks the host to leave for the taken contract's place. Safe to call on any peer.
@@ -161,12 +243,44 @@ func request_leave() -> void:
 		_rpc_leave.rpc_id(1)
 
 
+## Asks the host for a tow. Safe to call on any peer. It isn't the same request as
+## leaving, so a second player pulling the lever after a tow doesn't send the ship off.
+func request_tow() -> void:
+	if multiplayer.is_server():
+		_rpc_tow()
+	else:
+		_rpc_tow.rpc_id(1)
+
+
 # --- Host --------------------------------------------------------------------------
 
 @rpc("any_peer", "reliable")
 func _rpc_leave() -> void:
-	if not multiplayer.is_server() or not Network.is_in_session():
+	if not _host_lets_pull(leave_problem):
 		return
+	var board := ContractBoard.find(get_tree())
+	var way: PackedStringArray = board.check(board.taken()).route
+	_send(Phase.TRAVELLING, board.state.taken, 0.0, _speed_on(way, 0), "", way)
+
+
+@rpc("any_peer", "reliable")
+func _rpc_tow() -> void:
+	if not _host_lets_pull(tow_problem):
+		return
+	var to := tow_place()
+	print("[ship] towed to %s" % to)
+	EngineSystem.find(get_tree()).host_refuel()
+	if is_travelling() and to == route[-1]:
+		_send(Phase.ARRIVED, contract_id, trip_parsecs(), 0.0, to, route)
+	else:
+		_send(Phase.PARKED, "", 0.0, 0.0, to, [])
+
+
+## Whether the player who asked for this is at the lever and `why_not` gives no reason
+## against it. Tells them if it does.
+func _host_lets_pull(why_not: Callable) -> bool:
+	if not multiplayer.is_server() or not Network.is_in_session():
+		return false
 	var sender := multiplayer.get_remote_sender_id()
 	var peer := sender if sender != 0 else multiplayer.get_unique_id()
 	var player := Player.find(get_tree(), peer)
@@ -174,21 +288,18 @@ func _rpc_leave() -> void:
 	if player == null or player.global_position.distance_to(lever.global_position) > Item.HOST_REACH \
 			or LifeSupport.find(get_tree()).breathing_of(peer)[0] == LifeSupport.Source.BLACKOUT:
 		print("[ship] denied %d the lever" % peer)
-		return
-	var problem := leave_problem()
+		return false
+	var problem: String = why_not.call()
 	if problem != "":
 		print("[ship] refused %d: %s" % [peer, problem])
 		_refuse.rpc_id(peer, problem)
-		return
-	var board := ContractBoard.find(get_tree())
-	var way: PackedStringArray = board.check(board.taken()).route
-	_send(Phase.TRAVELLING, board.state.taken, 0.0, _speed_on(way), "", way)
+	return problem == ""
 
 
-## What the engines make of this route now, in parsecs per second.
-func _speed_on(way: PackedStringArray) -> float:
-	var length := MAP.parsecs(way)
-	return length / (EngineSystem.find(get_tree()).trip_minutes(length) * 60.0) * travel_scale
+## What the engines make of this leg of a route now, in parsecs per second.
+func _speed_on(way: PackedStringArray, leg: int) -> float:
+	var length: float = MAP.legs(way)[leg].parsecs
+	return length / (EngineSystem.find(get_tree()).leg_minutes(length) * 60.0) * travel_scale
 
 
 func _physics_process(delta: float) -> void:
@@ -196,26 +307,23 @@ func _physics_process(delta: float) -> void:
 		return
 	_resync_timer += delta
 	if is_travelling():
-		var now := _speed_on(route)
-		var before := _covered
-		_covered += now * delta
-		_refuel_between(before, _covered)
+		var leg := _leg_at(_covered)
+		var end := _leg_end(_covered)
+		var now := _speed_on(route, leg)
+		if now > 0.0:
+			_covered += EngineSystem.find(get_tree()).host_burn(minf(now * delta, end - _covered))
+		var passed := end - _covered <= CLOSE_ENOUGH
+		if passed:
+			_covered = end
+			if MAP.has_fuel(route[leg + 1]):
+				EngineSystem.find(get_tree()).host_refuel()
+			now = _speed_on(route, _leg_at(_covered))
 		if _covered >= trip_parsecs():
 			_send(Phase.ARRIVED, contract_id, trip_parsecs(), 0.0, route[-1], route)
-		elif not is_equal_approx(now, speed):
+		elif passed or not is_equal_approx(now, speed):  # Clients wait at the end of a leg.
 			_send(phase, contract_id, _covered, now, place, route)
 	if _resync_timer >= RESYNC_INTERVAL_S:
 		_send(phase, contract_id, _covered, speed, place, route)
-
-
-## Fills the tank if the ship came to a place with fuel between these two distances.
-func _refuel_between(before: float, now: float) -> void:
-	var at := 0.0
-	var legs := MAP.legs(route)
-	for i in legs.size():
-		at += legs[i].parsecs
-		if before < at and at <= now and MAP.has_fuel(route[i + 1]):
-			EngineSystem.find(get_tree()).host_refuel()
 
 
 ## The docket came off the clip. It can't while travelling, so this is after arriving.
@@ -226,24 +334,25 @@ func _on_taken_changed(id: String) -> void:
 
 func _send(to: Phase, id: String, covered: float, at_speed: float, at: String, way: PackedStringArray) -> void:
 	_resync_timer = 0.0
-	_apply_state.rpc(to, id, covered, at_speed, at, way)
+	EngineSystem.find(get_tree()).host_send_fuel()
+	_apply_state.rpc(to, id, covered, at_speed, at, way, travel_scale)
 
 
 func _on_peer_connected(peer_id: int) -> void:
 	if multiplayer.is_server():
-		_apply_state.rpc_id(peer_id, phase, contract_id, _covered, speed, place, route)
+		_apply_state.rpc_id(peer_id, phase, contract_id, _covered, speed, place, route, travel_scale)
 
 
 # --- Every peer ----------------------------------------------------------------------
 
 @rpc("authority", "call_local", "reliable")
-func _apply_state(to: Phase, id: String, covered: float, at_speed: float, at: String, way: PackedStringArray) -> void:
-	if _set_state(to, id, covered, at_speed, at, way):
+func _apply_state(to: Phase, id: String, covered: float, at_speed: float, at: String, way: PackedStringArray, scale: float) -> void:
+	if _set_state(to, id, covered, at_speed, at, way, scale):
 		print("[ship] %s t=%.3f" % [describe(), Time.get_unix_time_from_system()])
 
 
 ## True if more than the distance covered is new.
-func _set_state(to: Phase, id: String, covered: float, at_speed: float, at: String, way: PackedStringArray) -> bool:
+func _set_state(to: Phase, id: String, covered: float, at_speed: float, at: String, way: PackedStringArray, scale: float) -> bool:
 	var is_new := to != phase or id != contract_id or at_speed != speed or at != place or way != route
 	phase = to
 	contract_id = id
@@ -251,6 +360,7 @@ func _set_state(to: Phase, id: String, covered: float, at_speed: float, at: Stri
 	route = way
 	speed = at_speed
 	_covered = covered
+	_scale = scale
 	_sample_ms = Time.get_ticks_msec()
 	if is_new:
 		changed.emit()

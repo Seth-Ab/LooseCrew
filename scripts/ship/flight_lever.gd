@@ -1,7 +1,8 @@
 class_name FlightLever
 extends StaticBody3D
 ## The lever at the port end of the pilot's desk. Holding E on it asks the host to
-## leave for the taken contract's place (ShipState). It takes a hold because one
+## leave for the taken contract's place (ShipState), or for a tow when the ship can't go
+## on by itself. It takes a hold because one
 ## player can do it alone, and the ship can't turn back. The lever stands forward,
 ## toward the window, while the ship is on its way, and back otherwise.
 
@@ -44,6 +45,8 @@ func _ready() -> void:
 ## All the HUD says while it's aimed at.
 func hold_hint() -> String:
 	var ship := ShipState.find(get_tree())
+	if ship.offers_tow():
+		return "Hold E: call a tow to %s" % ShipState.MAP.place_name(ship.tow_place())
 	var problem := ship.leave_problem()
 	if Time.get_ticks_msec() - _reason_ms < REASON_MS and _reason != "":
 		problem = _reason
@@ -59,7 +62,11 @@ func interact(player: Node) -> void:
 
 ## The host answers even when this peer can tell that it will refuse.
 func held() -> void:
-	ShipState.find(get_tree()).request_leave()
+	var ship := ShipState.find(get_tree())
+	if ship.offers_tow():
+		ship.request_tow()
+	else:
+		ship.request_leave()
 
 
 func _follow() -> void:

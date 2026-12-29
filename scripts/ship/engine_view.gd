@@ -52,7 +52,7 @@ func show_state(to: Dictionary, to_hoses := hoses_in(to)) -> void:
 	var level := clampf(state.fuel / (state.cells * CELL), 0.0, 1.0)
 	for i in tanks.size():
 		tanks[i].show_level(i < state.cells, level,
-			"%d / %d" % [roundi(state.fuel), roundi(state.cells * CELL)] if i == 0 else "Cell %d" % (i + 1))
+			"%d / %d" % [floori(state.fuel), roundi(state.cells * CELL)] if i == 0 else "Cell %d" % (i + 1))
 	for i in bays.size():
 		var bay: Dictionary = state.bays[i]
 		var running := is_running(state, i)

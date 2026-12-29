@@ -229,11 +229,18 @@ func _what_to_show() -> Dictionary:
 		"page": page,
 		"alarms": alarms,
 		"offers": offers,
-		"checks": offers.map(func(def: ContractDef) -> Dictionary: return board.check(def)),
+		"checks": offers.map(func(def: ContractDef) -> Dictionary: return _rounded(board.check(def))),
 		"showing": board.state.showing if board else "",
 		"taken": board.state.taken if board else "",
-		"fuel": engines.state.fuel if engines else 0.0,
+		"fuel": floorf(engines.state.fuel) if engines else 0.0,
 	}
+
+
+## A trip in the whole numbers the screen shows, so it isn't drawn again every frame
+## while they change on the way.
+static func _rounded(trip: Dictionary) -> Dictionary:
+	return trip.merged({"parsecs": roundf(trip.parsecs), "gas": ceilf(trip.gas),
+		"flying": roundf(trip.flying), "minutes": roundf(trip.minutes)}, true)
 
 
 # --- Looks -----------------------------------------------------------------------------

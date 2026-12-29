@@ -21,9 +21,9 @@ const VIEW := Vector2(6.1, 1.1)
 ## The flow is how many times a second a star goes all the way from far to near. It
 ## gets close to this at any great speed, --travel-scale's too.
 const MAX_FLOW := 0.2
-## Parsecs per second that give half of that. One scrap thruster makes 0.0083, and
-## fitted-out engines 0.11.
-const HALF_FLOW_SPEED := 0.03
+## Parsecs per second that give half of that. One scrap thruster makes 0.0167, and
+## fitted-out engines up to 0.1, on the longest lane.
+const HALF_FLOW_SPEED := 0.06
 ## Seconds from one flow to the next, and for the planet to leave or come back.
 const EASE_S := 2.0
 const PLANET_S := 4.0

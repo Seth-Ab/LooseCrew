@@ -81,19 +81,43 @@ func parsecs(route: PackedStringArray) -> float:
 	return legs(route).reduce(func(sum: float, leg: Dictionary) -> float: return sum + leg.parsecs, 0.0)
 
 
+## The part of each of a route's lanes that's left after `covered` parsecs of it, 0 for
+## the ones that are behind.
+func left(route: PackedStringArray, covered := 0.0) -> Array[float]:
+	var found: Array[float] = []
+	var end := 0.0
+	for leg in legs(route):
+		end += leg.parsecs
+		found.append(clampf(end - covered, 0.0, leg.parsecs))
+	return found
+
+
+## The place with fuel that's the fewest parsecs from here: {"place": id, "parsecs": float}.
+func nearest_fuel(from: String) -> Dictionary:
+	var best := {"place": "", "parsecs": INF}
+	for id in fuel:
+		var length := parsecs(routes(from, id)[0])
+		if length < best.parsecs:
+			best = {"place": id, "parsecs": length}
+	return best
+
+
 func has_rocks(route: PackedStringArray) -> bool:
 	return legs(route).any(func(leg: Dictionary) -> bool: return leg.rocks)
 
 
 ## Whether the ship gets to the end of a route: {"reached": bool, "stops": the places
 ## it has to refuel at, as few as will do}. It can go `far` parsecs on the gas aboard,
-## and `full` on a full tank.
-func plan(route: PackedStringArray, far: float, full: float) -> Dictionary:
+## and `full` on a full tank. It has already flown `covered` parsecs of the route.
+func plan(route: PackedStringArray, far: float, full: float, covered := 0.0) -> Dictionary:
 	var stops := PackedStringArray()
 	var pump := ""  # The last fuel it passed without needing it, and how far back.
 	var since := 0.0
+	var ahead := left(route, covered)
 	for i in range(1, route.size()):
-		var length: float = lane(route[i - 1], route[i]).parsecs
+		var length := ahead[i - 1]
+		if length <= 0.0:
+			continue
 		if not _covers(far, length) and pump != "":
 			stops.append(pump)
 			far = full - since
@@ -124,6 +148,8 @@ func problems() -> PackedStringArray:
 			found.append("%s is a contract's place too" % id)
 		if others[id].strip_edges() == "":
 			found.append("%s has no name" % id)
+	if fuel.is_empty():
+		found.append("no place has fuel")
 	for id in fuel:
 		if not id in known:
 			found.append("fuel at unknown place '%s'" % id)

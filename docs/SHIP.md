@@ -164,14 +164,14 @@ Check the fitted-out view again as each of these lands.
 
 ## Engines and fuel
 
-Built so far: the models, inside and on the stern ([`engine_view.gd`](../scripts/ship/engine_view.gd)), and working hoses and levers ([`engine_system.gd`](../scripts/ship/engine_system.gd)). A session starts on day one, or fitted out with `--engine-preset=fitted` on the host. Nothing uses gas until there's travel.
+Built so far: the models, inside and on the stern ([`engine_view.gd`](../scripts/ship/engine_view.gd)), and working hoses and levers ([`engine_system.gd`](../scripts/ship/engine_system.gd)). A session starts on day one, or fitted out with `--engine-preset=fitted` on the host. Only travelling uses gas.
 
 The ship has four thruster bays and one shared gas tank.
 
 - **Hoses.** They pull out of a rack on the tank and plug into a thruster by hand. No hose, no thrust. Each one reaches 9 m from its reel, and winds back when it's let go.
 - **Levers.** Each thruster has its own socket, lamp and yellow shut-off lever, all at hand height. A thruster runs when it's fitted, its hose is in, its lever is on and there's gas.
 - **The trade-off.** Shutting some off gets you further. Running more gets you there sooner.
-- **Gas is used by travelling only:** gas = distance × the total use of the running thrusters. Trip time in minutes = 2 × distance ÷ their total thrust, and at least 1. **Decided, not built yet:** 1 × distance ÷ thrust, and at least 4 for each leg ([#43](https://github.com/Seth-Ab/LooseCrew/issues/43)).
+- **Gas is used by travelling only:** gas = distance × the total use of the running thrusters. Trip time in minutes = 1 × distance ÷ their total thrust, and at least 4 for each leg ([#43](https://github.com/Seth-Ab/LooseCrew/issues/43)). Out of gas, the ship stops where it is and the crew can call a tow from the flight lever.
 
 | Thruster | Gas per parsec | Thrust | Character |
 | --- | --- | --- | --- |

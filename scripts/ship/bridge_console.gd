@@ -1,7 +1,9 @@
 extends StaticBody3D
 ## The base bridge console in the navigation room. It shows the alarm, which
 ## system failed and in which compartment, and the cabin air with the time left
-## on it. With nothing failed it also shows the trip: where to, and the time left.
+## on it. With nothing failed it also shows the trip: where to, and the time left, or
+## before leaving what the job on the clip costs. Then the gas, how far it goes with what's
+## running, and whether that's enough. Without a way on it says how to call a tow.
 ## Before a knock (RockKnocks) its first line counts down to it, in an alarm too, and
 ## with nothing failed the lamp flashes yellow.
 ## Everything it shows is host-authoritative state that has been replicated
@@ -45,6 +47,9 @@ func _process(_delta: float) -> void:
 		var trip := _trip()
 		if trip != "":
 			lines.append(trip)
+		var gas := _gas()
+		if gas != "":
+			lines.append(gas)
 	for system: Node in failed:
 		lines.append("ALARM: %s FAILED" % system.system_name.to_upper())
 		lines.append("LOCATION: %s" % system.compartment.to_upper())
@@ -64,7 +69,7 @@ func _process(_delta: float) -> void:
 		if level < 1.0:
 			color = WARN_COLOR
 	var ship := ShipState.find(get_tree())
-	if ship and ship.is_travelling() and ship.speed <= 0.0:
+	if ship and (ship.offers_tow() or ship.is_travelling() and (ship.speed <= 0.0 or not ship.will_reach())):
 		color = WARN_COLOR
 	if rocks:
 		color = WARN_COLOR
@@ -79,17 +84,51 @@ func _process(_delta: float) -> void:
 	_lamp_material.emission = lamp
 
 
-## Where the ship is on its way to, or "" while it's parked.
+## Where the ship is on its way to, or what the job on the clip takes. "" without either.
 func _trip() -> String:
 	var ship := ShipState.find(get_tree())
-	if ship == null or ship.phase == ShipState.Phase.PARKED:
+	if ship == null:
 		return ""
+	if ship.phase == ShipState.Phase.PARKED:
+		return _offer()
 	var place := ship.contract().place_name().to_upper()
 	if ship.phase == ShipState.Phase.ARRIVED:
 		return "ARRIVED AT %s" % place
 	if ship.speed <= 0.0:
-		return "TO %s  STOPPED: NO THRUST" % place
+		return "TO %s  STOPPED: NO %s" % [place, "GAS" if ship.needs_tow() else "THRUST"]
 	return "TO %s  %s LEFT" % [place, _clock(ship.seconds_left())]
+
+
+## What flying the taken contract would take with what's running now.
+func _offer() -> String:
+	var board := ContractBoard.find(get_tree())
+	var def := board.taken() if board else null
+	if def == null:
+		return ""
+	var place := def.place_name().to_upper()
+	var trip := board.check(def)
+	match trip.reach:
+		ContractBoard.Reach.HERE:
+			return "ALREADY AT %s" % place
+		ContractBoard.Reach.NO_THRUST:
+			return "%s: NO THRUST" % place
+		ContractBoard.Reach.TOO_FAR:
+			return "%s: TOO FAR" % place
+	return "%s: %d GAS  %d MIN" % [place, ceili(trip.gas), roundi(trip.flying)]
+
+
+## The gas aboard and how far it goes.
+func _gas() -> String:
+	var ship := ShipState.find(get_tree())
+	var engines := EngineSystem.find(get_tree())
+	if ship == null or engines == null:
+		return ""
+	var gas := "GAS %d" % floori(engines.state.fuel)
+	if ship.offers_tow():
+		return gas + "  HOLD LEVER FOR TOW"
+	if engines.thrust() <= 0.0:
+		return gas
+	return gas + "  RANGE %.1f PC%s" % [engines.fuel_range(), "" if ship.will_reach() else "  WON'T REACH"]
 
 
 func _show(text: String) -> void:
