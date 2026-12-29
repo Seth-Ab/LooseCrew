@@ -30,7 +30,7 @@ func detail() -> String:
 
 
 func hold_hint() -> String:
-	return super() + (" · spent: rinse it at the galley pump" if spent else "")
+	return super() + (" · spent: rinse it at the utility room's pump" if spent else "")
 
 
 ## Host only.
