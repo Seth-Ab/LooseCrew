@@ -32,34 +32,17 @@ Closes #
 
 ## Testing
 
-<!-- Results of the headless tests. Mark each one pass, fail or not run. Run them with --latency=120 too where supported. -->
+<!--
+Run tools/run_tests.sh and paste the table it prints. It runs the suites this change can
+affect, with and without --latency=120, and says which it left out. Add any suite the
+ticket names: tools/run_tests.sh NAME... Leave "passed on rerun", "fail" and "not run" as
+they are, and say what's known about the first two. A new suite needs a line in
+tools/run_tests.conf. Docs-only PRs run nothing.
+-->
 
 | Test | No latency | `--latency=120` |
 | --- | --- | --- |
-| `tools/smoke_test.sh` | | |
-| `tools/movement_test.sh` | | n/a |
-| `tools/mantle_test.sh` | | |
-| `tools/grab_test.sh` | | |
-| `tools/gaps_test.sh` | | |
-| `tools/session_test.sh` | | |
-| `tools/emergency_test.sh` | | |
-| `tools/gravity_test.sh` | | |
-| `tools/engine_test.sh` | | |
-| `tools/contract_test.sh` | | |
-| `tools/travel_test.sh` | | |
-| `tools/payout_test.sh` | | |
-| `tools/first_contract_test.sh` | | |
-| `tools/rinse_test.sh` | | |
-| `tools/shop_test.sh` | | |
-| `tools/save_test.sh` | | |
-| `tools/chart_test.sh` | | |
-| `tools/upgrades_test.sh` | | |
-| `tools/controls_test.sh` | | |
-| `tools/look_test.sh` | | |
-| `tools/settings_test.sh` | | |
-| `tools/rooms_test.sh` | | n/a |
-| `tools/cosmetics_test.sh` | | n/a |
-| New tests (name them) | | |
+| | | |
 
 Manual checks done (for example `tools/run_two.sh`, two machines):
 
