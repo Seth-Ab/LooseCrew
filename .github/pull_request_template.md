@@ -49,6 +49,7 @@ Closes #
 | `tools/travel_test.sh` | | |
 | `tools/payout_test.sh` | | |
 | `tools/first_contract_test.sh` | | |
+| `tools/rinse_test.sh` | | |
 | `tools/shop_test.sh` | | |
 | `tools/save_test.sh` | | |
 | `tools/chart_test.sh` | | |
