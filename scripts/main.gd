@@ -11,7 +11,7 @@ extends Node
 ##                     --engine-preset=NAME, --fuel=N, --stabilizer-preset=NAME,
 ##                     --contracts=ID,..., --upgrades=ID,...|all,
 ##                     --settings=PATH, --travel-scale=X,
-##                     --knocks=FIRST,WARNING,GAP
+##                     --knocks=FIRST,WARNING,GAP, --no-throttle
 ## --world picks a scene from WORLDS (default jerry_rig). Every peer in a
 ## session must use the same one. The --bot-* flags pick a scripted sequence
 ## for the local player (see the end of scripts/player/player.gd).
@@ -23,6 +23,8 @@ extends Node
 ## --knocks (host) sets when rocks knock the ship (RockKnocks), for tests: seconds from
 ## entering a rocky lane to the first warning, from a warning to its knock, and from a
 ## knock to the next warning.
+## --no-throttle (host) keeps ENet from dropping position updates on a busy computer, for
+## tests that check how smoothly players are drawn (Network.no_throttle).
 ## --jetpack (host) gives every player a jetpack, until the shipyard sells it.
 ## --look plays with that look instead of the saved one (see CrewLook), for
 ## example --look=name:Moss,suit_color:teal. --locker opens the crew locker.
@@ -136,6 +138,8 @@ func _apply_command_line() -> void:
 					RockKnocks.fixed_times = times
 				else:
 					push_warning("--knocks needs FIRST,WARNING,GAP, not '%s'" % value)
+			"--no-throttle":
+				Network.no_throttle = true
 			"--jetpack":
 				_jetpack = true
 			"--look":
