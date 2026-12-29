@@ -338,7 +338,7 @@ The work has six stages. A ticket is filed when its stage is about to start, and
 
 **Stage 3: Prove the look.** One small piece at final quality.
 
-- [ ] 3A: Worn paint and the new kit of parts.
+- [x] 3A: Worn paint and the new kit of parts ([how it looks and its limits](./SHIP_V2.md#the-kit-of-parts), #209).
 - [ ] 3B: Draw only what's in view: doors that close, lights off in rooms out of sight.
 - [ ] 3C: Finish one passage, with a breaker closet and a terminal as looks only. Measure its speed on a Windows PC and a Mac.
 - [ ] 3D: The new body with one head. Working hands stay exactly on their target.
