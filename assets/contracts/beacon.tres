@@ -11,6 +11,7 @@ client_line = "...anyone... still two of us... bring a..."
 place = "beacon"
 pay = -1
 pay_note = "pay unknown"
+actual_pay = 1200
 danger = -1
 awkwardness = -1
 handling_minutes = 10.0

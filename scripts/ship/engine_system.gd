@@ -233,8 +233,8 @@ func _on_upgrades_changed() -> void:
 	_apply_state.rpc(state)
 
 
-## Host only. Fills every cell, at a place with fuel (ShipState). It's free until there
-## are funds.
+## Host only. Fills every cell, at a place with fuel (ShipState). It's free until
+## the shipyard gives money a use.
 func host_refuel() -> void:
 	if not _started or not multiplayer.is_server() or not Network.is_in_session() or state.fuel >= capacity():
 		return

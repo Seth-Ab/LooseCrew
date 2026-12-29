@@ -2,7 +2,9 @@ class_name Docket
 extends Item
 ## The paper a contract is taken with. The contract terminal prints it into its slot,
 ## and the crew is on the contract while it's on the clip on the pilot's desk
-## (DocketClip). There's one at a time: printing another removes it (scripts/main.gd).
+## (DocketClip). Once the ship has docked at the job's place, taking it off is no longer
+## giving the job up: it's what the crew hands in at the terminal's slot (DocketSlot) to
+## get paid (CrewFunds), and the terminal then keeps it. There's one at a time: printing another removes it (scripts/main.gd).
 ##
 ## `contract_id` never changes, so it travels only in the spawn state. The host takes
 ## the contract and gives it up as part of moving the docket, so the two always agree.
@@ -14,6 +16,8 @@ const SIZE := Vector2(0.24, 0.3)
 const ABOVE := 0.2
 const THICK := 0.006
 const EDGE := 0.014
+## How long a docket that was paid for stays in the slot, for everyone to see.
+const PAID_S := 1.0
 
 var contract_id := ""
 
@@ -46,7 +50,15 @@ func palm_offset() -> Vector3:
 
 
 func hold_hint() -> String:
+	if _is_due():
+		return "E put it in the contract terminal to get paid, or hand it over · G release"
 	return "E clip it to the pilot's desk or hand it over · G release"
+
+
+## Whether it's for the job the ship has docked with, so it can be handed in.
+func _is_due() -> bool:
+	var ship := ShipState.find(get_tree())
+	return ship != null and ship.phase == ShipState.Phase.DOCKED and ship.contract_id == contract_id
 
 
 # --- Host ----------------------------------------------------------------------------
@@ -58,8 +70,10 @@ func _host_change(p_state: State, p_holder: int, p_socket: String, pos: Vector3,
 	var board := ContractBoard.find(get_tree())
 	if is_clipped() and not was_clipped:
 		board.host_take(contract_id)
-	elif was_clipped and not is_clipped():
+	elif was_clipped and not is_clipped() and not _is_due():
 		board.host_give_up()
+	elif ItemSocket.find(get_tree(), net_socket) is DocketSlot and CrewFunds.find(get_tree()).host_pay_out(contract_id):
+		get_tree().create_timer(PAID_S).timeout.connect(queue_free)
 
 
 ## Whether the host has it on the pilot's desk.

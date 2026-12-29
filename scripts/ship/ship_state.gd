@@ -1,7 +1,7 @@
 class_name ShipState
 extends Node
 ## Where the ship is: parked at a place on the star map (MAP), travelling a route to the
-## taken contract's place, or arrived there. The interior never moves. This is all there
+## taken contract's place, arrived there or docked there. The interior never moves. This is all there
 ## is of the ship's own motion, and what shows it (the console, the window) reads it
 ## from here.
 ##
@@ -10,9 +10,9 @@ extends Node
 ## EngineSystem.leg_minutes(), worked out every tick, so it follows the running
 ## thrusters, and it burns their gas as it goes. With none running, or no gas left, the
 ## ship stops where it is, and it's still on its way. Every place with fuel it passes or
-## arrives at fills the tank. While it's travelling the docket is locked on the clip
-## (DocketClip). Taking it off after arriving parks the ship, and the next trip starts
-## from there.
+## arrives at fills the tank. DOCK_S after arriving it docks by itself. Until then the
+## docket is locked on the clip (DocketClip). Handing it in pays the crew (CrewFunds) and
+## parks the ship, and the next trip starts from there.
 ##
 ## A ship that can't help itself any more can have a tow, from the same lever, to the
 ## nearest place with fuel (tow_place()). That's a placeholder: it's free and takes no
@@ -27,10 +27,12 @@ signal changed
 ## The host won't let this player leave or call a tow, and why. Only on that player's peer.
 signal refused(why: String)
 
-enum Phase { PARKED, TRAVELLING, ARRIVED }
+enum Phase { PARKED, TRAVELLING, ARRIVED, DOCKED }
 
 const MAP: StarMap = preload("res://assets/star_map.tres")
-const PHASE_NAMES := ["parked", "travelling", "arrived"]
+const PHASE_NAMES := ["parked", "travelling", "arrived", "docked"]
+## How long docking takes after arriving, in seconds.
+const DOCK_S := 5.0
 ## Seconds between updates when nothing changes.
 const RESYNC_INTERVAL_S := 1.0
 const MAX_LEAD_S := 2.0
@@ -59,6 +61,7 @@ var _sample_ms := 0
 # The host's travel_scale, for the time left.
 var _scale := 1.0
 var _resync_timer := 0.0  # Host only.
+var _docking_s := 0.0  # Host only: since arriving.
 
 
 ## Here and not in _ready(), so that nodes before this one find it in theirs.
@@ -81,6 +84,11 @@ static func find(tree: SceneTree) -> ShipState:
 ## On the way, whether it's moving or stopped for lack of thrust.
 func is_travelling() -> bool:
 	return phase == Phase.TRAVELLING
+
+
+## Whether it's at the end of its trip, docked or not yet.
+func has_arrived() -> bool:
+	return phase == Phase.ARRIVED or phase == Phase.DOCKED
 
 
 ## The contract being flown, or null while parked.
@@ -167,6 +175,8 @@ func leave_problem() -> String:
 			return "the ship is already on its way"
 		Phase.ARRIVED:
 			return "the ship has already arrived"
+		Phase.DOCKED:
+			return "hand in the docket at the contract terminal first"
 	var board := ContractBoard.find(get_tree())
 	var def := board.taken()
 	if def == null:
@@ -219,8 +229,8 @@ func tow_place() -> String:
 
 ## Why there's no tow, or "". Every peer works it out from replicated state.
 func tow_problem() -> String:
-	if phase == Phase.ARRIVED:
-		return "take the docket off first"
+	if has_arrived():
+		return "hand in the docket at the contract terminal first"
 	return "" if needs_tow() else "the ship doesn't need a tow"
 
 
@@ -277,6 +287,15 @@ func _rpc_tow() -> void:
 		_send(Phase.ARRIVED, contract_id, trip_parsecs(), 0.0, to, route)
 	else:
 		_send(Phase.PARKED, "", 0.0, 0.0, to, [])
+		ContractBoard.find(get_tree()).host_swap_here()
+
+
+## Host only. Docks the ship, once it has arrived. False if it hasn't, or did already.
+func host_dock() -> bool:
+	if not multiplayer.is_server() or not Network.is_in_session() or phase != Phase.ARRIVED:
+		return false
+	_send(Phase.DOCKED, contract_id, _covered, 0.0, place, route)
+	return true
 
 
 ## Whether the player who asked for this is at the lever and `why_not` gives no reason
@@ -325,11 +344,15 @@ func _physics_process(delta: float) -> void:
 			_send(Phase.ARRIVED, contract_id, trip_parsecs(), 0.0, route[-1], route)
 		elif passed or not is_equal_approx(now, speed):  # Clients wait at the end of a leg.
 			_send(phase, contract_id, _covered, now, place, route)
+	elif phase == Phase.ARRIVED:
+		_docking_s += delta
+		if _docking_s >= DOCK_S:
+			host_dock()
 	if _resync_timer >= RESYNC_INTERVAL_S:
 		_send(phase, contract_id, _covered, speed, place, route)
 
 
-## The docket came off the clip. It can't while travelling, so this is after arriving.
+## The job is over. It can't be given up between leaving and docking, so it has been paid.
 func _on_taken_changed(id: String) -> void:
 	if id == "" and phase != Phase.PARKED and multiplayer.is_server() and Network.is_in_session():
 		_send(Phase.PARKED, "", 0.0, 0.0, place, [])
@@ -357,6 +380,8 @@ func _apply_state(to: Phase, id: String, covered: float, at_speed: float, at: St
 ## True if more than the distance covered is new.
 func _set_state(to: Phase, id: String, covered: float, at_speed: float, at: String, way: PackedStringArray, scale: float) -> bool:
 	var is_new := to != phase or id != contract_id or at_speed != speed or at != place or way != route
+	if to != phase:
+		_docking_s = 0.0
 	phase = to
 	contract_id = id
 	place = at

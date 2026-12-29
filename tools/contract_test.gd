@@ -82,6 +82,7 @@ func _run() -> void:
 	_check_on_the_way(ship_state, engines)
 	_check_parked(ship_state, board, engines)
 	_check_picks(board, engines)
+	_check_here(ship_state, board, engines, ship.get_node("ContractTerminal"))
 	await _check_screen(ship, board, engines)
 	await _check_dockets(ship, board)
 	if _failures == 0:
@@ -108,8 +109,8 @@ func _check_catalog(board: Node) -> void:
 		ids[def.id] = true
 	# The check itself: a blank contract and each bad value are caught.
 	var blank: Resource = defs[0].get_script().new()
-	_check(blank.problems().size() == 12, "a blank contract has only these problems: %s" % ", ".join(blank.problems()))
-	for bad: Array in [["id", " "], ["place", "nowhere"], ["pay", -2], ["danger", 6],
+	_check(blank.problems().size() == 13, "a blank contract has only these problems: %s" % ", ".join(blank.problems()))
+	for bad: Array in [["id", " "], ["place", "nowhere"], ["pay", -2], ["actual_pay", 5], ["danger", 6],
 			["awkwardness", 0], ["handling_minutes", 0.0]]:
 		var def: Resource = board.contract("recycler").duplicate()
 		def.set(bad[0], bad[1])
@@ -241,6 +242,33 @@ func _check_picks(board: Node, engines: Node) -> void:
 		_check("recycler" in board.pick_offers(), "no gentle contract is offered without gas")
 
 
+## From every place, the offers hold four or five jobs elsewhere, one of them gentle. A tow
+## swaps the offers for where it ends, and keeps the one that's taken. The lever and the
+## terminal refuse such a job, should there be one.
+func _check_here(ship_state: Node, board: Node, engines: Node, terminal: Node) -> void:
+	engines.set_start("day-one", -1.0)
+	for place: String in ship_state.MAP.places():
+		ship_state.place = place
+		for i in 50:
+			var defs: Array = board.pick_offers().map(board.contract)
+			_check(defs.size() in [4, 5] and defs.all(func(def: Resource) -> bool: return def.place != place),
+				"offers at %s: %s" % [place, defs.map(func(def: Resource) -> String: return def.id)])
+			_check(defs.any(func(def: Resource) -> bool: return def.is_gentle()), "nothing gentle is offered at %s" % place)
+	ship_state.place = "depot"
+	var before := {"offers": ["recycler", "goats", "drums", "beacon"], "showing": "drums", "taken": "recycler"}
+	for i in 20:
+		var after: Dictionary = board._without_here(before)
+		_check(after.offers.size() == 4 and after.offers[0] == "recycler" and after.offers[1] == "goats" and after.offers[3] == "beacon"
+			and after.showing == after.offers[2] and after.offers.count(after.showing) == 1
+			and board.contract(after.showing).is_gentle() and board.contract(after.showing).place != "depot", "swapped after a tow: %s" % after)
+	board.state = {"offers": ["recycler"], "showing": "recycler", "taken": ""}
+	_check(terminal.docket_problem("recycler") == "the ship is already there", "the terminal prints a job for here")
+	board.state.taken = "recycler"
+	_check(ship_state.leave_problem() == "the ship is already there", "the lever leaves for here")
+	ship_state.place = ship_state.MAP.start
+	board.state = board.NOTHING.duplicate(true)
+
+
 ## Every contract's text fits the screen on both pages, whatever the engines do, and
 ## says the right things. The screen changes when the engines do.
 func _check_screen(ship: Node, board: Node, engines: Node) -> void:
@@ -292,6 +320,20 @@ func _check_screen(ship: Node, board: Node, engines: Node) -> void:
 	var stopped := await _drawn(screen)
 	_check(stopped.contains("Too far for this ship") and stopped.contains("engines off") and stopped.contains("? min"),
 		"the screen doesn't follow the engines: %s" % stopped)
+
+	# A payout, of any size there is, over whatever the crew has.
+	var money: Node = ship.get_node("CrewFunds")
+	for def in board.catalog():
+		_check(money.payout_for(def) > 0 and (def.pay <= 0 or money.payout_for(def) == def.pay), "%s pays %d" % [def.id, money.payout_for(def)])
+		money.funds = 123456
+		terminal._on_paid(def.id, money.payout_for(def))
+		var text := await _drawn(screen)
+		_check(text.contains("Paid %s cr" % def.money(money.payout_for(def))) and text.contains(def.title) and text.contains("Funds 123,456 cr"),
+			"%s's payout shows as: %s" % [def.id, text])
+		_check_fits(screen, "%s's payout" % def.id)
+	terminal._paid_ms = -100000
+	_check(not (await _drawn(screen)).contains("Paid"), "the payout stays on the screen")
+	money.funds = 0
 
 	# An alarm hides the offers, and up to three fit.
 	var recycler: Node = ship.get_node("OxygenRecycler")

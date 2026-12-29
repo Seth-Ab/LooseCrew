@@ -16,14 +16,14 @@
 #                              docket off and asks for it anyway (refused), unhooks the
 #                              only thruster, connects it again, and repairs the
 #                              recycler. Once there it's refused the lever, takes the
-#                              docket off, clips it again and is refused, because the
-#                              ship is there. Then it takes it off and leaves
-#                              for the goats, 29 parsecs from there.
+#                              docket off after docking, is refused the lever again and
+#                              hands the docket in at the terminal. Then it leaves for
+#                              the goats, 29 parsecs from there. (Pay is payout_test.sh's.)
 #   host (--bot-travel-host)   prints the dockets, stops and starts the thruster, turns
 #                              gravity off, fails the recycler on the way, and quits
 #                              with the ship on its second trip.
 #   late (--bot-travel-late)   joins while the ship is stopped partway.
-#   after (--bot-travel-after) joins once it has arrived.
+#   after (--bot-travel-after) joins once it has docked.
 #
 # Checks: the host's trip and refusals come in that order, every peer gets exactly the
 # trip the host sent, and the same distance and time left. The trip takes 24 s, not
@@ -41,7 +41,8 @@
 #                                    heavy ones, whose 14.4 gas a parsec is too much.
 #   dry (--bot-travel-dry)           is refused a tow at the start, leaves, calls the tow
 #                                    once the ship is dry, leaves again, arrives, and
-#                                    calls another, because no job is in reach from there.
+#                                    calls another, because the host has left it too
+#                                    little gas for any job from there.
 #   dry-late (--bot-travel-dry-late) joins while the ship is dry.
 # The speed and the gas must follow the thrusters on every peer. Both tows end at Berth 9
 # with a full tank, and the job stays taken through the first.
@@ -121,7 +122,7 @@ run fitted "$((PORT + 10))" --host --bot-travel-fitted --contracts=beacon --trav
 run rocks-host "$((PORT + 5))" --host --bot-knocks-host --contracts=recycler --travel-scale=7.5 --knocks=2,12,3
 start_when host "^\[net\] hosting" "hosting" client "$PORT" --join=127.0.0.1 --bot-travel --quit-on-end
 start_when host "^\[ship\] travelling .* speed 0\.0000" "the ship stopped on its way" late "$PORT" --join=127.0.0.1 --bot-travel-late --quit-on-end
-start_when host "^\[ship\] arrived" "the ship arrived" after "$PORT" --join=127.0.0.1 --bot-travel-after --quit-on-end
+start_when host "^\[ship\] docked" "the ship docked" after "$PORT" --join=127.0.0.1 --bot-travel-after --quit-on-end
 start_when fitted "^\[net\] hosting" "hosting" dry "$((PORT + 10))" --join=127.0.0.1 --bot-travel-dry --quit-on-end
 start_when fitted "^\[ship\] travelling .* speed 0\.0000" "the ship ran dry" dry-late "$((PORT + 10))" --join=127.0.0.1 --bot-travel-dry-late --quit-on-end
 start_when rocks-host "^\[net\] hosting" "hosting" rocks-client "$((PORT + 5))" --join=127.0.0.1 --bot-knocks --quit-on-end
@@ -159,14 +160,15 @@ travelling inspector 0.0000
 travelling inspector 0.8333
 arrived inspector 0.0000
 refused client: the ship has already arrived
+docked inspector 0.0000
+refused client: hand in the docket at the contract terminal first
 parked at yard
-refused client: the ship is already there
 travelling goats 0.8333
 END
 moves() { trips "$1" | { grep -vE "^refused|denied" || true; }; }
 diff <(moves "$H") <(moves "$LOG_DIR/client.log") || fail "the client's trip isn't the host's (<)"
 diff <(moves "$H" | sed 1d) <(moves "$LOG_DIR/late.log") || fail "the late joiner's trip isn't the host's (<)"
-diff <(moves "$H" | sed 1,3d) <(moves "$LOG_DIR/after.log") || fail "the second late joiner's trip isn't the host's (<)"
+diff <(moves "$H" | sed 1,4d) <(moves "$LOG_DIR/after.log") || fail "the second late joiner's trip isn't the host's (<)"
 [ "$(grep -c "^\[ship\] can't leave" "$LOG_DIR/client.log")" -eq 6 ] || fail "the client wasn't told why each time"
 
 # How long it took, without the stop.
@@ -255,7 +257,8 @@ for name in host client late; do
 	console "$name" "SHIP STATUS [|] ALARM: OXYGEN RECYCLER FAILED .* CARTRIDGE SPENT [|] CABIN AIR" "the alarm on the way"
 done
 for name in host client late after; do
-	console "$name" "ARRIVED AT MORROW YARD" "that the ship arrived"
+	[ "$name" = after ] || console "$name" "ARRIVED AT MORROW YARD  DOCKING" "that the ship arrived"
+	console "$name" "DOCKED AT MORROW YARD  HAND IN DOCKET FOR PAY" "that the ship docked"
 	awk '/^\[main\] console/ && /ALARM/ && /MORROW/ { bad = 1 } END { exit bad }' "$LOG_DIR/$name.log" || fail "$name's console showed the trip in an alarm"
 done
 # The window. Each second a peer logs its trip and then what the window was last given,
@@ -282,7 +285,7 @@ for name in host client late after fitted dry dry-late; do
 		END {
 			if (name ~ /fitted|dry/) exit bad || lines < 4
 			if (name != "after" && !(seen["travelling moving"] > 2 && seen["travelling still"])) { print "not seen moving and stopped"; bad = 1 }
-			if (!seen["arrived still"]) { print "not seen still after arriving"; bad = 1 }
+			if (!seen["arrived still"] && !seen["docked still"]) { print "not seen still after arriving"; bad = 1 }
 			exit bad
 		}' "$LOG_DIR/$name.log" || fail "$name's window doesn't follow the ship"
 done
@@ -317,6 +320,7 @@ travelling beacon 0.0000
 parked at berth
 travelling beacon 0.7500
 arrived beacon 0.0000
+docked beacon 0.0000
 parked at beacon
 parked at berth
 END
@@ -329,7 +333,7 @@ for name in fitted dry dry-late; do
 	awk '/^\[main\] engines [0-9]/ { gas = $3 }
 		/^\[main\] trip travelling beacon .* speed 0\.0000/ { if (gas != "0.0/120") { print "stopped with " gas; bad = 1 }
 			if (dry && $5 != dry) { print "went from " dry " to " $5; bad = 1 } dry = $5 }
-		/^\[main\] trip parked at/ { if (gas != ($5 == "beacon" ? "91.2/120" : "120.0/120")) { print "at " $5 " with " gas; bad = 1 } }
+		/^\[main\] trip parked at/ { if (gas != ($5 == "beacon" ? "9.6/120" : "120.0/120")) { print "at " $5 " with " gas; bad = 1 } }
 		END { exit bad || !dry }' "$LOG_DIR/$name.log" || fail "$name doesn't have the gas right around a tow"
 	console "$name" "TO BEACON 12  STOPPED: NO GAS [|] GAS 0  HOLD LEVER FOR TOW" "how to call a tow"
 done
@@ -427,7 +431,7 @@ done
 
 echo "PASS: a trip matches on every peer:"
 echo "      left by holding the lever, refused 6 ways and told why; 20 minutes at 50x took $TOOK s and a stop"
-echo "      the docket stayed locked until arriving; the recycler failed and was repaired on the way; nothing loose moved"
+echo "      the docket stayed locked until docking; the recycler failed and was repaired on the way; nothing loose moved"
 echo "      the stars in every window moved with the ship and stopped with it"
 echo "      it refuelled at Lantern Stop on the way; afterwards every peer measured from Morrow Yard, and the next trip left from there"
 echo "      two late joiners found it stopped partway and arrived; every trip reset with the session; the speed and the gas follow the thrusters"
