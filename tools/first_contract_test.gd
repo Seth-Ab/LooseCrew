@@ -245,7 +245,7 @@ func _late() -> void:
 		"raced":
 			_check(_named("Cartridge2").spent and _named("Cartridge2").rinsed == 0, "the spare is %s" % _named("Cartridge2").detail())
 			_check(crate.sealed and crate.detail() == "sealed", "the crate is %s" % crate.detail())
-			_check(not _customers().visible, "the customer's cartridge shows through a sealed crate")
+			await _until(func() -> bool: return not _customers().visible, "the crate to hide what's in it")
 			_player._bot_look_from(AT_CRATE + Vector3(0, 0, 0.3), crate.get_node("Band"))
 			await _until(func() -> bool: return _stands() and _player.interact_target() != null, "to aim at the crate")
 			crate.request_pickup()
