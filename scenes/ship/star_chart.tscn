@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/ship/number_wheel.gd" id="4_wheel"]
 [ext_resource type="Script" path="res://scripts/ship/chart_button.gd" id="5_button"]
 [ext_resource type="Script" path="res://scripts/ship/hand_dial.gd" id="6_dial"]
+[ext_resource type="Script" path="res://scripts/ship/chart_projection.gd" id="7_projection"]
 
 [sub_resource type="ShaderMaterial" id="Mat_tube"]
 resource_local_to_scene = true
@@ -33,6 +34,9 @@ script = ExtResource("2_screen")
 [node name="Glass" type="MeshInstance3D" parent="."]
 material_override = SubResource("Mat_tube")
 cast_shadow = 0
+
+[node name="Projection" type="Node3D" parent="."]
+script = ExtResource("7_projection")
 
 [node name="HeadingHundreds" type="StaticBody3D" parent="."]
 position = Vector3(-0.4, 1, 0.21)

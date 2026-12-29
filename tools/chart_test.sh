@@ -2,8 +2,9 @@
 # Headless check of plotting a course by hand (StarChart, CodeBook). tools/chart_test.gd
 # plays every part:
 #   looks   without a session: from every place, every heading in the code book meets its
-#           place on the chart, the page fits its paper, and all text fits the chart's
-#           screen, at every zoom, for every course there is (parked, with the engines
+#           place on the chart, with the line on the map running to it, the page fits its
+#           paper, all text fits the chart's glass, and no name on the map (ChartProjection)
+#           is over another or a place as seen from the wing, at every zoom, for every course there is (parked, with the engines
 #           off, without gas and on the way), and in an alarm.
 #   client  alone, with real keys and mouse movement: is refused the lever without a
 #           course, takes the code book, plots the short way to the depot, takes it off,
@@ -12,7 +13,7 @@
 #   host    has the job, turns the engines off and on, and fails and fixes the recycler.
 #   late    joins once the course is plotted.
 # The chart must show the same on both clients, the ship must fly the course and not the
-# shortest way, and move along it on every chart. The lost book must come back to its hook.
+# shortest way, and move along it on every chart and map. The lost book must come back to its hook.
 #
 # Pass --latency=MS to run it with simulated delay.
 set -euo pipefail
@@ -69,7 +70,7 @@ grep -q "^\[book\] lost, back to its hook" "$LOG_DIR/host.log" || fail "the host
 if grep -E "SCRIPT ERROR|ERROR:" "$LOG_DIR"/*.log; then
 	fail "errors in logs"
 fi
-echo "PASS: $(sed -n 's/^CHECK \([0-9]* screens.*\)/\1/p' "$LOG_DIR/looks.log" | tr -d '\r'), all their text fits, and so do the code book's pages"
+echo "PASS: $(sed -n 's/^CHECK \([0-9]* screens.*\)/\1/p' "$LOG_DIR/looks.log" | tr -d '\r'), all their text fits, no names on the map overlap, and the code book's pages fit"
 echo "      one client plotted both ways to the depot alone, $(sed -n 's/^CHECK a leg in \(.*\)/\1/p' "$LOG_DIR/client.log" | tr -d '\r' | paste -sd, -) a leg; the ship flew the one it chose"
 echo "      a late joiner's chart was the same; an alarm and a trip lock the course; the lost code book came back"
 rm -rf "$LOG_DIR"
