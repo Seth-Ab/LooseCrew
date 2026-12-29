@@ -18,10 +18,13 @@ Check this before GitHub queries, branch creation, or other mutations:
 
 1. If the invocation contains the exact marker `TICKET_HERDR_CHILD=1`, or that environment
    variable is exactly `1`, this is the delegated Claude worker. Do not create another tab;
-   continue with step 1. Note any `TICKET_PARENT=<pane-id>` marker for the final report.
-2. Otherwise, if `HERDR_ENV` is exactly `1`, read
+   continue with step 1. Note any `TICKET_PARENT=<id>` marker for the final report.
+2. Otherwise, if `HERDR_ENV` is exactly `1`, this is the terminal version of Herdr: read
    [references/herdr-delegation.md](references/herdr-delegation.md) and perform that handoff.
-3. Otherwise, continue with step 1 in the current agent.
+3. Otherwise, if `HC_TERMINAL_ID` is set, this is the Herdr desktop app: read
+   [references/herdr-app-delegation.md](references/herdr-app-delegation.md) and perform that
+   handoff.
+4. Otherwise, continue with step 1 in the current agent.
 
 A successful handoff transfers the whole ticket workflow to the new tab. The original agent
 monitors and reports, and must not create a competing branch, edit files, or open another PR.
@@ -242,11 +245,14 @@ If this run used a separate worktree, leave it in place, since the PR isn't merg
 
 ## Report Completion to the Coordinator
 
-Only when the invocation carried `TICKET_PARENT=<pane-id>`, and only after the PR is open, any
+Only when the invocation carried `TICKET_PARENT=<id>`, and only after the PR is open, any
 checks are green, and the working tree is clean and pushed, send the coordinator one line:
 
 ```sh
-herdr agent prompt <pane-id> "ticket_<n> complete: <PR url>. Verify, then follow the Herdr delegation closing rule."
+# An id like wB:p1 is a pane in the terminal version of Herdr:
+herdr agent prompt <id> "ticket_<n> complete: <PR url>. Verify, then follow the Herdr delegation closing rule."
+# An id like t7 is a terminal in the Herdr app:
+hc send <id> "ticket_<n> complete: <PR url>. Verify, then follow the Herdr delegation closing rule."
 ```
 
 Send it once, without `--wait`. Do not close your own tab, remove the worktree or delete the

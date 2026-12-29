@@ -37,7 +37,10 @@ Build one list of in-progress tickets from every source below. A missing source 
    branch has an unmerged PR or unpushed commits. Never send input to, focus or close any agent or
    tab, and never run bare `herdr`. Then run the capacity check from `do-ticket`'s
    [Herdr delegation](../do-ticket/references/herdr-delegation.md) (step 2). If it stops, report
-   that and don't pick a ticket.
+   that and don't pick a ticket. In the Herdr app (`HC_TERMINAL_ID` is set and `HERDR_ENV` isn't),
+   do the same with `hc ls`, `herdr-app ls`, `hc read <terminal>` and
+   [Herdr app delegation](../do-ticket/references/herdr-app-delegation.md): there an agent's ticket
+   is in its `ticket` label or its tab's name.
 
 Print the in-flight list with each item's source before continuing.
 
