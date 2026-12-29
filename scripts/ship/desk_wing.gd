@@ -4,8 +4,9 @@ extends StaticBody3D
 ## burn's to starboard. bridge_console.tscn has both. The node stands on the floor in
 ## the middle of the wing, turned so that its +Z faces whoever works at it.
 ##
-## Nothing here works yet. Each part has an empty mount, a child of Desk named after
-## it (MountStarChart), which makes way with fit() once the part is built. The screens'
+## The port wing has the star chart and its controls (StarChart), a child of it in that
+## scene. The rest has empty mounts, children of Desk named after the part
+## (MountSignalScope), which make way with fit() once it's built. The screens'
 ## mounts lean back on a housing that stays low enough to leave the window's middle
 ## pane clear.
 ##
@@ -45,7 +46,11 @@ func _ready() -> void:
 	# What holds the grab rail.
 	for along: float in [-0.7, 0.42]:
 		kit.block("steel", Vector3(0.05, 0.04, 0.12), ShipKit.at(_x(along), 0.945, SIZE.y / 2.0 + 0.03), 0.01)
-	add_child(kit.build("Desk"))
+	var desk := kit.build("Desk")
+	add_child(desk)
+	if has_node("StarChart"):
+		for part: String in ["MountStarChart", "MountHeadingWheels"]:
+			(desk.get_node(part) as ShipKit.Mount).fit()
 
 
 ## Distances along the wing count from its middle, toward the middle of the desk.
@@ -53,10 +58,16 @@ func _x(along: float) -> float:
 	return -side * along
 
 
+## Where a screen's face is: its middle, with +Z out of it. `x` is the wing's own.
+static func screen_face(x: float) -> Transform3D:
+	var up := SCREEN_HEIGHT / 2.0 + HOUSING_EDGE
+	return ShipKit.at(x, TOP + up * cos(LEAN), 0.02 - up * sin(LEAN), Vector3(-LEAN, 0, 0))
+
+
 ## An empty mount for a screen, leaning back on its housing.
 func _screen(kit: ShipKit, part: String, along: float, width: float) -> void:
 	var up := SCREEN_HEIGHT / 2.0 + HOUSING_EDGE
-	var face := ShipKit.at(_x(along), TOP + up * cos(LEAN), 0.02 - up * sin(LEAN), Vector3(-LEAN, 0, 0))
+	var face := screen_face(_x(along))
 	var size := Vector3(width + HOUSING_EDGE * 2.0, up * 2.0, HOUSING_DEPTH)
 	var housing := face * ShipKit.at(0, 0, -HOUSING_DEPTH / 2.0)
 	kit.block("bone", size, housing)

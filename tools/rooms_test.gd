@@ -158,6 +158,7 @@ func _check_bridge() -> void:
 	var parked: int = ship_state.phase
 	ship_state.phase = 1  # Travelling: an alarm hides the trip.
 	ship_state.contract_id = "goats"
+	ship_state.route = ship_state.MAP.routes(ship_state.MAP.start, "relay")[0]
 	console._process(0.0)
 	_check(not screen.text.contains("OLD RELAY"), "the console shows the trip during an alarm")
 	# Every place there is, with the cabin air at its longest. Slow enough to take hours.
@@ -167,11 +168,13 @@ func _check_bridge() -> void:
 	var seen := {}
 	var engines: Node = ship.get_node("EngineSystem")
 	var board: Node = ship.get_node("ContractBoard")
+	var chart: Node3D = console.get_node("WingPort/StarChart")
 	for def: Resource in board.catalog():
 		ship_state.contract_id = def.id
 		seen[def.place] = true
 		ship_state.route = ship_state.MAP.routes(ship_state.MAP.start, def.place)[0]
 		ship_state._scale = engines.trip_minutes(ship_state.route) / 600.0
+		chart.course = ship_state.route
 		# The phase, the speed, the gas, whether the thruster is on, and what it should say.
 		for trip: Array in [[1, 0.01, 40.0, true, "600:00 LEFT"], [1, 0.01, 4.0, true, "WON'T REACH"],
 				[1, 0.0, 40.0, false, "STOPPED: NO THRUST"], [1, 0.0, 0.0, true, "STOPPED: NO GAS"],
@@ -186,6 +189,14 @@ func _check_bridge() -> void:
 			_check(screen.text.contains(trip[4]) and screen.text.contains(def.place_name().to_upper()),
 				"the console doesn't show \"%s\" for %s: %s" % [trip[4], def.id, screen.text])
 			_check_fits(screen, panel, desk_top, "on the way to %s, with \"%s\"" % [def.place, trip[4]])
+		# Parked with gas enough: what the course takes, or that there's none.
+		engines.state.fuel = 999.0
+		for course: PackedStringArray in [chart.course, PackedStringArray([ship_state.MAP.start])]:
+			chart.course = course
+			console._process(0.0)
+			var says := " MIN" if course.size() > 1 else ": PLOT A COURSE"
+			_check(screen.text.contains(says), "the console doesn't show \"%s\" for %s: %s" % [says, def.id, screen.text])
+			_check_fits(screen, panel, desk_top, "leaving for %s, with \"%s\"" % [def.place, says])
 	_check(seen.size() == load("res://scripts/systems/contract_def.gd").PLACES.size(), "not every place has a contract to check the console with")
 	engines.reset()
 	board.state = board.NOTHING.duplicate(true)
@@ -313,6 +324,7 @@ func _check_lever(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInst
 	var solid := shape.global_transform * AABB(-(shape.shape as BoxShape3D).size / 2.0, (shape.shape as BoxShape3D).size)
 	var handle := {}
 	ship_state.contract_id = "goats"
+	ship_state.route = ship_state.MAP.routes(ship_state.MAP.start, "relay")[0]
 	for phase: int in [0, 1]:
 		ship_state.phase = phase
 		ship_state.changed.emit()
@@ -332,6 +344,7 @@ func _check_lever(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInst
 		"the lever is out of reach from between the seats")
 	ship_state.phase = 0
 	ship_state.contract_id = ""
+	ship_state.route = PackedStringArray()
 	print("  lever: forward and back, clear of the screen, the window, the docket and the yoke's mount, and in reach")
 
 
@@ -341,7 +354,7 @@ func _check_lever(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInst
 ## along each one, its rail can be held, and nothing can get stuck behind its inner end.
 func _check_wings(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInstance3D) -> void:
 	const MOUNTS := {
-		"WingPort": ["MountStarChart", "MountHeadingWheels", "MountLaunchKey"],
+		"WingPort": ["MountLaunchKey"],
 		"WingStarboard": ["MountSignalScope", "MountBurnGauge", "MountLaunchKey"],
 	}
 	const RAILS: Array[String] = ["DeskRailPort", "DeskRailStarboard"]
@@ -425,8 +438,52 @@ func _check_wings(ship: Node3D, console: Node3D, screen: Label3D, pane: MeshInst
 		for y: float in [0.1, 0.9]:
 			corner.position = Vector3(wing.side * 1.5, y, -12.95)
 			_check(not space.intersect_point(corner).is_empty(), "things can get stuck between the desk and %s" % wing.name)
+	_check_chart(ship, console.get_node("WingPort"))
 	var gaps: Array = closest.keys().map(func(what: String) -> String: return "%s %.2f m" % [what, closest[what]])
 	print("  wings: they hide none of the middle pane, the screen or the docket. Closest: %s" % ", ".join(gaps))
+
+
+## The star chart has taken its mounts' places. Its controls are on the desk, clear of each
+## other and the lever, nothing hides its screen from where its user stands, and the
+## code book's hook is clear of everything else on the wall.
+func _check_chart(ship: Node3D, wing: Node3D) -> void:
+	for name: String in ["MountStarChart", "MountHeadingWheels"]:
+		var mount: Node3D = wing.get_node("Desk/" + name)
+		_check(not mount.is_visible_in_tree(), "%s still shows" % name)
+	var chart: Node3D = wing.get_node("StarChart")
+	var lever: Node3D = wing.get_parent().get_node("FlightLever")
+	var controls: Array = chart.wheels + [chart._add, chart._undo, chart._zoom]
+	var boxes: Array[AABB] = []
+	for control: Node3D in controls:
+		var place := wing.global_transform.affine_inverse() * control.global_position
+		_check(absf(place.x) < 0.9 and absf(place.z) < 0.4 and place.y >= wing.TOP - 0.001, "%s isn't on the desk" % control.name)
+		var box := AABB()
+		for shape: CollisionShape3D in control.find_children("*", "CollisionShape3D", true, false):
+			var part := wing.global_transform.affine_inverse() * shape.global_transform * shape.shape.get_debug_mesh().get_aabb()
+			box = box.merge(part) if box.size else part
+		_check(box.size.length() > 0.1, "%s has no shape" % control.name)
+		for other in boxes:
+			_check(not box.grow(-0.002).intersects(other), "%s is in another control's way" % control.name)
+		boxes.append(box)
+	for shape: CollisionShape3D in lever.find_children("*", "CollisionShape3D", true, false):
+		var box := wing.global_transform.affine_inverse() * shape.global_transform * shape.shape.get_debug_mesh().get_aabb()
+		_check(not boxes[-1].grow(-0.002).intersects(box) or _wing_gap(wing, shape.global_position) > 0.12, "the zoom dial is in the lever's way")
+	var space := ship.get_world_3d().direct_space_state
+	var eyes := wing.global_transform * Vector3(0, 1.6, 0.75)
+	var glass: MeshInstance3D = chart.get_node("Glass")
+	for x: float in [-0.45, 0.0, 0.45]:
+		for y: float in [-0.19, 0.0, 0.19]:
+			var at := glass.global_transform * Vector3(x, y, 0.03)
+			_check(space.intersect_ray(PhysicsRayQueryParameters3D.create(eyes, at, 1)).is_empty(), "something hides the chart at %s, %s" % [x, y])
+	var hook: Node3D = ship.get_node("CodeBookHook")
+	var room := PhysicsShapeQueryParameters3D.new()
+	room.shape = BoxShape3D.new()
+	(room.shape as BoxShape3D).size = Vector3(0.36, 0.44, 0.1)
+	room.transform = hook.global_transform * Transform3D(Basis(), Vector3(0, 0, 0.11))
+	room.exclude = [hook.get_rid()]
+	for hit in space.intersect_shape(room, 4):
+		_check(false, "%s is in the way of the code book's hook" % hit.collider.get_path())
+	print("  chart: its controls clear of each other and the lever, its screen in view, the code book's hook clear")
 
 
 ## How far `at` is from the nearest of a wing's boxes. 0 inside one.
@@ -964,10 +1021,10 @@ func _check_upgrades() -> void:
 		await physics_frame
 	var upgrades: Node = ship.get_node("ShipUpgrades")
 	var mounts := ship.find_children("Mount*", "Node3D", true, false).filter(func(m: Node) -> bool: return "upgrade" in m)
-	var empty := mounts.filter(func(m: Node) -> bool: return m.upgrade == "").map(func(m: Node) -> String: return String(m.name))
+	var empty := mounts.filter(func(m: Node) -> bool: return m.upgrade == "" and m.is_visible_in_tree()).map(func(m: Node) -> String: return String(m.name))
 	empty.sort()
-	_check(empty == ["MountBurnGauge", "MountFlightComputer", "MountHeadingWheels", "MountLaunchKey", "MountLaunchKey",
-		"MountSignalScope", "MountStarChart", "MountYoke",
+	_check(empty == ["MountBurnGauge", "MountFlightComputer", "MountLaunchKey", "MountLaunchKey",
+		"MountSignalScope", "MountYoke",
 		"MountYourStuffHere", "MountYourStuffHere", "MountYourStuffHere", "MountYourStuffHere"],
 		"the mounts without an upgrade are %s" % [empty])
 	mounts = mounts.filter(func(m: Node) -> bool: return m.upgrade != "")

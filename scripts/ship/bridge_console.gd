@@ -2,8 +2,8 @@ extends StaticBody3D
 ## The base bridge console in the navigation room. It shows the alarm, which
 ## system failed and in which compartment, and the cabin air with the time left
 ## on it. With nothing failed it also shows the trip: where to, and the time left, or
-## before leaving what the job on the clip costs. Then the gas, how far it goes with what's
-## running, and whether that's enough. Without a way on it says how to call a tow.
+## before leaving what the job on the clip costs on the crew's course (StarChart). Then
+## the gas, how far it goes with what's running, and whether that's enough. Without a way on it says how to call a tow.
 ## Before a knock (RockKnocks) its first line counts down to it, in an alarm too, and
 ## with nothing failed the lamp flashes yellow.
 ## Everything it shows is host-authoritative state that has been replicated
@@ -114,6 +114,8 @@ func _offer() -> String:
 			return "%s: NO THRUST" % place
 		ContractBoard.Reach.TOO_FAR:
 			return "%s: TOO FAR" % place
+	if not StarChart.find(get_tree()).leads_to(def.place):
+		return "%s: PLOT A COURSE" % place
 	return "%s: %d GAS  %d MIN" % [place, ceili(trip.gas), roundi(trip.flying)]
 
 

@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/ship/docket_clip.gd" id="2_clip"]
 [ext_resource type="Script" path="res://scripts/ship/flight_lever.gd" id="3_lever"]
 [ext_resource type="Script" path="res://scripts/ship/desk_wing.gd" id="4_wing"]
+[ext_resource type="PackedScene" path="res://scenes/ship/star_chart.tscn" id="5_chart"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_desk"]
 size = Vector3(2.7, 1.04, 0.95)
@@ -93,6 +94,8 @@ shape = SubResource("BoxShape3D_lever")
 position = Vector3(-2.25, 0, 0.35)
 rotation_degrees = Vector3(0, 40, 0)
 script = ExtResource("4_wing")
+
+[node name="StarChart" parent="WingPort" instance=ExtResource("5_chart")]
 
 [node name="WingStarboard" type="StaticBody3D" parent="."]
 position = Vector3(2.25, 0, 0.35)

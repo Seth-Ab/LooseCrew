@@ -40,6 +40,8 @@ func _ready() -> void:
 	if ship:  # Not in a scene with only the console.
 		ship.changed.connect(_follow)
 		ship.refused.connect(_on_refused)
+		# A new course may be what it was refused for.
+		StarChart.find(get_tree()).changed.connect(_follow)
 
 
 ## All the HUD says while it's aimed at.

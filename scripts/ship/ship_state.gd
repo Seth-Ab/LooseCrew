@@ -5,8 +5,8 @@ extends Node
 ## is of the ship's own motion, and what shows it (the console, the window) reads it
 ## from here.
 ##
-## The lever on the pilot's desk (FlightLever) starts a trip along the
-## route ContractBoard.check() picks. Its speed on each leg is the leg's length over
+## The lever on the pilot's desk (FlightLever) starts a trip along the course the crew
+## plotted on the star chart (StarChart), which must end at the job's place. Its speed on each leg is the leg's length over
 ## EngineSystem.leg_minutes(), worked out every tick, so it follows the running
 ## thrusters, and it burns their gas as it goes. With none running, or no gas left, the
 ## ship stops where it is, and it's still on its way. Every place with fuel it passes or
@@ -171,14 +171,18 @@ func leave_problem() -> String:
 	var def := board.taken()
 	if def == null:
 		return "no docket on the clip"
+	var chart := StarChart.find(get_tree())
+	var plotted := chart.leads_to(def.place)
 	match board.check(def).reach:
 		ContractBoard.Reach.NO_THRUST:
 			return "no thrust, start a thruster first"
 		ContractBoard.Reach.TOO_FAR:
-			return "too far for this ship"
+			return "not enough gas for this course" if plotted else "too far for this ship"
 		ContractBoard.Reach.HERE:
 			return "the ship is already there"
-	return ""
+	if chart.course.size() < 2:
+		return "plot a course on the star chart first"
+	return "" if plotted else "the course doesn't end at %s" % def.place_name()
 
 
 ## Whether the ship can't go on by itself, on any peer. On its way that's with no gas
@@ -258,9 +262,8 @@ func request_tow() -> void:
 func _rpc_leave() -> void:
 	if not _host_lets_pull(leave_problem):
 		return
-	var board := ContractBoard.find(get_tree())
-	var way: PackedStringArray = board.check(board.taken()).route
-	_send(Phase.TRAVELLING, board.state.taken, 0.0, _speed_on(way, 0), "", way)
+	var way := StarChart.find(get_tree()).course
+	_send(Phase.TRAVELLING, ContractBoard.find(get_tree()).state.taken, 0.0, _speed_on(way, 0), "", way)
 
 
 @rpc("any_peer", "reliable")
