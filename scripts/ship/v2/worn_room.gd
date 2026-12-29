@@ -25,6 +25,7 @@ const SLOPE := 0.26
 ## A lamp's tray in the ceiling, across and along it, and its tube.
 const TRAY := Vector2(0.3, 1.4)
 const TRAY_DEEP := 0.06
+const CEILING_PLATES := Vector2(0.6, 1.5)
 const TUBE := 1.1
 ## Three pipes in the corner under a ceiling: off the wall and under the ceiling.
 const PIPES: Array[Vector2] = [Vector2(0.065, 0.19), Vector2(0.065, 0.075), Vector2(0.185, 0.07)]
@@ -193,7 +194,7 @@ static func frame(kit: WornKit, on: ShipKit.Wall, x: float, reach: float) -> voi
 
 
 ## Plates over a ceiling, but for the trays of its lamps, which are centered on `trays` (x, z).
-## They run along the ship, or `across` it.
+## They run along the ship, or `across` it. Few vents and wires: it's far off and costs the same.
 static func ceiling(kit: WornKit, area: Rect2, y: float, trays: Array[Vector2], mix: Dictionary, across := false) -> void:
 	var half := (Vector2(TRAY.y, TRAY.x) if across else TRAY) / 2.0
 	var rows: Array[Vector2] = []
@@ -202,14 +203,14 @@ static func ceiling(kit: WornKit, area: Rect2, y: float, trays: Array[Vector2], 
 		if row not in rows:
 			rows.append(row)
 	for free in between(area.position.y, area.end.y, rows.duplicate()):
-		kit.plates(ceiling_wall(Rect2(area.position.x, free.x, area.size.x, free.y - free.x), y), 0.25, mix)
+		kit.plates(ceiling_wall(Rect2(area.position.x, free.x, area.size.x, free.y - free.x), y), 0.1, mix, Rect2(), CEILING_PLATES)
 	for row in rows:
 		var taken: Array[Vector2] = []
 		for tray in trays:
 			if is_equal_approx(tray.y - half.y, row.x):
 				taken.append(Vector2(tray.x - half.x, tray.x + half.x))
 		for free in between(area.position.x, area.end.x, taken):
-			kit.plates(ceiling_wall(Rect2(free.x, row.x, free.y - free.x, row.y - row.x), y), 0.2, mix)
+			kit.plates(ceiling_wall(Rect2(free.x, row.x, free.y - free.x, row.y - row.x), y), 0.0, mix)
 
 
 ## A tube lamp in a tray over the ceiling, whose face is at `at`. A lit one needs a light in the
@@ -224,6 +225,12 @@ static func lamp_tray(kit: WornKit, at: Vector3, lit: bool, across := false) -> 
 	kit.tube_lamp(place * ShipKit.at(0, TRAY_DEEP, 0, Vector3(PI / 2.0, PI / 2.0, 0)), TUBE, "amber", lit)
 
 
+## A grating with the dark under it, or what's outside shows between its frames.
+static func grated(kit: WornKit, area: Rect2, y: float) -> void:
+	kit.grating(area, y)
+	kit.plate("soot", area.size, ShipKit.at(area.get_center().x, y - 0.05, area.get_center().y, Vector3(-PI / 2.0, 0, 0)), 0.01, 0.8)
+
+
 ## Flat deck plates, for what's written on them.
 static func flat_deck(kit: WornKit, area: Rect2, y: float, count := 1) -> void:
 	var size := Vector2(area.size.x, area.size.y / count)
@@ -232,6 +239,24 @@ static func flat_deck(kit: WornKit, area: Rect2, y: float, count := 1) -> void:
 		kit.plate("deck", size - Vector2.ONE * WornKit.GAP, place, 0.03, 0.5)
 		kit.bolts(place * ShipKit.at(0, 0, 0.03), size, 0.08, 0.014)
 	kit.plate("soot", area.size, ShipKit.at(area.get_center().x, y - 0.05, area.get_center().y, Vector3(-PI / 2.0, 0, 0)), 0.01, 0.8)
+
+
+## Round the end of a wall beside an edge over the hold. `at` is its corner (x, z), and `way`
+## where the rest of it is from there. A rail that `ends_in` it has room for a hand all the way.
+func _end_post(kit: WornKit, at: Vector2, way: Vector2, ends_in: bool) -> void:
+	const SKIN := 0.012
+	const HAND := 0.09
+	const CLEAR := 0.0003
+	var skin := -SKIN if ends_in else CLEAR
+	var low := V2Layout.floor_y(room)
+	var high := V2Layout.top_y(room)
+	var rail: float = low + V2Layout.data.railing.height + V2Rails.ON_RAILING
+	var far := at + way * (V2Layout.HALF_WALL + SKIN)
+	for part: Array in [[low, rail - HAND, skin], [rail - HAND, rail + HAND, HAND if ends_in else skin], [rail + HAND, high, skin]]:
+		var from := at + Vector2(way.x * part[2], way.y * CLEAR)
+		var size := (far - from).abs()
+		var middle := (far + from) / 2.0
+		kit.block("gun", Vector3(size.x, part[1] - part[0], size.y), ShipKit.at(middle.x, (part[0] + part[1]) / 2.0, middle.y))
 
 
 ## A lamp that's dark until the alarm light it belongs to comes on, which shows and hides it.

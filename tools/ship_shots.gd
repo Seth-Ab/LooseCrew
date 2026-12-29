@@ -52,12 +52,19 @@ const V2 := {
 	"ladder": [Vector3(-4.0, 1.6, -6.7), Vector3(-5.3, 2.0, -8.7), 68.0, Vector3(-4.6, 0, -10.0), 0.0],
 	"passage-doors": [Vector3(-3.98, 1.6, 7.2), Vector3(-5.5, 1.35, 3.6), 68.0, Vector3(-4.7, 0, 1.0), 0.0],
 	"passage-inner": [Vector3(-5.2, 1.6, 4.4), Vector3(-3.8, 1.75, 1.6), 68.0, Vector3(-4.7, 0, -0.5), 0.0],
+	# The first is v2_hold.jpg, from up at the fore end. The others are a player's.
+	"hold": [Vector3(0.5, 4.95, -6.5), Vector3(-0.05, 2.75, 2.8), 58.0, Vector3(0.6, 0, -1.4), 200.0],
+	"hold-fore": [Vector3(0.3, 1.6, -6.2), Vector3(-0.2, 2.6, 6), 68.0, Vector3(1.2, 0, 4.4), 0.0],
+	"hold-aft": [Vector3(-2.6, 1.6, 9.8), Vector3(0.8, 2.2, -3), 68.0, Vector3(0, 0, 2), 0.0],
+	"gallery": [Vector3(-4.65, 5.1, -6.2), Vector3(-3.6, 4.2, 6), 68.0, Vector3(-4.7, 3.5, 1), 0.0],
+	"gallery-starboard": [Vector3(4.5, 5.1, 9.9), Vector3(4.4, 4.7, -4), 68.0, Vector3(4.7, 3.5, 4.5), 180.0],
+	"crew-aft": [Vector3(-3.2, 5.1, 11.2), Vector3(3.5, 4.6, 11.7), 68.0, Vector3(2.2, 3.5, 11.6), 270.0],
+	"crane": [Vector3(-4.0, 5.1, 5.4), Vector3(0.2, 6.2, 2.4), 60.0, Vector3(4.6, 3.5, 1.9), 270.0],
+	"ladder-hold": [Vector3(0.6, 1.6, 6.4), Vector3(2.6, 1.9, 10.4), 68.0, Vector3(1.2, 0, 9.4), 0.0],
 	# Plain blocks still.
 	"fore": [Vector3(-4.65, 1.6, -15.2), Vector3(3, 1.4, -15), 68.0, Vector3(0, 0, -15), 0.0],
-	"hold": [Vector3(-2.6, 1.6, 9.8), Vector3(0.8, 2.2, -3), 68.0, Vector3(0, 0, 2), 0.0],
 	"engine": [Vector3(-5.2, 1.6, 13.6), Vector3(1.5, 2.6, 21), 68.0, Vector3(-3, 0, 17), 0.0],
 	"mess": [Vector3(0, 5.1, -9.8), Vector3(-1.2, 4.7, -15), 68.0, Vector3(-1, 3.5, -13), 0.0],
-	"gallery": [Vector3(-4.65, 5.1, -6.2), Vector3(-3.6, 4.2, 6), 68.0, Vector3(-4.7, 3.5, 1), 0.0],
 }
 ## Name: [degrees round the ship from the stern, degrees up, distance, what it looks at].
 ## From VIEWS in docs/design/jerry-rig-exterior/view.js, but for the starboard side.
@@ -73,7 +80,8 @@ const OUTSIDE := {
 const OUTSIDE_FOV := 34.0
 const SETTLE_FRAMES := 40
 const PERF_VIEWS: Array[String] = ["engine", "corridor", "menu"]
-const V2_PERF_VIEWS: Array[String] = ["pass", "term", "closet", "passage-fore", "passage-aft", "hold", "engine"]
+const V2_PERF_VIEWS: Array[String] = ["pass", "term", "closet", "passage-fore", "passage-aft",
+	"hold", "hold-fore", "hold-aft", "gallery", "gallery-starboard", "crew-aft", "engine"]
 ## Doors that open by themselves are open in these pictures, and the closet's is in all.
 const V2_OPEN: Array[Array] = [["port", "breakers_port"]]
 const PERF_WARM_UP_MS := 700
@@ -239,6 +247,9 @@ func _add_copies() -> void:
 		view.size = root.size
 		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		view.positional_shadow_atlas_size = root.positional_shadow_atlas_size
+		# V2View's shadow slots too, or lamps take them from each other here and not in the game.
+		for quarter in 4:
+			view.set_positional_shadow_atlas_quadrant_subdiv(quarter, root.get_positional_shadow_atlas_quadrant_subdiv(quarter))
 		view.msaa_3d = root.msaa_3d
 		view.world_3d = root.world_3d
 		root.add_child(view)

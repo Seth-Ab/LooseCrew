@@ -292,9 +292,19 @@ func _worn_leaf(side: float, size: Vector3, title: String) -> Node3D:
 			kit.block("iron", Vector3(0.034, 0.3, 0.02), handle * ShipKit.at(0, 0, 0.018), 0.42, 0.45)
 		else:
 			if inner > 0.0 and width > 2.0:  # So tall that there's hardly room for a sign over it.
-				kit.stencil(V2Layout.title(from if face > 0.0 else to).to_upper(), on * ShipKit.at(middle, 1.75 - height / 2.0, PROUD), 0.2)
+				_name(kit, V2Layout.title(from if face > 0.0 else to), on * ShipKit.at(middle - inner * 0.12, 1.75 - height / 2.0, PROUD), plate.x - 0.4)
 			kit.hazard(Vector2(0.07, high - 0.1), on * ShipKit.at(inner * (size.x / 2.0 - OVERLAP - 0.09), height / 2.0 - 0.04 - high / 2.0, PROUD))
 	return kit.build(title)
+
+
+## A name on one leaf, a word a line, or the frame cuts off a long one.
+static func _name(kit: WornKit, text: String, place: Transform3D, wide: float) -> void:
+	var words := text.to_upper().split(" ")
+	var letters := 0.2
+	for word in words:
+		letters = minf(letters, wide / (word.length() * 0.78))
+	for i in words.size():
+		kit.stencil(words[i], place * ShipKit.at(0, -i * letters * 1.45, 0), letters)
 
 
 ## The frame's sides, which V2Room draws, with a dark plate to show where E works.

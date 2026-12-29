@@ -60,6 +60,7 @@ func _run() -> void:
 		_check_starts()
 		_check_items()
 		_check_dressing()
+		await _check_hold()
 		await _check_alarm()
 		if _failures == 0:
 			print("PASS: %d rooms load and are in the ship, as big as the layout says, with %d doorways open and clear start points" % [
@@ -368,7 +369,7 @@ func _check_dressing() -> void:
 	for room: Node3D in rooms:
 		var faces := PackedVector3Array()
 		for mesh: MeshInstance3D in room.find_children("*", "MeshInstance3D", true, false):
-			if mesh.name in ["Shell", "Rails"] or mesh.get_parent() is GrayBlock:
+			if mesh.name in ["Shell", "Rails", "Railings"] or mesh.get_parent() is GrayBlock or not mesh.visible:
 				continue
 			for vertex in mesh.mesh.get_faces():
 				faces.append(mesh.global_transform * vertex)
@@ -464,7 +465,7 @@ func _check_holes(room: Node3D, tight: TriangleMesh) -> void:
 			looks += 1
 			var way := Vector3(random.randfn(), random.randfn(), random.randfn()).normalized()
 			var hit := _ray(eye, way, 50.0, skip)
-			if hit.is_empty() or not room.is_ancestor_of(hit.collider):
+			if hit.is_empty() or not room.is_ancestor_of(hit.collider) or _is_railing(room, hit.position):
 				continue
 			var seen := tight.intersect_ray(eye, way)
 			if not _check(not seen.is_empty() and (hit.position - seen.position).dot(hit.normal) < 0.12,
@@ -472,11 +473,77 @@ func _check_holes(room: Node3D, tight: TriangleMesh) -> void:
 				return
 
 
+## Railings are thinner than what's solid, and what's between their bars is in sight.
+func _is_railing(room: Node3D, at: Vector3) -> bool:
+	return room.railings.any(func(ends: PackedVector3Array) -> bool:
+		var near := Geometry3D.get_closest_point_to_segment(Vector3(at.x, ends[0].y, at.z), ends[0], ends[1])
+		return at.y > _layout.floor_y(room.room) + 0.001 and at.y < ends[0].y + 0.1 and Vector2(near.x - at.x, near.z - at.z).length() < 0.1)
+
+
 func _is_blocked(at: Vector3) -> bool:
 	var query := PhysicsPointQueryParameters3D.new()
 	query.position = at
 	query.collision_mask = 1
 	return not _space.intersect_point(query, 1).is_empty()
+
+
+## What the hold keeps free, and its crane: the ways to the side doors, the customer's place and
+## the lift's, no rail near the crane, and the winch upgrade, which only shows and collides
+## once it's fitted.
+func _check_hold() -> void:
+	const HIGH := 2.0
+	var hold: Node3D = _ship.get_node("Rooms/Hold")
+	var lift: Dictionary = _layout.data.lift
+	var free := {
+		"the way from the workshop": AABB(Vector3(-1.0, 0.05, -6.6), Vector3(2.0, HIGH, 12.0)),
+		"the way between the side doors": AABB(Vector3(-3.35, 0.05, 0.6), Vector3(6.7, HIGH, 2.4)),
+		"the cargo lift's place": AABB(Vector3(lift.x0, 0.05, lift.z0), Vector3(lift.x1 - lift.x0, HIGH, lift.z1 - lift.z0)),
+		"the customer's place": AABB(Vector3(hold.CUSTOMER.position.x, 0.05, hold.CUSTOMER.position.y), Vector3(hold.CUSTOMER.size.x, HIGH, hold.CUSTOMER.size.y)),
+	}
+	for place: String in free:
+		var box := BoxShape3D.new()
+		box.size = free[place].size
+		_check(_solids_in(box, free[place].get_center()).is_empty(), "%s in the hold isn't clear" % place)
+	for x: float in [lift.x0 + 0.1, 0.0, lift.x1 - 0.1]:
+		for z: float in [lift.z0 + 0.1, lift.z1 - 0.1]:
+			_check(absf(_reach(Vector3(x, 1.0, z), Vector3.DOWN) - 1.0) < 0.002, "the lift's place isn't level with the floor at %.1f, %.1f" % [x, z])
+	var mounts := get_nodes_in_group("upgrade_mounts").filter(func(mount: Node) -> bool: return hold.is_ancestor_of(mount))
+	if not _check(mounts.size() == 1 and mounts[0].upgrade == "winch", "the hold has %d mounts, not one for the winch" % mounts.size()):
+		return
+	var winch: Node3D = mounts[0].part
+	var shapes := winch.find_children("*", "CollisionShape3D", true, false)
+	var solid := func(on: bool) -> bool: return not shapes.is_empty() and shapes.all(func(shape: CollisionShape3D) -> bool: return shape.disabled != on)
+	_check(mounts[0].visible and not winch.visible and solid.call(false), "the winch is there with no upgrades aboard")
+	var upgrades: Node = load("res://scripts/ship/ship_upgrades.gd").new()
+	_ship.add_child(upgrades)
+	upgrades._set_fitted(PackedStringArray(["winch"]))  # What the host's RPC does on every peer.
+	await physics_frame
+	await physics_frame
+	_check(winch.visible and not mounts[0].visible and solid.call(true), "the winch doesn't show and collide once it's fitted")
+	var tall := CylinderShape3D.new()
+	tall.radius = RADIUS
+	tall.height = 1.8
+	for x: float in [-2.0, hold.WINCH_X, 0.0, 0.6, 2.0]:  # Over the head of someone who jumps.
+		_check(_solids_in(tall, Vector3(x, 3.0, 2.4)).is_empty(), "the crane or the winch hangs too low at x %.1f" % x)
+	for body: Node3D in [hold.get_node("CraneBeam"), hold.get_node("CraneHoist"), winch]:
+		for shape: CollisionShape3D in body.find_children("*", "CollisionShape3D", true, false):
+			var half: Vector3 = shape.shape.get_debug_mesh().get_aabb().size / 2.0
+			for rail: Node3D in _rails:
+				var near: Vector3 = rail.closest_point(shape.global_position) - shape.global_position
+				_check((near.abs() - half).clamp(Vector3.ZERO, Vector3.INF).length() > 0.7, "%s is in the way on %s" % [body.name, rail.name])
+	upgrades._set_fitted(PackedStringArray())
+	await physics_frame
+	_check(mounts[0].visible and not winch.visible and solid.call(false), "the winch stays after it's removed")
+	upgrades.free()
+	print("  the hold's ways and places are clear, and the winch comes and goes")
+
+
+func _solids_in(shape: Shape3D, at: Vector3) -> Array[Dictionary]:
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.transform.origin = at
+	query.collision_mask = 1
+	return _space.intersect_shape(query, 4)
 
 
 ## The red light comes on with any system in the `ship_systems` group that's down, and the
