@@ -1,6 +1,7 @@
 extends Node3D
 ## What the bridge is dressed with: the nose of a tour ship, with teal panels.
-## The view through the window is its own node (WindowView), the console is
+## The window's opening and frames are built here, in the shape in wheelhouse.gd, and
+## the view through it is its own node (WindowView). The console is
 ## scenes/ship/bridge_console.tscn, the contract terminal on the starboard wall is
 ## scenes/ship/contract_terminal.tscn, and bridge_ladder.gd builds the platform and
 ## ladder. The seats, the tank shelf and a fitted switchboard collide.
@@ -12,13 +13,15 @@ const LOFT_X := 3.2
 const LOFT_FORE := -11.45
 const LOFT_BEND := -8.6
 const LOFT_TOP := 6.5
+## To the outside of the trim round the window.
+const WINDOW_X := 4.2
 
 
 func _ready() -> void:
 	var kit := ShipKit.new()
 	_walls(kit)
 	_loft(kit)
-	kit.block("frame", Vector3(6.3, 1.34, 0.06), ShipKit.at(0, 1.9, -13.82))
+	_window(kit)
 	_seat(kit, "brass", ShipKit.at(-0.94, 0, -11.12, Vector3(0, 0.12, 0)), true)
 	_seat(kit, "plum", ShipKit.at(0.95, 0, -11.12, Vector3(0, -0.15, 0)))
 	kit.shelf(Vector2(1.2, 0.62), ShipKit.at(-4.52, 0, -8.2, Vector3(0, PI / 2.0, 0)))
@@ -36,14 +39,21 @@ func _walls(kit: ShipKit) -> void:
 	var port := ShipKit.wall(ROOM, "port")
 	var starboard := ShipKit.wall(ROOM, "starboard")
 	var aft := ShipKit.wall(ROOM, "aft")
-	# The window interrupts the ribs like a doorway does.
-	kit.bays(fore, "d.....d", "teal", [fore.span(-3.15, 3.15)])
+	# The window takes nearly the whole wall. Only the ribs in its corners fit beside it.
+	kit.bays(fore, ".......", "teal", [fore.span(-WINDOW_X - 0.4, WINDOW_X + 0.4)])
 	kit.bays(port, "dDpbd", "teal")
 	# The open bay is beside the contract terminal, not behind it.
 	kit.bays(starboard, "dxpDd", "teal")
 	kit.bays(aft, "dp....bd", "teal", [aft.span(-1.0, 1.0)])
-	for side: ShipKit.Wall in [fore, port, starboard]:
+	for side: ShipKit.Wall in [port, starboard]:
 		kit.cornice(side)
+	# The cornice makes way for it too, because it's nearly as tall as the wall.
+	for from: float in [0.0, fore.length / 2.0 + WINDOW_X]:
+		var end := ShipKit.Wall.new()
+		end.frame = fore.at(from, 0)
+		end.length = fore.length / 2.0 - WINDOW_X
+		end.height = fore.height
+		kit.cornice(end, from == 0.0, from > 0.0)
 	kit.strips(port)
 	kit.strips(starboard, [1])
 	# Aft, the cornice makes way for the raised ceiling.
@@ -60,6 +70,28 @@ func _walls(kit: ShipKit) -> void:
 	for x: float in [-3.8, 3.8]:
 		for z: float in [-10.5, -8.63]:
 			kit.panel("panel", Vector2(1.1, 1.71), ShipKit.at(x, ROOM.end.y, z, Vector3(PI / 2.0, 0, 0)), 0.04, 0.1)
+
+
+## The way through the wall and the hull to the glass, dark so it doesn't glare, the
+## inner half of the frames, and a trim round the opening.
+func _window(kit: ShipKit) -> void:
+	var opening := Wheelhouse.OPENING
+	var low := Wheelhouse.low()
+	var high := Wheelhouse.high()
+	for edge: Array in [[low, Vector3.UP], [high, Vector3.DOWN]]:
+		var glass: PackedVector3Array = edge[0]
+		var wall := PackedVector3Array([Vector3(opening.end.x, glass[0].y, Wheelhouse.WALL), Vector3(opening.position.x, glass[0].y, Wheelhouse.WALL)])
+		kit.face("dark", wall + glass, edge[1])
+	for i: int in [0, low.size() - 1]:
+		kit.face("dark", [Vector3(low[i].x, low[i].y, Wheelhouse.WALL), low[i], high[i], Vector3(high[i].x, high[i].y, Wheelhouse.WALL)],
+			Vector3(-low[i].x, 0, 0))
+	Wheelhouse.frames(kit, "dark", -1.0)
+	var middle := opening.get_center()
+	for side: float in [-1.0, 1.0]:
+		kit.block("dark", Vector3(WINDOW_X - opening.end.x + 0.02, opening.size.y + 0.2, 0.07),
+			ShipKit.at(side * (WINDOW_X + opening.end.x - 0.02) / 2.0, middle.y, Wheelhouse.WALL + 0.02), 0.02)
+		kit.block("dark", Vector3(WINDOW_X * 2.0, 0.12, 0.07),
+			ShipKit.at(0, middle.y + side * (opening.size.y / 2.0 + 0.04), Wheelhouse.WALL + 0.02), 0.02)
 
 
 ## The raised part over the ladder.

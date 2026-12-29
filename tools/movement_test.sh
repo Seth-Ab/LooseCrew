@@ -28,6 +28,8 @@
 # It walks from the crew hall round the hatch to the lounge and back.
 # On the bridge it walks from one wing of the pilot's desk to the other, behind the
 # seats, and in zero-g drifts to each wing's rail and holds it.
+# At the bridge window it holds the rail all along, slides on it, and in zero-g a player
+# and thrown items stop at the opening.
 # It walks past the gravity stabilizer to the starboard wall, and its controls must
 # be in reach.
 # Standing on the engine room floor, every thruster port and hose reel must be in

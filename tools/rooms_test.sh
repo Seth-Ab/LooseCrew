@@ -6,7 +6,8 @@
 # on furniture; the bridge console's text fits its screen above the desk, with no line
 # over another or under 7 cm, with up to two failures, with rocks coming,
 # and with a trip to every place, with the middle window pane visible over it and
-# every spawn point clear; the lever on the desk, forward and back, hides none of the
+# every spawn point clear; the window shows one flat picture across its five panes, with
+# the planet out of it on a trip and none of the hull in front of it; the lever on the desk, forward and back, hides none of the
 # screen, the docket or the window, and is in reach from between the seats; the
 # desk's wings hide none of the middle pane, the screen or the docket, crowd no spawn
 # point, rail, doorway, the gravity switch or the contract terminal, and leave room to

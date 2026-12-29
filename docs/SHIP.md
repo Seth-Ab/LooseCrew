@@ -46,7 +46,7 @@ Every room is built from the same nine pieces. What changes from room to room is
 | Color | Hex | Godot | Use |
 | --- | --- | --- | --- |
 | Grip yellow | `#f2b81a` | `Color(0.949, 0.722, 0.102)` | Anything you can hold: rails, ladders, handles |
-| Way-through orange | `#d98c33` | `Color(0.851, 0.549, 0.200)` | Doorways, the hatch, outer window trim |
+| Way-through orange | `#d98c33` | `Color(0.851, 0.549, 0.200)` | Doorways, the hatch |
 | Air blue | `#5999d9` | `Color(0.349, 0.600, 0.851)` | Air tanks and air pipes |
 | Cartridge green | `#4dbf8c` | `Color(0.302, 0.749, 0.549)` | Recycler parts and "working" lamps |
 | Fuel pink | `#e0569b` | `Color(0.878, 0.337, 0.608)` | Gas in the tank and in live hoses |
@@ -57,7 +57,8 @@ A few things use one of these colors, or one close to it, for something else on 
 - **An item's band** shows its state, not what it is: amber loose, green secured, and the holder's color in someone's hand. The state labels and socket lamps use the same colors, brighter than the ship's.
 - **A stabilizer gauge** below half is orange, as on the design page. It's a warning there, not a way through.
 - **The cargo winch's hook** is yellow and one of the switchboard's plugs is green, as on the design page, though you can't hold or use either yet.
-- **The orange edge** on the bridge ladder's platform marks where you step or float off, so it's a way through. The hull's window brow is the "outer window trim" above.
+- **The orange edge** on the bridge ladder's platform marks where you step or float off, so it's a way through.
+- **The window isn't orange,** because nobody can go through it. Its trim, frames and the way to the glass are `dark` on the bridge and the hull's trim outside, and its brow is the hull's accent.
 - **Donor brass** (shells, pipes, a pilot seat, a pot) and **plum** are near orange and lilac but browner and duller. Navy panels are darker than air blue.
 
 Shared by every room:
@@ -101,7 +102,7 @@ Room items also use brick, `#a5533f` (`Color(0.647, 0.325, 0.247)`). See [ROOM_I
 | Cargo | A shipping container | Navy | One end cut off and a ladder welded in |
 | Engine room | Built round whatever thrusters you can get | Slate | One bad thruster and three empty bays |
 
-- **Bridge.** Five eight-sided panes replace the flat window strip in the same 6 m opening. The status screen drops into the desk and goes from 2.4 to 2 m wide, so it no longer hides the middle of the window. A yellow lever at the desk's port end, marked "Leave", starts a trip, and stands forward while the ship is on its way. The desk wraps round the seats with a bone-topped wing on each side, each with a yellow grab rail. The port wing has the star chart: a green projection of the map, 1.5 m wide, floats over the wing at a slant, with the places on thin stalks, and a second green tube screen under it has the words (#181). Below that are three number wheels, two buttons and a zoom dial, and the code book hangs on the wall behind it. In an alarm the projection goes out. Dark plates with pale corners mark where the signal scope and the rest will go. The pilot seats don't match, and one is held together with tape. One wall bay is open to the wiring. It's the second from the bow to starboard, not the third as in `ship.js`, where its pipes would poke through the contract terminal. The terminal is a chunky bone cabinet on a narrow stand, there from the start: a green tube screen at eye height, three dark buttons, a paper slot and a yellow lever. Its screen shows a star map with one offer beside it, or a list of them all. In an alarm it shows the alarm instead.
+- **Bridge.** The Wheelhouse window fills nearly the whole front wall: an opening 8.2 × 1.94 m, with five tall panes that bulge up to 1.4 m out of the bow and lean forward at the top. A dark trim goes round it. The grab rail crosses it at 1.2 m. Players and items stop at the wall, so nobody gets into the bulge. The sky is one picture, thrown onto the panes so that it looks flat from between the seats, with straight star paths across the frames. The walls beside it keep only their corner ribs. The status screen drops into the desk and goes from 2.4 to 2 m wide, so it no longer hides the middle of the window. A yellow lever at the desk's port end, marked "Leave", starts a trip, and stands forward while the ship is on its way. The desk wraps round the seats with a bone-topped wing on each side, each with a yellow grab rail. The port wing has the star chart: a green projection of the map, 1.5 m wide, floats over the wing at a slant, with the places on thin stalks, and a second green tube screen under it has the words (#181). Below that are three number wheels, two buttons and a zoom dial, and the code book hangs on the wall behind it. In an alarm the projection goes out. Dark plates with pale corners mark where the signal scope and the rest will go. The pilot seats don't match, and one is held together with tape. One wall bay is open to the wiring. It's the second from the bow to starboard, not the third as in `ship.js`, where its pipes would poke through the contract terminal. The terminal is a chunky bone cabinet on a narrow stand, there from the start: a green tube screen at eye height, three dark buttons, a paper slot and a yellow lever. Its screen shows a star map with one offer beside it, or a list of them all. In an alarm it shows the alarm instead.
 - **Bridge ladder.** An opening at the fore end of the crew hall leads to a 2.8 × 1.1 m platform, just big enough to step out and turn. The ladder hangs off its port end, so the bridge door underneath stays clear. It uses the same rails as the one in cargo, but they stand 0.95 m apart, not 0.6 m, so a player fits between them above the platform. The bridge ceiling rises to 6.5 m here, 6.4 m wide, inside the sloped hump the hull already has. Someone off duty can reach the console without going round through cargo.
 - **Corridor.** Ribs frame every doorway and break the 11 m run into short bays. Light strips and room signs sit on the sloped upper panels, so the ceiling rail stays clear. It has one patch and one open bay. The signs at its ends hang just under the ceiling rail, lower than on the design page, where the rail runs through their lettering.
 - **Artillery rooms.** An eight-sided ring in the outer wall marks where the gun goes, bolted shut for now. A rack of spent shells explains the room. The two mirror each other so reloading works the same way, and olive against navy tells you which side you're on, even upside down.
@@ -127,9 +128,10 @@ Room items also use brick, `#a5533f` (`Color(0.647, 0.325, 0.247)`). See [ROOM_I
 
 ### Outside
 
-The owner picked the outside on the [exterior page](./design/jerry-rig-exterior/README.md): hull **Tug**, window **Wheelhouse**, paint **Faded slate**, name **Stencil**. The hull is built. The window ([#170](https://github.com/Seth-Ab/LooseCrew/issues/170)) and the worn paint and stencilled name ([#171](https://github.com/Seth-Ab/LooseCrew/issues/171)) come next. Until then it's painted plainly and keeps the old window and name.
+The owner picked the outside on the [exterior page](./design/jerry-rig-exterior/README.md): hull **Tug**, window **Wheelhouse**, paint **Faded slate**, name **Stencil**. The hull and the window are built. The worn paint and stencilled name ([#171](https://github.com/Seth-Ab/LooseCrew/issues/171)) come next. Until then it's painted plainly and keeps the old name.
 
 - The hull is short, tall and square-shouldered, with five frames showing on the outside. A blunt chin with two headlamps sits under the window, behind a bumper.
+- The Wheelhouse bulges out of the bow in dark frames, under a pale brow with two lamps. The glass is clear, so the real bridge and whoever is in it show from outside, lit by its own lamps.
 - A gun blister swells out of each hip beside its artillery room, with a bare mount on top. The sensor dish's bare mount is on the spine, behind the aerial.
 - The engine pods are eight-sided, alike, and tucked under the shoulders. A pipe and two boxes run along each shoulder.
 - Yellow rails run along the roof, ready for work outside.
@@ -142,7 +144,7 @@ The owner picked the outside on the [exterior page](./design/jerry-rig-exterior/
 | Top | `#55646e` | `Color(0.333, 0.392, 0.431)` | Roof, slopes, spine, bow face |
 | Dark | `#2b3238` | `Color(0.169, 0.196, 0.220)` | Belly, stern |
 | Trim | `#2b3238` | `Color(0.169, 0.196, 0.220)` | Frames, cowls, bands, vents, brackets |
-| Accent | `#cfd0c8` | `Color(0.812, 0.816, 0.784)` | Bumper |
+| Accent | `#cfd0c8` | `Color(0.812, 0.816, 0.784)` | Bumper, the window's brow |
 
 - The name is still eight salvaged letter plates and a strip of tape for the hyphen, all slightly crooked, a little smaller so that it fits between two frames.
 
@@ -169,7 +171,6 @@ The owner picked the outside on the [exterior page](./design/jerry-rig-exterior/
 | What the page shows | Comes with |
 | --- | --- |
 | Stars and a planet round the ship from outside (black for now, the menu's view too) | M3's travel, which drives the sky from `ShipState` |
-| The exterior page's window | [#170](https://github.com/Seth-Ab/LooseCrew/issues/170) |
 | Its worn paint and stencilled name | [#171](https://github.com/Seth-Ab/LooseCrew/issues/171) |
 | The spare coil on the utility shelf, and controls that work on the stabilizer | [#45](https://github.com/Seth-Ab/LooseCrew/issues/45) |
 | The guns, inside and out, and the sensor dish | [#47](https://github.com/Seth-Ab/LooseCrew/issues/47) |

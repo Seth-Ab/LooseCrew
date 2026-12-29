@@ -26,6 +26,7 @@ const ROUTE_PUSH_SPEED := 3.0
 const OVERALL_TIMEOUT_S := 300.0  # The Jerry-Rig takes about 195 s with every upgrade. Each phase has its own limit too.
 const ROOM_MARGIN := 0.05
 const STILL_SPEED := 0.1
+const PLAYER_RADIUS := 0.35
 ## The even-movement phase: the frame rates it draws at, how long each move settles
 ## and is then watched, how far a drawn frame's movement may be off (as a share of
 ## an average frame's), and how far a held item or the grip marker may move
@@ -85,6 +86,8 @@ const MOVE_KEYS: Array[String] = ["move_forward", "move_right", "move_back", "mo
 ## above (x and z), the feet positions to move at the middle of it from, and the
 ## heights to throw items at it from]. "solid_upgraded" is more of them, there when
 ## every upgrade is fitted.
+## "window" (optional): the handrail across the bridge window ("rail"), the wall "z"
+## where everyone and everything stops, and the opening's "x" and "y" range.
 ## "exterior" (optional): the exterior hull's path under Main, and
 ## "exterior_probe": [from, to] for a ray from outside that must hit it.
 const WORLDS := {
@@ -223,6 +226,8 @@ const WORLDS := {
 			# Round the observation deck's doorway, in it, and under the deck.
 			Vector3(0.0, 5.1, 2.5), Vector3(0.0, 5.1, 3.75), Vector3(-0.8, 3.6, 3.75), Vector3(0.8, 5.85, 3.75),
 			Vector3(0.0, 5.1, 5.2), Vector3(-6.5, 6.3, 4.4), Vector3(0.0, 1.6, 5.2),
+			# At the bridge window, over its rail and in the corners beside it.
+			Vector3(0.0, 1.9, -13.6), Vector3(-4.0, 2.7, -13.6), Vector3(4.0, 1.0, -13.6), Vector3(-4.6, 2.3, -13.6),
 			# In the electrical room, at its window and in its corners, and under it.
 			Vector3(5.2, 5.1, 5.4), Vector3(5.1, 5.1, 6.3), Vector3(6.7, 3.6, 6.3), Vector3(4.15, 6.4, 6.3), Vector3(6.7, 5.9, 4.3), Vector3(6.2, 1.6, 4.6),
 		],
@@ -263,6 +268,7 @@ const WORLDS := {
 			["the winch", Vector2(4.95, 0.6), Vector2(4.95, 0.6),
 				[Vector3(3.8, 0.05, 0.6), Vector3(4.95, 0.05, 1.8), Vector3(4.95, 0.8, 1.8)], [1.37, 1.9]],
 		],
+		"window": {"rail": "BridgeRailFore", "z": -13.85, "x": Vector2(-4.1, 4.1), "y": Vector2(0.93, 2.87)},
 		# scenes/ship/jerry_rig_exterior.tscn. The probe comes down onto the
 		# spine over the crew deck.
 		"exterior": "World/Exterior",
@@ -375,6 +381,9 @@ func _initialize() -> void:
 	if W.has("desk"):
 		_phases.append(["pilot's desk: from one wing to the other, behind the seats (gravity on)", 10.0, _phase_walk.bind(W.desk)])
 		_phases.append(["pilot's desk: drift to each wing's rail and hold it (zero-g)", 12.0, _phase_desk_rails])
+	if W.has("window"):
+		_phases.append(["bridge window: its rail can be held all along (zero-g)", 20.0, _phase_window_rail])
+		_phases.append(["bridge window: players and thrown items stop at the opening (zero-g)", 30.0, _phase_window_stop])
 	if W.has("doorways"):
 		_phases.append(["walk through every doorway and back (gravity on)", 30.0, _phase_doorways])
 	_phases.append(["grappling hook: fire at a wall, coast, fire again and reel in (zero-g)", 10.0,
@@ -2117,6 +2126,128 @@ func _phase_desk_rails(_delta: float) -> bool:
 		return _fail("stopped %.2f m from %s, hold distance %.2f" % [reach, rail.name, P.HOLD_DISTANCE])
 	print("  held %s at %s" % [rail.name, _fmt(_player.global_position)])
 	_d.done = true
+	return false
+
+
+## Gravity off: reach for the window's rail from in front of each part of it.
+func _phase_window_rail(_delta: float) -> bool:
+	const PLACES := 9
+	var rail: Node3D = root.get_node("Main/World/Rails/" + W.window.rail)
+	if _d.is_empty():
+		_set_gravity(false)
+		_d.i = -1
+		_d.next_t = 0.3  # The gravity takes a moment to go off.
+		_d.waiting = "zero-g"
+	if _phase_t < _d.next_t:
+		return false
+	if _d.i >= 0 and not _d.let_go:
+		if not _player.is_gripping() or _player._grip_rail != rail:
+			return _fail("couldn't hold %s at %s" % [rail.name, _fmt(_d.at)])
+		if absf(_player._grip_point.x - _d.at.x) > 0.15:
+			return _fail("held %s at %s, not at %s" % [rail.name, _fmt(_player._grip_point), _fmt(_d.at)])
+		Input.action_release("grip")
+		_d.let_go = true
+		_d.next_t = _phase_t + 0.05
+		return false
+	if _d.has("slide_t"):
+		var hand: Vector3 = _player._grip_point
+		if not _player.is_gripping() or _player._grip_rail != rail:
+			return _fail("lost %s sliding along it, at %s" % [rail.name, _fmt(hand)])
+		_d.waiting = "the slide, from %s to %s" % [_fmt(_d.at), _fmt(hand)]
+		if hand.x < _d.at.x + 1.0:
+			return false
+		print("  held %s at %d places from end to end, and slid 1 m along it in %.1f s" % [rail.name, PLACES, _phase_t - _d.slide_t])
+		return true
+	_d.i += 1
+	_d.let_go = false
+	if _d.i == PLACES:
+		# From the port end, as far as the desk leaves room for an upright body.
+		_d.i = 0
+		_d.slide_t = _phase_t
+		_d.at = Vector3(-3.5, rail.global_position.y, rail.global_position.z)
+		_teleport(Vector3(_d.at.x, 1.1, -13.2), 0.0, 0.0)
+		_player.reset_look(0.0, atan2(_d.at.y - _camera.global_position.y, _camera.global_position.z - _d.at.z))
+		Input.action_press("grip")
+		Input.action_press("move_right")
+		_d.let_go = true
+		_d.next_t = _phase_t + 0.1
+		return false
+	_d.at = rail.global_position + rail.axis() * (rail.length - 0.2) * (_d.i / (PLACES - 1.0) - 0.5)
+	_d.waiting = "a grip at %s" % _fmt(_d.at)
+	_teleport(Vector3(_d.at.x, 1.1, -13.2), 0.0, 0.0)  # Clear of the desk.
+	var to: Vector3 = _d.at - _camera.global_position
+	_player.reset_look(0.0, atan2(to.y, -to.z))
+	Input.action_press("grip")
+	_d.next_t = _phase_t + 0.1  # Before the grip pulls the body down to the desk, which nudges it along.
+	return false
+
+
+## Gravity off: drift at the window upright, which the rail stops, and lying across it
+## over the rail, which gets to the opening. Then throw items through the opening's
+## middle and corners. Nothing may get past the wall.
+func _phase_window_stop(_delta: float) -> bool:
+	const DRIFT_S := 0.8
+	const THROW_S := 0.35
+	var window: Dictionary = W.window
+	if _d.is_empty():
+		_set_gravity(false)
+		_player.host_set_jetpack(true)
+		_d.runs = []
+		for x: float in [-3.7, 3.7]:  # Beside the desk, which is in the way of the rest.
+			_d.runs.append({"from": Vector3(x, 0.9, -12.7), "lying": false})
+		for x: float in [-2.6, 0.0, 2.6]:
+			_d.runs.append({"from": Vector3(x, 2.15, -12.9), "lying": true})
+		for item_name: String in ["AirTank1", "Cartridge2"]:
+			for x: float in [window.x.x + 0.35, 0.0, 1.7, window.x.y - 0.35]:
+				for y: float in [1.55, window.y.y - 0.35]:
+					for end_on: bool in [false, true]:
+						_d.runs.append({"item": item_name, "from": Vector3(x, y, window.z + 0.9), "end_on": end_on})
+		_d.i = -1
+		_d.next_t = 0.3
+		_d.waiting = "zero-g"
+		_d.nearest = INF
+	if _d.i < 0 and _phase_t < _d.next_t:
+		return false
+	if _d.i >= 0:
+		var run: Dictionary = _d.runs[_d.i]
+		var body: Node3D = _d.body
+		# The player's middle, not the feet.
+		var at: Vector3 = body.global_position if run.has("item") else body.global_transform * Vector3(0, 0.9, 0)
+		_d.nearest = minf(_d.nearest, at.z - window.z)
+		if at.z < window.z:
+			return _fail("%s got through the window at %s" % [run.get("item", "the player"), _fmt(at)])
+		if _phase_t < _d.next_t:
+			return false
+		var most: float = 0.5 if run.has("item") or run.lying else 0.65
+		if _d.nearest > most:
+			return _fail("%s from %s only got to %.2f m from the window" % [run.get("item", "the player"), _fmt(run.from), _d.nearest])
+		if not run.has("item") and _d.nearest < PLAYER_RADIUS - 0.02:
+			return _fail("the player got %.2f m from the window, into it" % _d.nearest)
+	_d.i += 1
+	if _d.i == _d.runs.size():
+		_player.host_set_jetpack(false)
+		_teleport(Vector3(0.0, 0.05, -9.0), 0.0, 0.0)
+		print("  %d drifts and throws all stopped at the opening" % _d.runs.size())
+		return true
+	var run: Dictionary = _d.runs[_d.i]
+	_d.nearest = INF
+	_d.waiting = "%s at the window" % run.get("item", "the player")
+	if run.has("item"):
+		_d.body = root.get_node("Main/Items/" + run.item)
+		if not _throw(_d.body, run.from, Vector3.FORWARD, run.end_on):
+			return false
+		_d.next_t = _phase_t + THROW_S
+	else:
+		_d.body = _player
+		_teleport(run.from, 0.0, 0.0)
+		if run.lying:
+			# On one side, with the middle of the body at "from".
+			_player.global_transform = Transform3D(Basis(Vector3.BACK, PI / 2.0), run.from + Vector3(0.9, 0, 0))
+			_prev_eyes = _head.global_position
+		if _player.test_move(_player.global_transform, Vector3.ZERO):
+			return _fail("the player starts inside something at %s" % _fmt(run.from))
+		_player.velocity = Vector3.FORWARD * 3.0
+		_d.next_t = _phase_t + DRIFT_S
 	return false
 
 

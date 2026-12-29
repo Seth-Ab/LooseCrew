@@ -1,8 +1,14 @@
 @tool
 extends MeshInstance3D
-## The view through the bridge window: five eight-sided panes that show one
-## continuous picture. Each pane's UVs are its place in the whole window, so
-## replacing the material changes the view everywhere at once.
+## The view through the bridge window: one continuous picture across the Wheelhouse's
+## five panes (wheelhouse.gd), so replacing the material changes the view everywhere.
+##
+## The panes stand at different angles and distances. So that the picture still looks
+## flat, with straight paths across the frames, it's thrown onto them from EYE, between
+## the pilots' heads: a point on the glass shows what's behind it, seen from there, on a
+## flat picture at PICTURE_Z. UV2.x is how much nearer than the picture that point is,
+## and UV the place on the picture times UV2.x, which the shader divides out again.
+## The picture is in meters from MIDDLE, x to starboard and y down.
 ##
 ## The sky (window_view.gdshader) follows ShipState on each peer, and nothing is sent.
 ## While the ship moves, the stars spread slowly out from the middle, faster at a
@@ -13,11 +19,14 @@ extends MeshInstance3D
 ## and goes in less than 5 s. Nothing moves sideways as a whole, which would look like
 ## the room turning.
 
-const PANE := Vector2(1.1, 1.02)
-const CORNER := 0.24
-const PANES: Array[float] = [-2.45, -1.22, 0.0, 1.22, 2.45]
-## The part of the picture the window shows, in meters.
-const VIEW := Vector2(6.1, 1.1)
+const EYE := Vector3(0, 1.6, -11.2)
+const PICTURE_Z := -13.775
+const MIDDLE := Vector2(0, 1.9)
+## The planet's middle and radius on the picture. For a trip it moves out from the
+## picture's middle to PLANET_OUT times as far, where no pane shows it.
+const PLANET := Vector2(1.24, 1.4)
+const PLANET_RADIUS := 1.4
+const PLANET_OUT := 1.75
 ## The flow is how many times a second a star goes all the way from far to near. It
 ## gets close to this at any great speed, --travel-scale's too.
 const MAX_FLOW := 0.2
@@ -43,22 +52,31 @@ var _eased_s := EASE_S
 
 
 func _ready() -> void:
-	var half := PANE / 2.0
-	var cut := half - Vector2.ONE * CORNER
-	# Clockwise from the top left, which is the front.
-	var outline: Array[Vector2] = [Vector2(-cut.x, half.y), Vector2(cut.x, half.y), Vector2(half.x, cut.y),
-		Vector2(half.x, -cut.y), Vector2(cut.x, -half.y), Vector2(-cut.x, -half.y), Vector2(-half.x, -cut.y),
-		Vector2(-half.x, cut.y)]
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_normal(Vector3.BACK)
-	for x in PANES:
-		for i in range(1, outline.size() - 1):
-			for corner: Vector2 in [outline[0], outline[i], outline[i + 1]]:
-				var p := corner + Vector2(x, 0)
-				tool.set_uv(Vector2(0.5 + p.x / VIEW.x, 0.5 - p.y / VIEW.y))
-				tool.add_vertex(Vector3(p.x, p.y, 0))
+	for i in Wheelhouse.ACROSS.size() - 1:
+		var corners := Wheelhouse.pane(i)
+		tool.set_normal(-Wheelhouse.pane_out(i))
+		# Godot's front faces go clockwise.
+		corners.reverse()
+		for corner in corners:
+			var nearness := (corner.z - EYE.z) / (PICTURE_Z - EYE.z)
+			tool.set_uv(picture_at(corner) * nearness)
+			tool.set_uv2(Vector2(nearness, 0))
+			tool.add_vertex(corner)
+	tool.index()
 	mesh = tool.commit()
+	var sky := material_override as ShaderMaterial
+	if sky:
+		sky.set_shader_parameter("planet", PLANET)
+		sky.set_shader_parameter("planet_radius", PLANET_RADIUS)
+		sky.set_shader_parameter("planet_out", PLANET_OUT)
+
+
+## The place on the picture that shows at a point on the glass.
+static func picture_at(point: Vector3) -> Vector2:
+	var seen := EYE + (point - EYE) * ((PICTURE_Z - EYE.z) / (point.z - EYE.z))
+	return Vector2(seen.x - MIDDLE.x, MIDDLE.y - seen.y)
 
 
 func _process(delta: float) -> void:

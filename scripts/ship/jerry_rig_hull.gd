@@ -11,8 +11,9 @@ extends Node3D
 ## the exterior's visual layer, and one body, on the ship's collision layer.
 ##
 ## The skin is a closed shell round the rooms, and nothing here may reach into them:
-## tools/rooms_test.gd has the space they take up (CAVITIES). The window and the name
-## are still the old ones, moved onto this hull.
+## tools/rooms_test.gd has the space they take up (CAVITIES). The window is open, and
+## its glass closes the shell (wheelhouse.gd has its shape). The name is still the old
+## one, moved onto this hull.
 
 const EXTERIOR_LAYER := 2
 const SHIP_LAYER := 1
@@ -87,7 +88,6 @@ const LETTER_TINTS: Array[String] = ["bone", "teal", "bone", "navy", "brass", "t
 const LETTER_LEANS: Array[float] = [0.04, -0.05, 0.02, 0.07, -0.03, 0.0, -0.06, 0.05, -0.02]
 const LETTER_RISES: Array[float] = [0.0, 0.12, -0.06, 0.1, -0.1, 0.0, 0.08, -0.05, 0.1]
 
-const WindowView := preload("res://scripts/ship/window_view.gd")
 const SERIF := preload("res://assets/fonts/stix_two/STIXTwoText.ttf")
 const MONO := preload("res://assets/fonts/source_code_pro/SourceCodePro-Bold.ttf")
 
@@ -96,7 +96,7 @@ var _solid := PackedVector3Array()
 
 
 func _ready() -> void:
-	_loft(_rings(SECTIONS), _both_sides(SKIN_ZONES), "hull_top", "hull_dark")
+	_loft(_rings(SECTIONS), _both_sides(SKIN_ZONES), "", "hull_dark")
 	_chin()
 	_window()
 	_stern()
@@ -234,17 +234,43 @@ func _roof_rail(side: float) -> void:
 		_kit.cylinder("hull_trim", 0.04, 0.4, ShipKit.at(side * (on.x - 0.1), on.y - 0.13, -4.2 + i * 2.5, Vector3(0, 0, -side * 0.75)))
 
 
-## Five warm panes, the same size and in line with the ones on the bridge.
+## The bow's front face, open for the Wheelhouse, which bulges out of it, and the brow
+## over that with its two lamps. The bridge shows through the glass.
 func _window() -> void:
+	var opening := Wheelhouse.OPENING
 	var bow: float = SECTIONS[0][0]
-	_kit.block("dark", Vector3(7.1, 1.75, 0.22), ShipKit.at(0, 1.9, bow - 0.02), 0.12)
-	var half: Vector2 = WindowView.PANE / 2.0
-	var cut: Vector2 = half - Vector2.ONE * WindowView.CORNER
-	var pane := PackedVector2Array([Vector2(cut.x, -half.y), Vector2(half.x, -cut.y), Vector2(half.x, cut.y),
-		Vector2(cut.x, half.y), Vector2(-cut.x, half.y), Vector2(-half.x, cut.y), Vector2(-half.x, -cut.y), Vector2(-cut.x, -half.y)])
-	for x: float in WindowView.PANES:
-		_kit.cutout("window", pane, 0.03, ShipKit.at(x, 1.9, bow - 0.132), ShipKit.GLOW)
-	_kit.block("door", Vector3(7.3, 0.16, 0.44), ShipKit.at(0, 2.85, bow - 0.13), 0.05)
+	# The starboard half round the opening, and its mirror.
+	var half := PackedVector2Array([Vector2(0, SECTIONS[0][1][0].y)])
+	for p: Vector2 in SECTIONS[0][1]:
+		half.append(p)
+	half.append_array([Vector2(0, SECTIONS[0][1][ROOF_EDGE].y), Vector2(0, opening.end.y), opening.end,
+		Vector2(opening.end.x, opening.position.y), Vector2(0, opening.position.y)])
+	var pieces := Geometry2D.triangulate_polygon(half)
+	for side: float in [-1.0, 1.0]:
+		for i in range(0, pieces.size(), 3):
+			var corners := PackedVector3Array()
+			for k in 3:
+				corners.append(Vector3(side * half[pieces[i + k]].x, half[pieces[i + k]].y, bow))
+			# Godot's front faces go clockwise, for collision too.
+			if (corners[2] - corners[0]).cross(corners[1] - corners[0]).z > 0.0:
+				corners.reverse()
+			_kit.face("hull_top", corners, Vector3.FORWARD)
+			_solid.append_array(corners)
+
+	# The last side is the opening, so it's left out.
+	_loft([Wheelhouse.low(), Wheelhouse.high()], ["glass", "glass", "glass", "glass", "glass", ""], "hull_trim", "hull_trim")
+	Wheelhouse.frames(_kit, "hull_trim", 1.0)
+	var middle := opening.get_center()
+	for side: float in [-1.0, 1.0]:
+		_kit.block("hull_trim", Vector3(0.2, opening.size.y + 0.4, 0.2), ShipKit.at(side * (opening.end.x + 0.1), middle.y, bow - 0.04), 0.03)
+		_kit.block("hull_trim", Vector3(opening.size.x, 0.2, 0.2), ShipKit.at(0, middle.y + side * (opening.size.y / 2.0 + 0.1), bow - 0.04), 0.03)
+
+	const TIP := Vector3(0.1, 0, 0)
+	var width: float = SECTIONS[0][1][WALL_TOP].x * 1.62
+	_solid_block("hull_accent", Vector3(width, 0.2, 1.1), Vector3(0, 3.32, bow - 0.5), 0.05, TIP.x)
+	for side: float in [-1.0, 1.0]:
+		_kit.block("hull_trim", Vector3(0.3, 0.34, 0.8), ShipKit.at(side * width * 0.43, 3.5, bow - 0.35, TIP), 0.06)
+		_kit.block("lamp", Vector3(0.5, 0.22, 0.12), ShipKit.at(side * width * 0.27, 3.52, bow - 0.72), 0.03, ShipKit.GLOW)
 
 
 ## Reads from left to right on either side of the ship.
@@ -312,8 +338,8 @@ func _octagon(middle: Vector3, radius: float, z: float) -> PackedVector3Array:
 	return out
 
 
-## A block with its edges along X cut off, that collides.
-func _solid_block(tint: String, size: Vector3, middle: Vector3, cut: float) -> void:
+## A block with its edges along X cut off, that collides. `tip` turns it round X.
+func _solid_block(tint: String, size: Vector3, middle: Vector3, cut: float, tip := 0.0) -> void:
 	var rings: Array[PackedVector3Array] = []
 	for x: float in [-0.5, 0.5]:
 		var ring := PackedVector3Array()
@@ -321,13 +347,13 @@ func _solid_block(tint: String, size: Vector3, middle: Vector3, cut: float) -> v
 		var z := size.z / 2.0
 		for p: Vector2 in [Vector2(y - cut, -z), Vector2(y, cut - z), Vector2(y, z - cut), Vector2(y - cut, z),
 				Vector2(cut - y, z), Vector2(-y, z - cut), Vector2(-y, cut - z), Vector2(cut - y, -z)]:
-			ring.append(middle + Vector3(x * size.x, p.x, p.y))
+			ring.append(middle + Vector3(x * size.x, p.x, p.y).rotated(Vector3.RIGHT, tip))
 		rings.append(ring)
 	_loft(rings, [tint], tint, tint)
 
 
 ## Joins closed outlines with the same number of corners, flat shaded. `tints` has one
-## color per side, or one for all of them. `first` and `last` are the lids' colors, or
+## color per side, or one for all of them, and "" leaves a side out. `first` and `last` are the lids' colors, or
 ## "" for none. It works out which way is out, so the outlines may go either way round,
 ## and may fold back inside the shape (a cowl).
 func _loft(rings: Array[PackedVector3Array], tints: Array, first := "", last := "", collides := true) -> void:
@@ -361,7 +387,8 @@ func _loft(rings: Array[PackedVector3Array], tints: Array, first := "", last := 
 		for i in range(0, corners.size(), 3):
 			var normal := (corners[i + 2] - corners[i]).cross(corners[i + 1] - corners[i]).normalized()
 			normals.append_array([normal, normal, normal])
-		_kit.shape(tint, [corners, normals, PackedInt32Array(range(corners.size()))])
+		_kit.shape(tint, [corners, normals, PackedInt32Array(range(corners.size()))],
+			Transform3D.IDENTITY, ShipKit.GLASS if tint == "glass" else ShipKit.MATTE)
 		if collides:
 			_solid.append_array(corners)
 
