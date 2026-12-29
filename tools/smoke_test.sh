@@ -31,9 +31,10 @@ sleep 1
 "$GODOT" --headless --path . --quit-after 3600 -- --join=127.0.0.1 --port="$PORT" --world=test_room --bot-items --log-players "$@" \
 	>"$LOG_DIR/client.log" 2>&1 &
 CLIENT_PID=$!
-# The host's line is attached from about 12 s to 15.5 s after it starts.
+# The host's line is attached from about 12 s to 15.5 s after it starts. The late joiner
+# must join in that time. It stays until the host quits, to see everything after.
 sleep 11.5
-"$GODOT" --headless --path . --quit-after 1200 -- --join=127.0.0.1 --port="$PORT" --world=test_room --log-players "$@" \
+"$GODOT" --headless --path . --quit-after 4400 -- --join=127.0.0.1 --port="$PORT" --world=test_room --quit-on-end --log-players "$@" \
 	>"$LOG_DIR/late.log" 2>&1 &
 LATE_PID=$!
 wait "$CLIENT_PID" "$HOST_PID" "$LATE_PID" || true
