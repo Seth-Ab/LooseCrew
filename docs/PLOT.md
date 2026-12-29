@@ -206,7 +206,7 @@ Under the ship's rules, the host owns which systems are lit, which tickets exist
 
 | Step | What | When |
 | --- | --- | --- |
-| 1 | A jump station in The Shallows, a ticket, and Kettle with three places | After M3's playtest, once there are funds and saves |
+| 1 | A jump station in The Shallows, a ticket, and Kettle with three places | After M3's playtest, once there are saves (the crew's funds exist since #147) |
 | 2 | Chapter 1, and one return trip (chapter 2) | After five kinds of contract are fun |
 | 3 | Magpie with the Bazaar, and The Snarl | After personal money, and after breaches |
 | 4 | Grand Slip and The Narrows | With M5's guns |
