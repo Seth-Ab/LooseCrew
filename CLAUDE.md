@@ -4,17 +4,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-LooseCrew is a first-person 3D co-op spaceship game. M0 (project setup) is done. M1 (two-player movement room) and M2 (one emergency: an oxygen recycler failure) are done, and both playtests passed on 2026-12-27. The M1 playtest was also the engine go/no-go, so the engine stays Godot. M3 (one complete voyage) is next.
+LooseCrew is a first-person 3D co-op spaceship game. M0 (project setup) is done. M1 (two-player movement room) and M2 (one emergency: an oxygen recycler failure) are done, and both playtests passed on 2026-12-27. The M1 playtest was also the engine go/no-go, so the engine stays Godot. M3 (one complete voyage) is in progress. Beside it runs **V2**, a new and bigger Jerry-Rig for up to six players with an all-alien crew (`docs/PLAN.md`, V2). It comes before M4, and none of it is in the game until its checkbox says so.
 
 The game runs aboard the Jerry-Rig (`scenes/ship/jerry_rig.tscn`), a small ship for 2–3 players (see `docs/IDEA.md`). Its main deck runs from the bridge at the bow, down a corridor, to the two-deck-tall engine room at the stern. Off the corridor are two artillery rooms (each with a capped gun ring, and no guns until M5), the utility room with the spares shelf, and the cargo room, where a ladder shaft goes up through a hatch to the crew deck with three crew rooms (a bunk, a locker and an empty wall each). A second ladder joins the bridge to the fore end of the crew-deck hall, and a doorway at its aft end opens onto an observation deck, a balcony in the top half of the engine room, with a small electrical room at its starboard end. The pilot's desk wraps round the seats. Its port wing has the star chart, where the crew plots a course by hand with headings from the code book on the wall behind it. Its map floats over the wing as a green projection, and the glass below has the words. The starboard wing holds empty, marked mounts for the signal and the burn, and nothing on it works yet. The bridge console in its middle shows ship alarms and the cabin air, and the contract terminal on the starboard wall shows the jobs on offer and prints the docket that takes one when it's clipped to the console's desk. A lever on the same desk then flies the ship along the plotted course, which must end at the job's place. The stars in the bridge window stream past on the way. The trip burns gas, and a ship that runs dry can call a tow with the same lever. On the first delivery the ship's own recycler fails halfway, and the crew races on its tanks, rinses a used cartridge at the pump in the utility room (a game of timing), or fits the customer's from the crate in the cargo room for half pay. On arriving the ship docks by itself, and putting the docket back into the terminal pays the crew and brings new jobs. The terminal's third page is a shop, which sells gas wherever there's fuel, and fuel cells and thrusters at the depot and the yard. The oxygen recycler in the engine room takes a typed cartridge. The M1 test room (`scenes/ship/test_room.tscn`: a bay, a corridor, a 12 m shaft with a ladder and a hatch, and an upper deck, plus a panel of controls to try out in the bay) is still there as `--world=test_room`, and the M1 tests run in it. There is no linter or unit-test framework yet. The automated checks are the headless shell tests below.
 
 - `docs/IDEA.md` is the game concept. It is the source of truth for design intent.
 - `docs/CHARACTER.md` is the crew character design and `docs/CHARACTER_TECH.md` is how it's built.
 - `docs/SHIP.md` is the Jerry-Rig's ship design (rooms, kit of parts, colors, engines, gravity stabilizer). The kit of parts is built, the rooms aren't dressed yet. `docs/design/jerry-rig/` is a pinned copy of the interactive page it comes from, and `docs/design/jerry-rig-exterior/` of the one for the outside, with the owner's picks: don't edit them.
+- `docs/SHIP_V2.md` is the layout of the new Jerry-Rig that V2 builds, with every measurement. Its tables, `layout.json` and the plans in `docs/design/jerry-rig-v2/` are written by `layout.py` there: change that file and run it, never the tables. The rest of that folder is a pinned copy of the page the design comes from.
 - `docs/QUESTS.md` (what contracts are, how trips are paced, repairs and upgrades by hand) and `docs/CREW_QUARTERS.md` (crew rooms and decor) are proposals. Only what they mark **Decided** is settled. Where they differ from `docs/IDEA.md`, `docs/PLAN.md` or `docs/SHIP.md`, those win until the owner agrees to the change.
 - `docs/PLOT.md` (the eight star systems, the main questline, jump tickets) is a **placeholder plot, not a final one**: it will keep changing, so don't build from it without a ticket that says so. It spoils the story.
 - `docs/ROOM_ITEMS.md` lists every room decoration, with the rules for making one. Read it before making an item, make only the one the ticket names, and keep its Ticket column up to date.
-- `docs/PLAN.md` is the implementation plan, with milestones M0–M5. Each milestone ends with a playtest that must pass before the next one starts. Keep its checkboxes up to date as work lands.
+- `docs/PLAN.md` is the implementation plan, with milestones M0–M5, and V2 (the new ship) between M3 and M4. Each milestone ends with a playtest that must pass before the next one starts. Keep its checkboxes up to date as work lands.
 
 ## Engine and commands
 
@@ -127,7 +128,7 @@ These are design commitments that span many files. Follow them in new code:
 ## Branches and pull requests
 
 - Work on a branch, not `main`. Name it after the work, for example `m2-emergency` or `docs-pr-format`. A branch for a ticket is `issue-<n>-<short-slug>`.
-- Commit messages and PR titles use `<Area>: <what changed>`. Area is a milestone (`M2`) or one of `Docs`, `Tools`, `Fix`, `Net`, `Refactor`.
+- Commit messages and PR titles use `<Area>: <what changed>`. Area is a milestone (`M2`, `V2`) or one of `Docs`, `Tools`, `Fix`, `Net`, `Refactor`.
 - Every PR body follows `.github/pull_request_template.md`: summary, milestone and checkboxes, changes, design decisions, the test table that `tools/run_tests.sh` prints, what's not covered, and a docs checklist. Delete sections that don't apply. Docs-only PRs need only the summary, changes and docs sections.
 - A PR runs what `tools/run_tests.sh` picks for it, plus any suite its ticket names (`tools/run_tests.sh NAME...`), and pastes the table it prints. `tools/run_tests.sh --all` runs before each playtest.
 - Report test results as they are. Mark a test as failed or not run rather than leaving it out.
@@ -147,6 +148,6 @@ Tickets done in parallel use separate worktrees (`../LooseCrew-issue-<n>`). A ne
 ## Scope decisions
 
 - No VR, now or later.
-- Desktop with mouse and keyboard. 2–3 online players per crew (the Jerry-Rig holds 3), networking tested up to 4.
+- Desktop with mouse and keyboard. Up to six online players per crew in the end, tuned for 2–3 until V2 is done. The current ship holds 3, and networking is tested up to 4.
 - A save is locked to the crew that started it: only the same players can resume it.
 - Browser play is out of scope for now.

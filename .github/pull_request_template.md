@@ -1,6 +1,6 @@
 <!--
 Title: "<Area>: <what changed>", matching the commit style.
-Area is a milestone (M2, M3, ...) or one of Docs, Tools, Fix, Net, Refactor.
+Area is a milestone (M2, M3, V2, ...) or one of Docs, Tools, Fix, Net, Refactor.
 Example: "M2: oxygen recycler failure and repair"
 Delete any section that doesn't apply. Docs-only PRs need only Summary, Changes and Docs.
 -->
