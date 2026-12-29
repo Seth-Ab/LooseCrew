@@ -1,9 +1,9 @@
 extends SceneTree
 ## The players of tools/doors_test.sh aboard the Jerry-Rig v2, one per ROLE: "host", "client"
-## and "late". Everything about the doors happens twice, with gravity on and then off, with
-## real key input. The host and the client each go to half of the doors that close by
-## themselves, and swap halves when gravity goes off. Then the client works a few doors, and
-## the host sees to what's in them.
+## and "late", with real key input. There are two sessions, with GRAVITY "on" and "off". In each,
+## the host and the client go to half of the doors that close by themselves, and the halves are
+## the other way round without gravity. Then the client works a few doors, and the host sees to
+## what's in them. The late joiner comes in the first one only.
 ##
 ## They wait for each other with the bots' words (Player._bot_tell(), at most 10 letters). It
 ## doesn't use class names, because a -s script compiles before the autoloads exist.
@@ -19,7 +19,7 @@ var _role := OS.get_environment("ROLE")
 var _failures := 0
 var _player: Node3D
 var _doors: Node3D
-var _gravity := true
+var _gravity := OS.get_environment("GRAVITY") == "on"
 
 
 func _initialize() -> void:
@@ -49,13 +49,13 @@ func _run() -> void:
 			await _late()
 	print("PASS: %s" % _role if _failures == 0 else "FAIL: %d checks (%s)" % [_failures, _role])
 	if _role == "host":
-		await _until(func() -> bool: return _player._bot_all_told("done", 2), "both others to finish", TOLD_LIMIT_S)
-		await _until(func() -> bool: return get_nodes_in_group("players").size() == 1, "both others to leave", TOLD_LIMIT_S)
+		await _until(func() -> bool: return _player._bot_all_told("done", _others()), "everybody else to finish", TOLD_LIMIT_S)
+		await _until(func() -> bool: return get_nodes_in_group("players").size() == 1, "everybody else to leave", TOLD_LIMIT_S)
 	else:
 		_player._bot_tell("done")
 	# One after the other: if two leave in the same tick, ENet has an error for the host,
 	# which tells each of them that the other has gone.
-	if _role == "client":
+	if _role == "client" and _gravity:
 		await _told("done")
 	await _seconds(0.8)  # For the word to get there.
 	if _role == "late":
@@ -67,59 +67,59 @@ func _run() -> void:
 
 func _host() -> void:
 	_go(HOST_AWAY)
-	await _check_hose()
-	await _check_kinds()
+	if _gravity:
+		await _check_hose()
+		await _check_kinds()
 	print("CHECK start the client")
 	await _until(func() -> bool: return get_nodes_in_group("players").size() == 2, "the client", TOLD_LIMIT_S)
-	for gravity: bool in [true, false]:
-		_gravity = gravity
-		root.get_node("GameState").request_gravity(gravity)
-		await _told("start %s" % ("on" if gravity else "off"))
-		_player._bot_tell("go %s" % ("on" if gravity else "off"))
-		await _round(_share())
-		_player._bot_tell("round")
-		await _told("round")
-		if not gravity:
-			await _told("tow me")
-			_go(Vector3(-0.45, 0.4, -8.6))
-			_player._bot_tell("here")
-			await _told("towed")
-			_go(HOST_AWAY)
-		await _told("in door")
-		# Someone stands in cabin 1's doorway. The host can't close it, from right beside it.
-		var cabin := _door("gallery_port", "cabin_1")
-		await _aim(Vector3(-4.75, CREW, -1.2), cabin, _frame(cabin, -1.0))
-		_check(cabin.body.interact_hint() == "Something is in the doorway", "the hint: %s" % cabin.body.interact_hint())
-		await _tap_e()
-		await _seconds(SHUT_S)
-		_check(cabin.openness == 1.0, "a door with a player in it stays open")
-		_check(not _doors.host_set(_number(cabin), false), "the host can't close it either")
-		_player._bot_tell("tried")
-		await _told("out")
-		await _aim(Vector3(-4.75, CREW, -1.2), cabin, _frame(cabin, -1.0))
-		await _tap_e()
-		await _until(func() -> bool: return cabin.is_shut(), "cabin 1's door to close")
+	root.get_node("GameState").request_gravity(_gravity)
+	await _told("start %s" % ("on" if _gravity else "off"))
+	_player._bot_tell("go %s" % ("on" if _gravity else "off"))
+	await _round(_share())
+	_player._bot_tell("round")
+	await _told("round")
+	if not _gravity:
+		await _told("tow me")
+		_go(Vector3(-0.45, 0.4, -8.6))
+		_player._bot_tell("here")
+		await _told("towed")
 		_go(HOST_AWAY)
-		_player._bot_tell("closed")
+	await _told("in door")
+	# Someone stands in cabin 1's doorway. The host can't close it, from right beside it.
+	var cabin := _door("gallery_port", "cabin_1")
+	await _aim(Vector3(-4.75, CREW, -1.2), cabin, _frame(cabin, -1.0))
+	_check(cabin.body.interact_hint() == "Something is in the doorway", "the hint: %s" % cabin.body.interact_hint())
+	await _tap_e()
+	await _seconds(SHUT_S)
+	_check(cabin.openness == 1.0, "a door with a player in it stays open")
+	_check(not _doors.host_set(_number(cabin), false), "the host can't close it either")
+	_player._bot_tell("tried")
+	await _told("out")
+	await _aim(Vector3(-4.75, CREW, -1.2), cabin, _frame(cabin, -1.0))
+	await _tap_e()
+	await _until(func() -> bool: return cabin.is_shut(), "cabin 1's door to close")
+	_go(HOST_AWAY)
+	_player._bot_tell("closed")
 
-		await _told("ready item")
-		await _items_in_doors()
-		_player._bot_tell("items done")
+	await _told("ready item")
+	await _items_in_doors()
+	_player._bot_tell("items done")
 
-		if not gravity:
-			await _told("hook")
-			# The client's line goes through the workshop's door, which the host held open.
-			var way := _door("workshop", "hold")
-			_check(_item("GrapplingHook1").line_attached, "the hook's line is attached")
-			_go(HOST_AWAY)
-			await _seconds(SHUT_S)
-			_check(way.openness == 1.0, "a door with a line through it stays open")
-			_player._bot_tell("line held")
-			await _told("line off")
-			await _until(func() -> bool: return way.is_shut(), "the door to close once the line is gone")
-			_player._bot_tell("way shut")
+	if not _gravity:
+		await _told("hook")
+		# The client's line goes through the workshop's door, which the host held open.
+		var way := _door("workshop", "hold")
+		_check(_item("GrapplingHook1").line_attached, "the hook's line is attached")
+		_go(HOST_AWAY)
+		await _seconds(SHUT_S)
+		_check(way.openness == 1.0, "a door with a line through it stays open")
+		_player._bot_tell("line held")
+		await _told("line off")
+		await _until(func() -> bool: return way.is_shut(), "the door to close once the line is gone")
+		_player._bot_tell("way shut")
+	if not _gravity:
+		return
 	# For the late joiner: a door open by hand, and one that something keeps open.
-	root.get_node("GameState").request_gravity(true)
 	_check(_doors.host_set(_number(_door("mess", "pantry")), true), "the host opens the pantry")
 	_item("Crate1").host_place(Transform3D(Basis.IDENTITY, Vector3(5.65, 0.25, -4.1)))
 	var gun := _door("starboard", "gun_starboard")
@@ -138,31 +138,30 @@ func _host() -> void:
 
 func _client() -> void:
 	_go(AWAY)
-	for gravity: bool in [true, false]:
-		_gravity = gravity
-		await _until(func() -> bool: return root.get_node("GameState").gravity_on == gravity, "gravity to be %s" % gravity, TOLD_LIMIT_S)
-		await _until(func() -> bool: return _all_shut(), "every door to be closed")
-		if gravity:
-			await _take_tank()
-		_player._bot_tell("start %s" % ("on" if gravity else "off"))
-		await _told("go %s" % ("on" if gravity else "off"))
-		await _round(_share())
-		_check(not gravity or _item("Tank1").net_holder == _player.peer_id(), "it had a tank in hand all the way")
-		_player._bot_tell("round")
-		await _told("round")
-		if gravity:
-			await _put_tank_back()
-		await _closes_itself()
-		await _from_the_edge()
-		await _from_a_rail()
-		if not gravity:
-			await _towing()
-		await _by_hand()
-		_go(AWAY)
-		_player._bot_tell("ready item")
-		await _told("items done")
-		if not gravity:
-			await _line()
+	await _until(func() -> bool: return root.get_node("GameState").gravity_on == _gravity, "gravity to be %s" % _gravity, TOLD_LIMIT_S)
+	await _until(func() -> bool: return _all_shut(), "every door to be closed")
+	if _gravity:
+		await _take_tank()
+	_player._bot_tell("start %s" % ("on" if _gravity else "off"))
+	await _told("go %s" % ("on" if _gravity else "off"))
+	await _round(_share())
+	_check(not _gravity or _item("Tank1").net_holder == _player.peer_id(), "it had a tank in hand all the way")
+	_player._bot_tell("round")
+	await _told("round")
+	if _gravity:
+		await _put_tank_back()
+	await _closes_itself()
+	await _from_the_edge()
+	await _from_a_rail()
+	if not _gravity:
+		await _towing()
+	await _by_hand()
+	_go(AWAY)
+	_player._bot_tell("ready item")
+	await _told("items done")
+	if not _gravity:
+		await _line()
+		return
 	await _told("for late")
 	_check(_door("mess", "pantry").open and _door("starboard", "gun_starboard").open, "the two doors are open: %s" % _doors.describe())
 	_player._bot_tell("seen")
@@ -549,6 +548,11 @@ func _check_kinds() -> void:
 
 
 # --- Helpers --------------------------------------------------------------------------
+
+## How many others the host waits for.
+func _others() -> int:
+	return 2 if _gravity else 1
+
 
 ## The doors that close by themselves.
 func _closing() -> Array:

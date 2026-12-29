@@ -4,7 +4,7 @@
 #   view     tools/doors_test_view.gd, with every door shut, every one open and a mix: from
 #            over 1000 places all over the ship, everything in sight is drawn, and every lamp
 #            is on that shines on it. Shut doors leave no gap, and have a sign on both sides.
-#   session  tools/doors_test_session.gd, with gravity on and then off: going past each door
+#   session  tools/doors_test_session.gd, once with gravity on and once off: going past each door
 #            that closes by itself leaves it closed, and E opens it, from both sides, also with
 #            a tank in hand, while holding a rail and while towing a crewmate. It waits for
 #            whoever opened it from as far away as E reaches, and closes behind them, on every
@@ -13,13 +13,13 @@
 #            hand on a door that opens doesn't stay in the air. A late joiner has the same doors
 #            open from the start.
 #
-# Pass --latency=MS to run the session with simulated delay. Uses PORT.
+# Pass --latency=MS to run the sessions with simulated delay. Uses PORT and PORT + 1.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
 export PORT="${PORT:-24890}"
 LOG_DIR="$(mktemp -d)"
-WATCHDOG_S=270
+WATCHDOG_S=240
 DEADLINE=$((SECONDS + WATCHDOG_S))
 EXTRA_ARGS=("$@")
 NAMES=()
@@ -35,13 +35,17 @@ start() {  # start NAME ARGS...: Godot with those, in the background
 	NAMES+=("$1")
 	PIDS+=($!)
 }
-run() {  # run ROLE: one peer of the session
-	ROLE="$1" start "$1" -s res://tools/doors_test_session.gd -- --world=jerry_rig_v2 --settings= --save= ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
+run() {  # run GRAVITY ROLE: one peer of that session
+	local port="$PORT"
+	[ "$1" = on ] || port=$((PORT + 1))
+	GRAVITY="$1" ROLE="$2" PORT="$port" start "$1-$2" -s res://tools/doors_test_session.gd -- --world=jerry_rig_v2 --settings= --save= ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
 }
-wait_for() {  # wait_for PATTERN: until a line of the host's log matches
-	until grep -qE "$1" "$LOG_DIR/host.log"; do
-		kill -0 "${PIDS[0]}" 2>/dev/null || fail "the host ended before: $1"
-		[ "$SECONDS" -lt "$DEADLINE" ] || fail "the host didn't get to this: $1"
+wait_for() {  # wait_for GRAVITY PATTERN: until a line of that session's host matches
+	local i=0
+	[ "$1" = on ] || i=1
+	until grep -qE "$2" "$LOG_DIR/$1-host.log"; do
+		kill -0 "${PIDS[$i]}" 2>/dev/null || fail "the host ended before: $2"
+		[ "$SECONDS" -lt "$DEADLINE" ] || fail "the host didn't get to this: $2"
 		sleep 0.2
 	done
 }
@@ -65,18 +69,21 @@ wait_all() {
 	done
 }
 
-# The pictures of the ship take no time from the session: at most three Godots at once.
+# The pictures of the ship take no time from the sessions.
 for doors in shut open 7; do
 	DOORS="$doors" start "view-$doors" -s res://tools/doors_test_view.gd
 done
 wait_all
 NAMES=()
 PIDS=()
-run host
-wait_for "^CHECK start the client"
-run client
-wait_for "^CHECK start the late joiner"
-run late
+run on host
+run off host
+wait_for off "^CHECK start the client"
+run off client
+wait_for on "^CHECK start the client"
+run on client
+wait_for on "^CHECK start the late joiner"
+run on late
 wait_all
 if grep -E "SCRIPT ERROR|ERROR:" "$LOG_DIR"/*.log; then
 	fail "errors in logs"
