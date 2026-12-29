@@ -1,6 +1,6 @@
 extends Node
-## Root of the running game. It owns the world (the Jerry-Rig, or the M1 test
-## room), spawns players on the host (PlayerSpawner builds them on every peer
+## Root of the running game. It owns the world (the Jerry-Rig, its v2 in gray blocks, or
+## the M1 test room), spawns players on the host (PlayerSpawner builds them on every peer
 ## from the host's spawn data) and reads the command-line flags used by
 ## tools/run_two.sh and the headless tests in tools/.
 ##
@@ -59,6 +59,7 @@ const ITEM_SCENES := {
 }
 const WORLDS := {
 	"jerry_rig": "res://scenes/ship/jerry_rig.tscn",
+	"jerry_rig_v2": "res://scenes/ship/jerry_rig_v2.tscn",
 	"test_room": "res://scenes/ship/test_room.tscn",
 }
 const DEFAULT_WORLD := "jerry_rig"

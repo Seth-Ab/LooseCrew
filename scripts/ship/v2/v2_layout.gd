@@ -1,0 +1,115 @@
+class_name V2Layout
+extends RefCounted
+## The Jerry-Rig v2's measurements (docs/SHIP_V2.md), as docs/design/jerry-rig-v2/layout.py
+## writes them. To change one, change it there and run that script: never repeat a number.
+##
+## An outline is the middle of a room's walls, as points of (x, z), and in here it always
+## has the room on the same side: turn a wall's direction with inward() to point into it.
+
+const FILE := preload("res://assets/ship/jerry_rig_v2.json")
+## Outlines run along the middle of the walls, so half of each wall belongs to each room.
+const HALF_WALL := 0.15
+## Two rooms that are two decks tall. The crew deck's rooms look down into them.
+const TALL: Array[String] = ["hold", "engine"]
+const TOP := 6.5
+
+static var data: Dictionary = FILE.data
+
+static var _outlines := {}
+
+
+static func rooms() -> Array:
+	return data.rooms.keys()
+
+
+static func title(room: String) -> String:
+	return data.rooms[room].title
+
+
+static func deck(room: String) -> String:
+	return data.rooms[room].deck
+
+
+static func floor_y(room: String) -> float:
+	return data.floors[deck(room)]
+
+
+static func top_y(room: String) -> float:
+	return TOP if room in TALL else float(data.ceilings[deck(room)])
+
+
+static func outline(room: String) -> PackedVector2Array:
+	if not _outlines.has(room):
+		var points := PackedVector2Array()
+		for point: Array in data.rooms[room].outline:
+			points.append(Vector2(point[0], point[1]))
+		var area := 0.0
+		for i in points.size():
+			area += points[i].cross(points[(i + 1) % points.size()])
+		if area < 0.0:
+			points.reverse()
+		_outlines[room] = points
+	return _outlines[room]
+
+
+## From a wall's direction to the one into the room.
+static func inward(along: Vector2) -> Vector2:
+	return Vector2(-along.y, along.x)
+
+
+## The room of a deck that `at` (x, z) is in, by the middle of its walls, or "".
+static func room_at(on_deck: String, at: Vector2) -> String:
+	for room: String in rooms():
+		if deck(room) == on_deck and Geometry2D.is_point_in_polygon(at, outline(room)):
+			return room
+	return ""
+
+
+## The tall room that `at` is in, or "".
+static func tall_at(at: Vector2) -> String:
+	for room in TALL:
+		if Geometry2D.is_point_in_polygon(at, outline(room)):
+			return room
+	return ""
+
+
+## The doorways of a room: {"to", "at" (x, z), "width", "height", "open"}. An open one is
+## where two passages meet: it's as high as they are, and has no frame.
+static func doorways(room: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for door: Dictionary in data.doors:
+		if room in [door.from, door.to]:
+			out.append({"to": door.to if room == door.from else door.from, "at": Vector2(door.x, door.z),
+				"width": float(door.width), "height": float(door.height),
+				"open": door.height >= data.ceilings.main - 0.001})
+	return out
+
+
+## The height of a room's ceiling at z. Only the bridge's isn't level.
+static func ceiling_y(room: String, z: float) -> float:
+	if room != "bridge":
+		return top_y(room)
+	var slope: Dictionary = data.bridge_ceiling
+	return lerpf(slope.fore_y, top_y(room), clampf(inverse_lerp(slope.fore_z, slope.slopes_from_z, z), 0.0, 1.0))
+
+
+## How far a wall against the outside leans in at a height, where the hull is round.
+static func lean(room: String, y: float) -> float:
+	if deck(room) == "crew" or room == "engine":
+		if y > data.lean.crew_deck_above:
+			return minf(y, TOP) - data.lean.crew_deck_above
+	if room == "engine" and y < data.lean.engine_room_below:
+		return data.lean.engine_room_below - maxf(y, 0.0)
+	return 0.0
+
+
+## Whether the player's feet at `feet` are inside the ship: in a room or on the ladder
+## between two, and not below any floor.
+static func holds(feet: Vector3) -> bool:
+	var at := Vector2(feet.x, feet.z)
+	var pit: Dictionary = data.pit
+	if feet.y < -0.05 and not (feet.x > pit.x0 and feet.x < pit.x1 and feet.z > pit.z0 and feet.z < pit.z1 and feet.y > pit.bottom - 0.05):
+		return false
+	if feet.y > TOP:
+		return false
+	return tall_at(at) != "" or room_at("main" if feet.y < data.floors.crew - 0.25 else "crew", at) != ""

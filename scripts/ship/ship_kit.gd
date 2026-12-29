@@ -269,6 +269,13 @@ func round_solid(radius: float, height: float, place: Transform3D) -> void:
 	_collide(cylinder_shape, place)
 
 
+## solid(), but any shape without dents, given by its corners.
+func hull_solid(corners: PackedVector3Array) -> void:
+	var convex := ConvexPolygonShape3D.new()
+	convex.points = corners
+	_collide(convex, Transform3D.IDENTITY)
+
+
 func _collide(with: Shape3D, place: Transform3D) -> void:
 	if _body == null:
 		_body = StaticBody3D.new()
@@ -603,7 +610,7 @@ func _quad(tint: String, corners: PackedVector3Array) -> void:
 
 
 ## A flat face of any convex outline, given either way round, that faces `out`.
-func face(tint: String, corners: PackedVector3Array, out: Vector3) -> void:
+func face(tint: String, corners: PackedVector3Array, out: Vector3, material: Material = MATTE) -> void:
 	var normal := (corners[1] - corners[0]).cross(corners[2] - corners[0]).normalized()
 	if normal.dot(out) < 0.0:
 		corners = corners.duplicate()
@@ -615,7 +622,7 @@ func face(tint: String, corners: PackedVector3Array, out: Vector3) -> void:
 	var indices := PackedInt32Array()
 	for i in range(1, corners.size() - 1):
 		indices.append_array([0, i + 1, i])
-	_add(tint, [corners, normals, indices], Transform3D.IDENTITY)
+	_add(tint, [corners, normals, indices], Transform3D.IDENTITY, material)
 
 
 static func _make_block(size: Vector3, radius: float) -> Array:

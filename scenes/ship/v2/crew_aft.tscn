@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/v2/v2_room.gd" id="1_room"]
+[ext_resource type="Script" path="res://scripts/ship/v2/gray_block.gd" id="2_block"]
+
+[node name="CrewAft" type="Node3D"]
+script = ExtResource("1_room")
+room = "crew_aft"
+
+[node name="Terminal" type="StaticBody3D" parent="."]
+position = Vector3(0, 4.25, 10.9)
+script = ExtResource("2_block")
+size = Vector3(0.6, 1.5, 0.4)
+tint = "navy"
+
+[node name="Light1" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(-3, 6.15, 10.15)
+light_color = Color(0.72, 0.86, 1, 1)
+light_energy = 1.1
+shadow_enabled = true
+distance_fade_enabled = true
+distance_fade_begin = 30.0
+distance_fade_shadow = 14.0
+distance_fade_length = 4.0
+omni_range = 5
+omni_attenuation = 0.5
+
+[node name="Light2" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(3, 6.15, 10.15)
+light_color = Color(0.72, 0.86, 1, 1)
+light_energy = 1.1
+shadow_enabled = true
+distance_fade_enabled = true
+distance_fade_begin = 30.0
+distance_fade_shadow = 14.0
+distance_fade_length = 4.0
+omni_range = 5
+omni_attenuation = 0.5

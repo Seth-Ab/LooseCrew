@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/v2/v2_room.gd" id="1_room"]
+[ext_resource type="Script" path="res://scripts/ship/v2/gray_block.gd" id="2_block"]
+
+[node name="Cabin1" type="Node3D"]
+script = ExtResource("1_room")
+room = "cabin_1"
+windows = Array[Dictionary]([{"x": -8.95, "z": -2.95, "width": 1.4, "sill": 1.05, "top": 1.85}])
+
+[node name="Bunk" type="StaticBody3D" parent="."]
+position = Vector3(-8.35, 3.75, -2.95)
+script = ExtResource("2_block")
+size = Vector3(0.9, 0.5, 2)
+tint = "bone"
+
+[node name="Locker" type="StaticBody3D" parent="."]
+position = Vector3(-5.6, 4.5, -2.6)
+script = ExtResource("2_block")
+size = Vector3(0.6, 2, 0.6)
+tint = "tug"
+
+[node name="Light" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(-7, 6, -2.95)
+light_color = Color(1, 0.9, 0.72, 1)
+light_energy = 1.1
+shadow_enabled = true
+distance_fade_enabled = true
+distance_fade_begin = 30.0
+distance_fade_shadow = 14.0
+distance_fade_length = 4.0
+omni_range = 4.5
+omni_attenuation = 0.5
