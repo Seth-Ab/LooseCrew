@@ -188,9 +188,10 @@ awk '/^\[ship\] travelling inspector/ { going = 1 } /^\[ship\] arrived/ { going 
 	END { exit bad || !filled || samples < 20 }' "$H" || fail "the ship didn't burn 3 gas a parsec and refuel at Lantern Stop"
 # Every peer has the host's gas. It's compared like the distance below, with the host's
 # samples around it. A sample may be off by what 0.6 s burn, because the rate changes with
-# the thrusters, and those where the tank was filled don't count.
+# the thrusters. Those where the tank was filled don't count, nor those where the fitted
+# bot drained it at once at the beacon: no thrusters burn anywhere near DRAIN gas a second.
 gas() {  # gas HOST NAME LEAST
-	awk -v least="$3" '
+	awk -v least="$3" -v DRAIN=25 '
 		!/^\[main\] engines [0-9]/ { next }
 		{ t = $0; sub(/.*t=/, "", t); t += 0; g = $3 + 0 }
 		NR == FNR { ht[++n] = t; hg[n] = g; next }
@@ -199,6 +200,7 @@ gas() {  # gas HOST NAME LEAST
 				if (hg[i + 1] > hg[i] || hg[i] > hg[i - 1] || hg[i + 2] > hg[i + 1]) continue
 				rate = 0
 				for (j = i - 1; j <= i + 1; j++) { r = (hg[j] - hg[j + 1]) / (ht[j + 1] - ht[j]); if (r > rate) rate = r }
+				if (rate > DRAIN) continue
 				off = g - hg[i] - (hg[i + 1] - hg[i]) * (t - ht[i]) / (ht[i + 1] - ht[i]); if (off < 0) off = -off
 				if (off > 0.6 * rate + 0.11) { print "at " t ": " g " gas, " off " off the host"; bad = 1 }
 				if (rate > 0) count++

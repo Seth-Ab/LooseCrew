@@ -24,16 +24,20 @@ GODOT="${GODOT:-godot}"
 PORT="${PORT:-24599}"
 LOG_DIR="$(mktemp -d)"
 
-"$GODOT" --headless --path . --quit-after 4400 -- --host --port="$PORT" --world=test_room --bot-items-host --log-players "$@" \
+"$GODOT" --headless --path . --quit-after 5600 -- --host --port="$PORT" --world=test_room --bot-items-host --log-players "$@" \
 	>"$LOG_DIR/host.log" 2>&1 &
 HOST_PID=$!
 sleep 1
-"$GODOT" --headless --path . --quit-after 3600 -- --join=127.0.0.1 --port="$PORT" --world=test_room --bot-items --log-players "$@" \
+"$GODOT" --headless --path . --quit-after 4800 -- --join=127.0.0.1 --port="$PORT" --world=test_room --bot-items --log-players "$@" \
 	>"$LOG_DIR/client.log" 2>&1 &
 CLIENT_PID=$!
-# The host's line is attached from about 12 s to 15.5 s after it starts.
-sleep 11.5
-"$GODOT" --headless --path . --quit-after 1200 -- --join=127.0.0.1 --port="$PORT" --world=test_room --log-players "$@" \
+# The late joiner must join while the host's line is attached, so it starts once it is. Both
+# bots wait for it, however long it takes to start. It stays until the host quits.
+for _ in $(seq 300); do
+	! grep -q "\[hook\] GrapplingHook1 line attached" "$LOG_DIR/host.log" || break
+	sleep 0.1
+done
+"$GODOT" --headless --path . --quit-after 5600 -- --join=127.0.0.1 --port="$PORT" --world=test_room --quit-on-end --log-players "$@" \
 	>"$LOG_DIR/late.log" 2>&1 &
 LATE_PID=$!
 wait "$CLIENT_PID" "$HOST_PID" "$LATE_PID" || true
