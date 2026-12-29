@@ -254,14 +254,14 @@ console() {  # console NAME REGEX WHAT
 	awk -v want="$2" '/^\[main\] console/ && $0 ~ want { found = 1 } END { exit !found }' "$LOG_DIR/$1.log" || fail "$1's console never showed $3"
 }
 for name in host client late; do
-	console "$name" "ALL SYSTEMS NORMAL [|] TO MORROW YARD  0:[0-2][0-9] LEFT [|] GAS [0-9]+  RANGE [0-9.]+ PC [|] CABIN AIR" "the time left and the gas"
-	console "$name" "TO MORROW YARD  STOPPED: NO THRUST" "that the ship stopped"
-	console "$name" "SHIP STATUS [|] ALARM: OXYGEN RECYCLER FAILED .* CARTRIDGE SPENT [|] CABIN AIR" "the alarm on the way"
+	console "$name" "All systems normal [|] To Morrow Yard  0:[0-2][0-9] left [|] Gas [0-9]+, range [0-9.]+ pc [|] Cabin air" "the time left and the gas"
+	console "$name" "To Morrow Yard  Stopped: no thrust" "that the ship stopped"
+	console "$name" "console ALARM [|] Oxygen recycler failed .* Cartridge spent [|] Cabin air" "the alarm on the way"
 done
 for name in host client late after; do
-	[ "$name" = after ] || console "$name" "ARRIVED AT MORROW YARD  DOCKING" "that the ship arrived"
-	console "$name" "DOCKED AT MORROW YARD  HAND IN DOCKET FOR PAY" "that the ship docked"
-	awk '/^\[main\] console/ && /ALARM/ && /MORROW/ { bad = 1 } END { exit bad }' "$LOG_DIR/$name.log" || fail "$name's console showed the trip in an alarm"
+	[ "$name" = after ] || console "$name" "Arrived at Morrow Yard  Docking" "that the ship arrived"
+	console "$name" "Docked at Morrow Yard [|] Hand in docket for pay" "that the ship docked"
+	awk '/^\[main\] console/ && /ALARM/ && /Morrow/ { bad = 1 } END { exit bad }' "$LOG_DIR/$name.log" || fail "$name's console showed the trip in an alarm"
 done
 # The window. Each second a peer logs its trip and then what the window was last given,
 # which can be a frame older than a change (a [ship] line). The stars take 2 s to
@@ -337,17 +337,17 @@ for name in fitted dry dry-late; do
 			if (dry && $5 != dry) { print "went from " dry " to " $5; bad = 1 } dry = $5 }
 		/^\[main\] trip parked at/ { if (gas != ($5 == "beacon" ? "9.6/120" : "120.0/120")) { print "at " $5 " with " gas; bad = 1 } }
 		END { exit bad || !dry }' "$LOG_DIR/$name.log" || fail "$name doesn't have the gas right around a tow"
-	console "$name" "TO BEACON 12  STOPPED: NO GAS [|] GAS 0  HOLD LEVER FOR TOW" "how to call a tow"
+	console "$name" "To Beacon 12  Stopped: no gas [|] Gas 0  Hold lever for tow" "how to call a tow"
 done
 for name in fitted dry; do
-	console "$name" "BEACON 12: 29 GAS  4 MIN [|] GAS 120  RANGE 50.0 PC" "what the trip takes before leaving"
-	console "$name" "TO BEACON 12  .* LEFT [|] GAS [0-9]+  RANGE [0-9.]+ PC  WON'T REACH" "that the gas won't do"
+	console "$name" "Job to Beacon 12  29 gas, 4 min [|] Gas 120, range 50.0 pc" "what the trip takes before leaving"
+	console "$name" "To Beacon 12  .* left [|] Gas [0-9]+, range [0-9.]+ pc  Won't reach" "that the gas won't do"
 done
 
 # The rocks. Only that trip has any.
 for name in host client late after; do
 	! grep "^\[knock\]" "$LOG_DIR/$name.log" || fail "$name had a knock in a clear lane"
-	awk '/^\[main\] console ROCKS/ { bad = 1 } END { exit bad }' "$LOG_DIR/$name.log" || fail "$name was warned of rocks in a clear lane"
+	awk '/^\[main\] console Rocks/ { bad = 1 } END { exit bad }' "$LOG_DIR/$name.log" || fail "$name was warned of rocks in a clear lane"
 done
 RH="$LOG_DIR/rocks-host.log"
 hits() { sed -n 's/^\[knock\] \([0-9]* hit .*\) t=.*/\1/p' "$1"; }
@@ -365,7 +365,7 @@ for name in rocks-host rocks-client rocks-late; do
 	awk '
 		{ t = $0; sub(/.*t=/, "", t); t += 0 }
 		/^\[knock\] [0-9]+ hit/ { hit[++n] = t }
-		/^\[main\] console/ { m++; when[m] = t; rocks[m] = /console ROCKS IN 0:[0-9][0-9]  SECURE LOOSE ITEMS/
+		/^\[main\] console/ { m++; when[m] = t; rocks[m] = /console Rocks in 0:[0-9][0-9]  Secure loose items/
 			left[m] = 0; if (rocks[m]) { split($5, clock, ":"); left[m] = clock[2] } }
 		END {
 			for (i = 1; i <= m; i++) {

@@ -442,9 +442,9 @@ func _process(delta: float) -> void:
 ## Prints the bridge console's text at the end of the frame, once the console has written
 ## it: before that it's the last frame's, which is long ago after a stall.
 func _log_console() -> void:
-	var screen := get_node_or_null("World/BridgeConsole/Screen") as Label3D
+	var screen := get_node_or_null("World/BridgeConsole/ScreenView/Screen") as ConsoleScreen
 	if screen and Network.is_in_session():
-		print("[main] console %s t=%.3f" % [screen.text.replace("\n", " | "), Time.get_unix_time_from_system()])
+		print("[main] console %s t=%.3f" % [screen.text(), Time.get_unix_time_from_system()])
 
 
 ## Prints how far apart linked players (CrewGrab) are drawn, ten times a second.
