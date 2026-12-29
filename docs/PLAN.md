@@ -161,6 +161,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
   - [x] A star map that knows where the ship is, with depots that refuel it (#123).
   - [x] Buttons, dials and number wheels worked by hand (#124).
   - [x] The wraparound pilot's desk (#125).
+  - [x] The map as a projection over the desk (#181).
   - [x] Rocky lanes that knock the ship and its loose items (#127).
 - [x] Trips burn gas, take the new flight times and can run dry (#43).
 - [x] Travel phase driven by `ShipState`, with the window view moving. (Trips run from leaving to arriving, #117. The stars stream past the bridge window, #118.)
@@ -223,6 +224,13 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - **There are two ways to the depot:** 6 parsecs through rocks, or 10 clear ones by Lantern Stop, a waypoint with fuel. The rocks knock the ship (#127).
 - **The ship flies the course the crew plotted** (#126), not the shortest route. The lever leaves only with a course that ends at the docket's place and that the gas lasts for, fuel stops counted. For offers, and until the course gets there, the terminal still goes by the shortest route in reach. A course never visits a place twice, so the ship won't go back for fuel. During a trip, distances still count from where it left.
 - **The star chart** (#126). `StarChart` (`scripts/ship/star_chart.gd`) on the desk's port wing holds the course on the host. Three number wheels set a heading, and Add takes the place the line meets, within 2° either way. A heading is the direction on the chart, with 000 up and 90 to the right, so lanes are drawn straight there. No two lanes from one place are closer than 6°, and `tools/chart_test.sh` checks that new places keep clear of each other. The chart shows each leg's distance, gas and time, but not its heading: that's only in the code book. The course is locked on the way and during an alarm. A new one starts wherever the ship ends up. A tow back to where the trip started keeps the course, so the crew can leave again at once.
+- **The star chart's map floats over the port wing as a projection** (#181). In the 2026-12-28 playtest the chart looked small and cramped, and the crew suggested a hollow 3D projection. Settled on 2026-12-28:
+  - The map left the glass and floats above the wing, see-through and in the tube screens' green. A bigger flat screen was the other choice.
+  - It's as wide as the wing allows without hiding anything: 1.5 m, where the old one was 0.51 m.
+  - It lies like a table, seen from above at a slant, with the places at different heights on thin stalks. The heights are only looks. Headings are still measured flat, so the line the wheels swing lies on the plane and ends at the foot of a place's stalk.
+  - The glass stays, for the words: the legs, gas and minutes, the heading and why Add won't do.
+
+  Built with it: the plane tilts 50°, because at eye height a flatter one would be seen edge-on. Dark, nearly clear glass lies under it, or the pale walls would wash the green out. The names face whoever stands at the wheels and are laid out for them. Past the wing's outer end, the map is in front of the middle window pane. In an alarm the projection goes out.
 - **The code book is an item on a hook on the bridge's port wall** (#126). It opens by itself at the page for where the next leg starts, so one player can plot alone without turning pages. Loose for 15 s, it goes back to its hook, so it can't stay lost.
 - **Fuel fills the tank on the way.** Every place but Old Relay, Beacon 12 and The Far Survey has some. The ship doesn't stop for it. The crew pays for it since #154.
 - **The lever and the terminal refuse a job at the place the ship is already at.** Such a job isn't offered either (#147).
@@ -300,7 +308,7 @@ Still to ask:
 - The first contract: does it take 10 to 15 minutes, and does the crew talk about what to do when the recycler fails? Do they see all three ways out, and is each one worth it? Is rinsing fun under pressure, and does a second player want to hold the hose (#182)? Is 20 s done well and 45 s done badly right next to half pay? Do they work out that a tap pushes and that looking away lets go, and can they read the gauge in the red light? Do they find the pump, and the crate in the cargo room? Can a crew by the straight route really race on its tanks? Blacking out costs a racing crew nothing but time: is that too kind?
 - Saving: quit at a dock, after a payout and halfway through a trip, and host again. Is the ship what the crew expected each time? Is losing the trip fair, and do they know it before they quit? Air tanks keep their level now, and nothing refills them: do crews run out?
 - Is 9 m of hose enough, and is it clear why a hose left your hand at the end of it?
-- Once the desk and the chart are in: is plotting a course fun, and would it still be the tenth time? Does a leg take under 30 seconds once you know how, and do people talk to each other? Do they find the code book, and does it hide the controls from whoever holds it? Do they compare both ways to the depot before leaving? Is there room for three at the desk, or do the seats get in the way? Do crews tie things down after a rock warning, and does anyone away from the bridge hear of it? Are 20 s enough, are the knocks too many or too weak, and is the shake comfortable?
+- Once the desk and the chart are in: is plotting a course fun, and would it still be the tenth time? Does a leg take under 30 seconds once you know how, and do people talk to each other? Do they find the code book, and does it hide the controls from whoever holds it? Is the floating map (#181) easier to read than the old screen was, from the seats too, and does it look good? Is it clear that the line meets a place at the foot of its stalk? Do they compare both ways to the depot before leaving? Is there room for three at the desk, or do the seats get in the way? Do crews tie things down after a rock warning, and does anyone away from the bridge hear of it? Are 20 s enough, are the knocks too many or too weak, and is the shake comfortable?
 
 ### M4: Repeat voyages
 

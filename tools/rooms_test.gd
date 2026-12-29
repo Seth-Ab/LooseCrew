@@ -251,7 +251,7 @@ func _check_bridge() -> void:
 	_check_sky(pane)
 	await _check_clip(ship, console)
 	await _check_lever(ship, console)
-	_check_wings(ship, console)
+	await _check_wings(ship, console)
 	ship.free()
 
 
@@ -510,6 +510,7 @@ func _check_wings(ship: Node3D, console: Node3D) -> void:
 				var place := wing.global_transform.affine_inverse() * mount.global_position
 				_check(absf(place.x) < 0.9 and absf(place.z) < 0.4 and place.y >= wing.TOP, "%s isn't on %s" % [name, wing.name])
 		var meshes := wing.find_children("*", "MeshInstance3D", true, false) + rail.find_children("*", "MeshInstance3D", true, false)
+		meshes = meshes.filter(func(mesh: Node) -> bool: return mesh.get_parent().name != &"Projection")  # _check_projection() does it.
 		_check(meshes.size() >= 6, "only %d parts of %s were found" % [meshes.size(), wing.name])
 		for mesh: MeshInstance3D in meshes:
 			var model := mesh.mesh.generate_triangle_mesh()
@@ -560,6 +561,7 @@ func _check_wings(ship: Node3D, console: Node3D) -> void:
 			corner.position = Vector3(wing.side * 1.5, y, -12.95)
 			_check(not space.intersect_point(corner).is_empty(), "things can get stuck between the desk and %s" % wing.name)
 	_check_chart(ship, console.get_node("WingPort"))
+	await _check_projection(ship, console, see)
 	var gaps: Array = closest.keys().map(func(what: String) -> String: return "%s %.2f m" % [what, closest[what]])
 	print("  wings: they hide none of the middle pane, the screen or the docket. Closest: %s" % ", ".join(gaps))
 
@@ -605,6 +607,64 @@ func _check_chart(ship: Node3D, wing: Node3D) -> void:
 	for hit in space.intersect_shape(room, 4):
 		_check(false, "%s is in the way of the code book's hook" % hit.collider.get_path())
 	print("  chart: its controls clear of each other and the lever, its screen in view, the code book's hook clear")
+
+
+## The star chart's map, wherever the course ends and at every zoom, hides none of the
+## middle pane, the console's screen or the docket from anywhere on the bridge, and none of
+## the wheels, the buttons or the chart's glass from the wing and the seats. It's drawn in
+## the room, twice as wide as the old one, and has no collision and casts no shadow.
+func _check_projection(ship: Node3D, console: Node3D, see: Array) -> void:
+	const OLD_WIDTH := 0.51
+	var wing: Node3D = console.get_node("WingPort")
+	var chart: Node3D = wing.get_node("StarChart")
+	var map: Node3D = chart.projection
+	var ship_state: Node = ship.get_node("ShipState")
+	var place: String = ship_state.place
+	_check(map.HALF.x * 2.0 >= OLD_WIDTH * 2.0, "the map is only %.2f m wide" % (map.HALF.x * 2.0))
+	_check(map.find_children("*", "CollisionObject3D", true, false).is_empty(), "the map collides")
+	# What it might hide, from anywhere on the bridge and from the wing and the seats only.
+	var near: Array = []
+	for control: Node3D in chart.wheels + [chart._add, chart._undo, chart._zoom]:
+		for x: float in [-0.08, 0.0, 0.08]:
+			for y: float in [-0.12, 0.0, 0.12]:
+				near.append([control.name, control.global_transform * Vector3(x, y, 0.03)])
+	for x: float in [-0.5, 0.0, 0.5]:
+		for y: float in [-0.5, 0.0, 0.5]:
+			near.append(["the chart's glass", chart.get_node("Glass").global_transform * Vector3(x * chart.GLASS.x, y * chart.GLASS.y, 0.0)])
+	var at_desk: Array[Vector3] = [Vector3(-0.94, 1.3, -11.15), Vector3(0.95, 1.3, -11.15)]
+	for along: float in [-0.5, -0.25, 0.0, 0.25, 0.5]:
+		at_desk.append(wing.global_transform * Vector3(along, 1.6, 0.9))
+	# The room, but for the panels on its walls.
+	var room: AABB = ship.get_node("Rooms/Bridge/Room").ROOM.grow(-0.09)
+	var looks := 0
+	for from: String in ship_state.MAP.places():
+		ship_state.place = from
+		chart.course = PackedStringArray([from])
+		for zoom in 4:
+			chart._zoom.value = zoom
+			chart._process(0.0)
+			await process_frame
+			_check(map.visible, "there's no map at %s" % from)
+			for part: GeometryInstance3D in map.find_children("*", "GeometryInstance3D", true, false):
+				_check(part.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "%s on the map casts a shadow" % part.name)
+			# The names' plates are part of the mesh, so this covers the names too.
+			for part: MeshInstance3D in map.find_children("*", "MeshInstance3D", true, false):
+				var what := "with the course at %s and zoom %d" % [from, zoom]
+				for at: Vector3 in part.global_transform * part.mesh.get_faces():
+					if not _check(room.has_point(at), "the map reaches out of the bridge, to %s, %s" % [at, what]):
+						break
+				var drawn := part.mesh.generate_triangle_mesh()
+				var inside := part.global_transform.affine_inverse()
+				for eyes: Vector3 in BRIDGE_EYES + at_desk:
+					for point: Array in see + (near if eyes in at_desk else []):
+						looks += 1
+						if not _check(drawn.intersect_segment(inside * eyes, inside * (point[1] as Vector3)).is_empty(),
+								"the map hides %s from %s, at %s, %s" % [point[0], eyes, point[1], what]):
+							break
+	ship_state.place = place
+	chart.course = PackedStringArray([place])
+	chart._zoom.value = 0
+	print("  map: %.2f m wide, hides none of the middle pane, the screen, the docket, the glass or the controls in %d looks" % [map.HALF.x * 2.0, looks])
 
 
 ## How far `at` is from the nearest of a wing's boxes. 0 inside one.

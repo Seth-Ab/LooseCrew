@@ -1,7 +1,8 @@
 class_name StarChart
 extends Node3D
 ## The star chart on the port wing of the pilot's desk, where the crew plots a course by
-## hand, one leg at a time. Three number wheels set a heading, and a line on the chart
+## hand, one leg at a time. The map floats over the glass (ChartProjection), and the glass
+## has the words (ChartScreen). Three number wheels set a heading, and a line on the map
 ## swings with them, from where the course has got to. When it meets a place, Add puts
 ## that leg on the course. Undo takes the last one off, and a dial zooms. The headings are
 ## in the code book (CodeBook), and nowhere on the chart.
@@ -13,8 +14,8 @@ extends Node3D
 ## Authority: the host owns `course`, and sends it as a reliable RPC on every change and to
 ## a peer when it connects. It works a press of Add out from its own wheels. The controls
 ## (HandControl) look after their own values. Everything else comes from what ShipState and
-## EngineSystem replicate, and each peer draws its own screen (ChartScreen), only when
-## something on it changes. While any ship system is down that's the alarm, and the course
+## EngineSystem replicate, and each peer draws its own screen and map, only when something
+## on them changes. While any ship system is down that's the alarm, and the course
 ## can't be changed.
 
 ## The course changed, on every peer.
@@ -34,6 +35,7 @@ var course := PackedStringArray([ShipState.MAP.start])
 var _shown := {}
 
 @onready var screen: ChartScreen = $ScreenView/Screen
+@onready var projection: ChartProjection = $Projection
 @onready var _view: SubViewport = $ScreenView
 @onready var _glass: MeshInstance3D = $Glass
 ## From the hundreds to the ones.
@@ -211,10 +213,11 @@ func _process(_delta: float) -> void:
 	if now != _shown:
 		_shown = now
 		screen.show_state(now)
+		projection.show_state(now)
 		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
-## What ChartScreen draws, from what this peer knows. In whole numbers, so it isn't drawn
+## What ChartScreen and ChartProjection draw, from what this peer knows. In whole numbers, so it isn't drawn
 ## again every frame while they change on the way.
 func _what_to_show() -> Dictionary:
 	var ship := ShipState.find(get_tree())
