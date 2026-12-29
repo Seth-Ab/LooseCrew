@@ -241,8 +241,9 @@ var bot := false
 ##             off (client, for tools/emergency_test.sh).
 ##   "late":   goes to the engine room and waits there with no tank (late
 ##             joiner, for tools/emergency_test.sh).
-##   "look":   changes its suit color, then asks for a look for the host's
-##             player, which must be ignored (client, for tools/look_test.sh).
+##   "look":   asks for a species there isn't, changes its suit color, then asks for a
+##             look for the host's player, which must be ignored (client, for
+##             tools/look_test.sh).
 ##   "look-host": quits at 13 s (host, for tools/look_test.sh).
 ##   "bridge": stays on the bridge, then quits (host, for
 ##             tools/emergency_test.sh).
@@ -1573,6 +1574,7 @@ func _pose_crew(delta: float) -> void:
 	var pose := "stand"
 	var speed := 0.0
 	_crew.reach.clear()
+	_crew.holds.clear()
 	if limp:
 		pose = "collapsed" if GameState.gravity_on else "out"
 	elif sync_gripping:
@@ -1588,8 +1590,10 @@ func _pose_crew(delta: float) -> void:
 	_crew.stride_size = move_toward(_crew.stride_size, 0.26 if walking else 0.0, delta)
 	if item and not limp:
 		_crew.reach[&"hand_r"] = _palm_on(item)
+		_crew.holds[&"hand_r"] = CrewGrip.on_item(item, hand_transform())
 	elif mate and not limp:
 		_crew.reach[&"hand_r"] = mate.harness_toward(_head.global_position + Vector3.DOWN * 0.5)
+		_crew.holds[&"hand_r"] = {"along": Vector3.UP}
 	if pose == "grip":
 		if _grip_hand == &"":
 			# The nearer hand, or the free one.
@@ -1598,8 +1602,12 @@ func _pose_crew(delta: float) -> void:
 		elif busy and _grip_hand == &"hand_r":
 			_grip_hand = &"hand_l"
 		_crew.reach[_grip_hand] = sync_grip_point
+		if _crew.figure:
+			_crew.holds[_grip_hand] = CrewGrip.on_ship(get_world_3d(), _head.global_position, sync_grip_point)
 	else:
 		_grip_hand = &""
+	if _crew.figure and not limp:
+		_reach_control(busy)
 	# Thrust is what the velocity gains beyond what the damping takes away.
 	_shown_velocity = _shown_velocity.lerp(sync_velocity, 1.0 - exp(-8.0 * delta))
 	var push := (sync_velocity - _shown_velocity) * 8.0 + sync_velocity * JET_DAMPING
@@ -1612,6 +1620,15 @@ func _pose_crew(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	_body.visible = camera == null \
 		or camera.global_position.distance_to(_head.global_position) > HIDE_DISTANCE
+
+
+## Puts a free hand on the control this player holds, if there's one.
+func _reach_control(busy: bool) -> void:
+	var control := HandControl.held_by(get_tree(), peer_id())
+	var hand := &"hand_l" if busy or _grip_hand == &"hand_r" else &"hand_r"
+	if control and hand != _grip_hand:
+		_crew.reach[hand] = control.hand_place()
+		_crew.holds[hand] = control.hand_hold()
 
 
 ## Where a crewmate whose shoulder is at `shoulder` takes hold of this player: the harness,
@@ -1833,6 +1850,7 @@ func _bot_steps() -> Array:
 			]
 		"look":
 			return [
+				[2.0, func() -> void: request_look(CrewLook.mine.merged({"species": "kraken"}, true))],
 				[3.0, func() -> void: request_look(CrewLook.mine.merged({"suit_color": "navy"}, true))],
 				[3.5, func() -> void: find(get_tree(), 1)._submit_look.rpc_id(1, {"name": "Hacked"})],
 			]

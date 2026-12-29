@@ -30,6 +30,8 @@ enum { TAKE, SET, LET_GO }
 const HOLD_REACH := 2.1
 const HOST_REACH := 2.9
 const EYE_HEIGHT := 1.6
+## How far off the panel a hand that works it is.
+const HAND_OFF := 0.045
 ## How fast the moving part goes to where it belongs (1/s).
 const EASE := 18.0
 
@@ -57,6 +59,7 @@ func _ready() -> void:
 	_host_value = start_value
 	collision_layer = 1
 	collision_mask = 0
+	add_to_group("hand_controls")
 	_build()
 	_at = _goal()
 	_pose()
@@ -68,6 +71,24 @@ func _ready() -> void:
 ## Whose hand is on it, as this peer sees it: a peer id, or 0. The player's own shows at once.
 func hand() -> int:
 	return multiplayer.get_unique_id() if _mine else holder
+
+
+## The control a player's hand is on, as this peer sees it, or null.
+static func held_by(tree: SceneTree, peer: int) -> HandControl:
+	for control: HandControl in tree.get_nodes_in_group("hand_controls"):
+		if control.hand() == peer:
+			return control
+	return null
+
+
+## Where a crewmate's hand goes to work it, in the world.
+func hand_place() -> Vector3:
+	return to_global(Vector3(0, 0, HAND_OFF))
+
+
+## How that hand holds it: see CrewGrip.
+func hand_hold() -> Dictionary:
+	return {"facing": -global_basis.z, "round": true}
 
 
 ## For logs, for example "value 3 holder 1".

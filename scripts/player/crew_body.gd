@@ -10,6 +10,9 @@ extends Node3D
 ## A hand that's doing something is the exception: it has a target in `reach`
 ## and ends up exactly on it, with its arm stretching up to MAX_STRETCH.
 ##
+## A look with a `species` has another body altogether, with elbows and knees: SuitFigure.
+## It's still leaned, painted and told what to do from here.
+##
 ## Nothing here is replicated. Player poses the body from what each peer already
 ## knows, so limbs differ a little between screens and working hands don't.
 
@@ -79,16 +82,33 @@ static var hose_shader: Shader = preload("res://scripts/player/crew_hose.gdshade
 static var _suit_textures := {}
 
 
+## A point on a spring, in world space.
+class Spring:
+	var position := Vector3.ZERO
+	var velocity := Vector3.ZERO
+
+	func stop(at: Vector3) -> void:
+		position = at
+		velocity = Vector3.ZERO
+
+	func follow(target: Vector3, stiffness: float, damping: float, delta: float) -> void:
+		var left := minf(delta, 0.05)
+		while left > 0.0:
+			var step := minf(left, 0.008)
+			velocity += (target - position) * stiffness * step
+			velocity *= exp(-damping * step)
+			position += velocity * step
+			left -= step
+
+
 class Limb:
+	extends Spring
 	var is_arm: bool
 	var side: float  # -1 right, 1 left
 	var length: float
 	var hose: ShaderMaterial
 	var end: Node3D
 	var fingers: Node3D
-	# The spring, in world space.
-	var position := Vector3.ZERO
-	var velocity := Vector3.ZERO
 	# Working hands: how far into reaching for the target, 0 to 1.
 	var reached := 0.0
 	var reach_from := Vector3.ZERO
@@ -96,6 +116,8 @@ class Limb:
 
 ## What each working hand is on: limb name -> the palm's place in the world.
 var reach := {}
+## How each of them holds it, for a figure with fingers: see CrewGrip.
+var holds := {}
 ## Which way the head looks in the world, or null to take it from the pose.
 var look_basis: Variant = null
 ## Walking: how far through a two-step stride, in radians, and how big a step.
@@ -108,6 +130,12 @@ var looseness := LOOSENESS
 ## How hard the jetpack is thrusting, 0 to 1.
 var thrust := 0.0
 var look: Dictionary
+## The body of a species, or null for today's.
+var figure: SuitFigure
+## Seconds since it was made, started anywhere so that no two breathe together.
+var time: float:
+	get:
+		return _time + _phase
 
 var _tilt := Node3D.new()
 var _neck: Node3D
@@ -129,6 +157,7 @@ var _last_origin := Vector3.ZERO
 var _phase := randf() * 6.0
 var _time := 0.0
 var _painting := ""
+var _figure_painted: SuitFigure
 var _pose_name := ""
 
 
@@ -151,6 +180,16 @@ func set_look(new_look: Dictionary) -> void:
 		_tilt.remove_child(child)
 		child.queue_free()
 	_flames.clear()
+	figure = null
+	if look.has("species"):
+		_limbs.clear()
+		figure = SuitFigure.new(look)
+		_tilt.add_child(figure)
+		_settled = false
+		figure.set_gear(_tank_on, _jetpack_on)
+		if is_inside_tree():
+			_paint_suit()
+		return
 	_width = _BUILDS[look.build][0]
 	_build()
 	_head.set_closed(_closed)
@@ -168,6 +207,9 @@ func is_built() -> bool:
 func set_gear(tank: bool, jetpack: bool) -> void:
 	_tank_on = tank
 	_jetpack_on = jetpack
+	if figure:
+		figure.set_gear(tank, jetpack)
+		return
 	_harness.visible = tank
 	_head.set_breather(tank)
 	_jetpack.visible = jetpack
@@ -180,11 +222,13 @@ func settle() -> void:
 
 ## The body's lean, for placing what it wears.
 func body_transform() -> Transform3D:
-	return _tilt.global_transform
+	return _tilt.global_transform * figure.chest_turn() if figure else _tilt.global_transform
 
 
 ## Where a limb's palm (or ankle) is, in the world.
 func limb_position(limb: StringName) -> Vector3:
+	if figure:
+		return figure.grip_position(limb) if limb in SuitFigure.HANDS else figure.foot_position(limb)
 	var end: Node3D = _limbs[limb].end
 	return end.to_global(Vector3.DOWN * PALM) if _limbs[limb].is_arm else end.global_position
 
@@ -358,6 +402,10 @@ func _build_jetpack(trim: Color) -> void:
 ## Draws the suit's number, name and cut into a texture, a frame later. Until
 ## then the torso is the plain suit color, or keeps the texture it had.
 func _paint_suit() -> void:
+	if figure:
+		if DisplayServer.get_name() != "headless":
+			_paint_figure(figure)
+		return
 	var key := CrewSuit.key(look)
 	if _suit_textures.has(key):
 		_wear_texture(key)
@@ -390,7 +438,15 @@ func _wear_texture(key: String) -> void:
 	suit_painted.emit()
 
 
+func _paint_figure(which: SuitFigure) -> void:
+	await which.paint(look)
+	_figure_painted = which
+	suit_painted.emit()
+
+
 func is_painted() -> bool:
+	if figure:
+		return _figure_painted == figure
 	return _torso_material.albedo_texture != null
 
 
@@ -399,27 +455,38 @@ func is_painted() -> bool:
 ## Moves toward `pose_name` (a POSES key). Call it once a frame, after placing
 ## this node and setting `reach`, `look_basis` and the rest.
 func tick(delta: float, pose_name: String) -> void:
-	var pose: Dictionary = POSES[pose_name]
+	var pose: Dictionary = (SuitFigure.POSES if figure else POSES)[pose_name]
 	_pose_name = pose_name
 	var standing: bool = pose.get("feet", false)
 	var limp := pose_name == "out" or pose_name == "collapsed"
 	_time += delta
 	var t := _time
 	var ease := 1.0 - exp(-7.0 * delta) if _settled else 1.0
-	_lift = lerpf(_lift, pose.lift if floats or pose.lift < 0.0 else 0.0, ease)
+	var lift: float = pose.lift if floats or pose.lift < 0.0 else 0.0
+	if figure and pose_name == "collapsed":
+		lift = SuitFigure.LYING - pivot.y
+	_lift = lerpf(_lift, lift, ease)
 	_turn = _turn.lerp(pose.turn, ease)
 	_head_turn = _head_turn.lerp(pose.head, ease)
 	if limp != _closed:
 		_closed = limp
-		_head.set_closed(limp)
+		if figure == null:
+			_head.set_closed(limp)
 	var sway := 0.0 if standing or pose_name == "collapsed" else 1.0
 	var breath := sin(t * 2.1 + _phase)
 
 	_tilt.basis = Basis.from_euler(_turn + Vector3(sway * 0.05 * sin(t * 0.7 + _phase), 0.0,
 		sway * 0.06 * sin(t * 0.6 + _phase)), EULER_ORDER_XYZ)
 	var bob := sway * 0.05 * sin(t * 0.9 + _phase) if floats and pose_name != "grip" else 0.0
-	_tilt.position = pivot - _tilt.basis * pivot + Vector3.UP * (_lift + bob \
-		+ absf(sin(stride)) * stride_size * 0.12)
+	if figure == null:
+		bob += absf(sin(stride)) * stride_size * 0.12
+	_tilt.position = pivot - _tilt.basis * pivot + Vector3.UP * (_lift + bob)
+	var blink := 0.12 if fmod(t + _phase, 3.7) < 0.13 else 1.0
+	if figure:
+		var moved := _travel()
+		figure.pose(self, pose_name, delta, moved, not _settled, blink)
+		_settled = true
+		return
 
 	if look_basis is Basis and not limp:
 		var turn := (_tilt.global_basis.inverse() * (look_basis as Basis)).get_rotation_quaternion()
@@ -427,20 +494,26 @@ func tick(delta: float, pose_name: String) -> void:
 		_neck.quaternion = Quaternion.IDENTITY.slerp(turn, minf(1.0, 0.95 / maxf(turn.get_angle(), 0.001)))
 	else:
 		_neck.rotation = _head_turn + Vector3(0.015 * breath, 0.06 * sin(t * 0.5 + _phase), 0.0)
-	_head.set_eye_openness(0.12 if fmod(t + _phase, 3.7) < 0.13 else 1.0)
+	_head.set_eye_openness(blink)
 	var blast := thrust * (0.8 + 0.25 * sin(t * 40.0 + _phase))
 	for flame in _flames:
 		flame.visible = blast > 0.05
 		flame.scale = Vector3(1.0, maxf(blast, 0.01), 1.0)
 
+	var travel := _travel()
+	for id in LIMBS:
+		_pose_limb(_limbs[id], id, pose, delta, travel, standing, breath)
+	_settled = true
+
+
+## How far it has moved since the last frame.
+func _travel() -> Vector3:
 	var origin := global_position
 	var travel := origin - _last_origin if _settled else Vector3.ZERO
 	_last_origin = origin
 	if travel.length() > 1.5:  # A respawn or a snap, not a move.
 		_settled = false
-	for id in LIMBS:
-		_pose_limb(_limbs[id], id, pose, delta, travel, standing, breath)
-	_settled = true
+	return travel
 
 
 func _pose_limb(limb: Limb, id: StringName, pose: Dictionary, delta: float, travel: Vector3,
@@ -490,13 +563,7 @@ func _pose_limb(limb: Limb, id: StringName, pose: Dictionary, delta: float, trav
 		limb.position += travel * TRAVEL_SHARE
 		var stiffness := 700.0 if exact else lerpf(420.0, 34.0, looseness)
 		var damping := 2.0 * sqrt(stiffness) * (1.0 if exact else lerpf(1.0, 0.2, looseness))
-		var left := minf(delta, 0.05)
-		while left > 0.0:
-			var step := minf(left, 0.008)
-			limb.velocity += (target - limb.position) * stiffness * step
-			limb.velocity *= exp(-damping * step)
-			limb.position += limb.velocity * step
-			left -= step
+		limb.follow(target, stiffness, damping, delta)
 
 	var tip := _tilt.to_local(limb.position)
 	var stretch := MAX_STRETCH if working or (pose.get("stretch", false) and id == &"hand_r") else 1.06

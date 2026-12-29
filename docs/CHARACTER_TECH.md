@@ -2,6 +2,8 @@
 
 Status: built, not yet playtested. This is how [CHARACTER.md](./CHARACTER.md) works in Godot. Nothing here changes movement, collision or the camera.
 
+There are two bodies. Everything below is about today's, except [the species' body](#the-species-body), which will replace it.
+
 ## Pieces
 
 | File | Job |
@@ -46,6 +48,31 @@ First match wins (`Player._pose_crew`).
 
 Carrying is a layer on top: the right palm sits on the held item's side (`Item.palm_offset()`; a docket is held by its foot instead, because a fist on its side goes through the paper), and the left hand does any gripping. A blacked-out player moves to the bridge 1 s in, so crewmates see about a second of collapse where it happened and the rest on the bridge.
 
+## The species' body
+
+A look with a `species` (`CrewLook.SPECIES`, so far only `moss`) gets another body: grown-up proportions, a padded suit with elbows and knees, a harness, boots and gloves with fingers. Only `--look=species:moss` sets it for now. Without one, or with one nobody knows, a player has today's body.
+
+| File | Job |
+| --- | --- |
+| `scripts/player/suit_rig.gd` | `SuitRig`: the suit's 28 bones, where the joints are, and which bones move which part of the cloth |
+| `tools/make_crew_meshes.gd` | Models the suit and the heads as solid shapes with folds, and saves them as skinned meshes with levels of detail in `assets/crew/` |
+| `scripts/player/suit_figure.gd` | `SuitFigure`: the suit in the game. Its poses, limbs, hard gear, name and number |
+| `scripts/player/species_head.gd`, `moss_head.gd` | `SpeciesHead`: what every head can do. `MossHead`: the stalks, eyes and lids |
+| `scripts/player/crew_grip.gd` | `CrewGrip`: how a working hand holds what it's on |
+| `scripts/player/crew_suit.gdshader`, `crew_skin.gdshader`, `crew_worn.gdshaderinc` | Worn cloth, leather, rubber and skin, with the ship's own noise, dirt and dust |
+| `scenes/player/crew_preview.tscn`, `tools/crew_shots.sh` | Every pose on a stage, and pictures of them |
+
+`CrewBody` makes the figure and still does the leaning, so the player code sees one kind of body.
+
+- **The meshes are committed.** After changing the shapes, `SuitRig`'s joints or a head's constants, run `godot --headless --path . -s res://tools/make_crew_meshes.gd` (about 10 s).
+- **Colors** come from the look, dulled by `SuitFigure.dulled()`. The hard gear is made with `WornKit`, so it has the ship's paint.
+- **Elbows and knees** are worked out from where the hand or foot is, and always bend the right way. Half-turned bones at the shoulders, elbows, hips and knees keep the cloth from pinching.
+- **Working hands** end exactly on their target within 0.15 s, like today's. For what's far away the chest turns first, then the shoulder reaches, and only then does the arm stretch: 1.13x at arm's length straight up, and never over 1.35x.
+- **Fingers:** `CrewBody.holds` says how each working hand holds on. It's worked out on each peer from what's there: a fist round a rail (`along`), or a palm on a wall, an item or a control (`facing`).
+- **Controls:** a hand goes to the `HandControl` its player holds, which is already replicated. A control says where with `hand_place()` and `hand_hold()`. Today's body doesn't do this.
+- **Moss's eyes** turn to the look at once, the head follows, and the stalks lag on springs.
+- **A new head** needs an id in `CrewLook.SPECIES`, a script that extends `SpeciesHead`, a line in `SpeciesHead.make()` and a shape in `tools/make_crew_meshes.gd`. `tools/look_test.sh` then checks it with the rest.
+
 ## Look data
 
 A look is a plain Dictionary. This is also what the prototype's Copy look button gives:
@@ -61,7 +88,7 @@ A look is a plain Dictionary. This is also what the prototype's Copy look button
 }
 ```
 
-Use string ids, not indexes, so adding or reordering parts doesn't change anyone's look. An unknown id falls back to that slot's default.
+Use string ids, not indexes, so adding or reordering parts doesn't change anyone's look. An unknown id falls back to that slot's default. `species` is the exception: it's only there when it's set, so today's saved looks stay as they are, and an unknown one is dropped.
 
 **Storage:** the player's own look lives in `user://crew_look.json`. The first launch makes up a random one. Headless runs never read or write it, and `--look=slot:id,...` plays with another look without saving it. From M3, the crew's save also keeps each member's look.
 
@@ -86,11 +113,21 @@ The host is authoritative, and a client's player gets no spawn state from the ho
 | Building one | About 19 ms the first time a hairstyle or hat is used, 4 to 7 ms after |
 | Suit texture | One 1024 x 768 per different suit, drawn once when the look changes |
 
-That's well over the 8,000 triangles and 8 draw calls first aimed for. One crewmate ran at about 115 fps on the development Mac. Measure a full crew on the slowest machine. If it's too much, lower `SHELL_COLUMNS` and `SHELL_ROWS`, and the ball and tube detail, in `crew_mesh.gd` first.
+Six of each body side by side, with the stage they're on (`tools/crew_shots.sh --perf`, 1600 x 900, a Windows PC, three runs that agree within 0.04 ms):
+
+| | Draw | Pose all six | Draw calls |
+| --- | --- | --- | --- |
+| Six Mosses | 2.1 ms | 0.34 ms | 52 |
+| Six of today's | 1.6 ms | 0.11 ms | 352 |
+
+A Moss is 75,000 triangles up close in 5 surfaces, and takes about 5 ms to build (33 ms for the first).
+
+Today's body is well over the 8,000 triangles and 8 draw calls first aimed for. One crewmate ran at about 115 fps on the development Mac. Measure a full crew on the slowest machine. If it's too much, lower `SHELL_COLUMNS` and `SHELL_ROWS`, and the ball and tube detail, in `crew_mesh.gd` first.
 
 ## Not built yet
 
 - **First-person gloves.** You still see no body of your own.
+- **The other five heads (6A), species in the locker (6B) and helmets (6C).**
 - **Mouth moving with voice**, which waits for proximity voice (M3).
 - **Secondary springs** on braids, the ponytail and the beanie bobble.
 - **The locker in the M3 lobby**, and looks kept in the crew's save.

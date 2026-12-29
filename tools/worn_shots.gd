@@ -1,10 +1,12 @@
 extends SceneTree
-## Saves a picture of each view of the worn kit's preview, or measures how long one takes
-## to draw. Run it with tools/worn_shots.sh, which sets the SHOTS_* variables.
+## Saves a picture of each view of a preview scene, or measures how long one takes to draw
+## and, if the scene has a pose(), to pose. Run it with tools/worn_shots.sh (the new ship's
+## kit) or tools/crew_shots.sh (the crew), which set the SHOTS_* variables.
 
 const SETTLE_FRAMES := 12
 const WARM_UP_MS := 700
 const MEASURE_MS := 3000
+const POSES := 500
 const COPIES := 24  # As in tools/ship_shots.gd: more than the screen's rate.
 
 var _views: Array = []
@@ -17,7 +19,7 @@ var _perf := OS.get_environment("SHOTS_PERF") == "1"
 
 
 func _initialize() -> void:
-	change_scene_to_file("res://scenes/ship/worn_preview.tscn")
+	change_scene_to_file(OS.get_environment("SHOTS_SCENE"))
 
 
 func _process(_delta: float) -> bool:
@@ -64,6 +66,13 @@ func _process(_delta: float) -> bool:
 		quit(1)
 		return true
 	current_scene.show_view(_views[_next])
+	if _perf and current_scene.has_method("pose"):
+		for i in 30:
+			current_scene.pose(1.0 / 60.0)
+		var from := Time.get_ticks_usec()
+		for i in POSES:
+			current_scene.pose(1.0 / 60.0)
+		print("PERF %-14s %.3f ms to pose everybody" % [_views[_next], (Time.get_ticks_usec() - from) / 1000.0 / POSES])
 	var camera := root.get_camera_3d()
 	for copy in _copies:
 		copy.fov = camera.fov

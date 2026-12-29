@@ -4,6 +4,9 @@ extends RefCounted
 ## Dictionary of string ids, so it can go in an RPC, a save file or spawn data:
 ## the PARTS and COLORS slots below, plus "name", "number" and "version".
 ##
+## A look can also have a "species" (SPECIES), which is a whole other body: the suit and head
+## of SuitFigure. Without one, a player has today's body. Only --look sets it so far.
+##
 ## Never trust a look from a file or another peer: pass it through sanitize(),
 ## which drops unknown keys and swaps anything invalid for the default.
 ##
@@ -40,6 +43,8 @@ const COLORS := {
 	"trim_color": {"white": "#f2efe8", "ink": "#33363d", "yellow": "#f0b92b", "orange": "#e07b2c",
 		"sky": "#7db7dc", "mint": "#8cc7a1", "red": "#c23c34", "lilac": "#b49ad0"},
 }
+## Working names. Each needs a head in SpeciesHead.make().
+const SPECIES := {"moss": "Moss"}
 const DEFAULT := {
 	"version": VERSION, "name": "", "number": 7,
 	"build": "standard", "skin": "umber",
@@ -68,6 +73,9 @@ static func sanitize(raw: Variant) -> Dictionary:
 			var id: Variant = raw.get(slot)
 			if (id is String or id is StringName) and options[slot].has(String(id)):
 				look[slot] = String(id)
+	var species: Variant = raw.get("species")
+	if (species is String or species is StringName) and SPECIES.has(String(species)):
+		look.species = String(species)
 	var number: Variant = raw.get("number")
 	if number is int or (number is float and is_finite(number)):
 		look.number = clampi(roundi(clampf(number, 0.0, MAX_NUMBER)), 0, MAX_NUMBER)
@@ -162,4 +170,6 @@ static func describe(look: Dictionary) -> String:
 	for key: String in DEFAULT:
 		if key != "version":
 			parts.append("%s:%s" % [key, look.get(key)])
+	if look.has("species"):
+		parts.append("species:%s" % look.species)
 	return ",".join(parts)

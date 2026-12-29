@@ -46,6 +46,15 @@ func _pose() -> void:
 	_end.rotation = Vector3(sin(_at * 31.0), 0, sin(_at * 23.0)) * SHAKE
 
 
+## A crewmate's fist goes round the hose, just above its end.
+func hand_place() -> Vector3:
+	return global_position
+
+
+func hand_hold() -> Dictionary:
+	return {"along": global_basis.y}
+
+
 func _build() -> void:
 	var kit := ShipKit.new()
 	# From the foot of the pump, 0.35 m to starboard, up to the tap's spout.
