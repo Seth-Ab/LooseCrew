@@ -83,14 +83,15 @@ extends CharacterBody3D
 ##                offer, W/S the map or the list, and a tap of E steps away.
 ##                Holding E pulls the lever, which prints the offer's docket.
 ##                Clip that to the pilot's desk to take the job, and take it
-##                off to give the job up (Docket).
+##                off to give the job up (Docket). Once the ship has docked,
+##                take it off and press E with it at the terminal to get paid.
 ##                The mouse still looks around. You stay where you are
 ##                meanwhile, with gravity off too. The host decides who uses it
 ##                (ContractTerminal), and an alarm or a blackout ends it.
 ##   Leaving:     hold E on the lever at the port end of the pilot's desk to
 ##                leave for the taken job's place (FlightLever), or calls a tow
 ##                once the ship can't go on by itself. The docket is
-##                then locked on the desk until the ship arrives.
+##                then locked on the desk until the ship has docked.
 ##   Controls:    tap E on a button or a switch, or hold E to turn a key
 ##                (HandControl). Hold E on a dial or a number wheel and move the
 ##                mouse to turn it (TurnControl): the view stays still meanwhile.
@@ -1650,8 +1651,7 @@ func hud_state() -> Dictionary:
 	if using_terminal():
 		hint = ""
 		status.append("Contract terminal · A/D offer · W map · S list · E step away")
-		var problem := using_terminal().docket_problem(ContractBoard.find(get_tree()).state.showing)
-		status.append("Hold E to print this job's docket" if problem == "" else "No docket: %s" % problem)
+		status.append(using_terminal().lever_hint())
 	elif _gripping:
 		status.append("Gripping %s%s" % ["rail · WASD pull" if _grip_rail else "surface",
 			"" if GameState.gravity_on else " · hold Space to push"])
@@ -2459,16 +2459,17 @@ func _bot_steps() -> Array:
 				["the ship to arrive", func() -> bool: return ship.phase == ShipState.Phase.ARRIVED and at_lever.call(), press],
 				["to be told it has arrived", told_why.bind("the ship has already arrived"),
 					func() -> void: let_go.call(); to_clip.call()],
-				["a second late joiner, and the docket in reach", func() -> bool: return _bot_told("after") and at_docket.call(), _interact],
-				["the ship to be parked", func() -> bool: return ship.phase == ShipState.Phase.PARKED and has_docket.call(),
+				["the ship to dock, a second late joiner, and the docket in reach", func() -> bool:
+					return ship.phase == ShipState.Phase.DOCKED and _bot_told("after") and at_docket.call(), _interact],
+				["Docket2 in hand again, with the job still taken", func() -> bool:
+					return has_docket.call() and board.state.taken == "inspector", to_lever],
+				["the lever, before getting paid", at_lever, press],
+				["to be told to hand the docket in", told_why.bind("hand in the docket at the contract terminal first"),
+					func() -> void: let_go.call(); _bot_look_from(BOT_AT_TERMINAL, terminal.glass)],
+				["the terminal to take the docket", _bot_can_hand_in, _interact],
+				["the ship to be parked", func() -> bool: return ship.phase == ShipState.Phase.PARKED and board.state.taken == "",
 					func() -> void: _bot_tell("parked")],
-				["everyone to see it parked", func() -> bool: return _bot_told("leave") and _bot_aims_at(clip), _interact],
-				["inspector taken again", func() -> bool: return board.state.taken == "inspector", to_lever],
-				["the lever, for where the ship is", at_lever, press],
-				["to be told it's there", told_why.bind("the ship is already there"),
-					func() -> void: let_go.call(); to_clip.call()],
-				["Docket2 on the clip in reach", at_docket, _interact],
-				["inspector given up", func() -> bool: return board.state.taken == "" and has_docket.call(), func() -> void: _bot_tell("here")],
+				["everyone to see it parked", _bot_told.bind("leave"), func() -> void: _bot_tell("here")],
 				# Leave again from there, so the host quits with the ship on its way.
 				["the host to print goats", func() -> bool: return _bot_docket_word() == "3 slot", to_slot],
 				["Docket3 in reach", at_docket, _interact],
@@ -2498,7 +2499,7 @@ func _bot_steps() -> Array:
 					func() -> void: get_tree().get_first_node_in_group("ship_systems").host_fail()],
 				["the ship to arrive", func() -> bool: return ShipState.find(get_tree()).phase == ShipState.Phase.ARRIVED, func() -> void: pass],
 				["all to see it parked", _bot_all_told.bind("parked", 3), func() -> void: _bot_tell("leave")],
-				["the client to try leaving for here", _bot_told.bind("here"),
+				["the client to be ready", _bot_told.bind("here"),
 					func() -> void: print_docket.call("goats"); _bot_plot(["lantern", "berth", "relay"])],
 				["all to see it leave again", _bot_all_told.bind("again", 3), func() -> void: get_tree().quit()],
 			]
@@ -2512,7 +2513,7 @@ func _bot_steps() -> Array:
 				["3 s of that", func() -> bool: return _bot_waited > 3.0, func() -> void: _bot_tell("moving")],
 			] if bot_script == "travel-late" else []
 			return steps + [
-				["the ship to arrive", func() -> bool: return ship.phase == ShipState.Phase.ARRIVED and _bot_waited > 3.5,
+				["the ship to arrive", func() -> bool: return ship.has_arrived() and _bot_waited > 3.5,
 					func() -> void: _bot_tell("after" if steps.is_empty() else "arrived")],
 				["the ship to be parked", func() -> bool: return ship.phase == ShipState.Phase.PARKED, func() -> void: _bot_tell("parked")],
 				["the ship to leave again", ship.is_travelling, func() -> void: _bot_tell("again")],
@@ -2546,11 +2547,15 @@ func _bot_steps() -> Array:
 				["the gas to run out", func() -> bool: return ship.needs_tow(), func() -> void: pass],
 				["the client's tow", _bot_told.bind("towed"), levers.bind([0, 1], false)],
 				["the efficient two again", func() -> bool: return engines.thrust() == 3.0, func() -> void: _bot_tell("go again")],
+				# So little that the crew can't get anywhere from there.
+				["the ship to dock at the beacon", func() -> bool: return ship.phase == ShipState.Phase.DOCKED,
+					func() -> void: engines.host_burn(34.0); engines.host_send_fuel()],
 				["all to be towed from the beacon", _bot_all_told.bind("home", 2), func() -> void: get_tree().quit()],
 			]
 		"travel-dry":
 			var ship := ShipState.find(get_tree())
 			var clip := ItemSocket.find(get_tree(), "DocketClip")
+			var terminal := ContractTerminal.find(get_tree())
 			var lever: FlightLever = get_tree().get_first_node_in_group("flight_lever")
 			var to_lever := func() -> void: _bot_look_from(BOT_AT_LEVER, lever)
 			var press := func() -> void: _bot_press("interact", true)
@@ -2569,7 +2574,11 @@ func _bot_steps() -> Array:
 				["the host to be ready again", func() -> bool: return _bot_told("go again") and at_lever.call("Hold E: leave for Beacon 12"), press],
 				["the ship to leave again", func() -> bool: return ship.is_travelling(), let_go],
 				["the ship to arrive", func() -> bool: return ship.phase == ShipState.Phase.ARRIVED, func() -> void: _bot_look_from(BOT_AT_DESK, clip)],
-				["the docket in reach", _bot_aims_at_docket, _interact],
+				["the ship to dock, with the docket in reach", func() -> bool:
+					return ship.phase == ShipState.Phase.DOCKED and _bot_aims_at_docket(), _interact],
+				["the docket in hand", func() -> bool: return held_item() is Docket,
+					func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)],
+				["the terminal to take the docket", _bot_can_hand_in, _interact],
 				["the ship to be parked there", func() -> bool: return ship.phase == ShipState.Phase.PARKED and ship.place == "beacon", to_lever],
 				["a tow on offer", at_lever.bind("Hold E: call a tow to Berth 9"), press],
 				["the second tow", func() -> bool: return ship.place == "berth", func() -> void: let_go.call(); _bot_tell("home")],
@@ -2606,7 +2615,7 @@ func _bot_steps() -> Array:
 		"knocks", "knocks-late":
 			var ship := ShipState.find(get_tree())
 			var knocks := RockKnocks.find(get_tree())
-			var rest := ["things at rest after arriving", func() -> bool: return ship.phase == ShipState.Phase.ARRIVED and _bot_waited > 5.0,
+			var rest := ["things at rest after arriving", func() -> bool: return ship.has_arrived() and _bot_waited > 5.0,
 				func() -> void: _bot_tell("rest")]
 			if bot_script == "knocks-late":
 				return [
@@ -2756,6 +2765,11 @@ func _bot_aims_at_docket() -> bool:
 func _bot_can_step_up() -> bool:
 	var terminal := ContractTerminal.find(get_tree())
 	return terminal.can_interact() and _bot_aims_at(terminal)
+
+
+## Whether E puts the docket in this player's hand into the terminal, for the pay.
+func _bot_can_hand_in() -> bool:
+	return _bot_aims_at(ContractTerminal.find(get_tree())) and hud_state().hint == "E: hand in the docket to get paid"
 
 
 func _bot_is_user() -> bool:

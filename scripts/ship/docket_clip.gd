@@ -7,10 +7,11 @@ extends ItemSocket
 ## A docket only goes on by hand. Other sockets catch what drifts close, but that would
 ## take a job nobody meant to take, or take one back as soon as it's given up.
 ##
-## It's locked while the ship is on its way (ShipState), so a trip always has its job.
+## It's locked from when the ship leaves until it has docked (ShipState), so a trip always
+## has its job. Then the docket comes off to be paid for (DocketSlot).
 
 const BOARD := Vector2(0.28, 0.34)
-const LOCKED := "The docket is locked until the ship arrives"
+const LOCKED := "The docket is locked until the ship has docked"
 
 
 func _ready() -> void:
@@ -25,15 +26,16 @@ func _ready() -> void:
 	add_child(ShipKit.lettering("Clip docket\nhere", ShipKit.at(0, -0.01, 0.0095), Vector2(0.2, 0.034), "pale", 700))
 
 
-## Only for a contract that's still on offer.
+## Only for a contract that's still on offer, while the ship is parked.
 func accepts(item: Item) -> bool:
 	var board := ContractBoard.find(get_tree())
-	return item is Docket and board != null and item.contract_id in board.state.offers
+	return item is Docket and board != null and item.contract_id in board.state.offers \
+		and ShipState.find(get_tree()).phase == ShipState.Phase.PARKED
 
 
 func is_locked() -> bool:
 	var ship := ShipState.find(get_tree())
-	return ship != null and ship.is_travelling()
+	return ship != null and ship.phase in [ShipState.Phase.TRAVELLING, ShipState.Phase.ARRIVED]
 
 
 func interact_hint() -> String:
@@ -45,4 +47,7 @@ func insert_hint(_item: Item) -> String:
 
 
 func take_hint(_item: Item) -> String:
-	return LOCKED if is_locked() else "take the docket off to give up the job"
+	if is_locked():
+		return LOCKED
+	return "take the docket off to get paid for it" if ShipState.find(get_tree()).phase == ShipState.Phase.DOCKED \
+		else "take the docket off to give up the job"

@@ -405,7 +405,7 @@ func _moving() -> void:
 
 ## A new course starts where the ship is, and the book is open there.
 func _arrived() -> void:
-	await _until(func() -> bool: return _ship.phase == 2 and _course() == "depot", "to arrive at the depot, with a new course")
+	await _until(func() -> bool: return _ship.has_arrived() and _course() == "depot", "to arrive at the depot, with a new course")
 	await _shows("No course yet")
 	await _until(func() -> bool: return _player._bot_named("CodeBook1").page == "depot", "the book's page for the depot")
 

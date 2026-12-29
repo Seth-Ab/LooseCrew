@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ship/contract_terminal.gd" id="1_terminal"]
 [ext_resource type="Script" path="res://scripts/ship/contract_screen.gd" id="2_screen"]
 [ext_resource type="Shader" path="res://scripts/ship/contract_screen.gdshader" id="3_tube"]
-[ext_resource type="Script" path="res://scripts/systems/item_socket.gd" id="4_socket"]
+[ext_resource type="Script" path="res://scripts/ship/docket_slot.gd" id="4_socket"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_case"]
 size = Vector3(1.5, 1.24, 0.5)

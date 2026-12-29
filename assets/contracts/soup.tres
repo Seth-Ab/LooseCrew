@@ -10,6 +10,7 @@ title = "One last dinner service"
 client_line = "You kept my mug on the shelf."
 place = "relay"
 pay_note = "pays in soup"
+actual_pay = 250
 danger = 1
 awkwardness = 2
 handling_minutes = 12.0
