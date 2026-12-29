@@ -10,8 +10,9 @@ extends Node
 
 ## The funds changed, on every peer.
 signal changed
-## The crew was paid this much for a contract, on every peer.
-signal paid(contract_id: String, amount: int)
+## The crew was paid this much for a contract, on every peer. `line` is what the customer
+## has to say about it, or "".
+signal paid(contract_id: String, amount: int, line: String)
 
 ## Replicated from the host. In credits, never below 0.
 var funds := 0
@@ -32,9 +33,16 @@ static func find(tree: SceneTree) -> CrewFunds:
 
 
 ## What a finished contract pays. Everything that lowers or raises a payout goes here and
-## nowhere else.
+## nowhere else. Only the host knows how the job went (ContractEvents), so ask it there.
 func payout_for(def: ContractDef) -> int:
-	return maxi(def.full_pay(), 0)
+	var script := _script_of(def.id)
+	return maxi(roundi(def.full_pay() * (script.pay_share if script else 1.0)), 0)
+
+
+## Host only: the script of the job the crew is on, if it's this one and has one.
+func _script_of(contract_id: String) -> ContractScript:
+	var events := ContractEvents.find(get_tree())
+	return events.running if events and contract_id == ContractBoard.find(get_tree()).state.taken else null
 
 
 # --- Host --------------------------------------------------------------------------
@@ -49,7 +57,8 @@ func host_pay_out(contract_id: String) -> bool:
 			or contract_id != board.state.taken:
 		return false
 	var amount := payout_for(board.contract(contract_id))
-	_apply_payout.rpc(contract_id, amount, funds + amount)
+	var script := _script_of(contract_id)
+	_apply_payout.rpc(contract_id, amount, funds + amount, script.pay_line if script else "")
 	board.host_finish()
 	return true
 
@@ -95,10 +104,10 @@ func _apply_funds(to: int) -> void:
 
 
 @rpc("authority", "call_local", "reliable")
-func _apply_payout(contract_id: String, amount: int, to: int) -> void:
+func _apply_payout(contract_id: String, amount: int, to: int, line: String) -> void:
 	_set_funds(to)
 	print("[funds] paid %d cr for %s, %d cr in all" % [amount, contract_id, funds])
-	paid.emit(contract_id, amount)
+	paid.emit(contract_id, amount, line)
 
 
 func _set_funds(to: int) -> void:

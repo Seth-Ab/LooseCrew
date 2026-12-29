@@ -119,7 +119,7 @@ start_all() {  # starts each of them as soon as it can, in any order
 LEFT=()
 run host "$PORT" --host --bot-travel-host --contracts=seeds,inspector,goats --travel-scale=50 --fuel=25 --knocks=1,1,1
 run fitted "$((PORT + 10))" --host --bot-travel-fitted --contracts=beacon --travel-scale=15 --engine-preset=fitted
-run rocks-host "$((PORT + 5))" --host --bot-knocks-host --contracts=recycler --travel-scale=7.5 --knocks=2,12,3
+run rocks-host "$((PORT + 5))" --host --bot-knocks-host --contracts=recycler --no-contract-scripts --travel-scale=7.5 --knocks=2,12,3
 start_when host "^\[net\] hosting" "hosting" client "$PORT" --join=127.0.0.1 --bot-travel --quit-on-end
 start_when host "^\[ship\] travelling .* speed 0\.0000" "the ship stopped on its way" late "$PORT" --join=127.0.0.1 --bot-travel-late --quit-on-end
 start_when host "^\[ship\] docked" "the ship docked" after "$PORT" --join=127.0.0.1 --bot-travel-after --quit-on-end

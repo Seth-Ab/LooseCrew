@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/rinse_cradle.gd" id="1_cradle"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cradle"]
+size = Vector3(0.5, 0.1, 0.34)
+
+[node name="RinseCradle" type="StaticBody3D"]
+script = ExtResource("1_cradle")
+accepted_type = &"recycler_cartridge"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.05, 0)
+shape = SubResource("BoxShape3D_cradle")
+
+[node name="Mount" type="Marker3D" parent="."]
+position = Vector3(0.02, 0.17, 0)
+rotation_degrees = Vector3(0, 0, 90)
+
+[node name="Lamp" type="MeshInstance3D" parent="."]
+visible = false
+
+[node name="Label" type="Label3D" parent="."]
+visible = false

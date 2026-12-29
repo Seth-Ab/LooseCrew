@@ -2,25 +2,79 @@ class_name RecyclerCartridge
 extends Item
 ## A cartridge for the oxygen recycler. The recycler works only while a fresh
 ## cartridge sits in its socket. A failure spends the fitted cartridge, so the
-## repair is to take the spent one out and fit a spare.
+## repair is to take the spent one out and fit a spare. With no fresh spare, a spent
+## one can be made fresh by hand at the rinse pump in the galley (RinsePump), which takes
+## RINSES strokes and so a good deal longer than a swap.
 ##
-## `spent` is host-owned. It is spawn-synced for late joiners and changes go
-## out as a reliable RPC.
+## `spent` and `rinsed` are host-owned. They are spawn-synced for late joiners and changes
+## go out as a reliable RPC. So is `customers`, for the one that a contract delivers.
+
+const RINSES := 10
 
 var spent := false
+## How many strokes of the pump a spent one has had.
+var rinsed := 0
+## Whether it belongs to a customer. It comes in a Crate.
+var customers := false
+
+
+func _ready() -> void:
+	super()
+	_show_owner()
 
 
 func detail() -> String:
-	return "spent" if spent else "fresh"
+	if not spent:
+		return "fresh"
+	return "spent" if rinsed == 0 else "spent, rinsed %d of %d" % [rinsed, RINSES]
+
+
+func hold_hint() -> String:
+	return super() + (" · spent: rinse it at the utility room's pump" if spent else "")
 
 
 ## Host only.
 func host_set_spent(value: bool) -> void:
-	if value != spent:
-		_apply_spent.rpc(value)
+	if value != spent or rinsed != 0:
+		_apply_spent.rpc(value, 0)
+
+
+## Host only. One stroke of the pump.
+func host_rinse() -> void:
+	if spent:
+		_apply_spent.rpc(rinsed + 1 < RINSES, (rinsed + 1) % RINSES)
+
+
+## Host only. The customer's cartridge is the crew's from now on.
+func host_make_ours() -> void:
+	_apply_ours.rpc()
 
 
 @rpc("authority", "call_local", "reliable")
-func _apply_spent(value: bool) -> void:
+func _apply_spent(value: bool, p_rinsed: int) -> void:
 	spent = value
+	rinsed = p_rinsed
 	print("[item] %s -> %s" % [name, detail()])
+
+
+@rpc("authority", "call_local", "reliable")
+func _apply_ours() -> void:
+	customers = false
+	_show_owner()
+	print("[item] %s is ours" % name)
+
+
+## A customer's has a pale shell, so nobody takes it for the ship's own.
+func _show_owner() -> void:
+	display_name = "Customer's cartridge" if customers else "Cartridge"
+	var shell: MeshInstance3D = $Shell
+	shell.material_override = CrewMesh.material(ShipKit.color("pale")) if customers else null
+
+
+func _update_visuals() -> void:
+	super()
+	# In its crate the crate's label says it all, and a sealed crate hides it.
+	var crate := ItemSocket.find(get_tree(), socket_name()) as CrateSocket if state() == State.SECURED else null
+	if crate:
+		_label.visible = false
+		visible = not crate.is_locked()

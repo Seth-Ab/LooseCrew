@@ -40,8 +40,8 @@ func is_failed() -> bool:
 	return not working
 
 
-## Host only. Fail the recycler by spending the fitted cartridge. Used by the
-## debug trigger (F6, --fail-recycler) until contracts script incidents in M3.
+## Host only. Fail the recycler by spending the fitted cartridge. Used by a
+## contract's script (ContractScript) and the debug trigger (F6, --fail-recycler).
 func host_fail() -> void:
 	if not multiplayer.is_server():
 		return

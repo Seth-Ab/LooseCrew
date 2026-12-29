@@ -254,8 +254,8 @@ func _set_state(p_user: int, p_page: String) -> void:
 	page = p_page
 
 
-func _on_paid(contract_id: String, amount: int) -> void:
-	_paid = {"title": ContractBoard.find(get_tree()).contract(contract_id).title, "amount": amount}
+func _on_paid(contract_id: String, amount: int, line := "") -> void:
+	_paid = {"title": ContractBoard.find(get_tree()).contract(contract_id).title, "amount": amount, "line": line}
 	_paid_ms = Time.get_ticks_msec()
 	_pull_lever(true)
 
