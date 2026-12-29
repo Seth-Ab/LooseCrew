@@ -2,7 +2,8 @@ class_name Player
 extends CharacterBody3D
 ## First-person crew member. The owning peer simulates its own movement, look
 ## and reach, and the Synchronizer replicates the result. Other peers smooth
-## toward the replicated samples.
+## toward the replicated samples, and carry on along the last one's velocity while
+## none come (_expected_position()).
 ##
 ## Controls:
 ##   Gravity on:  WASD walk, Space jump. Grip (LMB) works on rails only, so
@@ -177,7 +178,13 @@ const BLACKOUT_FADE_S := 1.0
 const TAP_MS := 400
 const REMOTE_SMOOTHING := 15.0
 const REMOTE_SNAP_DISTANCE := 3.0
-## How fast a crewmate eases to where they really are after a grab or a release (1/s).
+## When no position comes, a crewmate is drawn moving on at their last velocity for this
+## long, then stops.
+const REMOTE_CARRY_S := 0.4
+## A new position further than this from where they're drawn is eased to, not rushed to.
+const REMOTE_EASE_DISTANCE := 0.25
+## How fast a crewmate eases to where they really are after a grab, a release or a gap
+## in the positions (1/s).
 const SLIP_EASE := 3.0
 ## Hide a crewmate whose head is closer to the camera than this, so it doesn't
 ## fill the view (players don't collide).
@@ -202,6 +209,9 @@ const BOT_AT_DESK := Vector3(0.4, 0.05, -11.75)
 const BOT_AT_LEVER := Vector3(-0.4, 0.05, -11.75)
 ## How long a waiting bot step waits before the bot gives up, says so and quits.
 const BOT_WAIT_LIMIT_S := 30.0
+## The "pace" bot asks for a new suit number this often (s), and walks a lap in this many.
+const PACE_ASK_S := 0.5
+const PACE_LAP := 11
 
 ## When true, the local player walks in a circle by itself. Set by the --bot
 ## flag for headless smoke tests.
@@ -250,6 +260,8 @@ var bot := false
 ##             quits (host, for tools/engine_test.sh).
 ##   "mantle": climbs onto the test room's upper deck three times, then quits
 ##             (client, for tools/mantle_test.sh).
+##   "pace":   walks the length of the test room into its far wall, over and over, and
+##             changes its suit number every PACE_ASK_S (client, for tools/gaps_test.sh).
 ##   "upgrades": tries to fit an upgrade itself, which only the host can
 ##             (client, for tools/upgrades_test.sh).
 ##   "upgrades-host": fits and removes upgrades, tries what it can't, then
@@ -276,7 +288,10 @@ var input_locked := false:
 		_throw_charge = -1.0
 
 # Replicated by the Synchronizer from the owning peer.
-var sync_position := Vector3.ZERO
+var sync_position := Vector3.ZERO:
+	set(value):
+		sync_position = value
+		_sample_ms = Time.get_ticks_msec()
 var sync_velocity := Vector3.ZERO
 var sync_yaw := 0.0
 ## The head's rotation relative to the body: the look pitch, or with a jetpack
@@ -360,10 +375,13 @@ var _head_rest := Vector3.ZERO
 var _view := TickSmoother.new()
 var _grip_view := TickSmoother.new()
 # Crewmates: where they're drawn, from the player they follow (a peer id) or, with 0, in
-# the ship. _slip is what's left of the jump when that changed, and eases away.
+# the ship. _slip is what's left of the jump when that changed, or after positions stopped
+# coming for a while, and eases away.
 var _placed := Vector3.ZERO
 var _placed_by := 0
 var _slip := Vector3.ZERO
+var _sample_ms := 0  # When sync_position last came.
+var _carrying := false  # Still moving on, as _expected_position() sees it.
 # The frame update_view() last ran in.
 var _view_frame := -1
 # $Body/Back relative to the visible body, which faces the other way.
@@ -1453,8 +1471,9 @@ func _place_remote(delta: float, blend: float) -> void:
 		if lead and (lead.peer_id() != sync_tow or lead.sync_tow == peer_id()):
 			lead = null
 	var from := Vector3.ZERO
-	var goal := sync_position
-	var speed := sync_velocity
+	var goal := _expected_position()
+	# Not past where they're expected to stop.
+	var speed := sync_velocity if _carrying else Vector3.ZERO
 	if lead:
 		lead.update_view(delta)
 		from = lead.drawn_position()
@@ -1470,10 +1489,44 @@ func _place_remote(delta: float, blend: float) -> void:
 	elif _placed.distance_to(goal) > REMOTE_SNAP_DISTANCE:
 		_placed = goal
 		_slip = Vector3.ZERO
+	elif not lead and _placed.distance_to(goal) > REMOTE_EASE_DISTANCE:
+		_slip += _placed - goal
+		_placed = goal
 	else:
 		_placed = (_placed + speed * delta).lerp(goal, blend)
 	_slip *= exp(-SLIP_EASE * delta)
+	if not lead:
+		_slip *= _free_share(_placed, _slip)  # Not into a wall they've stopped at.
 	global_position = from + _placed + _slip
+
+
+## Where a crewmate should be by now: their last replicated position, carried on along
+## their velocity for as long as it's been, up to REMOTE_CARRY_S or the first wall.
+## Positions are sent unreliably, so some never come, whatever the transport.
+func _expected_position() -> Vector3:
+	var age := (Time.get_ticks_msec() - _sample_ms) / 1000.0
+	var move := sync_velocity * minf(age, REMOTE_CARRY_S)
+	_carrying = age < REMOTE_CARRY_S
+	var free := _free_share(sync_position, move)
+	if free < 1.0:
+		_carrying = false
+	return sync_position + move * free
+
+
+## How much of `move` a body with its feet at `from` can make before it meets the ship, 0 to 1.
+func _free_share(from: Vector3, move: Vector3) -> float:
+	if move.length() < 0.01:
+		return 1.0
+	# A bit thinner than the body, so the floor and the walls it touches don't stop it.
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.3
+	shape.height = 1.7
+	var params := PhysicsShapeQueryParameters3D.new()
+	params.shape = shape
+	params.transform = Transform3D(Basis.IDENTITY, from + Vector3.UP * 0.9)
+	params.motion = move
+	params.collision_mask = LAYER_WORLD
+	return get_world_3d().direct_space_state.cast_motion(params)[0]
 
 
 ## Shifts the head to where the body is between the last two physics ticks.
@@ -1717,6 +1770,16 @@ func _bot_steps() -> Array:
 				[5.8, climb], [7.2, stop],
 				[9.2, func() -> void: get_tree().quit()],
 			]
+		"pace":
+			var steps: Array = []
+			for i in CrewLook.MAX_NUMBER:
+				steps.append([1.0 + i * PACE_ASK_S, func() -> void:
+					if i % PACE_LAP == 0:
+						_bot_aim(Vector3(-5.0, 0.05, 0.0), -PI / 2.0)
+						_bot_move = Vector2(0, -1)
+					# A reliable request, which tells the host how long it took to come.
+					request_look(CrewLook.mine.merged({"number": i + 1}, true))])
+			return steps
 		"holder":
 			return [
 				[3.0, func() -> void: _bot_teleport(_bot_item().global_position + Vector3(0, -1.0, 1.0))],
