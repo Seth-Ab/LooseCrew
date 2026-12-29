@@ -7,8 +7,8 @@
 #   session  tools/doors_test_session.gd, with gravity on and then off: a door that opens by
 #            itself does for a client and closes behind it, on every peer. One that's worked
 #            by hand stops whoever walks into it, opens with a tank in hand, and stays as it
-#            was left. No door closes on a player, a crate, a hose or the hook's line in it,
-#            and closed ones stop a thrown crate. A hand on a door that opens doesn't stay in the air. A late
+#            was left. No door closes on a player, a tank, a hose or the hook's line in it,
+#            and closed ones stop a thrown tank. A hand on a door that opens doesn't stay in the air. A late
 #            joiner has the same doors open from the start.
 #
 # Pass --latency=MS to run the session with simulated delay. Uses PORT.

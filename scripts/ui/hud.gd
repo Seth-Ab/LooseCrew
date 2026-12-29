@@ -38,6 +38,8 @@ func _process(_delta: float) -> void:
 func _show_air(player: Player) -> void:
 	var air := LifeSupport.find(get_tree())
 	_air.visible = air != null
+	if air:
+		_fade_text.text = "You ran out of air and blacked out.\nWaking up %s..." % air.wake_place
 	if air == null:
 		return
 	var status := air.breathing_of(player.peer_id())

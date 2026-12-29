@@ -9,7 +9,7 @@ extends Node
 ## Breathing: a player breathes cabin air while there is any. Once it's gone
 ## they breathe from the air tank on their back, and with no tank (or an empty
 ## one) they hold their breath for BREATH_HOLD_S. Then they black out: the
-## screen fades, they drop what's in their hand, and they wake on the bridge
+## screen fades, they drop what's in their hand, and they wake at a respawn point
 ## with a fresh breath. The worn tank stays on. Nothing else is lost.
 ##
 ## Replication: the host sends the cabin level, its rate and every player's
@@ -44,6 +44,8 @@ static var time_scale := 1.0
 
 ## A node whose Marker3D children are where blacked-out players wake up.
 @export var respawn_points: NodePath
+## Where that is, for the words on the black screen.
+@export var wake_place := "on the bridge"
 
 ## Host: authoritative. Clients: the last sample (see cabin_air_now()).
 var cabin_air := 1.0

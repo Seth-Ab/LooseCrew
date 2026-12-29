@@ -18,6 +18,8 @@ extends MeshInstance3D
 ## Comfort: MAX_FLOW caps how fast the stars go whatever the speed, so no star comes
 ## and goes in less than 5 s. Nothing moves sideways as a whole, which would look like
 ## the room turning.
+##
+## Another ship's window extends this with its own panes and eye (v2_window.gd).
 
 const EYE := Vector3(0, 1.6, -11.2)
 const PICTURE_Z := -13.775
@@ -47,6 +49,11 @@ var travel := 0.0
 ## 0 with the planet in its place, 1 with it out of the window.
 var planet_away := 0.0
 
+## Where the picture looks flat from, how far away it is, and where its middle is.
+var eye := EYE
+var picture_z := PICTURE_Z
+var middle := MIDDLE
+
 var _from_flow := 0.0
 var _eased_s := EASE_S
 
@@ -54,13 +61,12 @@ var _eased_s := EASE_S
 func _ready() -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in Wheelhouse.ACROSS.size() - 1:
-		var corners := Wheelhouse.pane(i)
-		tool.set_normal(-Wheelhouse.pane_out(i))
+	for corners in _panes():
+		tool.set_normal((corners[1] - corners[0]).cross(corners[2] - corners[0]).normalized())
 		# Godot's front faces go clockwise.
 		corners.reverse()
 		for corner in corners:
-			var nearness := (corner.z - EYE.z) / (PICTURE_Z - EYE.z)
+			var nearness := (corner.z - eye.z) / (picture_z - eye.z)
 			tool.set_uv(picture_at(corner) * nearness)
 			tool.set_uv2(Vector2(nearness, 0))
 			tool.add_vertex(corner)
@@ -73,10 +79,18 @@ func _ready() -> void:
 		sky.set_shader_parameter("planet_out", PLANET_OUT)
 
 
+## Each pane's two triangles, counterclockwise as seen from the room.
+func _panes() -> Array[PackedVector3Array]:
+	var out: Array[PackedVector3Array] = []
+	for i in Wheelhouse.ACROSS.size() - 1:
+		out.append(Wheelhouse.pane(i))
+	return out
+
+
 ## The place on the picture that shows at a point on the glass.
-static func picture_at(point: Vector3) -> Vector2:
-	var seen := EYE + (point - EYE) * ((PICTURE_Z - EYE.z) / (point.z - EYE.z))
-	return Vector2(seen.x - MIDDLE.x, MIDDLE.y - seen.y)
+func picture_at(point: Vector3) -> Vector2:
+	var seen := eye + (point - eye) * ((picture_z - eye.z) / (point.z - eye.z))
+	return Vector2(seen.x - middle.x, middle.y - seen.y)
 
 
 func _process(delta: float) -> void:

@@ -11,7 +11,7 @@
 #            tools/v2_test_walk.gd: the host's player walks through every doorway of each
 #            deck and back, round both loops both ways, up and down the three ladders, and
 #            into the pit and out, and never leaves the ship.
-#   session  tools/v2_test_session.gd: a client breaks a crate's seal, takes a tank and turns
+#   session  tools/v2_test_session.gd: a client shuts off a thruster, takes a tank and turns
 #            gravity off, and a late joiner sees it. In the end all three have the same ship,
 #            and the same items in the same places.
 #
@@ -102,5 +102,5 @@ fi
 grep -hE "^  [^ ]" "$LOG_DIR"/{rooms,gaps,main,crew,ways}.log || true
 grep -h "^PASS" "$LOG_DIR"/{rooms,gaps,main,crew,ways}.log
 echo "PASS: host, client and late joiner have the same ship and the same items in the same places,"
-echo "      with a crate opened, a tank carried and gravity off and on in between"
+echo "      with a thruster shut off, a tank carried and gravity off and on in between"
 rm -rf "$LOG_DIR"
