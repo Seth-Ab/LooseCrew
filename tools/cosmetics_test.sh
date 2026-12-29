@@ -8,6 +8,8 @@
 # of each kind; every contract pays from a known pool; and the preview scene shows
 # every item and its keys change the state.
 # The clamp lamp is lit only when it's on with no alarm, and has one small light.
+# The ship model uses nothing that draws the real ship, has no light and none of the
+# colors that carry a meaning, and looks the same in every state.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"

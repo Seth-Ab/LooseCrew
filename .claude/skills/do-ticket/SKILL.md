@@ -8,8 +8,9 @@ argument-hint: "<ticket number or issue URL>"
 
 Complete one GitHub issue through a review-ready pull request. The ticket is the scope boundary. A
 `/do-ticket` invocation with a ticket number or URL authorizes repository edits, a dedicated
-branch, commits, a push, and opening a PR for that ticket. It does not authorize merging, closing
-the issue before merge, changing repository settings, or implementing separate dependency tickets.
+branch, commits, a push, opening a PR for that ticket, and marking its issue as active (step 2). It
+does not authorize merging, closing the issue before merge, any other change to the issue, changing
+repository settings, or implementing separate dependency tickets.
 
 ## Optional Herdr Handoff
 
@@ -35,6 +36,10 @@ Before creating a branch:
 
 - Search open and closed PRs for the issue number and title
   (`gh pr list --state all --search "<n> in:body"` and by title). Do not create a duplicate PR.
+- Stop when the ticket is already labeled `active` or assigned to someone other than the user,
+  because somebody is working on it. Report who it's assigned to and any branch, worktree or PR for
+  it. Go on only if the user says to take it over, or this run resumes the user's own unfinished
+  branch for it.
 - Stop without editing code when the ticket has `needs-owner-decision`, an unresolved design
   question, or an open dependency its acceptance criteria need. Report the exact decision or
   dependency.
@@ -48,7 +53,26 @@ Before creating a branch:
 - If the ticket and the repository disagree materially, explain the mismatch and ask, rather than
   silently changing the approved scope.
 
-## 2. Protect Existing Work and Create the Branch
+## 2. Mark the Ticket as Active
+
+Once every check in step 1 has passed, and before creating the branch, take the ticket:
+
+```sh
+gh issue edit <n> --add-label active --add-assignee @me
+```
+
+This tells other people and agents, on any machine, that the ticket is taken. Inside Herdr the
+delegated worker does this, not the coordinator. If the command fails, say so in the report and
+carry on. Don't create the label or change any other.
+
+- **Leave it on once the PR is open.** Merging closes the issue, and the label means nothing on a
+  closed one.
+- **Take it off when the run ends without a PR** and nobody is going on with it:
+  `gh issue edit <n> --remove-label active`, plus `--remove-assignee @me` if this run added it.
+  Leave it on while waiting for the owner's answer to a question. Either way, say in the report
+  whether the ticket is still marked.
+
+## 3. Protect Existing Work and Create the Branch
 
 Inspect `git status --short`, the current branch and `git worktree list`. Never discard, reset,
 stash, stage or commit unrelated work.
@@ -67,7 +91,7 @@ worktree has no `.godot/` cache, so run `godot --headless --path . --import` in 
 else. If a safe branch or worktree can't be made, stop and report. Never force-push or reuse an
 unrelated branch. If the branch already exists, inspect it before deciding whether to resume it.
 
-## 3. Re-establish Context
+## 4. Re-establish Context
 
 On the ticket branch, read:
 
@@ -80,7 +104,7 @@ On the ticket branch, read:
 Turn every acceptance criterion into an implementation and verification checklist. Keep other
 tickets out of scope unless the user explicitly authorizes them too.
 
-## 4. Implement the Approved Scope
+## 5. Implement the Approved Scope
 
 Make the smallest coherent change that meets every acceptance criterion and every rule in
 `CLAUDE.md`. Include the work the ticket inherently needs: scripts, scenes, item registration
@@ -104,9 +128,9 @@ Make the smallest coherent change that meets every acceptance criterion and ever
 Visible or felt changes (HUD, the bridge console, movement feel, scene layout) can't be fully
 judged headless. Say in the PR exactly what a manual `tools/run_two.sh` check or the next playtest
 should look at. If you capture screenshots (for example from a windowed run), publish them as
-described in step 7; never commit them to the ticket branch.
+described in step 8; never commit them to the ticket branch.
 
-## 5. Verify Before Committing
+## 6. Verify Before Committing
 
 Run focused tests while developing, then the full gate:
 
@@ -133,7 +157,7 @@ Before committing, read `git diff`, run `git diff --check` and `git status --sho
 changed file belongs to the ticket and that no `.godot/` cache, logs or other local files are
 included. Commit the settings Godot writes into `project.godot` only when the ticket caused them.
 
-## 6. Commit and Push
+## 7. Commit and Push
 
 Stage only the intended paths and review the staged diff. Commit messages use
 `<Area>: <what changed>` from `CLAUDE.md` (Area is a milestone such as `M3`, or `Docs`, `Tools`,
@@ -144,7 +168,7 @@ session gives.
 Push with `git push -u origin <branch>`. Never force-push unless the user separately authorizes it
 after the exact reason is explained.
 
-## 7. Open and Validate the Pull Request
+## 8. Open and Validate the Pull Request
 
 Read `.github/pull_request_template.md` and open a PR against `main` with
 `gh pr create --base main --title "<Area>: <what changed>" --body-file <scratchpad file>`. Fill in
@@ -205,7 +229,7 @@ body and issue link. If the repository has checks (`gh pr checks`), watch them; 
 because of the change, fix it on the same branch, rerun the local tests, commit, push and check
 again. Stop and report when a failure needs owner input. Do not merge the PR.
 
-## 8. Report
+## 9. Report
 
 Report the ticket URL, branch, commit hash or hashes, PR URL, the test results, check state, and
 anything a reviewer or the next playtest should look at. Say whether the working tree is clean.
