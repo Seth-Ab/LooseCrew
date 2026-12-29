@@ -16,9 +16,8 @@ extends Node
 ## breathing status (source and seconds left) as a reliable RPC whenever the
 ## rate or anyone's source changes, once a second besides, and to a peer as
 ## soon as it joins. Clients extrapolate between updates: the cabin level along
-## its rate, and seconds left down by the time passed. (Not unreliable: ENet's
-## throttle can drop unreliable packets for seconds, as it does right after a
-## connection, and a frozen countdown on the bridge would mislead the crew.)
+## its rate, and seconds left down by the time passed. (Not unreliable: those
+## packets can be lost, and a frozen countdown on the bridge would mislead the crew.)
 ## Blackouts go out as reliable RPCs too. Air tank levels travel with the
 ## tanks (see AirTank).
 

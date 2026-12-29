@@ -40,6 +40,7 @@ Closes #
 | `tools/movement_test.sh` | | n/a |
 | `tools/mantle_test.sh` | | |
 | `tools/grab_test.sh` | | |
+| `tools/gaps_test.sh` | | |
 | `tools/session_test.sh` | | |
 | `tools/emergency_test.sh` | | |
 | `tools/gravity_test.sh` | | |
