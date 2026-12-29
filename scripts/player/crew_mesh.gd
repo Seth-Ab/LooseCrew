@@ -26,10 +26,14 @@ class Builder:
 		var indices := PackedInt32Array()
 		## One per vertex, or empty if every shape was left white.
 		var colors := PackedColorArray()
+		## The same for shapes that come with texture coordinates.
+		var uvs := PackedVector2Array()
+		var uv2s := PackedVector2Array()
 
 	var _surfaces := {}
 
-	## `color` is per vertex, for materials that take their color from it.
+	## `color` is per vertex, for materials that take their color from it. A shape may
+	## have UV and UV2 after its indices. Shapes that don't get zeros.
 	func add(material: Material, shape: Array, at := Transform3D.IDENTITY, color := Color.WHITE) -> void:
 		if not _surfaces.has(material):
 			_surfaces[material] = Surface.new()
@@ -50,6 +54,14 @@ class Builder:
 			for i in range(first - surface.colors.size(), added.size()):
 				added[i] = color
 			surface.colors.append_array(added)
+		if shape.size() > 3 or not surface.uvs.is_empty():
+			surface.uvs.resize(first)
+			surface.uv2s.resize(first)
+			if shape.size() > 3:
+				surface.uvs.append_array(shape[3])
+				surface.uv2s.append_array(shape[4])
+			surface.uvs.resize(surface.vertices.size())
+			surface.uv2s.resize(surface.vertices.size())
 
 	func shape() -> Array:
 		var surface: Surface = _surfaces.values()[0]
@@ -66,6 +78,9 @@ class Builder:
 			arrays[Mesh.ARRAY_INDEX] = surface.indices
 			if not surface.colors.is_empty():
 				arrays[Mesh.ARRAY_COLOR] = surface.colors
+			if not surface.uvs.is_empty():
+				arrays[Mesh.ARRAY_TEX_UV] = surface.uvs
+				arrays[Mesh.ARRAY_TEX_UV2] = surface.uv2s
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 			out.surface_set_material(out.get_surface_count() - 1, material)
 		return out
