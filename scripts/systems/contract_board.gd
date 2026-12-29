@@ -92,19 +92,23 @@ func taken() -> ContractDef:
 
 ## What the ship can do with a contract from where it is now, or during a trip from
 ## where it left: "reach" (a Reach), "route" (see StarMap) and its "parsecs", "stops"
-## (the places it must refuel at), "gas" the trip uses, and "minutes" with handling.
-## With no thrust, gas is 0 and minutes INF. Until there's a chart to choose on, the
-## route is the shortest in reach, or the shortest of all if none is.
+## (the places it must refuel at), "gas" the trip uses, "flying" (its minutes on the way)
+## and "minutes", with handling too. With no thrust, gas is 0 and minutes INF. Until
+## there's a chart to choose on, the route is the shortest in reach, or the shortest of
+## all if none is. For the contract being flown, all but the route is about what's left.
 func check(def: ContractDef) -> Dictionary:
 	var engines := EngineSystem.find(get_tree())
 	var map := ShipState.MAP
 	var ship := ShipState.find(get_tree())
+	if ship.is_travelling() and def.id == ship.contract_id:
+		return _check_rest(def, ship, engines)
 	var routes := map.routes(ship.measured_from(), def.place)
 	var trip := {"reach": Reach.NO_THRUST, "route": routes[0], "parsecs": map.parsecs(routes[0]),
-		"stops": PackedStringArray(), "gas": 0.0, "minutes": INF}
+		"stops": PackedStringArray(), "gas": 0.0, "flying": INF, "minutes": INF}
 	if routes[0].size() == 1:
 		# On the way it has left, but it could still go back.
-		return trip.merged({"reach": Reach.IN_RANGE if ship.is_travelling() else Reach.HERE, "minutes": def.handling_minutes}, true)
+		return trip.merged({"reach": Reach.IN_RANGE if ship.is_travelling() else Reach.HERE,
+			"flying": 0.0, "minutes": def.handling_minutes}, true)
 	if engines == null or engines.thrust() <= 0.0:
 		return trip
 	trip.reach = Reach.TOO_FAR
@@ -117,8 +121,23 @@ func check(def: ContractDef) -> Dictionary:
 			trip.stops = plan.stops
 			break
 	trip.gas = engines.trip_gas(trip.parsecs)
-	trip.minutes = engines.trip_minutes(trip.parsecs) + def.handling_minutes
+	trip.flying = engines.trip_minutes(trip.route)
+	trip.minutes = trip.flying + def.handling_minutes
 	return trip
+
+
+## The rest of the trip the ship is on.
+func _check_rest(def: ContractDef, ship: ShipState, engines: EngineSystem) -> Dictionary:
+	var parsecs := ship.trip_parsecs() - ship.covered_now()
+	var plan := ShipState.MAP.plan(ship.route, engines.fuel_range(), engines.full_range(), ship.covered_now())
+	var reach := Reach.TOO_FAR
+	if engines.thrust() <= 0.0:
+		reach = Reach.NO_THRUST
+	elif plan.reached:
+		reach = Reach.FUEL_STOP if plan.stops else Reach.IN_RANGE
+	var flying := engines.trip_minutes(ship.route, ship.covered_now())
+	return {"reach": reach, "route": ship.route, "parsecs": parsecs, "stops": plan.stops,
+		"gas": engines.trip_gas(parsecs), "flying": flying, "minutes": flying + def.handling_minutes}
 
 
 ## For logs, for example "recycler,goats,window,beacon showing goats taken none:

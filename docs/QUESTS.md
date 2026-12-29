@@ -277,9 +277,9 @@ A pool to build quests from. The more of these exist, the less any quest repeats
 - **No leg longer than 15 minutes** without a stop, a choice or an arrival. The game saves at every stop, so nobody is trapped by a long one.
 - The time includes loading and docking, but not the time between quests.
 
-**Decided:** trips take half the time per parsec, and at least 4 minutes a leg. The game still uses the old formula (2 minutes × distance ÷ thrust), which doesn't fit the lengths above:
+**Decided:** trips take half the time per parsec, and at least 4 minutes a leg. The old formula (2 minutes × distance ÷ thrust) didn't fit the lengths above:
 
-| Trip | Engines | Now | Decided |
+| Trip | Engines | Before | Now |
 | --- | --- | --- | --- |
 | Depot, 6 pc | Day one | 12 min | 6 min |
 | Beacon, 12 pc | Day one | 24 min | 12 min |
@@ -287,7 +287,7 @@ A pool to build quests from. The more of these exist, the less any quest repeats
 | Survey, 60 pc | Two efficient, one refuel | 40 min | 20 min |
 | Depot, 6 pc | All four fitted | 1 min | 4 min, the minimum |
 
-A first rescue that's 24 minutes each way is too long, and the 4-minute minimum leaves every leg room for something to happen. [Issue 43](https://github.com/Seth-Ab/LooseCrew/issues/43) builds this, and the M3 playtest tunes it.
+A first rescue that's 24 minutes each way was too long, and the 4-minute minimum leaves every leg room for something to happen. [Issue 43](https://github.com/Seth-Ab/LooseCrew/issues/43) built this, and the M3 playtest tunes it.
 
 ## When a quest goes wrong
 

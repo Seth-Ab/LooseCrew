@@ -165,18 +165,31 @@ func _check_bridge() -> void:
 		system.working = true
 	air.cabin_air = 0.0
 	var seen := {}
-	for def: Resource in ship.get_node("ContractBoard").catalog():
+	var engines: Node = ship.get_node("EngineSystem")
+	var board: Node = ship.get_node("ContractBoard")
+	for def: Resource in board.catalog():
 		ship_state.contract_id = def.id
 		seen[def.place] = true
 		ship_state.route = ship_state.MAP.routes(ship_state.MAP.start, def.place)[0]
-		for trip: Array in [[1, ship_state.trip_parsecs() / 36000.0, "600:00 LEFT"], [1, 0.0, "STOPPED: NO THRUST"], [2, 0.0, "ARRIVED AT"]]:
+		ship_state._scale = engines.trip_minutes(ship_state.route) / 600.0
+		# The phase, the speed, the gas, whether the thruster is on, and what it should say.
+		for trip: Array in [[1, 0.01, 40.0, true, "600:00 LEFT"], [1, 0.01, 4.0, true, "WON'T REACH"],
+				[1, 0.0, 40.0, false, "STOPPED: NO THRUST"], [1, 0.0, 0.0, true, "STOPPED: NO GAS"],
+				[1, 0.0, 0.0, true, "GAS 0  HOLD LEVER FOR TOW"], [2, 0.0, 40.0, true, "ARRIVED AT"],
+				[0, 0.0, 40.0, true, "RANGE 13.3 PC"], [0, 0.0, 40.0, false, "NO THRUST"], [0, 0.0, 4.0, true, "TOO FAR"]]:
 			ship_state.phase = trip[0]
 			ship_state.speed = trip[1]
+			engines.state.fuel = trip[2]
+			engines.state.bays[0].on = trip[3]
+			board.state = {"offers": [def.id], "showing": def.id, "taken": def.id}
 			console._process(0.0)
-			_check(screen.text.contains(trip[2]) and screen.text.contains(def.place_name().to_upper()),
-				"the console doesn't show \"%s\" for %s" % [trip[2], def.id])
-			_check_fits(screen, panel, desk_top, "on the way to %s, with \"%s\"" % [def.place, trip[2]])
+			_check(screen.text.contains(trip[4]) and screen.text.contains(def.place_name().to_upper()),
+				"the console doesn't show \"%s\" for %s: %s" % [trip[4], def.id, screen.text])
+			_check_fits(screen, panel, desk_top, "on the way to %s, with \"%s\"" % [def.place, trip[4]])
 	_check(seen.size() == load("res://scripts/systems/contract_def.gd").PLACES.size(), "not every place has a contract to check the console with")
+	engines.reset()
+	board.state = board.NOTHING.duplicate(true)
+	ship_state._scale = 1.0
 	ship_state.phase = parked
 	ship_state.contract_id = ""
 	ship_state.route = PackedStringArray()
@@ -222,7 +235,7 @@ func _check_sky(pane: MeshInstance3D) -> void:
 	var sky := pane.material_override as ShaderMaterial
 	var last := 0.0
 	# One scrap thruster, two, fitted-out engines, and trips at 100x and 10000x.
-	for speed: float in [0.0083, 0.0167, 0.108, 10.8, 1080.0]:
+	for speed: float in [0.0167, 0.0333, 0.1, 10.0, 1000.0]:
 		var before: float = pane.travel
 		pane.show_trip(speed, true, 0.1)
 		_check(pane.flow - last < 0.1 * (pane.flow_for(speed) - last), "the stars jump to %.4f parsecs/s" % speed)
@@ -231,7 +244,7 @@ func _check_sky(pane: MeshInstance3D) -> void:
 		_check(pane.flow > last and pane.flow <= pane.MAX_FLOW, "the stars go at %.4f for %.4f parsecs/s, after %.4f" % [pane.flow, speed, last])
 		_check(pane.travel > before and is_equal_approx(sky.get_shader_parameter("travel"), pane.travel), "the picture doesn't move")
 		last = pane.flow
-	_check(pane.flow_for(0.108) > 3.0 * pane.flow_for(0.0083), "fitted-out engines don't look much faster than a scrap thruster")
+	_check(pane.flow_for(0.1) > 2.5 * pane.flow_for(0.0167), "fitted-out engines don't look much faster than a scrap thruster")
 	_check(sky.get_shader_parameter("planet_away") == 1.0, "the planet is in the window during a trip")
 	pane.show_trip(0.0, true, 0.1)
 	_check(pane.flow > 0.9 * last, "the stars stop at once")

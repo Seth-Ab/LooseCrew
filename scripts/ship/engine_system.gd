@@ -2,9 +2,9 @@ class_name EngineSystem
 extends Node
 ## The ship's engines: up to three fuel cells of gas and four thruster bays, each
 ## fed by a hose the crew plugs in by hand. A thruster runs when it's fitted, a hose
-## is in its port, its lever is on and there's gas. Only travelling will use gas
-## (M3), so running with the ship parked costs nothing. A stopped thruster isn't a
-## ship failure: it only shows on the bay's lamp.
+## is in its port, its lever is on and there's gas. Only travelling uses gas
+## (ShipState), so running with the ship parked costs nothing. A stopped thruster isn't
+## a ship failure: it only shows on the bay's lamp.
 ##
 ## Authority: the host owns `state` (the Dictionary EngineView describes) and sends
 ## the whole of it as a reliable RPC on every change, and to a peer when it
@@ -13,6 +13,10 @@ extends Node
 ## from what its ports hold. Every peer draws the hoses where it sees the items, so
 ## the local player's own predicted actions show at once, and a thruster starts
 ## when the host says so.
+##
+## On the way, the host burns gas with every parsec and sends how much is left whenever
+## it sends the trip, at least once a second. Clients count down from there at the ship's
+## speed, but never to nothing: only the host decides that the tank is empty.
 
 ## Everything a thruster does. Gas is per parsec. Placeholder numbers.
 const THRUSTERS := {
@@ -21,10 +25,16 @@ const THRUSTERS := {
 	"efficient": {"gas": 1.2, "thrust": 1.5},
 	"heavy": {"gas": 6.0, "thrust": 5.0},
 }
-## How long a trip takes: this times its parsecs over the thrust, and at least the
-## minimum. Placeholder numbers.
-const MINUTES_PER_PARSEC := 2.0
-const MIN_TRIP_MINUTES := 1.0
+## How long each leg of a trip takes: this times its parsecs over the thrust, and at
+## least the minimum. Placeholder numbers.
+const MINUTES_PER_PARSEC := 1.0
+const MIN_LEG_MINUTES := 4.0
+## Clients: the least gas they count down to, and the longest they count without news.
+const TRACE := 0.01
+const MAX_LEAD_S := 2.0
+## The tanks are drawn in steps of this much gas, because redrawing them every frame
+## would redraw every shadow near them.
+const DRAWN_STEP := 0.5
 
 ## Replicated from the host. See EngineView.
 var state := {}
@@ -36,6 +46,9 @@ var _start_preset := "day-one"
 var _start_fuel := -1.0
 # Host: the session's hoses are in place.
 var _started := false
+# Clients: the gas in the host's last word on it, and when that came.
+var _told_fuel := 0.0
+var _told_ms := 0
 
 @onready var _view: EngineView = get_tree().get_first_node_in_group("engine_view")
 
@@ -80,6 +93,7 @@ func reset() -> void:
 	state = EngineView.PRESETS[_start_preset].duplicate(true)
 	if _start_fuel >= 0.0:
 		state.fuel = minf(_start_fuel, state.cells * EngineView.CELL)
+	_note_fuel()
 	_show()
 
 
@@ -95,11 +109,21 @@ func has_thruster(bay: int) -> bool:
 
 ## Gas used per parsec by everything that's running.
 func gas_per_parsec() -> float:
-	return _total("gas")
+	return _gas_for(range(EngineView.BAYS).filter(is_running))
 
 
 func thrust() -> float:
-	return _total("thrust")
+	var sum := 0.0
+	for i in EngineView.BAYS:
+		if is_running(i):
+			sum += THRUSTERS[state.bays[i].type].thrust
+	return sum
+
+
+## The gas these bays use per parsec together. Every number about gas comes from here,
+## so a bonus or a penalty on a trip's gas (#128) belongs here and nowhere else.
+func _gas_for(bays: Array) -> float:
+	return bays.reduce(func(sum: float, bay: int) -> float: return sum + THRUSTERS[state.bays[bay].type].gas, 0.0)
 
 
 ## How far the gas lasts, in parsecs. 0 when nothing runs.
@@ -114,6 +138,16 @@ func full_range() -> float:
 	return capacity() / use if use > 0.0 else 0.0
 
 
+## How far some gas would last on the one fitted thruster that uses the least, whether
+## it's running or not. 0 if none is fitted.
+func thriftiest_range(gas: float) -> float:
+	var best := 0.0
+	for i in EngineView.BAYS:
+		if has_thruster(i):
+			best = maxf(best, gas / _gas_for([i]))
+	return best
+
+
 ## How much gas the fitted cells hold when full.
 func capacity() -> float:
 	return state.cells * EngineView.CELL
@@ -124,17 +158,24 @@ func trip_gas(parsecs: float) -> float:
 	return parsecs * gas_per_parsec()
 
 
-## How long a trip takes with what's running now. INF when nothing runs.
-func trip_minutes(parsecs: float) -> float:
+## How long one leg takes with what's running now. INF when nothing runs. Every number
+## about time and speed comes from here, so a bonus or a penalty on a trip's time (#128)
+## belongs here and nowhere else.
+func leg_minutes(parsecs: float) -> float:
 	var power := thrust()
-	return maxf(MINUTES_PER_PARSEC * parsecs / power, MIN_TRIP_MINUTES) if power > 0.0 else INF
+	return maxf(MINUTES_PER_PARSEC * parsecs / power, MIN_LEG_MINUTES) if power > 0.0 else INF
 
 
-func _total(what: String) -> float:
+## How long a route on the star map takes with what's running now, or what's left of it
+## after `covered` parsecs. INF when nothing runs.
+func trip_minutes(route: PackedStringArray, covered := 0.0) -> float:
+	if thrust() <= 0.0:
+		return INF
 	var sum := 0.0
-	for i in EngineView.BAYS:
-		if is_running(i):
-			sum += THRUSTERS[state.bays[i].type][what]
+	var ahead := ShipState.MAP.left(route, covered)
+	var legs := ShipState.MAP.legs(route)
+	for i in legs.size():
+		sum += leg_minutes(legs[i].parsecs) * ahead[i] / legs[i].parsecs
 	return sum
 
 
@@ -201,6 +242,22 @@ func host_refuel() -> void:
 	_apply_state.rpc(state)
 
 
+## Host only. Burns the gas for this many parsecs, or for as many as there's gas for, and
+## returns how many that was. It doesn't send it: ShipState calls host_send_fuel().
+func host_burn(parsecs: float) -> float:
+	var far := fuel_range()
+	if far <= parsecs:
+		state.fuel = 0.0
+		return far
+	state.fuel -= trip_gas(parsecs)
+	return parsecs
+
+
+## Host only. Tells everyone how much gas is left.
+func host_send_fuel() -> void:
+	_apply_fuel.rpc(state.fuel)
+
+
 func _physics_process(_delta: float) -> void:
 	if not _started or not multiplayer.is_server() or not Network.is_in_session():
 		return
@@ -251,16 +308,42 @@ func _on_peer_connected(peer_id: int) -> void:
 @rpc("authority", "call_local", "reliable")
 func _apply_state(to: Dictionary) -> void:
 	state = to.duplicate(true)
+	_note_fuel()
 	print("[engine] %s" % describe())
 
 
+@rpc("authority", "reliable")
+func _apply_fuel(fuel: float) -> void:
+	state.fuel = fuel
+	_note_fuel()
+
+
+func _note_fuel() -> void:
+	_told_fuel = state.fuel
+	_told_ms = Time.get_ticks_msec()
+
+
 func _process(_delta: float) -> void:
+	if Network.is_in_session() and not multiplayer.is_server():
+		_count_down()
 	_show()
+
+
+## Clients: the gas now, from the host's last word and the ship's speed since.
+func _count_down() -> void:
+	var ship := ShipState.find(get_tree())
+	if ship == null or ship.speed <= 0.0:
+		state.fuel = _told_fuel
+		return
+	var age: float = (Time.get_ticks_msec() - _told_ms) / 1000.0 + Network.pings_ms.get(1, 0) / 2000.0
+	state.fuel = maxf(_told_fuel - trip_gas(ship.speed * minf(age, MAX_LEAD_S)), minf(_told_fuel, TRACE))
 
 
 ## Draws the replicated state, with each hose where this peer sees its item.
 func _show() -> void:
 	var to := state.duplicate(true)
+	# Any gas at all still shows, because it keeps a thruster running.
+	to.fuel = maxf(floorf(state.fuel / DRAWN_STEP) * DRAWN_STEP, minf(state.fuel, TRACE))
 	var hoses := EngineView.hoses_in(state)
 	if Network.is_in_session():
 		hoses.fill(EngineView.ON_REEL)
