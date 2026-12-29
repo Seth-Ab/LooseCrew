@@ -38,6 +38,19 @@ func host_unload(item: Item) -> void:
 		item.queue_free()
 
 
+## What a save keeps of the script that's running. host_restore() takes it back. The cargo is
+## saved with the other items.
+func saved_state() -> Dictionary:
+	return running.saved_state() if running else {}
+
+
+## Host only, once the board has its job back, which started the script anew.
+func host_restore(saved: Dictionary) -> void:
+	if running and _is_host():
+		running.restore(saved)
+		_on_ship_changed()  # Docked, but the save doesn't say how the job ended.
+
+
 func _is_host() -> bool:
 	return multiplayer.is_server() and Network.is_in_session()
 

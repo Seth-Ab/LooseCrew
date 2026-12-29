@@ -175,7 +175,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - [ ] Resuming a save checks that exactly the locked crew is present.
 - [x] Settings screen with tabs (user and graphics; audio comes with the first sound). Add options as features need them.
 - [ ] Proximity voice chat, positioned at each player's head. Test it under simulated latency.
-- [ ] Save and resume aboard the ship, then pick the next job.
+- [x] Save and resume aboard the ship, then pick the next job.
 
 **Decisions so far** (the owner let #42 start before the M2 playtest):
 
@@ -248,6 +248,10 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - **A player is recognized by a crew id** (#155, decided on 2026-12-28). For now it's a random id made on the first start and kept on that computer in `user://crew_id.txt`, apart from the look and the settings. The Steam account replaces it once Steam is in. Waiting for Steam was the alternative.
 - **Someone who changes computers or loses the file gets a new id, and the Captain can let them take their old place in the crew** (#155), instead of locking them out. That comes with locked saves, so nothing offers it yet.
 - **Only the host learns a player's crew id** (#155), so crewmates can't copy it from each other. The player sends it before the host lets them in, and a second player with one that's already aboard is refused and told why. So someone whose connection just dropped may have to wait until the host notices before coming back. This isn't protection against cheating. `tools/session_test.sh` covers it.
+- **The ship saves itself at every stop** (#156, decided on 2026-12-28): at every arrival (a tow is one too), payout and purchase, and when the Captain leaves while the ship is at a place. Quitting on the way goes back to the last save. Saving at any moment, trips and emergencies included, is a good deal more work.
+- **Secured items come back where they were, and the rest where they start** (#156, decided on 2026-12-28), with their tank levels and rinses. Not exactly where they floated. A cartridge without a free place of its own goes on the spares shelf. The cabin air starts full and gravity on.
+- **The Captain's computer holds the save, so only the Captain can resume it** (#156, decided on 2026-12-28). It keeps everyone who has been aboard, by crew id, each with an empty `owned` and `placed` list for M4's crew rooms. It isn't locked to them yet (#159).
+- **Until the start screen (#157) there's one save, and Host goes on with it** (#156). A damaged one, or one from a newer version, is refused with a reason on the menu, and nothing starts, so it's never overwritten. To start over, remove `crew.save` from the game's data folder. `SaveGame` (`scripts/systems/save_game.gd`) does it, and `tools/save_test.sh` covers it.
 - **Settings belong to the computer, not the crew** (#80). The `Settings` autoload keeps them in `user://settings.json`, apart from the crew look, and nothing about them is sent to other players. Esc opens them in a session, where it used to only free the mouse.
 - **The field of view goes from 70 to 110 degrees** (#94), 80 by default. It stopped at 100 until the crew asked for more in the second playtest on 2026-12-27.
 - **UI scale grows with the window.** 100% covers the same share of any 16:9 window from 1280×720 up, so text no longer shrinks at higher resolutions. It never leaves the menus less room than 853×480, so the biggest scale does less in small windows.
@@ -268,6 +272,17 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 
 **Playtest:** the contract takes about 10–15 minutes, and each of the three outcomes is reachable and makes sense to players.
 
+**First playtest, 2026-12-28** (two players, from hosting to a bought fuel cell). It isn't M3's final one: saving, the start screen, the lobby and voice are still to come.
+
+- The recycler job by the short route took 12 minutes, 7 of them from leaving to getting paid. The crew rinsed both cartridges, and the cabin fell to 18% air.
+- Taking the job, plotting, flying, handing in the docket and the shop all went well.
+- The star chart looks small and cramped: a 3D projection replaces its map (#181). The console's frame and the desk's middle are now the cream of the other screens (#180).
+- Holding E at the rinse pump is dull: it becomes a game of timing (#182).
+- Big rocks should damage the ship (M4, #183). Later, the crew wants places to visit outside the ship, where it delivers, refuels and shops (#184, to decide).
+- Not tried: a second job, so paying for gas on a trip, running dry and the tow, and the first contract's other two endings.
+
+Still to ask:
+
 - Give nobody instructions about the engines. Do new players work out hose, then lever? Do they expect the lever to need turning on after connecting a hose?
 - Do the hoses get in the way in zero-g, or look wrong when their holder is on the far side of the tank?
 - Do players find the settings on Esc? Is the text comfortable at 100%, and do the mouse sensitivity and field of view go far enough both ways?
@@ -281,6 +296,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - Does getting paid feel like a moment? Do players find out without being told that the docket goes back into the terminal, and do others notice the payout? Is 5 s of docking too long or too short?
 - The shop: do players find the terminal's third page by themselves, and do they buy something with their first pay? Is it clear that a new fuel cell comes empty, and that a new thruster needs a hose? Does fitting at once feel cheap? Do they notice paying for gas and tows, are the prices worth thinking about, and does anyone stay broke on purpose because the gas is then free?
 - The first contract: does it take 10 to 15 minutes, and does the crew talk about what to do when the recycler fails? Do they see all three ways out, and is each one worth it? Is about 40 s of rinsing too long, or too easy next to half pay? Do they find the pump, and the crate in the cargo room? Can a crew by the straight route really race on its tanks? Blacking out costs a racing crew nothing but time: is that too kind?
+- Saving: quit at a dock, after a payout and halfway through a trip, and host again. Is the ship what the crew expected each time? Is losing the trip fair, and do they know it before they quit? Air tanks keep their level now, and nothing refills them: do crews run out?
 - Is 9 m of hose enough, and is it clear why a hose left your hand at the end of it?
 - Once the desk and the chart are in: is plotting a course fun, and would it still be the tenth time? Does a leg take under 30 seconds once you know how, and do people talk to each other? Do they find the code book, and does it hide the controls from whoever holds it? Do they compare both ways to the depot before leaving? Is there room for three at the desk, or do the seats get in the way? Do crews tie things down after a rock warning, and does anyone away from the bridge hear of it? Are 20 s enough, are the knocks too many or too weak, and is the shake comfortable?
 

@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/crew_locker.tscn" id="6_locker"]
 [ext_resource type="PackedScene" path="res://scenes/ui/settings_menu.tscn" id="7_settings"]
+[ext_resource type="Script" path="res://scripts/systems/save_game.gd" id="8_save"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -38,3 +39,6 @@ current = true
 [node name="CrewLocker" parent="." instance=ExtResource("6_locker")]
 
 [node name="SettingsMenu" parent="." instance=ExtResource("7_settings")]
+
+[node name="SaveGame" type="Node" parent="."]
+script = ExtResource("8_save")

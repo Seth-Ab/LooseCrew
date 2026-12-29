@@ -14,6 +14,8 @@ signal player_joined(peer_id: int)
 ## Host only: a player left and should be removed.
 signal player_left(peer_id: int)
 signal session_started
+## The session is about to end, and everything is still there. Not when the game quits.
+signal session_ending
 signal session_ended(reason: String)
 
 const DEFAULT_PORT := 24555
@@ -128,6 +130,8 @@ func _apply_latency() -> void:
 
 
 func _end_session(reason: String) -> void:
+	if _in_session:
+		session_ending.emit()
 	if multiplayer.multiplayer_peer:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()

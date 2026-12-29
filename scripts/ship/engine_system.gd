@@ -323,6 +323,22 @@ func host_restore(saved: Dictionary) -> bool:
 	return true
 
 
+## What a save keeps of the thrusters' levers. host_set_levers() takes it back.
+func saved_levers() -> Array:
+	return state.bays.map(func(bay: Dictionary) -> bool: return bay.on)
+
+
+## Host only, once the hoses are where they were: a lever is on if it's on in this list and
+## its hose is in.
+func host_set_levers(on: Array) -> void:
+	if not _started or not multiplayer.is_server() or not Network.is_in_session() or on.size() != EngineView.BAYS:
+		return
+	for i in EngineView.BAYS:
+		state.bays[i].hose = _ports[i].host_occupant() != null
+		state.bays[i].on = state.bays[i].hose and on[i] is bool and on[i]
+	_apply_state.rpc(state)
+
+
 ## Host only. Burns the gas for this many parsecs, or for as many as there's gas for, and
 ## returns how many that was. It doesn't send it: ShipState calls host_send_fuel().
 func host_burn(parsecs: float) -> float:

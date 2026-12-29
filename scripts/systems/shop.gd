@@ -18,6 +18,9 @@ extends Node
 ## Fuel cells also come with an engine preset, so the engines know how many there are.
 const CELLS := {"fuel_cell_2": 2, "fuel_cell_3": 3}
 
+## Host only: someone bought this, and it's fitted.
+signal sold(id: String)
+
 static var _catalog: Array[ShopItem] = []
 
 
@@ -118,4 +121,5 @@ func host_buy(id: String) -> bool:
 		"thruster":
 			if CrewFunds.find(get_tree()).host_spend(it.price):
 				EngineSystem.find(get_tree()).host_fit_thruster(it.part)
+	sold.emit(id)
 	return true
