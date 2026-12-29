@@ -2,8 +2,8 @@ extends SceneTree
 ## Walks the Jerry-Rig v2 with the host's player and real key input, gravity on. Run by
 ## tools/v2_test.sh, once per PART: "main" and "crew" go through every doorway
 ## of a deck and back, and so into every room, and "ways" goes round both loops both ways,
-## up and down the three ladders, and into the pit and out again. Doors that are worked by hand
-## it opens with E on the way in and closes on the way out.
+## up and down the three ladders, and into the pit and out again. It opens each door with E on
+## the way in and closes it on the way out, and opens any other door on its way.
 ##
 ## Where to walk is worked out from the ship itself: a grid of places where the player's
 ## shape fits over a floor. So a moved wall or table needs no change here, and one that
@@ -23,6 +23,7 @@ const LOOPS := {
 	"crew": ["landing", "gallery_port", "crew_aft", "gallery_starboard", "landing"],
 }
 const STUCK_S := 1.5
+const OPEN_FROM := 0.9  # From where the way goes through a door.
 const CLIMB_LIMIT_S := 6.0
 const DROP_FROM := 3.0  # From the core's middle, to walk into the pit from.
 const DEFAULT_PORT := 24880
@@ -107,10 +108,10 @@ func _tour(deck: String) -> void:
 		var sides := _sides_of(door)
 		var only: Array[String] = [door.from, door.to]
 		await _walk(deck, sides[0], name)
-		await _use_door(door, true)
+		await _use_door(_door_in(door), true)
 		await _walk(deck, sides[1], name, only)
 		await _walk(deck, sides[0], name + ", back", only)
-		await _use_door(door, false)
+		await _use_door(_door_in(door), false)
 	var rooms: Array = _layout.rooms().filter(func(room: String) -> bool: return _layout.deck(room) == deck)
 	for room: String in rooms:
 		if not _been.has(room) and not _failed:
@@ -118,13 +119,21 @@ func _tour(deck: String) -> void:
 	print("  %d rooms of the %s deck, through %d doorways and back" % [rooms.size(), deck, doors])
 
 
-## A tap of E on a door for hands: on its leaf to open it, and on the frame to close it.
-func _use_door(door: Dictionary, open: bool) -> void:
-	if door.opens != "hand" or _failed:
+## The door in a doorway, or null.
+func _door_in(door: Dictionary) -> Node3D:
+	for there: Node3D in root.get_node("Main/World/Doors").doors:
+		if there.position.is_equal_approx(_layout.door_place(door).origin):
+			return there
+	return null
+
+
+## A tap of E on a door: on its leaf to open it, and on the frame to close it.
+func _use_door(there: Node3D, open: bool) -> void:
+	if there == null or _failed:
 		return
-	var doors: Node3D = root.get_node("Main/World/Doors")
-	var there: Node3D = doors.doors[doors.number_of(door.from, door.to)]
 	var what := "%s %s" % ["open" if open else "close", there.name]
+	if there.open and open and there.closes_itself:
+		return  # Still open from the way here.
 	if there.open == open:
 		_fail("there was nothing to %s" % what)
 	var face := signf(there.to_local(_player.global_position).z) * 0.18  # This side of the frame.
@@ -297,6 +306,7 @@ func _walk(deck: String, to: Vector2, what: String, only: Array[String] = []) ->
 		return
 	var i := 0
 	var since := 0
+	var shut := _doors_on(path)
 	Input.action_press("move_forward")
 	while i < path.size() and not _failed:
 		var here := _flat(_player.global_position)
@@ -306,6 +316,12 @@ func _walk(deck: String, to: Vector2, what: String, only: Array[String] = []) ->
 			since = 0
 		if i == path.size():
 			break
+		if not shut.is_empty() and here.distance_to(shut[0][1]) < OPEN_FROM:
+			var ahead: Node3D = shut.pop_front()[0]
+			if not ahead.open:
+				Input.action_release("move_forward")
+				await _use_door(ahead, true)
+				Input.action_press("move_forward")
 		_face(here.direction_to(_flat(path[i])))
 		var before := _player.global_position
 		await physics_frame
@@ -318,6 +334,18 @@ func _walk(deck: String, to: Vector2, what: String, only: Array[String] = []) ->
 	Input.action_release("move_forward")
 	for tick in 8:
 		await physics_frame
+
+
+## The doors that a way goes through, in order, each with where.
+func _doors_on(path: PackedVector3Array) -> Array[Array]:
+	var out: Array[Array] = []
+	for i in range(1, path.size()):
+		for door: Node3D in root.get_node("Main/World/Doors").doors:
+			var a := door.to_local(path[i - 1])
+			var b := door.to_local(path[i])
+			if (a.z < 0.0) != (b.z < 0.0) and absf(a.y) < 1.0 and absf(a.x) < door.width / 2.0:
+				out.append([door, _flat(path[i])])
+	return out
 
 
 ## _walk(), or straight there when that's on a slope where the grid has no places.
