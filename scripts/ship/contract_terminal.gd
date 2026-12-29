@@ -2,9 +2,10 @@ class_name ContractTerminal
 extends StaticBody3D
 ## The contract terminal on the bridge: a cabinet whose screen shows the offers on
 ## the ContractBoard, one on a map or all in a list. E steps up to it. Then A/D show
-## the previous or next offer, W/S the map or the list, and a tap of E steps away
+## the previous or next offer, W/S go through the pages, and a tap of E steps away
 ## (Player reads those keys). One player uses it at a time, and everyone sees the
-## same offer and page.
+## same offer and page. The third page is the Shop: A/D go through what's for sale where
+## the ship is, and the lever buys it.
 ##
 ## Holding E pulls the lever, which prints a paper docket for the offer into the slot.
 ## Clipping that to the pilot's desk is what takes the contract (Docket, DocketClip). Once
@@ -24,7 +25,7 @@ extends StaticBody3D
 ## Host only: print a docket for this contract into the slot (scripts/main.gd does).
 signal printing(contract_id: String, slot: ItemSocket)
 
-const PAGES: Array[String] = ["map", "list"]
+const PAGES: Array[String] = ["map", "list", "shop"]
 ## How far a user's eyes may be from the middle of the screen.
 const REACH := 3.0
 const EYE_HEIGHT := 1.6
@@ -40,6 +41,8 @@ const PAID_MS := 8000
 ## Replicated from the host: the peer using the terminal, or 0, and the page showing.
 var user := 0
 var page := PAGES[0]
+## Replicated too: the id of the ShopItem picked last. See goods_showing().
+var picked := ""
 
 var _shown := {}
 # The last payout, and when this peer heard of it.
@@ -64,7 +67,7 @@ func _ready() -> void:
 	add_child(_lever)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	Network.session_ended.connect(func(_reason: String) -> void:
-		_set_state(0, PAGES[0])
+		_set_state(0, PAGES[0], "")
 		_paid = {})
 	var money := CrewFunds.find(get_tree())
 	if money:
@@ -75,9 +78,18 @@ static func find(tree: SceneTree) -> ContractTerminal:
 	return tree.get_first_node_in_group("contract_terminal") as ContractTerminal
 
 
-## For logs, for example "user 1 page map".
+## For logs, for example "user 1 page map" or "user 1 page shop at gas".
 func describe() -> String:
-	return "user %d page %s" % [user, page]
+	var it := goods_showing() if page == "shop" else null
+	return "user %d page %s" % [user, page] + (" at %s" % it.id if it else "")
+
+
+## What the shop page has picked, on every peer: the first thing for sale here if the one
+## picked last isn't. Null if nothing is.
+func goods_showing() -> ShopItem:
+	var goods := Shop.find(get_tree()).goods()
+	var it := Shop.item(picked)
+	return it if it in goods else (goods[0] if goods else null)
 
 
 # --- For the player ----------------------------------------------------------------
@@ -111,8 +123,8 @@ func _due_docket(player: Player) -> Docket:
 	return docket if docket and slot.accepts(docket) and slot.shown_occupant() == null else null
 
 
-## Asks the host for one thing: "use", "leave", "previous", "next", or a page from
-## PAGES. Safe to call on any peer.
+## Asks the host for one thing: "use", "leave", "previous", "next", "up" or "down" (a page
+## back or on), or a page from PAGES. Safe to call on any peer.
 func request(what: String) -> void:
 	if multiplayer.is_server():
 		_rpc_request(what)
@@ -120,7 +132,23 @@ func request(what: String) -> void:
 		_rpc_request.rpc_id(1, what)
 
 
-## Pulls the lever for the contract this player is looking at. Safe to call on any peer.
+## Pulls the lever for what this player is looking at: a contract, or something to buy.
+func pull() -> void:
+	if page != "shop":
+		request_docket(ContractBoard.find(get_tree()).state.showing)
+	elif goods_showing():
+		request_buy(goods_showing().id)
+
+
+## Pulls the lever to buy this. Safe to call on any peer.
+func request_buy(id: String) -> void:
+	if multiplayer.is_server():
+		_rpc_buy(id)
+	else:
+		_rpc_buy.rpc_id(1, id)
+
+
+## Pulls the lever for this contract. Safe to call on any peer.
 func request_docket(contract_id: String) -> void:
 	if multiplayer.is_server():
 		_rpc_docket(contract_id)
@@ -156,12 +184,27 @@ func docket_problem(contract_id: String) -> String:
 
 ## What the HUD says about the lever, to whoever is using the terminal.
 func lever_hint() -> String:
+	if page == "shop":
+		return _buy_hint()
 	var problem := docket_problem(ContractBoard.find(get_tree()).state.showing)
 	if problem != "":
 		return "No docket: %s" % problem
 	if ShipState.find(get_tree()).phase == ShipState.Phase.DOCKED:
 		return "Lost the finished job's docket? Hold E to print it again"
 	return "Hold E to print this job's docket"
+
+
+func _buy_hint() -> String:
+	var it := goods_showing()
+	if it == null:
+		return "Nothing is sold here"
+	var shop := Shop.find(get_tree())
+	var problem := shop.problem(it.id)
+	if problem != "":
+		return "%s: %s" % [it.title, problem]
+	var price := shop.price_of(it)
+	return "Hold E: %s%s for %s" % ["" if it.kind == "gas" else "buy the ", it.title.to_lower(),
+		"%s cr" % ContractDef.money(price) if price > 0 else "free"]
 
 
 # --- Host --------------------------------------------------------------------------
@@ -174,7 +217,7 @@ func _rpc_request(what: String) -> void:
 	var peer := sender if sender != 0 else multiplayer.get_unique_id()
 	if what == "use":
 		if user == 0 and _may_use(peer):
-			_apply_state.rpc(peer, page)
+			_apply_state.rpc(peer, page, picked)
 		elif user != peer:
 			print("[terminal] denied %d" % peer)
 		return
@@ -182,14 +225,33 @@ func _rpc_request(what: String) -> void:
 		return
 	match what:
 		"leave":
-			_apply_state.rpc(0, page)
+			_apply_state.rpc(0, page, picked)
 		"previous":
-			ContractBoard.find(get_tree()).host_step(-1)
+			_step(-1)
 		"next":
-			ContractBoard.find(get_tree()).host_step(1)
+			_step(1)
+		"up":
+			_show_page(PAGES[maxi(PAGES.find(page) - 1, 0)])
+		"down":
+			_show_page(PAGES[mini(PAGES.find(page) + 1, PAGES.size() - 1)])
 		_:
-			if what in PAGES and what != page:
-				_apply_state.rpc(user, what)
+			if what in PAGES:
+				_show_page(what)
+
+
+func _show_page(to: String) -> void:
+	if to != page:
+		_apply_state.rpc(user, to, picked)
+
+
+## The next offer or the one before, or the same in the shop.
+func _step(by: int) -> void:
+	if page != "shop":
+		ContractBoard.find(get_tree()).host_step(by)
+		return
+	var goods := Shop.find(get_tree()).goods()
+	if goods.size() > 1:
+		_apply_state.rpc(user, page, goods[posmod(goods.find(goods_showing()) + by, goods.size())].id)
 
 
 @rpc("any_peer", "reliable")
@@ -210,6 +272,22 @@ func _rpc_docket(contract_id: String) -> void:
 		print("[terminal] no docket for %s: %s" % [contract_id, problem])
 
 
+@rpc("any_peer", "reliable")
+func _rpc_buy(id: String) -> void:
+	if not multiplayer.is_server() or not Network.is_in_session():
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	var peer := sender if sender != 0 else multiplayer.get_unique_id()
+	if peer != user or not _may_use(peer):
+		print("[terminal] denied %d a purchase" % peer)
+		return
+	var shop := Shop.find(get_tree())
+	var problem := shop.problem(id)
+	_pull_lever.rpc(shop.host_buy(id))
+	if problem != "":
+		print("[shop] no %s: %s" % [id, problem])
+
+
 func _may_use(peer: int) -> bool:
 	var player := Player.find(get_tree(), peer)
 	if player == null or not LifeSupport.failed_systems(get_tree()).is_empty():
@@ -223,19 +301,19 @@ func _may_use(peer: int) -> bool:
 
 func _physics_process(_delta: float) -> void:
 	if user != 0 and multiplayer.is_server() and Network.is_in_session() and not _may_use(user):
-		_apply_state.rpc(0, page)
+		_apply_state.rpc(0, page, picked)
 
 
 func _on_peer_connected(peer_id: int) -> void:
 	if multiplayer.is_server():
-		_apply_state.rpc_id(peer_id, user, page)
+		_apply_state.rpc_id(peer_id, user, page, picked)
 
 
 # --- Every peer ----------------------------------------------------------------------
 
 @rpc("authority", "call_local", "reliable")
-func _apply_state(p_user: int, p_page: String) -> void:
-	_set_state(p_user, p_page)
+func _apply_state(p_user: int, p_page: String, p_picked: String) -> void:
+	_set_state(p_user, p_page, p_picked)
 	print("[terminal] %s" % describe())
 
 
@@ -249,9 +327,10 @@ func _pull_lever(printed: bool) -> void:
 	_lever_tween.tween_property(_lever, "rotation:x", 0.0, 0.35 if printed else 0.1)
 
 
-func _set_state(p_user: int, p_page: String) -> void:
+func _set_state(p_user: int, p_page: String, p_picked: String) -> void:
 	user = p_user
 	page = p_page
+	picked = p_picked
 
 
 func _on_paid(contract_id: String, amount: int, line := "") -> void:
@@ -288,7 +367,25 @@ func _what_to_show() -> Dictionary:
 		"fuel": floorf(engines.state.fuel) if engines else 0.0,
 		"funds": money.funds if money else 0,
 		"paid": _paid,
+		"shop": _shop_page() if page == "shop" else {},
 	}
+
+
+## What's for sale here, for the screen: a row for each, and the one that's picked.
+func _shop_page() -> Dictionary:
+	var shop := Shop.find(get_tree())
+	var engines := EngineSystem.find(get_tree())
+	var place := ShipState.find(get_tree()).place
+	var rows := shop.goods().map(func(it: ShopItem) -> Dictionary:
+		var bay := engines.bay_for(it.part) if it.kind == "thruster" else -1
+		var goes := ""
+		if bay >= 0:
+			goes = "Goes in bay %d" % (bay + 1)
+			if engines.has_thruster(bay):
+				goes += ", in place of the %s one" % engines.state.bays[bay].type
+		return {"title": it.title, "line": it.line, "price": shop.price_of(it), "goes": goes,
+			"problem": shop.problem(it.id), "picked": it == goods_showing()})
+	return {"place": ShipState.MAP.place_name(place) if place else "On the way", "rows": rows}
 
 
 ## A trip in the whole numbers the screen shows, so it isn't drawn again every frame

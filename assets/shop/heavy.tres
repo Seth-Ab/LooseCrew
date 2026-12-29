@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ShopItem" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/shop_item.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "heavy"
+kind = "thruster"
+title = "Heavy thruster"
+line = "Five times the push of scrap, for twice the gas."
+part = "heavy"
+price = 1000
+places = Array[String](["yard"])

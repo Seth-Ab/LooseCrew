@@ -186,7 +186,7 @@ The ship has four thruster bays and one shared gas tank.
 - **Hoses.** They pull out of a rack on the tank and plug into a thruster by hand. No hose, no thrust. Each one reaches 9 m from its reel, and winds back when it's let go.
 - **Levers.** Each thruster has its own socket, lamp and yellow shut-off lever, all at hand height. A thruster runs when it's fitted, its hose is in, its lever is on and there's gas.
 - **The trade-off.** Shutting some off gets you further. Running more gets you there sooner.
-- **Gas is used by travelling only:** gas = distance × the total use of the running thrusters. Trip time in minutes = 1 × distance ÷ their total thrust, and at least 4 for each leg ([#43](https://github.com/Seth-Ab/LooseCrew/issues/43)). Out of gas, the ship stops where it is and the crew can call a tow from the flight lever.
+- **Gas is used by travelling only:** gas = distance × the total use of the running thrusters. Trip time in minutes = 1 × distance ÷ their total thrust, and at least 4 for each leg ([#43](https://github.com/Seth-Ab/LooseCrew/issues/43)). Out of gas, the ship stops where it is and the crew can call a tow from the flight lever. Gas and tows cost money, and a crew without enough gives what it has ([#154](https://github.com/Seth-Ab/LooseCrew/issues/154)).
 
 | Thruster | Gas per parsec | Thrust | Character |
 | --- | --- | --- | --- |

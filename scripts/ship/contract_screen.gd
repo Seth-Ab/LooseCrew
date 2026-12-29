@@ -1,7 +1,7 @@
 class_name ContractScreen
 extends TubeScreen
 ## Draws the contract terminal's screen: one offer with a map, every offer in a list,
-## a payout or an alarm. It decides nothing: ContractTerminal calls show_state() when something
+## what's for sale, a payout or an alarm. It decides nothing: ContractTerminal calls show_state() when something
 ## changes. The map is a picture, not to scale. tools/contract_test.gd checks that all of
 ## the text fits.
 
@@ -42,18 +42,21 @@ func _draw() -> void:
 	if _state.is_empty():
 		return
 	if not _state.alarms.is_empty():
-		_draw_alarm("No contracts until it's fixed")
+		_draw_alarm("Nothing for sale until it's fixed" if _state.shop else "No contracts until it's fixed")
 		return
 	var at := -1
 	for i in _state.offers.size():
 		if _state.offers[i].id == _state.showing:
 			at = i
 	var third := (SIZE.x - MARGIN * 2.0) / 3.0
-	_write("Contracts", Vector2(MARGIN, 22), third, SMALL, "bright")
+	_write("Shop" if _state.shop else "Contracts", Vector2(MARGIN, 22), third, SMALL, "bright")
 	_write("Gas %d   Funds %s cr" % [floori(_state.fuel), ContractDef.money(_state.funds)], Vector2(MARGIN + third, 22), third, SMALL, "mid", HORIZONTAL_ALIGNMENT_CENTER)
 	draw_line(Vector2(MARGIN, TOP - 6), Vector2(SIZE.x - MARGIN, TOP - 6), palette.dim, 2.0)
 	if _state.paid:
 		_draw_paid()
+		return
+	if _state.shop:
+		_draw_shop(third)
 		return
 	if at < 0:
 		_write("Nothing on offer", Vector2(MARGIN, 310), SIZE.x - MARGIN * 2.0, HUGE, "mid", HORIZONTAL_ALIGNMENT_CENTER)
@@ -92,6 +95,42 @@ func _draw_paid() -> void:
 	if _state.paid.line:
 		y = _write("\"%s\"" % _state.paid.line, Vector2(MARGIN, y), width, LARGE, "bright", HORIZONTAL_ALIGNMENT_CENTER) + 8
 	_write("New jobs are in", Vector2(MARGIN, y), width, LARGE, "mid", HORIZONTAL_ALIGNMENT_CENTER)
+
+
+# --- For sale ------------------------------------------------------------------------------
+
+## Up to six rows fit, with more about the one that's picked below them.
+func _draw_shop(third: float) -> void:
+	const ROW := 58.0
+	const PRICE := 840.0
+	var width := SIZE.x - MARGIN * 2.0
+	_write(_state.shop.place, Vector2(MARGIN + third * 2.0, 22), third, SMALL, "mid", HORIZONTAL_ALIGNMENT_RIGHT)
+	if _state.shop.rows.is_empty():
+		_write("Nothing is sold here", Vector2(MARGIN, 310), width, HUGE, "mid", HORIZONTAL_ALIGNMENT_CENTER)
+		return
+	var y := TOP + 12.0
+	for row: Dictionary in _state.shop.rows:
+		var tint := "back" if row.picked else ("bright" if row.problem == "" else "mid")
+		if row.picked:
+			draw_rect(Rect2(MARGIN - 8, y, width + 16, ROW - 4), palette.bright)
+		else:
+			draw_line(Vector2(MARGIN, y - 2), Vector2(SIZE.x - MARGIN, y - 2), palette.dim, 2.0)
+		_write(row.title, Vector2(MARGIN + 6, y + 6), PRICE - MARGIN - 6, 32, tint)
+		_write("%s cr" % ContractDef.money(row.price) if row.price > 0 else ("Free" if row.problem == "" else "0 cr"), Vector2(PRICE, y + 6),
+			SIZE.x - MARGIN - 6 - PRICE, 32, tint, HORIZONTAL_ALIGNMENT_RIGHT)
+		y += ROW
+	draw_line(Vector2(MARGIN, y - 2), Vector2(SIZE.x - MARGIN, y - 2), palette.dim, 2.0)
+	for row: Dictionary in _state.shop.rows:
+		if not row.picked:
+			continue
+		y = _write(row.line, Vector2(MARGIN, y + 14), width, LARGE - 4, "bright") + 4
+		if row.goes:
+			y = _write(row.goes, Vector2(MARGIN, y), width, SMALL, "bright") + 4
+		if row.problem:
+			_write_plate("No sale: %s" % row.problem, Vector2(MARGIN + 8, y + 6), width - 8)
+		else:
+			_write("Hold E to buy", Vector2(MARGIN, y + 6), width, SMALL, "mid")
+	_write("Every fuel stop fills the tank, at %d cr a gas" % Shop.item("gas").price, Vector2(MARGIN, 636), width, 24, "mid")
 
 
 # --- One offer ---------------------------------------------------------------------------

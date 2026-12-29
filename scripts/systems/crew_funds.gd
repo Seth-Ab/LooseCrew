@@ -2,7 +2,7 @@ class_name CrewFunds
 extends Node
 ## The crew's shared money. A finished contract pays into it, once: the ship docks at the
 ## job's place (ShipState), and someone puts the docket into the contract terminal's slot
-## (DocketSlot). It starts at nothing. Later the shipyard spends it.
+## (DocketSlot). It starts at nothing. The Shop, gas and tows spend it.
 ##
 ## Authority: the host owns the funds. It sends them as a reliable RPC on every change and
 ## to a peer when it connects. A payout goes out as its own RPC, so that every peer can
@@ -69,6 +69,18 @@ func host_spend(amount: int) -> bool:
 		return false
 	_apply_funds.rpc(funds - amount)
 	return true
+
+
+## What the crew would pay of this much: all of it, or whatever it has.
+func can_pay(amount: int) -> int:
+	return clampi(amount, 0, funds)
+
+
+## Host only. For gas and tows, which a crew always gets: takes this much, or whatever the
+## crew has if that's less.
+func host_charge(amount: int) -> void:
+	if can_pay(amount) > 0:
+		host_spend(can_pay(amount))
 
 
 ## What a save keeps of this. host_restore() takes it back.

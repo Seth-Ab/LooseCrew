@@ -121,10 +121,10 @@ func _host() -> void:
 	var recycler: Node = get_first_node_in_group("ship_systems")
 	recycler.host_fail()
 	await _told("refused")
-	_check(_funds.funds == 300, "paid in an alarm")
+	_check(_funds.funds == 264, "paid in an alarm")
 	_player._bot_named("Cartridge1").host_set_spent(false)
 	_tell("fixed")
-	await _until(func() -> bool: return _funds.funds == 550, "the second payout, of soup's 250")
+	await _until(func() -> bool: return _funds.funds == 514, "the second payout, of soup's 250")
 	_check(_board.state.offers.size() >= 1 and _board.state.offers.all(func(id: String) -> bool: return _board.contract(id).place != "relay"),
 		"new offers at Old Relay: %s" % _board.describe())
 	await _until(func() -> bool: return _player._bot_all_told("done", 2), "both to finish")
@@ -199,10 +199,10 @@ func _client() -> void:
 	await _until(func() -> bool: return _docket().net_state == 0, "to let go of the docket")
 	await _aim(AT_TERMINAL, _terminal)
 	await _print("Lost the finished job's docket? Hold E to print it again")
-	_check(_docket().name != was and _docket().contract_id == "soup" and _funds.funds == 300, "the new docket: %s for %s" % [_docket().name, _docket().contract_id])
+	_check(_docket().name != was and _docket().contract_id == "soup" and _funds.funds == 264, "the new docket: %s for %s" % [_docket().name, _docket().contract_id])
 	await _told("ready")
 	_tell("lost it")
-	await _until(func() -> bool: return _funds.funds == 550, "550 in the funds")
+	await _until(func() -> bool: return _funds.funds == 514, "514 in the funds")
 	await _shows("Paid 250 cr")
 	await _last()
 
@@ -219,8 +219,8 @@ func _leaver() -> void:
 ## Joins with the ship docked, and hands the docket in.
 func _late() -> void:
 	await _until(func() -> bool: return _ship.phase == DOCKED and _ship.contract_id == "soup", "the ship docked with soup")
-	await _until(func() -> bool: return _funds.funds == 300, "the crew's 300")
-	await _shows("Funds 300 cr")
+	await _until(func() -> bool: return _funds.funds == 264, "the crew's 264")
+	await _shows("Funds 264 cr")
 	_check(not "Paid" in _terminal.screen.text(), "a late joiner sees the last payout")
 	_tell("ready")
 	await _until(func() -> bool: return _docket() != null and _docket().net_state == 2 and _docket().net_socket == "DocketSlot" \
@@ -233,12 +233,12 @@ func _late() -> void:
 	_check(_player.hud_state().hint == "Contract terminal: no contracts during an alarm", "in an alarm it says: %s" % _player.hud_state().hint)
 	_docket()._rpc_insert.rpc_id(1, "DocketSlot")  # Anyway.
 	await _seconds(0.6)
-	_check(_docket().net_holder == _player.peer_id() and _funds.funds == 300, "the terminal took it in an alarm")
+	_check(_docket().net_holder == _player.peer_id() and _funds.funds == 264, "the terminal took it in an alarm")
 	_tell("refused")
 	await _told("fixed")
 	await _until(func() -> bool: return _player.hud_state().hint == "E: hand in the docket to get paid", "the alarm to end")
 	await _tap()
-	await _until(func() -> bool: return _funds.funds == 550, "550 in the funds")
+	await _until(func() -> bool: return _funds.funds == 514, "514 in the funds")
 	await _shows("Paid 250 cr")
 	await _last()
 

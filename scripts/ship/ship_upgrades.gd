@@ -1,7 +1,7 @@
 class_name ShipUpgrades
 extends Node
-## Which upgrades the ship has. Until the shipyard sells them, a host fits them
-## with --upgrades. They're only looks so far: a fitted part takes the place of its
+## Which upgrades the ship has. The Shop sells the fuel cells, and a host fits any of
+## them with --upgrades. They're only looks so far: a fitted part takes the place of its
 ## empty mount, and none of them does anything yet, apart from the fuel cells, which
 ## hold gas (EngineSystem).
 ##
@@ -96,6 +96,23 @@ func host_remove(id: String) -> bool:
 	if not _is_host() or not has(id):
 		return false
 	_send(fitted.filter(func(other: String) -> bool: return other != id))
+	return true
+
+
+## What a save keeps of this. host_restore() takes it back.
+func saved_state() -> Dictionary:
+	return {"upgrades": fitted.duplicate()}
+
+
+## Host only. Puts back what saved_state() gave, in place of what's fitted. Do it before
+## EngineSystem's, whose gas needs the cells. False, with nothing changed, if it isn't that.
+func host_restore(saved: Dictionary) -> bool:
+	var ids: Variant = saved.get("upgrades")
+	if not _is_host() or not ids is Array or not ids.all(func(id: Variant) -> bool: return id is String and _is_known(id)):
+		return false
+	var to: Array[String] = []
+	to.assign(ids)
+	_send(to)
 	return true
 
 
