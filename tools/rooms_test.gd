@@ -14,6 +14,10 @@ const BRIDGE_EYES: Array[Vector3] = [Vector3(0, 1.6, -7.6), Vector3(0, 1.6, -9),
 	Vector3(-0.94, 1.3, -11.15), Vector3(0.95, 1.3, -11.15), Vector3(0.4, 1.6, -11.75), Vector3(0, 5.1, -8.0),
 	Vector3(-1.67, 1.6, -11.56), Vector3(1.67, 1.6, -11.56)]
 
+## Where the first window's panes ended. What's on the desk must leave the view above
+## this clear, all but the status screen.
+const WINDOW_FOOT := 1.39
+
 ## The space the rooms take up with their walls, which the outer hull keeps out of: main
 ## and crew deck, the bridge, and the raised ceiling over the bridge ladder, which is
 ## only as high as the plane its roof slopes down along.
@@ -218,7 +222,10 @@ func _check_bridge() -> void:
 
 	var space := ship.get_world_3d().direct_space_state
 	var pane := ship.get_node("Rooms/Bridge/WindowView") as MeshInstance3D
-	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(0, 1.6, -9), pane.global_position + Vector3(0, 0, 0.1), 1))
+	# Up to its glass, through the invisible stop in the opening.
+	var sight := PhysicsRayQueryParameters3D.create(Vector3(0, 1.6, -9), _on_pane(2, 0.5, 0.5) + Vector3(0, 0, 0.1), 1)
+	sight.exclude = [ship.get_node("Hull/WindowStop").get_rid()]
+	var hit := space.intersect_ray(sight)
 	_check(hit.is_empty(), "%s hides the middle pane from (0, 0, -9)" % (hit.collider.name if hit else &""))
 	var body := PhysicsShapeQueryParameters3D.new()
 	body.shape = CapsuleShape3D.new()
@@ -228,10 +235,20 @@ func _check_bridge() -> void:
 	for spawn: Node3D in ship.get_node("SpawnPoints").get_children():
 		body.transform.origin = spawn.global_position + Vector3.UP * 0.9
 		_check(space.intersect_shape(body, 1).is_empty(), "%s is inside something" % spawn.name)
+	# The status screen stands in front of the foot of the pane, but never of its top.
+	for eyes in BRIDGE_EYES:
+		var clear := 1.9 if eyes.y > 1.5 else 2.4  # From a seat's height you look up over it.
+		for part: MeshInstance3D in console.find_children("*", "MeshInstance3D", false, false) + [console.get_node("Desk")]:
+			var model := part.mesh.generate_triangle_mesh()
+			var to_part := part.global_transform.affine_inverse()
+			for point in _glass_points(2, 13, 17):
+				_check(point.y < clear or model.intersect_segment(to_part * eyes, to_part * point).is_empty(),
+					"%s hides the middle pane from %s, at %s" % [part.name, eyes, point])
+	_check_window(ship, pane)
 	_check_sky(pane)
-	await _check_clip(ship, console, pane)
-	await _check_lever(ship, console, pane)
-	_check_wings(ship, console, pane)
+	await _check_clip(ship, console)
+	await _check_lever(ship, console)
+	_check_wings(ship, console)
 	ship.free()
 
 
@@ -258,6 +275,91 @@ func _check_fits(console: Node3D, desk_top: float, what: String) -> void:
 func _on_console(console: Node3D, at: Vector2) -> Vector3:
 	var from_middle: Vector2 = (at / console.screen.SIZE - Vector2(0.5, 0.5)) * console.GLASS
 	return console.glass.global_transform * Vector3(from_middle.x, -from_middle.y, 0)
+
+
+## A point on pane `i`'s glass, `along` from its port edge and `up` from its foot (0 to 1).
+func _on_pane(i: int, along: float, up: float) -> Vector3:
+	var corners := Wheelhouse.pane(i)
+	return corners[0].lerp(corners[1], along).lerp(corners[5].lerp(corners[2], along), up)
+
+
+## The points of _on_pane() at least as high as the first window's foot. The desk may
+## hide the glass below that.
+func _glass_points(i: int, columns: int, rows: int) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var foot := (WINDOW_FOOT - Wheelhouse.OPENING.position.y) / Wheelhouse.OPENING.size.y
+	for column in columns:
+		for row in rows:
+			out.append(_on_pane(i, column / (columns - 1.0), lerpf(foot, 1.0, row / (rows - 1.0))))
+	return out
+
+
+## The window shows one picture across its five panes, which looks flat from between the
+## pilots' heads. The planet shows at a place and nowhere on a trip. Nothing of the hull
+## is in front of the glass from inside.
+func _check_window(ship: Node3D, pane: MeshInstance3D) -> void:
+	_check(pane.mesh.get_surface_count() == 1, "the window isn't one picture")
+	var arrays := pane.mesh.surface_get_arrays(0)
+	var corners: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var places: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var nearness: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	_check(indices.size() == 30, "the window has %d triangles, not two for each of 5 panes" % (indices.size() / 3))
+	_check(_bad_triangles(arrays) == 0, "the picture has triangles facing the wrong way")
+	var planet: Vector2 = pane.PLANET
+	var nearest := {1.0: INF, pane.PLANET_OUT: INF}
+	var at_corner := {}
+	for t in range(0, indices.size(), 3):
+		for a in 11:
+			for b in 11 - a:
+				# As the graphics card works it out between the corners, and then the shader.
+				var weights := Vector3(a, b, 10 - a - b) / 10.0
+				var point := Vector3.ZERO
+				var place := Vector2.ZERO
+				var near := 0.0
+				for k in 3:
+					point += corners[indices[t + k]] * weights[k]
+					place += places[indices[t + k]] * weights[k]
+					near += nearness[indices[t + k]].x * weights[k]
+				place /= near
+				# Where the line from between the pilots through the glass meets the flat picture.
+				var seen: Variant = Plane(Vector3.BACK, pane.PICTURE_Z).intersects_ray(pane.EYE, point - pane.EYE)
+				var flat := Vector2(seen.x - pane.MIDDLE.x, pane.MIDDLE.y - seen.y)
+				_check(place.distance_to(flat) < 0.001, "the picture is bent at %s: it shows %s, not %s" % [point, place, flat])
+				for out: float in nearest:
+					nearest[out] = minf(nearest[out], place.distance_to(planet * out))
+		for i in indices.slice(t, t + 3):
+			var corner := corners[i].snapped(Vector3.ONE * 0.001)
+			at_corner[corner] = at_corner.get(corner, []) + [places[i] / nearness[i].x]
+	_check(at_corner.size() == 12, "the panes don't share their edges")
+	for corner: Vector3 in at_corner:
+		_check(at_corner[corner].all(func(p: Vector2) -> bool: return p.is_equal_approx(at_corner[corner][0])), "the picture jumps at the frame at %s" % corner)
+	_check(nearest[1.0] < pane.PLANET_RADIUS, "the planet doesn't show at a place")
+	_check(nearest[pane.PLANET_OUT] > pane.PLANET_RADIUS + 0.02, "the planet still shows on a trip")
+	var sky := pane.material_override as ShaderMaterial
+	for uniform: Array in [["planet", planet], ["planet_radius", pane.PLANET_RADIUS], ["planet_out", pane.PLANET_OUT]]:
+		_check(sky.get_shader_parameter(uniform[0]) == uniform[1], "the picture has another %s" % uniform[0])
+
+	# The hull's glass is the same faces, so stop just short of them.
+	var hull: MeshInstance3D = ship.get_node("Exterior/Hull/Mesh")
+	var outside := hull.mesh.generate_triangle_mesh()
+	var inside := (ship.get_node("Rooms/Bridge/Room/Dressing") as MeshInstance3D).mesh.generate_triangle_mesh()
+	var glass := pane.mesh.generate_triangle_mesh()
+	var beside: Array[Vector3] = [Vector3(-3.9, 1.6, -13.4), Vector3(0, 1.6, -13.4), Vector3(3.9, 1.6, -13.4), Vector3(-3.9, 2.7, -13.6),
+		Vector3(3.9, 2.7, -13.6), Vector3(0, 0.3, -13.4), Vector3(0, 2.8, -13.6)]
+	for eyes: Vector3 in BRIDGE_EYES + beside:
+		for i in 5:
+			for column in range(1, 12):
+				for row in range(1, 12):
+					var toward := (_on_pane(i, column / 12.1, row / 12.0) - eyes).normalized()
+					var on_glass := glass.intersect_ray(eyes, toward)
+					if not _check(not on_glass.is_empty(), "there's a hole in the window at %s" % _on_pane(i, column / 12.1, row / 12.0)):
+						continue
+					var to: Vector3 = on_glass.position - toward * 0.005
+					# A frame's own half inside covers its other half where they overlap.
+					_check(outside.intersect_segment(eyes, to).is_empty() or not inside.intersect_segment(eyes, to).is_empty(),
+						"the hull shows from %s, in front of %s" % [eyes, to])
+	print("  window: one flat picture across 5 panes, and none of the hull in front of it")
 
 
 ## The stars in the window go faster the faster the ship does, but never too fast. They
@@ -294,7 +396,7 @@ func _check_sky(pane: MeshInstance3D) -> void:
 ## The clip on the desk, with a docket on it, hides no part of the screen that text can
 ## fill and none of the window, from anywhere on the bridge a player would look from.
 ## It's clear of the yoke's mount and the alarm lamp.
-func _check_clip(ship: Node3D, console: Node3D, pane: MeshInstance3D) -> void:
+func _check_clip(ship: Node3D, console: Node3D) -> void:
 	var clip: Node3D = console.get_node("DocketClip")
 	var docket: Node3D = load("res://scenes/items/docket.tscn").instantiate()
 	docket.contract_id = "recycler"
@@ -311,9 +413,9 @@ func _check_clip(ship: Node3D, console: Node3D, pane: MeshInstance3D) -> void:
 	_check(not docket.get_node("StateLabel").visible, "the clipped docket's label floats over the console")
 	var parts := _parts_of([clip, docket])
 	_check(parts.size() >= 10, "only %d parts of the clip and docket were found" % parts.size())
-	_check_hides_nothing("the clip", parts, _to_see(console, pane))
+	_check_hides_nothing("the clip", parts, _to_see(console))
 	var yoke := _parts_of([console.get_node("Desk/MountYoke")])
-	_check_hides_nothing("the yoke's mount", yoke, _to_see(console, pane))
+	_check_hides_nothing("the yoke's mount", yoke, _to_see(console))
 	var lamp: MeshInstance3D = console.get_node("AlarmLamp")
 	var desk: TriangleMesh = (console.get_node("Desk") as MeshInstance3D).mesh.generate_triangle_mesh()
 	var desk_edge := (console.get_node("CollisionShape3D") as CollisionShape3D).global_position.z + 0.95 / 2.0
@@ -332,10 +434,10 @@ func _check_clip(ship: Node3D, console: Node3D, pane: MeshInstance3D) -> void:
 ## The lever at the desk's port end, forward and back, hides none of the screen, the
 ## docket or the window. It's inside its collision shape but for the tips of its travel,
 ## clear of the yoke's mount, and in reach from between the seats.
-func _check_lever(ship: Node3D, console: Node3D, pane: MeshInstance3D) -> void:
+func _check_lever(ship: Node3D, console: Node3D) -> void:
 	var lever: Node3D = console.get_node("FlightLever")
 	var clip: Node3D = console.get_node("DocketClip")
-	var see := _to_see(console, pane)
+	var see := _to_see(console)
 	for x: float in [-0.14, 0.0, 0.14]:
 		for y: float in [-0.17, 0.0, 0.17]:
 			see.append(["the docket", clip.global_transform * Vector3(x, y, 0.03)])
@@ -372,7 +474,7 @@ func _check_lever(ship: Node3D, console: Node3D, pane: MeshInstance3D) -> void:
 ## the screen or the docket. They keep clear of the spawn points, the other rails, the
 ## ways in, the gravity switch and the contract terminal. There's room to stand all
 ## along each one, its rail can be held, and nothing can get stuck behind its inner end.
-func _check_wings(ship: Node3D, console: Node3D, pane: MeshInstance3D) -> void:
+func _check_wings(ship: Node3D, console: Node3D) -> void:
 	const MOUNTS := {
 		"WingPort": ["MountLaunchKey"],
 		"WingStarboard": ["MountSignalScope", "MountBurnGauge", "MountLaunchKey"],
@@ -381,13 +483,9 @@ func _check_wings(ship: Node3D, console: Node3D, pane: MeshInstance3D) -> void:
 	# From past the wings' outer ends the middle pane shows over their screens.
 	const ACROSS: Array[Vector3] = [Vector3(-3.6, 1.6, -11.6), Vector3(3.6, 1.6, -11.6), Vector3(-3.6, 1.6, -12), Vector3(3.6, 1.6, -12)]
 	const DOORS: Array[Vector3] = [Vector3(0, 1, -7.15), Vector3(0, 4.5, -7.15)]  # To the corridor and the crew hall.
-	var see := _to_see(console, pane).filter(func(point: Array) -> bool: return point[0] != "the window")
-	var half: Vector2 = pane.PANE / 2.0
-	for i in 13:
-		for j in 9:
-			var at := half * Vector2(i / 6.0 - 1.0, j / 4.0 - 1.0)
-			if absf(at.x) + absf(at.y) <= half.x + half.y - pane.CORNER:  # Its corners are cut off.
-				see.append(["the middle pane", pane.global_transform * Vector3(at.x, at.y, 0)])
+	var see := _to_see(console).filter(func(point: Array) -> bool: return point[0] != "the window")
+	for point in _glass_points(2, 13, 9):
+		see.append(["the middle pane", point])
 	var clip: Node3D = console.get_node("DocketClip")
 	for x: float in [-0.14, 0.0, 0.14]:
 		for y: float in [-0.17, 0.0, 0.17]:
@@ -526,15 +624,17 @@ func _parts_of(nodes: Array[Node3D]) -> Array[AABB]:
 	return parts
 
 
-## Points all over the part of the screen that text can fill, and the window.
-func _to_see(console: Node3D, pane: MeshInstance3D) -> Array:
+## Points all over the part of the screen that text can fill, and all five panes of the
+## window from WINDOW_FOOT up.
+func _to_see(console: Node3D) -> Array:
 	var seen: Array = []
 	for i in 21:
 		for j in 9:
 			var area: Rect2 = console.screen.AREA
 			seen.append(["the console's screen", _on_console(console, area.position + area.size * Vector2(i / 20.0, j / 8.0))])
-			var box := pane.get_aabb()
-			seen.append(["the window", pane.global_transform * (box.position + box.size * Vector3(i / 20.0, j / 8.0, 0.5))])
+	for i in 5:
+		for point in _glass_points(i, 7, 9):
+			seen.append(["the window", point])
 	return seen
 
 
@@ -1187,7 +1287,11 @@ func _check_unseen_lights(ship: Node3D, lighting: Node, room_lights: Array[Node]
 	camera.global_position = ship.get_node("ExteriorView").global_position
 	lighting._process(0.0)
 	_check(sun.visible, "the sun is off outside")
-	_check(not room_lights.any(func(l: Light3D) -> bool: return l.visible), "room lights are on outside")
+	for light: Light3D in room_lights:
+		var shows: bool = String(light.name).trim_prefix("Light") in lighting.FROM_OUTSIDE
+		_check(light.visible == shows, "%s is %s outside" % [light.name, "on" if light.visible else "off"])
+	for name: String in lighting.FROM_OUTSIDE:
+		_check(name in names, "%s in FROM_OUTSIDE isn't a room light" % name)
 	camera.free()
 
 
@@ -1202,7 +1306,7 @@ func _check_hull() -> void:
 	var mesh: MeshInstance3D = hull.get_node("Mesh")
 	var body: StaticBody3D = hull.get_node("Body")
 	_check(hull.find_children("*", "VisualInstance3D", true, false) == [mesh], "the hull isn't all in one mesh")
-	_check(mesh.mesh.get_surface_count() <= 3, "the hull has %d surfaces, not one per material" % mesh.mesh.get_surface_count())
+	_check(mesh.mesh.get_surface_count() <= 4, "the hull has %d surfaces, not one per material" % mesh.mesh.get_surface_count())
 	_check(mesh.layers == 2, "the hull isn't on the exterior's visual layer")
 	_check(hull.find_children("*", "CollisionObject3D", true, false) == [body], "the hull isn't one body")
 	_check(body.collision_layer == 1 and body.collision_mask == 0, "the hull's body isn't on just the ship's layer")
@@ -1263,6 +1367,9 @@ func _check_hull_solid(ship: Node3D, hull: Node3D) -> void:
 			["the aerial", Vector3(side * 20, 10.5, -2.8), Vector3(-side * 20, 10.5, -2.8), Vector3.INF],
 			["a gun mount", Vector3(side * hull.GUN_MOUNT.x, 20, hull.GUN_MOUNT.z), Vector3(side * hull.GUN_MOUNT.x, 0, hull.GUN_MOUNT.z),
 				hull.GUN_MOUNT * Vector3(side, 1, 1)],
+			["the window's glass", Vector3(side * 0.4, 1.9, -30), Vector3(side * 0.4, 1.9, 0),
+				Vector3(side * 0.4, 1.9, _on_pane(2, 0.5, 0.5).z)],
+			["the bow over the window", Vector3(side * 3, 3.0, -30), Vector3(side * 3, 3.0, 0), Vector3(side * 3, 3.0, -14.5)],
 			["the bumper", Vector3(side * 3, -0.35, -30), Vector3(side * 3, -0.35, 0), Vector3(side * 3, -0.35, -16.3)],
 		]:
 			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(ray[1], ray[2], 1))

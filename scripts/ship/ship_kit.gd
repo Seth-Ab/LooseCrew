@@ -29,7 +29,7 @@ const COLORS := {
 	"ink": Color("#25282f"), "pale": Color("#f2efe8"), "steel": Color("#8d929c"),
 	"tape": Color("#cfd3d9"), "lamp": Color("#fff3df"),
 	"coffee": Color("#4b3a33"),  # Room items: what's in the pilot mug.
-	"window": Color("#ffe3b0"), "beacon": Color("#ff8a6b"),  # Seen from outside.
+	"window": Color("#ffe3b0"), "glass": Color("#6f8790"), "beacon": Color("#ff8a6b"),  # Seen from outside.
 	"hull": Color("#a9adb5"), "hull2": Color("#979ca6"), "hull3": Color("#b9bcc1"),  # The first hull, for its model.
 	# The hull's paint, by zone. Trim is bolted on: frames, cowls, bands and brackets.
 	"hull_main": Color("#6c7d88"), "hull_top": Color("#55646e"), "hull_dark": Color("#2b3238"),
@@ -58,6 +58,7 @@ const COLORS := {
 const MATTE := preload("res://assets/materials/ship/matte.tres")
 const GLOSS := preload("res://assets/materials/ship/gloss.tres")
 const GLOW := preload("res://assets/materials/ship/glow.tres")
+const GLASS := preload("res://assets/materials/ship/glass.tres")  # See-through, and it catches the light.
 const LAMP := preload("res://assets/materials/ship/lamp.tres")  # Light strips. ship_lighting.gd dims it.
 
 const PANEL_DEPTH := 0.035
@@ -598,6 +599,22 @@ func _quad(tint: String, corners: PackedVector3Array) -> void:
 	var normal := (corners[1] - corners[0]).cross(corners[2] - corners[0]).normalized()
 	_add(tint, [corners, PackedVector3Array([normal, normal, normal, normal]),
 		PackedInt32Array([0, 2, 1, 0, 3, 2])], Transform3D.IDENTITY)
+
+
+## A flat face of any convex outline, given either way round, that faces `out`.
+func face(tint: String, corners: PackedVector3Array, out: Vector3) -> void:
+	var normal := (corners[1] - corners[0]).cross(corners[2] - corners[0]).normalized()
+	if normal.dot(out) < 0.0:
+		corners = corners.duplicate()
+		corners.reverse()
+		normal = -normal
+	var normals := PackedVector3Array()
+	normals.resize(corners.size())
+	normals.fill(normal)
+	var indices := PackedInt32Array()
+	for i in range(1, corners.size() - 1):
+		indices.append_array([0, i + 1, i])
+	_add(tint, [corners, normals, indices], Transform3D.IDENTITY)
 
 
 static func _make_block(size: Vector3, radius: float) -> Array:

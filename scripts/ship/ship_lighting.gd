@@ -52,6 +52,9 @@ const UNSEEN := {
 	"CrewDeck": ["ArtilleryPort", "ArtilleryStarboard", "Utility"],
 }
 
+## The room lights that stay on for a camera outside: they show through the bridge window.
+const FROM_OUTSIDE: Array[String] = ["Bridge", "Ladder", "Corridor"]
+
 @export var environment: WorldEnvironment
 
 ## 1 in normal light, 0 in an alarm.
@@ -108,7 +111,8 @@ func _show_lights_for(place: String) -> void:
 	for light: Light3D in _outside_lights:
 		light.visible = place == ""
 	for light: Light3D in _energies:
-		light.visible = place != "" and String(light.name).trim_prefix("Light") not in UNSEEN[place]
+		var room := String(light.name).trim_prefix("Light")
+		light.visible = room in FROM_OUTSIDE if place == "" else room not in UNSEEN[place]
 	for light: Light3D in get_tree().get_nodes_in_group("alarm_lights"):
 		light.shown = place != ""
 
