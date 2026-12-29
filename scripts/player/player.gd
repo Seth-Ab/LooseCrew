@@ -1013,7 +1013,7 @@ func _grip_move(delta: float) -> void:
 
 	var mate := grab.partner()
 	if _grip_rail and not (mate and mate.grab.is_anchored()):
-		var axis := _grip_rail.axis()
+		var axis := _grip_rail.axis(_grip_point)
 		# A/D drive the part of the axis along the camera's right, W/S the
 		# part along its forward. A ladder runs straight up across your view,
 		# so there W/S use the camera's up instead.

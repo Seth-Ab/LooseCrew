@@ -34,7 +34,14 @@
 # be in reach.
 # Standing on the engine room floor, every thruster port and hose reel must be in
 # reach. The player must stay in the room and never pass through a wall.
-# It has four parts, which run side by side, each on a port of its own (PORT to PORT + 3):
+# Aboard the Jerry-Rig v2 it does the same at the fore ladder, whose wall goes on above it, so
+# the player turns to the side at the top. The routes there: every doorway and railing on foot,
+# all three ladders up and down with the hook in hand, with gravity on, off partway and off,
+# hand over hand round both loops both ways, and flying from the bridge to the engine room and
+# back by either side of either deck and across the hold, with a rail in reach at every stop.
+# The hook crosses the hold in one go, a pulse from anywhere in it gets to a rail, and a rail
+# leads all the way round the gas column.
+# It has six parts, each on a port of its own (PORT to PORT + 5), at most four at once:
 #   test_room  every phase in the M1 test room (12 m shaft)
 #   jerry_rig  every phase aboard the Jerry-Rig (the shaft from the main deck up through
 #              the hatch to the crew deck)
@@ -42,13 +49,18 @@
 #              cell fitted (--engine-preset=fitted)
 #   upgrades   every phase aboard the Jerry-Rig again, with every upgrade fitted
 #              (--upgrades=all)
+#   v2         every phase aboard the Jerry-Rig v2 (--world=jerry_rig_v2)
+#   v2_routes  the ways round the Jerry-Rig v2 (ROUTES=1). They need no real time, so they
+#              run as fast as they can (--fixed-fps)
 # Name the parts to run, for example tools/movement_test.sh fitted upgrades. With none, it
-# runs all four.
+# runs all six.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
 FIRST_PORT="${PORT:-24612}"
-ALL_PARTS=(test_room jerry_rig fitted upgrades)
+ALL_PARTS=(test_room jerry_rig fitted upgrades v2 v2_routes)
+SLOWEST_FIRST=(upgrades jerry_rig v2 test_room fitted v2_routes)
+AT_ONCE=4
 [ $# -gt 0 ] || set -- "${ALL_PARTS[@]}"
 for part in "$@"; do
 	case " ${ALL_PARTS[*]} " in
@@ -59,14 +71,16 @@ done
 LOG_DIR="$(mktemp -d)"
 
 run() {  # run PART PORT: that part in one headless instance, then what came of it
-	local part="$1" world=jerry_rig name="jerry_rig" log="$LOG_DIR/movement-$1.log" status=0 args=()
+	local part="$1" world=jerry_rig name="jerry_rig" log="$LOG_DIR/movement-$1.log" status=0 args=() engine=() routes=0
 	fail() { echo "FAIL: $1 (logs in $LOG_DIR)"; exit 1; }
 	case "$part" in
 		test_room) world=test_room; name="test_room" ;;
 		fitted) args=(--engine-preset=fitted); name="jerry_rig, fitted engines" ;;
 		upgrades) args=(--upgrades=all); name="jerry_rig, all upgrades" ;;
+		v2) world=jerry_rig_v2; name="jerry_rig_v2" ;;
+		v2_routes) world=jerry_rig_v2; name="jerry_rig_v2, routes"; routes=1; engine=(--fixed-fps 60) ;;
 	esac
-	PORT="$2" "$GODOT" --headless --path . -s res://tools/movement_test.gd -- --world="$world" ${args[@]+"${args[@]}"} >"$log" 2>&1 || status=$?
+	ROUTES="$routes" PORT="$2" "$GODOT" --headless ${engine[@]+"${engine[@]}"} --path . -s res://tools/movement_test.gd -- --world="$world" ${args[@]+"${args[@]}"} >"$log" 2>&1 || status=$?
 	grep -E "^(WORLD|PHASE|PASS|FAIL|  )" "$log" || true
 	if grep -E "SCRIPT ERROR|ERROR:" "$log"; then
 		fail "errors in the $name log"
@@ -74,21 +88,30 @@ run() {  # run PART PORT: that part in one headless instance, then what came of 
 	[ "$status" -eq 0 ] || fail "movement test in $name exited with status $status"
 	grep -q "^PASS: all .* movement phases ($name)" "$log" || fail "movement test in $name didn't finish"
 }
+running() {  # how many parts are still running
+	local pid n=0
+	for pid in ${PIDS[@]+"${PIDS[@]}"}; do
+		if kill -0 "$pid" 2>/dev/null; then n=$((n + 1)); fi
+	done
+	echo "$n"
+}
 PIDS=()
-for part in "$@"; do
+STARTED=()
+for part in "${SLOWEST_FIRST[@]}"; do
+	case " $* " in *" $part "*) ;; *) continue ;; esac
+	while [ "$(running)" -ge "$AT_ONCE" ]; do sleep 0.2; done
 	for i in "${!ALL_PARTS[@]}"; do
 		if [ "${ALL_PARTS[$i]}" = "$part" ]; then
 			( run "$part" "$((FIRST_PORT + i))" ) >"$LOG_DIR/$part.out" 2>&1 &
 			PIDS+=($!)
+			STARTED+=("$part")
 		fi
 	done
 done
 FAILED=0
-i=0
-for part in "$@"; do  # Each has said why it failed.
+for i in "${!PIDS[@]}"; do  # Each has said why it failed.
 	wait "${PIDS[$i]}" || FAILED=1
-	cat "$LOG_DIR/$part.out"
-	i=$((i + 1))
+	cat "$LOG_DIR/${STARTED[$i]}.out"
 done
 [ "$FAILED" -eq 0 ] || exit 1
 rm -rf "$LOG_DIR"

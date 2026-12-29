@@ -13,7 +13,7 @@
 # that's in use, a second runner at the same time, and nothing left running after a pass
 # or an interruption.
 #
-# And tools/movement_test.sh with a stand-in Godot: it runs all four parts, or those named,
+# And tools/movement_test.sh with a stand-in Godot: it runs all six parts, or those named,
 # each on its own port, and fails when one of them does.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -82,6 +82,9 @@ for file in project.godot scripts/main.gd scripts/network/crew_id.gd scripts/sys
 	scripts/ship/something_new.gd something_new.txt tools/new_test.sh; do
 	same "$file" "$(picks "$file")" "$EVERYTHING"
 done
+same "the Jerry-Rig v2's rails" "$(picks scripts/ship/v2/v2_rails.gd)" "movement:v2,v2_routes rooms v2"
+same "a room of the Jerry-Rig v2" "$(picks scenes/ship/v2/hold.tscn)" "movement:v2,v2_routes rooms v2"
+same "the Jerry-Rig v2's measurements" "$(picks assets/ship/jerry_rig_v2.json)" "movement:v2,v2_routes rooms v2"
 same "several rows, and docs" "$(picks docs/PLAN.md assets/cosmetics/pilot_mug.tres scripts/ship/turn_key.gd)" "chart controls cosmetics first_contract rinse rooms"
 same "parts of movement from two rows" "$(picks scripts/ship/artillery_room.gd scripts/ship/control_panel.gd)" "controls cosmetics $SHIP,test_room rooms smoke"
 same "all of movement after some" "$(picks scripts/ship/artillery_room.gd scripts/ship/grip_rail.gd | tr ' ' '\n' | grep movement)" "movement"
@@ -127,7 +130,7 @@ for script in tools/*_test.gd; do
 	} | sort -u >"$TMP/named"
 	while read -r file; do
 		CHECKED=$((CHECKED + 1))
-		case " $(picks "$file" | sed 's/:[a-z_,]*//g') " in *" $name "*) ;; *) fail "$script names $file, which doesn't pick $name" ;; esac
+		case " $(picks "$file" | sed 's/:[a-z0-9_,]*//g') " in *" $name "*) ;; *) fail "$script names $file, which doesn't pick $name" ;; esac
 	done <"$TMP/named"
 done
 [ "$CHECKED" -gt 40 ] || fail "only $CHECKED files named by the suites were checked"
@@ -304,7 +307,8 @@ cd "$REPO"
 cat >"$TMP/bin/godot" <<'GODOT'
 #!/usr/bin/env bash
 name=test_room
-case "$*" in *jerry_rig*) name=jerry_rig ;; esac
+case "$*" in *jerry_rig_v2*) name=jerry_rig_v2 ;; *jerry_rig*) name=jerry_rig ;; esac
+[ "${ROUTES:-0}" != 1 ] || name="$name, routes"
 case "$*" in *preset=fitted*) name="$name, fitted engines" ;; *upgrades=all*) name="$name, all upgrades" ;; esac
 echo "$PORT $name" >>"$STATE/parts"
 echo "WORLD $name"
@@ -321,14 +325,14 @@ movement() {  # movement PARTS...: sets STATUS and $TMP/out
 movement
 same "movement's exit code" "$STATUS" 0
 same "movement's parts" "$(sort "$STATE/parts" | paste -sd'|' -)" \
-	"23000 test_room|23001 jerry_rig|23002 jerry_rig, fitted engines|23003 jerry_rig, all upgrades"
-same "what movement says passed" "$(grep -c '^PASS' "$TMP/out")" 4
+	"23000 test_room|23001 jerry_rig|23002 jerry_rig, fitted engines|23003 jerry_rig, all upgrades|23004 jerry_rig_v2|23005 jerry_rig_v2, routes"
+same "what movement says passed" "$(grep -c '^PASS' "$TMP/out")" 6
 movement fitted test_room
 same "two parts' exit code" "$STATUS" 0
 same "two of movement's parts" "$(sort "$STATE/parts" | paste -sd'|' -)" "23000 test_room|23002 jerry_rig, fitted engines"
 movement nonsense
 same "an unknown part's exit code" "$STATUS" 2
-for part in "test_room" "jerry_rig" "jerry_rig, fitted engines" "jerry_rig, all upgrades"; do
+for part in "test_room" "jerry_rig" "jerry_rig, fitted engines" "jerry_rig, all upgrades" "jerry_rig_v2" "jerry_rig_v2, routes"; do
 	BROKEN="$part" movement
 	same "movement's exit code with $part broken" "$STATUS" 1
 	NOISY="$part" movement

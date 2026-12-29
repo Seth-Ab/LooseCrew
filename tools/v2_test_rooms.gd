@@ -13,6 +13,7 @@ const RADIUS := 0.35  # The player's.
 const HEIGHT := 1.8
 const EYES := 1.6
 const TOLERANCE := 0.011
+const HEADROOM := 2.4  # Under a rail that people walk under.
 const DIRECTIONS := 500
 const HALF_WALL := 0.15
 
@@ -20,6 +21,8 @@ var _layout: Script = load("res://scripts/ship/v2/v2_layout.gd")
 var _failures := 0
 var _ship: Node3D
 var _space: PhysicsDirectSpaceState3D
+var _rails: Array[Node] = []
+var _rail_rids: Array[RID] = []
 var _room_name := &""  # Whose gaps _check_gaps() looks for.
 
 
@@ -35,6 +38,9 @@ func _run() -> void:
 	for i in 3:
 		await physics_frame
 	_space = root.world_3d.direct_space_state
+	_rails = _ship.get_node("Rails").get_children()
+	for rail: CollisionObject3D in _rails:
+		_rail_rids.append(rail.get_rid())
 	if "--gaps" in OS.get_cmdline_user_args():
 		_check_gaps()
 		if _failures == 0:
@@ -44,6 +50,7 @@ func _run() -> void:
 		_check_doorways()
 		_check_sizes()
 		_check_railings()
+		_check_rails()
 		_check_blocks()
 		_check_starts()
 		_check_items()
@@ -109,7 +116,7 @@ func _check_doorways() -> void:
 				_check(absf(_reach(from, along) - door.width / 2.0) < TOLERANCE, "%s isn't centered" % name)
 			for side: float in [-0.45, 0.0, 0.45]:
 				var from: Vector3 = middle + through * into + along * side * door.width + Vector3.UP
-				var height: float = 1.0 + _reach(from, Vector3.UP)
+				var height: float = 1.0 + _reach(from, Vector3.UP, _rail_rids)  # Ceiling rails pass under an open one's top.
 				var want: float = _layout.top_y(door.from) - floor_y if door.height >= 3.0 else door.height
 				_check(absf(height - want) < TOLERANCE, "%s is %.3f m high, not %.2f" % [name, height, want])
 				_check(absf(_reach(from, Vector3.DOWN) - 1.0) < TOLERANCE, "%s has a step or a hole in it" % name)
@@ -222,9 +229,78 @@ func _check_railing(from: Vector2, way: Vector2, height: float) -> int:
 	shape.motion = Vector3(way.x, 0, way.y) * 1.2
 	shape.collision_mask = 1
 	_check(_space.cast_motion(shape)[0] < 0.5, "nothing stops a player at the railing by %s" % from)
-	var over := _ray(Vector3(from.x, 3.5 + height + 0.05, from.y), Vector3(way.x, 0, way.y), 0.5, [])
+	var over := _ray(Vector3(from.x, 3.5 + height + 0.05, from.y), Vector3(way.x, 0, way.y), 0.5, _rail_rids)
 	_check(over.is_empty(), "the railing by %s is higher than %.1f m" % [from, height])
 	return 1
+
+
+## The grab rails (V2Rails). They block no doorway and no start point, they're out of the
+## way of whoever walks, none goes through anything, every room has one, and so does every railing.
+func _check_rails() -> void:
+	for door: Dictionary in _layout.data.doors:
+		var height := minf(door.height, HEADROOM)
+		var width: float = door.width - 0.02
+		var box := BoxShape3D.new()
+		# Where passages meet, the rail along their wall ends beside the opening.
+		var depth := 0.4 if door.height > HEADROOM + 0.2 else 1.0
+		box.size = Vector3(width, height, depth) if _is_across(door) else Vector3(depth, height, width)
+		for rail in _rails_in(box, Transform3D(Basis.IDENTITY, Vector3(door.x, _layout.floor_y(door.from) + height / 2.0, door.z))):
+			_check(false, "%s is in the doorway %s to %s" % [rail.name, door.from, door.to])
+	var person := CapsuleShape3D.new()
+	person.radius = RADIUS + 0.25
+	person.height = HEIGHT + 0.4
+	for point: Node3D in _ship.get_node("SpawnPoints").get_children():
+		for rail in _rails_in(person, Transform3D(Basis.IDENTITY, point.global_position + Vector3.UP * person.height / 2.0)):
+			_check(false, "%s is at %s" % [rail.name, point.name])
+	var rooms_with := {}
+	for rail: Node3D in _rails:
+		var at := rail.global_position
+		var deck := "main" if at.y < _layout.data.floors.crew - 0.3 else "crew"
+		var ladder := rail.name.begins_with("Ladder")
+		var ring: bool = rail.ring_radius > 0.0
+		if not ladder:
+			rooms_with[_layout.room_at(deck, Vector2(at.x, at.z))] = true
+			if deck == "crew" and _layout.tall_at(Vector2(at.x, at.z)) != "":
+				rooms_with[_layout.tall_at(Vector2(at.x, at.z))] = true
+		if ladder or ring:
+			continue
+		var over: float = at.y - _layout.data.floors[deck]
+		_check(absf(rail.axis().y) > 0.9 or over < 1.1 or over > HEADROOM, "%s is %.2f m over the floor, in people's way" % [rail.name, over])
+		if rail.name.contains("Railing"):
+			continue
+		var bar := CylinderShape3D.new()
+		bar.radius = rail.RADIUS
+		bar.height = rail.length
+		var query := PhysicsShapeQueryParameters3D.new()
+		query.shape = bar
+		query.transform = rail.global_transform
+		query.exclude = _rail_rids
+		query.collision_mask = 1
+		for hit in _space.intersect_shape(query, 4):
+			_check(false, "%s goes through %s" % [rail.name, hit.collider.get_path()])
+	for room: String in _layout.rooms():
+		_check(rooms_with.has(room), "%s has no rail" % room)
+	var railings := 0
+	for node: Node in _ship.get_node("Rooms").get_children():
+		for ends: PackedVector3Array in node.railings:
+			railings += 1
+			for part: float in [0.02, 0.5, 0.98]:
+				var on := ends[0].lerp(ends[1], part)
+				_check(_rails.any(func(rail: Node3D) -> bool: return rail.closest_point(on).distance_to(on) < 0.03), "the railing of %s has no rail on it at %s" % [node.room, on])
+	_check(railings > 0, "no railings")
+	print("  %d rails, clear of %d doorways" % [_rails.size(), _layout.data.doors.size()])
+
+
+func _rails_in(shape: Shape3D, place: Transform3D) -> Array[Node]:
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.transform = place
+	query.collision_mask = 1
+	var out: Array[Node] = []
+	for hit in _space.intersect_shape(query, 32):
+		if hit.collider in _rails:
+			out.append(hit.collider)
+	return out
 
 
 func _check_blocks() -> void:
@@ -400,8 +476,8 @@ func _ray(from: Vector3, way: Vector3, length: float, skip: Array[RID]) -> Dicti
 	return _space.intersect_ray(query)
 
 
-func _reach(from: Vector3, way: Vector3) -> float:
-	var hit := _ray(from, way, 50.0, [])
+func _reach(from: Vector3, way: Vector3, skip: Array[RID] = []) -> float:
+	var hit := _ray(from, way, 50.0, skip)
 	return INF if hit.is_empty() else from.distance_to(hit.position)
 
 

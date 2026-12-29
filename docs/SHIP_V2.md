@@ -183,21 +183,23 @@ Placeholders, and how the gray box has them, as plain blocks in no color that me
 | --- | --- |
 | Bridge | Desk across the nose, z −20.8 to −20.2. Two seats at (±1, −19.3). Star map in the middle at (0, −17.6). Contract terminal on the starboard wall |
 | Mess | Table 4 × 1 with benches, middle at (−3.2, −11.2). Galley counter along the port wall. Couches and a low table round (3.8, −11.3), two arcade machines by the aft wall. The middle, x −1.2 to 1.2, stays clear |
-| Cabin | Bunk 2 × 0.9 along the outer wall under the window, a locker beside the doorway, one wall empty |
+| Cabin | Bunk 2 × 0.9 along the outer wall under the window, a locker beside the doorway, 0.4 m from it so that a rail fits between, one wall empty |
 | Workshop | Bench 3.6 × 1.3 at (0, −9). Shelves on the fore wall, both sides of the doorway. Pump and tap in the aft port corner |
-| Hold | Crates at the sides of the fore half. A lane 2 m wide stays clear from the workshop to the side hatches |
+| Hold | Crates at the sides of the fore half, clear of the rails in the fore corners. A lane 2 m wide stays clear from the workshop to the side hatches |
 | Gun room | The seat's ring at the opening, one low shelf |
 | Stores and closets | Shelves or breakers on the outer wall and one side wall, 0.5 m deep. Those in the bow have them on the outer wall only, or there's no room to stand |
 | Engine room | Gas column 2.4 m across at (0, 15.2). Drive bays 2.2 m across in the stern wall at x ±3, y 1.6 and 5.0. Recycler on the starboard wall |
 
 ## Rails
 
-For #196. Yellow, about 1 m above the floor unless it says otherwise.
+Built by [`v2_rails.gd`](../scripts/ship/v2/v2_rails.gd) from the layout and the furniture, so they follow when either changes. Yellow, about 1 m above the floor unless it says otherwise. They stay out of doorways and off start points, and a rail that people walk under is at least 2.4 m up.
 
-- **Passages and galleries:** one along the inner wall or on top of the railing, broken at each doorway, and one along the ceiling round the whole loop.
-- **Hold:** an upright from floor to ceiling in each corner, and two along the ceiling at x ±2.6. From anywhere in the hold there's something to reach with a push or a thruster pulse.
-- **Bridge, mess, workshop and engine room:** one along each long wall. In the engine room also a ring round the gas column.
-- **Cabins, stores, closets and gun rooms:** one beside the doorway.
+- **Passages and galleries:** one along the inner wall or on top of the railing, broken at each doorway, and one along the ceiling round the whole loop, 0.25 m under it. Above the galleries it runs over the middle of the walkway. On the landing it runs between the railing at the fore ladder's opening and the one along the hold, so that someone hanging from it gets past both with their feet.
+- **Hold:** an upright from floor to ceiling in each corner but the one with the ladder, which does the same up to the crew deck. A rail over the ladder would be in the way of whoever comes up it without gravity. And two along the ceiling at x ±2.6. From anywhere in the hold there's something to reach with a push or a thruster pulse.
+- **Bridge, mess, workshop and engine room:** one along each long wall. In the engine room also two rings round the gas column, one at the height of each deck. Hold A or D to go round it.
+- **Cabins, stores, closets and gun rooms:** one upright beside the doorway.
+- **Three doorways on the way through the ship** have an upright on both sides, because nothing else is near enough to hold: from the bridge to the mess, from the hold to the workshop, and the middle one from the engine room.
+- **Ladders:** a hand that reaches between the rungs without gravity holds the ladder, not the wall behind it.
 
 ## Where this differs from the pictures
 
