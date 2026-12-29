@@ -10,7 +10,7 @@ extends SceneTree
 const LIMIT_S := 30.0  # For one step.
 const TOLD_LIMIT_S := 60.0  # For another player's word, which can come after many steps.
 const AT_PUMP := Vector3(-3.3, 0.05, -0.75)
-const AT_HOSE := Vector3(-3.95, 0.05, -0.75)
+const AT_HOSE := Vector3(-4.1, 0.05, -0.75)
 ## Where to push, well inside: the green, beside it, and only in the wide green.
 const IN_GREEN := Vector2(0.58, 0.77)
 const BESIDE := Vector2(0.1, 0.35)
@@ -174,7 +174,7 @@ func _two() -> void:
 	_tell("here")
 	await _told("alone")
 	_check(_pump.holder != 0 and _spare().rinsed == 1, "as the other client sees it: %s, %s" % [_pump.describe(), _spare().detail()])
-	await _aim(AT_PUMP, _pump)
+	await _aim(AT_HOSE, _pump)
 	_check("is using the rinse pump" in _player.hud_state().hint, "the pump in use says: %s" % _player.hud_state().hint)
 	await _aim(AT_HOSE, _hose)
 	_check(_player.hud_state().hint == "Hold E: hold the hose steady for whoever pumps", "the hose says: %s" % _player.hud_state().hint)
