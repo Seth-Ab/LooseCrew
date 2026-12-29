@@ -1716,7 +1716,7 @@ func _bot_tick(delta: float) -> void:
 	if _bot_step < steps.size() and steps[_bot_step][0] is String:
 		_bot_wait_tick(steps[_bot_step])
 		return
-	while _bot_step < steps.size() and _bot_time >= steps[_bot_step][0]:
+	while _bot_step < steps.size() and not steps[_bot_step][0] is String and _bot_time >= steps[_bot_step][0]:
 		print("[bot] step %d" % _bot_step)
 		steps[_bot_step][1].call()
 		_bot_step += 1
@@ -1742,7 +1742,8 @@ func _bot_wait_tick(step: Array) -> void:
 
 
 ## Steps for the current bot_script, in order. Each is [time since spawn, action], or
-## [what it waits for, whether that's true, action], which takes as long as it takes.
+## [what it waits for, whether that's true, action], which takes as long as it takes. A
+## script with both sets _bot_time after waiting, so that its later times count from there.
 func _bot_steps() -> Array:
 	match bot_script:
 		"host":
@@ -2648,20 +2649,21 @@ func _bot_steps() -> Array:
 			]
 		"items-host":
 			# Gravity is off from about 8 s (the "items" client turns it off).
-			# Get a jetpack after spawning, so the peer that joins at about
-			# 11.5 s gets spawn data without it and hears of it by RPC. Fire the hook at the bay's west wall,
-			# about 6 m away, and reel in until 15 s, then let go of the hook
-			# and roll right 90° (ROLL_SPEED for 1 s). Then take the tank the
+			# Get a jetpack after spawning, so the peer that joins later gets spawn data
+			# without it and hears of it by RPC. Fire the hook at the bay's west wall,
+			# about 6 m away, and reel in until 15 s and until that peer is in. Then let go of
+			# the hook and roll right 90° (ROLL_SPEED for 1 s). Then take the tank the
 			# "items" client secured, so that client's later grab is denied
 			# (client times run about 2 s behind the host's).
 			var hook := func() -> Item: return _bot_named("GrapplingHook1")
 			return [
 				[9.0, func() -> void: host_set_jetpack(true)],
-				[10.0, func() -> void: _bot_teleport(hook.call().global_position + Vector3(0, -1.0, 1.0))],
-				[10.5, func() -> void: hook.call().request_pickup()],
-				[11.0, func() -> void: _bot_aim(Vector3(0.0, 0.5, 0.0), PI / 2.0)],
-				[11.5, func() -> void: _bot_use = true],
-				[15.0, func() -> void: _bot_use = false],
+				[9.3, func() -> void: _bot_teleport(hook.call().global_position + Vector3(0, -1.0, 1.0))],
+				[9.6, func() -> void: hook.call().request_pickup()],
+				[9.9, func() -> void: _bot_aim(Vector3(0.0, 0.5, 0.0), PI / 2.0)],
+				[10.2, func() -> void: _bot_use = true],
+				["the late joiner", func() -> bool: return _bot_time >= 15.0 and _bot_crewmate(2) != null,
+					func() -> void: _bot_use = false; _bot_time = 15.0],
 				[16.0, func() -> void: hook.call().request_release(hand_transform(), Vector3.ZERO)],
 				[16.5, func() -> void: _bot_roll = -1.0],
 				[17.5, func() -> void: _bot_roll = 0.0],
@@ -2696,17 +2698,20 @@ func _bot_steps() -> Array:
 		[14.5, func() -> void: _bot_reach_for(_bot_item(), Vector3(-1.0, 0, 0))],
 		[15.0, func() -> void: _bot_grip = false],
 		# Grip the bay's floor and hold each movement key: the hand stays put.
-		[15.5, func() -> void: _bot_grip_floor(Vector3(2.0, 0.05, 2.0))],
+		# The late joiner has to see that too. The times after this count from here.
+		["the late joiner", func() -> bool: return _bot_time >= 15.5 and _bot_crewmate(2) != null,
+			func() -> void: _bot_grip_floor(Vector3(2.0, 0.05, 2.0)); _bot_time = 15.5],
 		[16.0, func() -> void: _bot_move = Vector2(0, -1)],
 		[16.8, func() -> void: _bot_move = Vector2(1, 0)],
 		[17.6, func() -> void: _bot_move = Vector2(0, 1)],
 		[18.4, func() -> void: _bot_move = Vector2(-1, 0)],
 		[19.2, func() -> void: _bot_move = Vector2.ZERO],
 		[19.5, func() -> void: _bot_grip = false],
-		# The "items-host" host takes the tank at host 19 s (about client 17 s).
+		# The "items-host" host takes the tank 4 s after the late joiner is in, or later.
 		# Grip can't grab it from the host's hand, and a grab sent anyway (as
 		# from a stale view) is denied: the host keeps it.
-		[20.0, func() -> void: _bot_reach_for(_bot_item(), Vector3(-1.0, 0, 0))],
+		["the host to hold the tank", func() -> bool: return _bot_time >= 20.0 and _bot_item().net_state == Item.State.HELD,
+			func() -> void: _bot_reach_for(_bot_item(), Vector3(-1.0, 0, 0)); _bot_time = 20.0],
 		[20.5, func() -> void: _bot_grip = false],
 		[21.0, func() -> void: _bot_item().request_pickup(true)],
 	]
