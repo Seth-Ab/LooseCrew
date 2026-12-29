@@ -2095,7 +2095,8 @@ func _from_layout(world: Dictionary) -> Dictionary:
 		if hole != null:
 			climb.off = PI
 			climb.mantle_area = AABB(Vector3(hole[0], deck - 0.2, hole[3]), Vector3(hole[1] - hole[0], 0.4, 1.2))
-			climb.on_deck = Vector2(hole[1] - 0.5, hole[3] + 0.55)  # Clear of the railing beside the opening.
+			# Clear of the railing beside the opening, and halfway to the one at the deck's edge.
+			climb.on_deck = Vector2(hole[1] - 0.5, (hole[3] + _aft_edge(ladder.to)) / 2.0)
 			climb.step_to = Vector2(hole[1] - 0.5, hole[3] - 0.5)
 		else:
 			var gap: Dictionary = data.railing.gap
@@ -2127,7 +2128,7 @@ func _v2_routes() -> Dictionary:
 	var start: Array = [Vector3(-3.7, 5.1, -19.6), Vector3(0, CREW_EYES, -16.9), Vector3(0, CREW_EYES, -15.2), Vector3(0, CREW_EYES, -10.3)]
 	var to_crew: Array = start + [Vector3(-2.7, CREW_EYES, -10.1), Vector3(-2.9, CREW_EYES, -7.5)]
 	var crew := to_crew + [Vector3(-4.65, CREW_EYES, -6.1), Vector3(-4.65, CREW_EYES, 10.1), Vector3(-3.9, CREW_EYES, 11.8),
-		Vector3(-3.8, CREW_EYES, 13.4), {"over": Vector3(-3.0, 6.7, 16.1)}, Vector3(-2.3, 5.6, 18.0)]
+		Vector3(-3.8, CREW_EYES, 13.4), {"over": Vector3(-3.0, 6.7, _aft_edge("observation"))}, Vector3(-2.3, 5.6, 18.0)]
 	var to_main := to_crew + [Vector3(-4.9, CREW_EYES, -7.3), Vector3(-4.7, 5.7, -8.5), Vector3(-4.7, MAIN_EYES, -8.5)]
 	var engine_port: Array = [Vector3(-4.7, MAIN_EYES, 10.1), Vector3(-3.6, MAIN_EYES, 11.8), Vector3(-2.5, 1.7, 16.8)]
 	return {
@@ -2140,6 +2141,13 @@ func _v2_routes() -> Dictionary:
 			Vector3(0, MAIN_EYES, -7.2), Vector3(-1.9, 2.0, 9.4), Vector3(0.8, MAIN_EYES, 12.0),
 			Vector3(0, MAIN_EYES, 13.7), Vector3(-1.1, 1.7, 15.6)],
 	}
+
+
+func _aft_edge(room: String) -> float:
+	var edge := -INF
+	for point: Vector2 in _layout.outline(room):
+		edge = maxf(edge, point.y)
+	return edge
 
 
 func _mirrored(stop: Variant) -> Variant:
@@ -2164,7 +2172,8 @@ func _add_routes() -> void:
 			_phase_travel.bind(W.routes[name])])
 	_phases.append(["across the hold on the grappling hook (zero-g)", 15.0, _phase_hold_hook])
 	_phases.append(["a pulse from anywhere in the hold gets to a rail (zero-g)", 900.0, _phase_hold_reach])
-	_phases.append(["round the gas column on its rail (zero-g)", 15.0, _phase_ring])
+	for ring: String in ["Lower", "Upper"]:
+		_phases.append(["round the gas column on its %s ring (zero-g)" % ring.to_lower(), 15.0, _phase_ring.bind(ring)])
 
 
 ## Walk at the middle of every railing from where people stand. It must stop them.
@@ -2589,12 +2598,13 @@ func _phase_hold_reach(_delta: float) -> bool:
 
 
 ## Hold the gas column's rail and D, facing the column: all the way round it.
-func _phase_ring(_delta: float) -> bool:
-	var rail: Node3D = root.get_node("Main/World/Rails/GasColumnLower")
+func _phase_ring(_delta: float, ring: String) -> bool:
+	var rail: Node3D = root.get_node("Main/World/Rails/GasColumn%s" % ring)
 	var eyes := _camera.global_position
 	if _d.is_empty():
 		_set_gravity(false)
-		_teleport(rail.global_position + Vector3(0, -rail.global_position.y + 0.05, rail.ring_radius + 0.7), 0.0, 0.0)
+		var feet := 0.05 if ring == "Lower" else rail.global_position.y - 1.6
+		_teleport(Vector3(rail.global_position.x, feet, rail.global_position.z + rail.ring_radius + 0.7), 0.0, 0.0)
 		_d.turned = 0.0
 		_stage("take")
 		return false

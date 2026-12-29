@@ -308,8 +308,8 @@ func _hold() -> void:
 			Vector3(x, top - UNDER_CEILING, ends.x + inside), Vector3(x, top - UNDER_CEILING, ends.y - inside))
 
 
-## A ring round it over the floor, and one over the observation deck's railing, which nearly
-## touches the column.
+## A ring round it over the floor, and one a bit over the observation deck's railing, in reach
+## from there.
 func _gas_column() -> void:
 	var column: GrayBlock = _rooms.engine.get_node("GasColumn")
 	var heights := {"Lower": HEIGHT, "Upper": V2Layout.data.floors.crew + UPPER_RING}

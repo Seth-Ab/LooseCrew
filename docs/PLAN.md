@@ -327,11 +327,14 @@ The work has six stages. A ticket is filed when its stage is about to start, and
 - [x] 2B: Rails and zero-g routes, with the movement test aboard (#196).
 - [x] 2C: Let six players join (#197).
 - [x] 2D: Make the ship bigger after the first walk through it, most of all the hold, the cabins and the engine room (#205).
+- [x] 2E: Make the observation deck smaller, clear of the gas column (#208).
 
 **Playtest 1:** two or three players, gravity on and off. Do they get lost? Do they use both ways round? Is the hold fun to cross?
 
 - **First part, 2026-12-29, one player alone:** the ship looks good, but the hold, the cabins and the engine room feel a little small. They were smaller than in the pictures, so 2D made the hull 1.15 times as big and gave those rooms most of the space ([the sizes](./SHIP_V2.md#bigger-after-the-first-walk)).
-- **Still to do, with two or three players:** the questions above, on the bigger ship. Are the three rooms big enough now? Is anywhere too far to walk? Is the hold still easy to cross without gravity, now that the hook's line is shorter than it?
+- **Second walk, 2026-12-29, the same player alone, on the bigger ship:** much better, more roomy, and the size is right. One change asked for: a slightly smaller observation deck, so that the gas column and the rest of the engine room fit better (2E, [why it ends where it does](./SHIP_V2.md#a-smaller-observation-deck)).
+- **Go-ahead for stage 3, 2026-12-29,** from the same player, before the part with two or three players, which is still to do.
+- **Still to do, with two or three players:** the questions above, on the bigger ship. Is anywhere too far to walk? Is the hold still easy to cross without gravity, now that the hook's line is shorter than it?
 
 **Stage 3: Prove the look.** One small piece at final quality.
 

@@ -39,8 +39,8 @@
 # all three ladders up and down with the hook in hand, with gravity on, off partway and off,
 # hand over hand round both loops both ways, and flying from the bridge to the engine room and
 # back by either side of either deck and across the hold, with a rail in reach at every stop.
-# The hook crosses the hold in one go, a pulse from anywhere in it gets to a rail, and a rail
-# leads all the way round the gas column.
+# The hook crosses the hold in one go, a pulse from anywhere in it gets to a rail, and both
+# rings lead all the way round the gas column.
 # It has six parts, each on a port of its own (PORT to PORT + 5), at most four at once:
 #   test_room  every phase in the M1 test room (12 m shaft)
 #   jerry_rig  every phase aboard the Jerry-Rig (the shaft from the main deck up through

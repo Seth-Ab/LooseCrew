@@ -48,6 +48,14 @@ In the first part of playtest 1 (one player, 2026-12-29) the ship looked good, b
 - **The engine room isn't as high as in the picture,** because the hull is round: a higher ceiling would reach out of it.
 - **The crew deck's ceiling went up with the hold's,** to 3.5 m over its floor, so that the galleries and the hold keep one ceiling with no edge between them.
 
+## A smaller observation deck
+
+On a second walk alone, on the bigger ship (2026-12-29), the size was right. One thing changed (#208): the observation deck's railing almost touched the gas column, which stands free in the picture. The deck now ends at z 15.15 instead of 16.1, and the engine room and what's in it stayed the same.
+
+- **1 m of air between the railing and the column,** so people get between them, and hold the column's upper ring all the way round.
+- **2.25 m of deck to walk on,** from the wall to the railing.
+- **No further forward,** because of the stern ladder: 0.95 m of deck is left behind its opening. With 0.8 m (z 15.0), people who hold the ladder a bit off its middle often didn't get off it. `layout.py` checks that much for every ladder that comes up through the floor.
+
 <!-- layout:start -->
 
 ### Main deck
@@ -96,7 +104,7 @@ In the first part of playtest 1 (one player, 2026-12-29) the ship looked good, b
 | Crew deck aft passage (`crew_aft`) | x -5.65 to 5.65, z 10.55 to 12.75 | 11.00 × 1.90 | Part of the loop. Its fore edge is a railing over the hold. |
 | Cable store (`cables`) | x -9.6 to -5.65, z 10.55 to 12.75 | 3.65 × 1.90 |  |
 | Breakers, crew deck (`breakers_crew`) | x 5.65 to 9.6, z 10.55 to 12.75 | 3.65 × 1.90 | Today's electrical room, moved. |
-| Observation deck (`observation`) | x -6.95 to 6.95, z 12.75 to 16.1 | 13.60 × 3.05 | A balcony over the engine room, with a railing at its aft edge. |
+| Observation deck (`observation`) | x -6.95 to 6.95, z 12.75 to 15.15 | 13.60 × 2.10 | A balcony over the engine room, with a railing at its aft edge. |
 
 ### Doorways
 
@@ -183,7 +191,7 @@ Start points, in the mess: (-0.7, -13.9), (0.7, -13.9), (-0.7, -12.7), (0.7, -12
 
 - **The hold** is open to the galleries, the landing and the aft passage above it, over its whole length. A railing 1 m high goes all the way round at the edge of the crew deck, with one gap for the hold's ladder, x 1.8 to 3.65 at z 10.55. The ladder is at x 3.1, and the gap is wider than it, because its uprights fill the middle: people get on from beside it.
 - **The pit** holds the gravity stabilizer at the hold's aft end: x −1.6 to 1.6, z 5.8 to 9, 0.8 m deep, with a slope 1 m long at its fore end and one at its aft end, so whoever falls in walks out. The core is a sphere 2.2 m across around (0, 0.6, 7.4), so half of it stands above the floor. A striped edge goes round it.
-- **The engine room** is open to the observation deck, which ends in a railing at z 16.1.
+- **The engine room** is open to the observation deck, which ends in a railing at z 15.15, 1 m clear of the gas column. [Why there](#a-smaller-observation-deck).
 - **The openings for the fore and stern ladders** have the same railing on their inboard side, the one people walk past. The other sides stay open to get on and off.
 - **Getting off the fore and stern ladders:** the wall goes on above them, so at the top people turn away from it and climb onto the deck beside the opening.
 - **The stern ladder** starts 1.2 m above the floor, because the wall behind it leans in below that. It's in reach from the floor.

@@ -7,7 +7,7 @@ script = ExtResource("1_room")
 room = "observation"
 
 [node name="Light1" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(-3.3, 7.2, 14.3)
+position = Vector3(-3.3, 7.2, 13.95)
 light_color = Color(0.84, 0.76, 1, 1)
 light_energy = 1
 shadow_enabled = true
@@ -19,7 +19,7 @@ omni_range = 6
 omni_attenuation = 0.5
 
 [node name="Light2" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(3.3, 7.2, 14.3)
+position = Vector3(3.3, 7.2, 13.95)
 light_color = Color(0.84, 0.76, 1, 1)
 light_energy = 1
 shadow_enabled = true

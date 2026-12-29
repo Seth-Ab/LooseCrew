@@ -60,7 +60,7 @@ ROOMS = {
     "crew_aft": ("crew", "Crew deck aft passage", box(-5.65, 5.65, 10.55, 12.75), "Part of the loop. Its fore edge is a railing over the hold."),
     "cables": ("crew", "Cable store", box(-9.6, -5.65, 10.55, 12.75), ""),
     "breakers_crew": ("crew", "Breakers, crew deck", box(5.65, 9.6, 10.55, 12.75), "Today's electrical room, moved."),
-    "observation": ("crew", "Observation deck", box(-6.95, 6.95, 12.75, 16.1), "A balcony over the engine room, with a railing at its aft edge."),
+    "observation": ("crew", "Observation deck", box(-6.95, 6.95, 12.75, 15.15), "A balcony over the engine room, with a railing at its aft edge."),
 }
 # from, to, x, z, clear width, clear height
 DOORS = [
@@ -91,6 +91,9 @@ LADDERS = {
     "stern": ("engine", "observation", -6.65, 13.6, (-6.8, -5.6, 13.0, 14.2)),
 }
 # ramp: how far the slope at its fore and aft end reaches in, so that people walk out of it.
+# How much deck there must be behind an opening, before the next edge. With less, people who
+# hold the ladder a bit off its middle don't get off it: tried with the stern one (#208).
+LADDER_OFF = 0.95
 PIT = dict(room="hold", x0=-1.6, x1=1.6, z0=5.8, z1=9.0, bottom=-0.8, ramp=1.0, core=(0, 0.6, 7.4), core_radius=1.1)
 BLISTER = dict(rooms=("gun_port", "gun_starboard"), z=-3.8, y=1.55, opening=3.2, reaches_x=11.25)
 # Along every open edge of the crew deck, but for the gap at the hold's ladder. The guards
@@ -184,6 +187,8 @@ def check():
             p = (x, z) if hole or r == lo else (x, z + .6)
             if not inside(p, ROOMS[r][2]): bad.append(f"the ladder {n} isn't in {r}")
         if hole:
+            off = max(p[1] for p in ROOMS[hi][2]) - hole[3]
+            if off < LADDER_OFF - 1e-6: bad.append(f"only {off:.2f} m of deck to climb off the ladder {n} onto")
             for a, b, dx, dz, w, h in DOORS:  # no doorway opens onto a hole in the floor
                 if ROOMS[a][0] == "crew" and hole[0] - .5 < dx < hole[1] + .5 and hole[2] - .5 < dz < hole[3] + .5: bad.append(f"the doorway {a} to {b} opens onto the ladder {n}")
     for a, b, x, z, w, h in DOORS:
