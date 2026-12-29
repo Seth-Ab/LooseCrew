@@ -168,7 +168,7 @@ Shipyards. From the workshop floor: offcuts, samples and jokes between mechanics
 | Item | Goes on | Color | Does | Notes | Ticket |
 | --- | --- | --- | --- | --- | --- |
 | Paint-chip fan | Wall | teal |  | Every hull color, with rude names in pencil. |  |
-| Model of your ship | Top | slate |  | The yard's guess at what it's meant to look like. |  |
+| Model of the first Jerry-Rig | Top | slate |  | How it looked before anybody improved it. | #168, built |
 | Bent wrench, mounted | Wall | steel |  | "It was like that." |  |
 | Rejected nameplate | Wall | bone |  | Your ship's name with one letter wrong. |  |
 | Blueprint of a much better ship | Wall | navy |  | Something to argue about on quiet trips. |  |
