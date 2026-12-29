@@ -32,9 +32,6 @@
 #                               locked, as by the settings, and lets go when it steps up to
 #                               the terminal itself.
 #
-# The hosts run with --no-throttle: on a busy computer ENet otherwise drops position updates
-# for up to a third of a second, and the tow then looks unsteady with nothing wrong with it.
-#
 # Pass --latency=MS to run both with simulated delay.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -93,7 +90,7 @@ finish() {  # finish: wait for every instance of the session
 }
 room_session() {
 	WORLD=test_room
-	run host --host --bot-grab-host --no-throttle
+	run host --host --bot-grab-host
 	wait_for host 1 "^\[net\] hosting" "hosting"
 	run client --join=127.0.0.1 --bot-grab --quit-on-end
 	wait_for host 2 "^\[main\] spawned player" "the client's player"
@@ -104,7 +101,7 @@ room_session() {
 }
 ship_session() {
 	WORLD=jerry_rig
-	run host2 --host --bot-tow-host --jetpack --no-throttle
+	run host2 --host --bot-tow-host --jetpack
 	wait_for host2 1 "^\[net\] hosting" "hosting"
 	run client2 --join=127.0.0.1 --bot-tow --quit-on-end
 	finish
