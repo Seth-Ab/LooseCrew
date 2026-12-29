@@ -8,19 +8,19 @@ script = ExtResource("1_room")
 room = "gas"
 
 [node name="OuterShelf" type="StaticBody3D" parent="."]
-position = Vector3(7.7, 1, 5.85)
+position = Vector3(8.7, 1, 6.65)
 script = ExtResource("2_block")
-size = Vector3(0.5, 2, 6.1)
+size = Vector3(0.5, 2, 7.5)
 tint = "plum"
 
 [node name="SideShelf" type="StaticBody3D" parent="."]
-position = Vector3(6.55, 1, 8.65)
+position = Vector3(7.35, 1, 10.15)
 script = ExtResource("2_block")
-size = Vector3(1.8, 2, 0.5)
+size = Vector3(2.2, 2, 0.5)
 tint = "plum"
 
 [node name="Light" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(6.425, 2.6, 5.85)
+position = Vector3(7.375, 2.6, 6.65)
 light_color = Color(1, 0.74, 0.86, 1)
 light_energy = 1
 shadow_enabled = true
@@ -28,5 +28,5 @@ distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 5.49
+omni_range = 6.5
 omni_attenuation = 0.5

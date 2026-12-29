@@ -21,9 +21,9 @@ const FRAME := 0.12
 const FRAME_DEPTH := 0.03
 const POST_SPACING := 1.6
 const GUARD_BAR := 0.06
-## The gun's blister, from the wall out: how far from the ship's middle, and how wide,
-## as a share of its opening. The last one is the end's inside.
-const BLISTER_STEPS: Array[Vector2] = [Vector2(8.25, 1.0), Vector2(8.95, 0.92), Vector2(9.4, 0.68), Vector2(9.65, 0.36)]
+## The gun's blister, from the wall out: how far, as a share of the way to its end, and how
+## wide, as a share of its opening. The last one is the end's inside.
+const BLISTER_STEPS: Array[Vector2] = [Vector2(0.0, 1.0), Vector2(0.45, 0.92), Vector2(0.74, 0.68), Vector2(0.9, 0.36)]
 
 @export var room := ""
 ## Glass in the outer walls: "x" and "z" of its middle on the wall's line, its "width", and
@@ -129,7 +129,7 @@ func _is_outside(wall: int) -> bool:
 func _parts_of(wall: int) -> Array:
 	var length := _length(wall)
 	var cuts: Array[float] = [0.0, length]
-	for tall in V2Layout.TALL:
+	for tall: String in V2Layout.tall_rooms():
 		for point in V2Layout.outline(tall):
 			var along := (point - _start(wall)).dot(_along(wall))
 			if absf((point - _start(wall)).dot(_in(wall))) < 0.01 and along > 0.01 and along < length - 0.01:
@@ -152,11 +152,11 @@ func _parts_of(wall: int) -> Array:
 ## How high a wall goes. A tall room's stops at the crew deck, where the rooms up there
 ## have their own wall or railing: under their floor, or level with it.
 func _wall_top(wall: int) -> float:
-	if room not in V2Layout.TALL:
+	if not V2Layout.is_tall(room):
 		return V2Layout.top_y(room) + SLAB
 	var middle := _length(wall) / 2.0
 	if V2Layout.room_at("crew", _beside(wall, middle, -0.05)) == "":
-		return V2Layout.TOP + SLAB
+		return V2Layout.top_y(room) + SLAB
 	var crew: float = V2Layout.data.floors.crew
 	return crew if V2Layout.room_at("crew", _beside(wall, middle, 0.05)) == "" else crew - SLAB
 
@@ -267,7 +267,7 @@ func _is_on(wall: int, at: Vector2) -> bool:
 func _wall_piece(wall: int, from: float, to: float, low: float, high: float) -> void:
 	var levels: Array[float] = [low, high]
 	if _leans(wall) or _leans(posmod(wall - 1, _outline.size())) or _leans(posmod(wall + 1, _outline.size())):
-		for bend: float in [0.0, V2Layout.data.lean.engine_room_below, V2Layout.data.lean.crew_deck_above, V2Layout.TOP]:
+		for bend: float in [0.0, V2Layout.data.lean.engine_room_below, V2Layout.data.lean.crew_deck_above, V2Layout.top_y(room)]:
 			if bend > low + 0.001 and bend < high - 0.001:
 				levels.append(bend)
 	levels.sort()
@@ -350,7 +350,7 @@ func _bar(size: Vector3, place: Transform3D) -> void:
 # --- Floors and ceilings --------------------------------------------------------------------
 
 func _floor_and_ceiling() -> void:
-	var in_tall := V2Layout.tall_at(_middle()) != "" and room not in V2Layout.TALL
+	var in_tall := V2Layout.tall_at(_middle()) != "" and not V2Layout.is_tall(room)
 	var floor_holes: Array[Rect2] = []
 	var ceiling_holes: Array[Rect2] = []
 	for ladder: Dictionary in V2Layout.data.ladders.values():
@@ -358,7 +358,7 @@ func _floor_and_ceiling() -> void:
 			var hole := Rect2(ladder.opening[0], ladder.opening[2], ladder.opening[1] - ladder.opening[0], ladder.opening[3] - ladder.opening[2])
 			if ladder.to == room:
 				floor_holes.append(_to_the_wall(hole))
-			elif ladder.from == room and room not in V2Layout.TALL:
+			elif ladder.from == room and not V2Layout.is_tall(room):
 				ceiling_holes.append(_to_the_wall(hole))
 	var pit: Dictionary = V2Layout.data.pit
 	if pit.room == room:
@@ -517,17 +517,19 @@ func _blister() -> void:
 	var opening := low.duplicate()
 	for i in range(7, 0, -1):
 		opening.append(high[i])
-	for step in BLISTER_STEPS.size() - 1:
+	var steps := BLISTER_STEPS.map(func(step: Vector2) -> Vector2:
+		return Vector2(lerpf(wall_x + V2Layout.HALF_WALL, blister.reaches_x, step.x), step.y))
+	for step in steps.size() - 1:
 		for i in opening.size():
 			var rings: Array[PackedVector3Array] = []
 			for end in 2:
-				var at := BLISTER_STEPS[step + end]
+				var at: Vector2 = steps[step + end]
 				var ring := PackedVector3Array()
 				for corner: Array in [[i, 0.0], [i + 1, 0.0], [i + 1, V2Layout.HALF_WALL], [i, V2Layout.HALF_WALL]]:
 					ring.append(_on_blister(opening[corner[0] % opening.size()], middle, at, corner[1], side))
 				rings.append(ring)
 			_prism("wall" if step == 0 else "glass", rings[0], rings[1], ShipKit.MATTE if step == 0 else ShipKit.GLASS)
-	var last := BLISTER_STEPS[-1]
+	var last: Vector2 = steps[-1]
 	var caps: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
 	for point in opening:
 		caps[0].append(_on_blister(point, middle, last, V2Layout.HALF_WALL, side))

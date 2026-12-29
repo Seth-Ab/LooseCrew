@@ -13,6 +13,9 @@ const HEIGHT := 1.0
 ## From the face of a wall to the middle of a rail on it, with room for fingers behind.
 const OFF_WALL := 0.1
 const UNDER_CEILING := 0.25
+## The rails round each deck's loop hang this far over the floor, however high the ceiling is:
+## with gravity on they're over everybody's head, and without it in reach from the doorways.
+const LOOP_HEIGHT := 2.75
 ## The middle of the rail on a railing is this far over the railing's top.
 const ON_RAILING := 0.01
 ## And its collision is slimmer: without gravity people go over a railing, close under the ceiling.
@@ -26,6 +29,8 @@ const HAND_ROOM := 0.3
 const SHORTEST := 0.6
 ## Half the width of what a hand catches a ladder by, between its uprights.
 const LADDER_CATCH := 0.3
+## The ring round the gas column on the crew deck, over the floor there.
+const UPPER_RING := 1.5
 ## A rail beside a doorway stands from here to here over the floor.
 const UPRIGHT := Vector2(0.4, 1.9)
 ## The rails along the hold's ceiling, from its side walls.
@@ -53,8 +58,8 @@ const DOORS := {
 }
 
 ## Doorways on the way through the ship with nothing else to hold near them: a room, and
-## where the doorway goes. They have an upright on both sides.
-const WAYS := {"bridge": "mess", "hold": "workshop", "engine": "aft"}
+## where its doorways go. They have an upright on both sides.
+const WAYS := {"bridge": ["mess"], "hold": ["workshop", "aft"], "engine": ["aft"]}
 
 var _rooms := {}  # The V2Room of each id.
 var _ladders: Array[GripRail] = []
@@ -77,7 +82,8 @@ func _ready() -> void:
 	for id: String in DOORS:
 		_beside_doorway(id, DOORS[id])
 	for id: String in WAYS:
-		_both_sides(id, WAYS[id])
+		for to: String in WAYS[id]:
+			_both_sides(id, to)
 	_hold()
 	_gas_column()
 	for name: String in V2Layout.data.ladders:
@@ -86,10 +92,10 @@ func _ready() -> void:
 
 # --- The loops ---------------------------------------------------------------------------
 
-## Four rails along the ceiling, which meet in the corners.
+## Four rails under the ceiling, which meet in the corners.
 func _ceiling_loop(deck: String) -> void:
 	var loop: Array = LOOPS[deck]
-	var y: float = V2Layout.data.ceilings[deck] - UNDER_CEILING
+	var y: float = V2Layout.data.floors[deck] + LOOP_HEIGHT
 	var x := _middle(loop[1]).x
 	if deck == "main":
 		# Between the hole for the fore ladder and the wall, so that nobody bumps into it on the
@@ -277,7 +283,7 @@ func _both_sides(id: String, to: String) -> void:
 		for side: float in [-1.0, 1.0]:
 			var along: float = at.x + side * (doors[0].width / 2.0 + BESIDE_DOOR)
 			var foot := room.from_wall(wall, along, OFF_WALL, heights.x)
-			_rail("%sWay%s" % [_title(id), "Port" if foot.x < 0.0 else "Starboard"], foot, room.from_wall(wall, along, OFF_WALL, heights.y))
+			_rail("%sTo%s%s" % [_title(id), _title(to), "Port" if foot.x < 0.0 else "Starboard"], foot, room.from_wall(wall, along, OFF_WALL, heights.y))
 
 
 ## An upright in each corner and two along the ceiling. The corner with the ladder has that:
@@ -302,11 +308,11 @@ func _hold() -> void:
 			Vector3(x, top - UNDER_CEILING, ends.x + inside), Vector3(x, top - UNDER_CEILING, ends.y - inside))
 
 
-## A ring round it over the floor, and one halfway up the crew deck, over the observation
-## deck's railing, which nearly touches the column.
+## A ring round it over the floor, and one over the observation deck's railing, which nearly
+## touches the column.
 func _gas_column() -> void:
 	var column: GrayBlock = _rooms.engine.get_node("GasColumn")
-	var heights := {"Lower": HEIGHT, "Upper": (V2Layout.data.floors.crew + V2Layout.TOP) / 2.0}
+	var heights := {"Lower": HEIGHT, "Upper": V2Layout.data.floors.crew + UPPER_RING}
 	for title: String in heights:
 		var ring: GripRail = RAIL.instantiate()
 		ring.name = "GasColumn%s" % title

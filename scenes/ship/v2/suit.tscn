@@ -8,55 +8,55 @@ script = ExtResource("1_room")
 room = "suit"
 
 [node name="Hooks1" type="StaticBody3D" parent="."]
-position = Vector3(2.72, 0.95, -18.2)
+position = Vector3(3.17, 0.95, -20.1)
 script = ExtResource("2_block")
 size = Vector3(0.36, 1.9, 0.38)
 tint = "tug"
 
 [node name="Hooks2" type="StaticBody3D" parent="."]
-position = Vector3(2.72, 0.95, -17.75)
+position = Vector3(3.17, 0.95, -19.65)
 script = ExtResource("2_block")
 size = Vector3(0.36, 1.9, 0.38)
 tint = "tug"
 
 [node name="Hooks3" type="StaticBody3D" parent="."]
-position = Vector3(2.72, 0.95, -17.3)
+position = Vector3(3.17, 0.95, -19.2)
 script = ExtResource("2_block")
 size = Vector3(0.36, 1.9, 0.38)
 tint = "tug"
 
 [node name="Hooks4" type="StaticBody3D" parent="."]
-position = Vector3(2.72, 0.95, -16.85)
+position = Vector3(3.17, 0.95, -18.75)
 script = ExtResource("2_block")
 size = Vector3(0.36, 1.9, 0.38)
 tint = "tug"
 
 [node name="Hooks5" type="StaticBody3D" parent="."]
-position = Vector3(2.72, 0.95, -16.4)
+position = Vector3(3.17, 0.95, -18.3)
 script = ExtResource("2_block")
 size = Vector3(0.36, 1.9, 0.38)
 tint = "tug"
 
 [node name="Hooks6" type="StaticBody3D" parent="."]
-position = Vector3(2.72, 0.95, -15.95)
+position = Vector3(3.17, 0.95, -17.85)
 script = ExtResource("2_block")
 size = Vector3(0.36, 1.9, 0.38)
 tint = "tug"
 
 [node name="Bench" type="StaticBody3D" parent="."]
-position = Vector3(-1.62, 0.225, -18.1)
+position = Vector3(-1.92, 0.225, -20.05)
 script = ExtResource("2_block")
 size = Vector3(0.45, 0.45, 1.9)
 tint = "bone"
 
 [node name="Terminal" type="StaticBody3D" parent="."]
-position = Vector3(-1.4, 0.75, -14.6)
+position = Vector3(-1.7, 0.75, -16.45)
 script = ExtResource("2_block")
 size = Vector3(0.6, 1.5, 0.4)
 tint = "navy"
 
 [node name="Light" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(0.5, 2.6, -16.6)
+position = Vector3(0.6, 2.6, -18.8)
 light_color = Color(0.72, 0.86, 1, 1)
 light_energy = 1.2
 shadow_enabled = true
@@ -64,5 +64,5 @@ distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 5.5
+omni_range = 6
 omni_attenuation = 0.5

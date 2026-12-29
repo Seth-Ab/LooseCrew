@@ -326,8 +326,12 @@ The work has six stages. A ticket is filed when its stage is about to start, and
 - [x] 2A: Gray-box both decks as a second ship, `--world=jerry_rig_v2`, with a scene per room (#195).
 - [x] 2B: Rails and zero-g routes, with the movement test aboard (#196).
 - [x] 2C: Let six players join (#197).
+- [x] 2D: Make the ship bigger after the first walk through it, most of all the hold, the cabins and the engine room (#205).
 
 **Playtest 1:** two or three players, gravity on and off. Do they get lost? Do they use both ways round? Is the hold fun to cross?
+
+- **First part, 2026-12-29, one player alone:** the ship looks good, but the hold, the cabins and the engine room feel a little small. They were smaller than in the pictures, so 2D made the hull 1.15 times as big and gave those rooms most of the space ([the sizes](./SHIP_V2.md#bigger-after-the-first-walk)).
+- **Still to do, with two or three players:** the questions above, on the bigger ship. Are the three rooms big enough now? Is anywhere too far to walk? Is the hold still easy to cross without gravity, now that the hook's line is shorter than it?
 
 **Stage 3: Prove the look.** One small piece at final quality.
 
@@ -376,7 +380,7 @@ The work has six stages. A ticket is filed when its stage is about to start, and
 - **Stages 1 to 3 run beside what's left of M3,** which is menus, saves and voice and barely touches the ship. M3's own playtest stays on the current ship.
 - **No room or feature of the current ship is dropped.**
 - **Two loops:** each deck has a passage all the way round the hold, so there are always two ways to a problem.
-- **The hull, the layout, the size and the look are settled.** Exact measurements may change in the gray box, and `docs/design/jerry-rig-v2/layout.py` checks that they still fit together.
+- **The hull's shape, the layout and the look are settled.** The size was too, until playtest 1 asked for a bigger ship (#205). Exact measurements may change in the gray box, and `docs/design/jerry-rig-v2/layout.py` checks that they still fit together.
 
 **What the open tickets do:**
 

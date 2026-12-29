@@ -289,13 +289,13 @@ const WORLDS := {
 	"jerry_rig_v2": {
 		"layout": true,
 		# Under the fore ladder's opening, beside the ladder. The push goes up to the landing.
-		"shaft_floor": [Vector3(-4.2, 0.05, -6.85), 0.0],
+		"shaft_floor": [Vector3(-4.7, 0.05, -8.35), 0.0],
 		"catch_y": Vector2(2.5, 4.9),
 		"settle_y": Vector2(3.4, 5.1),
-		"open_space": [Vector3(-0.8, 2.4, 3.0), 0.0],  # the hold, facing the bow over the crates
-		"rail_slide": [Vector3(-4.15, 0.05, -5.0), -PI / 2.0, "PortWall2"],
-		"hook_reel": [Vector3(2.0, 0.5, 18.6), PI / 2.0],  # the engine room, aft of the gas column
-		"hook_miss": [Vector3(-4.3, 0.05, 8.0), 0.0],  # down the port passage to the bow
+		"open_space": [Vector3(-0.8, 2.4, 3.5), 0.0],  # the hold, facing the bow over the crates
+		"rail_slide": [Vector3(-4.65, 0.05, -5.5), -PI / 2.0, "PortWall2"],
+		"hook_reel": [Vector3(1.0, 0.5, 21.6), PI / 2.0],  # the engine room, aft of the gas column
+		"hook_miss": [Vector3(-4.8, 0.05, 9.0), 0.0],  # down the port passage to the bow
 	},
 }
 
@@ -2124,21 +2124,21 @@ func _from_layout(world: Dictionary) -> Dictionary:
 ## Ways from the bridge to the engine room, as places for the eyes. At each there must be a
 ## rail in reach. {"over": place} between two is where to aim the push, when the way isn't straight.
 func _v2_routes() -> Dictionary:
-	var start: Array = [Vector3(-3.2, 5.1, -17.6), Vector3(0, CREW_EYES, -15.0), Vector3(0, CREW_EYES, -13.4), Vector3(0, CREW_EYES, -8.8)]
-	var to_crew: Array = start + [Vector3(-2.4, CREW_EYES, -8.6), Vector3(-2.6, CREW_EYES, -6.0)]
-	var crew := to_crew + [Vector3(-4.15, CREW_EYES, -4.6), Vector3(-4.15, CREW_EYES, 8.6), Vector3(-3.5, CREW_EYES, 10.3),
-		Vector3(-3.4, CREW_EYES, 11.9), {"over": Vector3(-2.9, 6.7, 13.9)}, Vector3(-2.2, 5.6, 15.6)]
-	var to_main := to_crew + [Vector3(-4.4, CREW_EYES, -5.8), Vector3(-4.2, 5.7, -7.0), Vector3(-4.2, MAIN_EYES, -7.0)]
-	var engine_port: Array = [Vector3(-4.2, MAIN_EYES, 8.6), Vector3(-3.2, MAIN_EYES, 10.3), Vector3(-2.3, 1.7, 14.4)]
+	var start: Array = [Vector3(-3.7, 5.1, -19.6), Vector3(0, CREW_EYES, -16.9), Vector3(0, CREW_EYES, -15.2), Vector3(0, CREW_EYES, -10.3)]
+	var to_crew: Array = start + [Vector3(-2.7, CREW_EYES, -10.1), Vector3(-2.9, CREW_EYES, -7.5)]
+	var crew := to_crew + [Vector3(-4.65, CREW_EYES, -6.1), Vector3(-4.65, CREW_EYES, 10.1), Vector3(-3.9, CREW_EYES, 11.8),
+		Vector3(-3.8, CREW_EYES, 13.4), {"over": Vector3(-3.0, 6.7, 16.1)}, Vector3(-2.3, 5.6, 18.0)]
+	var to_main := to_crew + [Vector3(-4.9, CREW_EYES, -7.3), Vector3(-4.7, 5.7, -8.5), Vector3(-4.7, MAIN_EYES, -8.5)]
+	var engine_port: Array = [Vector3(-4.7, MAIN_EYES, 10.1), Vector3(-3.6, MAIN_EYES, 11.8), Vector3(-2.5, 1.7, 16.8)]
 	return {
 		"the crew deck, port side": crew,
 		"the crew deck, starboard side": start.slice(0, 1).map(_mirrored) + crew.slice(1).map(_mirrored),
 		"the main deck, port side": to_main + engine_port,
-		"the main deck, starboard side": to_main + [Vector3(-4.1, MAIN_EYES, -12.8), Vector3(4.1, MAIN_EYES, -13.0)]
+		"the main deck, starboard side": to_main + [Vector3(-4.6, MAIN_EYES, -14.65), Vector3(4.6, MAIN_EYES, -14.85)]
 			+ engine_port.map(_mirrored),
-		"the workshop and the hold": to_main + [Vector3(-4.1, MAIN_EYES, -8.6), Vector3(-2.4, MAIN_EYES, -7.7),
-			Vector3(0, MAIN_EYES, -5.7), Vector3(-1.9, 2.0, 7.9), Vector3(0.6, MAIN_EYES, 10.5),
-			Vector3(0, MAIN_EYES, 12.2), Vector3(-1.0, 1.7, 13.3)],
+		"the workshop and the hold": to_main + [Vector3(-4.6, MAIN_EYES, -10.2), Vector3(-2.9, MAIN_EYES, -9.2),
+			Vector3(0, MAIN_EYES, -7.2), Vector3(-1.9, 2.0, 9.4), Vector3(0.8, MAIN_EYES, 12.0),
+			Vector3(0, MAIN_EYES, 13.7), Vector3(-1.1, 1.7, 15.6)],
 	}
 
 
@@ -2485,6 +2485,7 @@ func _phase_travel(_delta: float, route: Array) -> bool:
 
 
 ## The closest place on a rail to `eyes` that nothing is in front of, or somewhere far off.
+## Whoever drifts past a corner reaches a tick or two later, so nothing may be in front then either.
 func _nearest_rail(eyes: Vector3) -> Vector3:
 	var best := Vector3.INF
 	var space := _player.get_world_3d().direct_space_state
@@ -2494,21 +2495,25 @@ func _nearest_rail(eyes: Vector3) -> Vector3:
 			at += (rail.global_position - at).limit_length(0.15)
 		if eyes.distance_to(at) >= eyes.distance_to(best):
 			continue
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(eyes, at, P.LAYER_WORLD))
-		if hit.is_empty() or hit.collider == rail:
+		var seen := true
+		for from: Vector3 in [eyes, eyes + _player.velocity * 2.0 / 60.0]:
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, at, P.LAYER_WORLD))
+			seen = seen and (hit.is_empty() or hit.collider == rail)
+		if seen:
 			best = at
 	return best
 
 
-## From the workshop's doorway, one shot at the hold's far end and hold Use: over the crates
-## and past the stabilizer in one go, to within reach of a rail.
+## From the workshop's doorway, one shot at the gallery's railing near the hold's far end and
+## hold Use: over the crates to the stabilizer in one go, to within reach of a rail. The wall
+## at the end is further off than the line is long.
 func _phase_hold_hook(_delta: float) -> bool:
 	if _d.is_empty():
 		_set_gravity(false)
-		_teleport(Vector3(0, 0.3, -4.9), PI, 0.0)
+		_teleport(Vector3(0, 0.3, -6.4), PI, 0.0)
 		if _take_hook() == null:
 			return false
-		_look_from_to(_camera.global_position, Vector3(-1.6, 3.0, 8.9))
+		_look_from_to(_camera.global_position, Vector3(-3.65, 4.46, 7.6))
 		Input.action_press("use_item")
 		_stage("reel")
 		_d.waiting = "the way across"

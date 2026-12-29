@@ -8,14 +8,14 @@ script = ExtResource("1_room")
 room = "parts"
 
 [node name="Shelf" type="StaticBody3D" parent="."]
-position = Vector3(-6.45, 1, -10.2)
-rotation_degrees = Vector3(0, -18.43, 0)
+position = Vector3(-7.08, 1, -11.95)
+rotation_degrees = Vector3(0, -18.92, 0)
 script = ExtResource("2_block")
-size = Vector3(0.5, 2, 2.4)
+size = Vector3(0.5, 2, 2.6)
 tint = "slate"
 
 [node name="Light" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(-5.9, 2.6, -9.6)
+position = Vector3(-6.5, 2.6, -11.3)
 light_color = Color(1, 0.8, 0.5, 1)
 light_energy = 1
 shadow_enabled = true
@@ -23,5 +23,5 @@ distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 3.8
+omni_range = 4.2
 omni_attenuation = 0.5

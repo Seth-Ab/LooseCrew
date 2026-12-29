@@ -168,8 +168,7 @@ func _check_sizes() -> void:
 		var from := Vector3(middle.x, floor_y + 1.0, middle.y)
 		var up := _ray(from, Vector3.UP, 20.0, skip)
 		var down := _ray(from, Vector3.DOWN, 20.0, skip)
-		var in_tall: bool = _layout.tall_at(middle) != ""
-		var top: float = _layout.TOP if in_tall else _layout.ceiling_y(room, middle.y)
+		var top: float = _layout.ceiling_y(room, middle.y)
 		_check(not up.is_empty() and absf(up.position.y - top) < TOLERANCE, "%s's ceiling isn't at %.2f" % [room, top])
 		_check(not down.is_empty() and absf(down.position.y - floor_y) < TOLERANCE, "%s's floor isn't at %.2f" % [room, floor_y])
 	_check(measured > 1500, "only %d places on the walls were measured" % measured)
@@ -177,16 +176,19 @@ func _check_sizes() -> void:
 
 
 ## Whether a place on a wall, some height over the floor, is in a doorway, a window or a
-## blister, or too close to one to measure.
+## blister, or too close to one or to the end of a railing to measure.
 func _in_opening(room: String, at: Vector2, y: float) -> bool:
 	for door: Dictionary in _layout.data.doors:
 		if room in [door.from, door.to] and at.distance_to(Vector2(door.x, door.z)) < door.width / 2.0 + 0.1 and y < door.height + 0.1:
+			return true
+	for guard: Dictionary in _layout.data.railing.guards:
+		if room == guard.room and absf(at.x - guard.x) < 0.1 and at.y > guard.z0 - 0.5 and at.y < guard.z1 + 0.5:
 			return true
 	var node := _ship.get_node("Rooms").get_children().filter(func(one: Node) -> bool: return one.room == room)[0] as Node3D
 	for window: Dictionary in node.windows:
 		if at.distance_to(Vector2(window.x, window.z)) < window.width / 2.0 + 0.1:
 			return true
-	return room in _layout.data.blister.rooms and absf(at.x) > 8.0 and absf(at.y - _layout.data.blister.z) < _layout.data.blister.opening / 2.0 + 0.1
+	return room in _layout.data.blister.rooms and absf(at.x) > _gun_wall() - HALF_WALL and absf(at.y - _layout.data.blister.z) < _layout.data.blister.opening / 2.0 + 0.1
 
 
 ## Whether there's a wall there, and not a railing or the other deck's part of a tall room.
@@ -203,21 +205,41 @@ func _is_outer(room: String, at: Vector2, into: Vector2, along: Vector2) -> bool
 func _check_railings() -> void:
 	var height: float = _layout.data.railing.height
 	var gap: Dictionary = _layout.data.railing.gap
-	var hold := Rect2(-3.15, -5.35, 6.3, 14.4)
+	var hold := _bounds("hold")
+	var deck := _bounds("observation")
 	var checked := 0
-	for z in range(-50, 90, 3):
-		for side: float in [-1.0, 1.0]:
-			checked += _check_railing(Vector2(side * 3.6, z / 10.0), Vector2(-side, 0), height)
-	for x in range(-29, 30, 2):
-		checked += _check_railing(Vector2(x / 10.0, hold.position.y - 0.45), Vector2(0, 1), height)
-		if x / 10.0 < gap.x0 - RADIUS or x / 10.0 > gap.x1 + RADIUS:
-			checked += _check_railing(Vector2(x / 10.0, gap.z + 0.45), Vector2(0, -1), height)
-	for x in range(-58, 59, 3):
-		checked += _check_railing(Vector2(x / 10.0, 13.45), Vector2(0, 1), height)
+	for z in _steps(hold.position.y + 0.35, hold.end.y, 0.3):
+		checked += _check_railing(Vector2(hold.position.x - 0.45, z), Vector2(1, 0), height)
+		checked += _check_railing(Vector2(hold.end.x + 0.45, z), Vector2(-1, 0), height)
+	for x in _steps(hold.position.x + 0.25, hold.end.x - 0.25, 0.2):
+		checked += _check_railing(Vector2(x, hold.position.y - 0.45), Vector2(0, 1), height)
+		if x < gap.x0 - RADIUS or x > gap.x1 + RADIUS:
+			checked += _check_railing(Vector2(x, gap.z + 0.45), Vector2(0, -1), height)
+	for x in _steps(deck.position.x + 0.45, deck.end.x - 0.45, 0.3):
+		checked += _check_railing(Vector2(x, deck.end.y - 0.45), Vector2(0, 1), height)
 	for guard: Dictionary in _layout.data.railing.guards:
 		checked += _check_railing(Vector2(guard.x + 0.5, (guard.z0 + guard.z1) / 2.0), Vector2(-1, 0), height)
 	print("  %d places along the railings" % checked)
 	_check(_fits(Vector3(gap.x0 + 0.95 * 0.5, 3.5, gap.z)), "nobody gets past the hold's ladder at the gap in the railing")
+
+
+func _bounds(room: String) -> Rect2:
+	var out := Rect2(_layout.outline(room)[0], Vector2.ZERO)
+	for point: Vector2 in _layout.outline(room):
+		out = out.expand(point)
+	return out
+
+
+func _steps(from: float, to: float, step: float) -> Array[float]:
+	var out: Array[float] = []
+	for i in int((to - from) / step) + 1:
+		out.append(from + i * step)
+	return out
+
+
+## How far from the ship's middle the outer walls of the gun rooms are.
+func _gun_wall() -> float:
+	return _bounds(_layout.data.blister.rooms[1]).end.x
 
 
 func _check_railing(from: Vector2, way: Vector2, height: float) -> int:
@@ -387,9 +409,7 @@ func _check_gaps() -> void:
 ## Straight down and up every 8 cm: a gap can be as narrow as a wall's half, which the looks
 ## in every direction can miss.
 func _check_floor_and_ceiling(room: String, outline: PackedVector2Array) -> int:
-	var bounds := Rect2(outline[0], Vector2.ZERO)
-	for point in outline:
-		bounds = bounds.expand(point)
+	var bounds := _bounds(room)
 	var rays := 0
 	var out := 0
 	var where := Vector3.ZERO
@@ -446,12 +466,12 @@ func _is_inside(at: Vector3) -> bool:
 
 func _is_in_rooms(at: Vector3) -> bool:
 	var blister: Dictionary = _layout.data.blister
-	if absf(at.x) > 8.0 and absf(at.x) < blister.reaches_x and Vector2(at.z - blister.z, at.y - blister.y).length() < blister.opening / 2.0 + 0.02:
+	if absf(at.x) > _gun_wall() - HALF_WALL and absf(at.x) < blister.reaches_x and Vector2(at.z - blister.z, at.y - blister.y).length() < blister.opening / 2.0 + 0.02:
 		return true
 	var pit: Dictionary = _layout.data.pit
 	if at.y < 0.0 and at.y > pit.bottom - 0.02 and at.x > pit.x0 - 0.02 and at.x < pit.x1 + 0.02 and at.z > pit.z0 - 0.02 and at.z < pit.z1 + 0.02:
 		return true
-	if at.y < -0.02 or at.y > _layout.TOP + 0.02:
+	if at.y < -0.02 or at.y > _layout.data.tall.values().max() + 0.02:
 		return false
 	var flat := Vector2(at.x, at.z)
 	for room: String in _layout.rooms():

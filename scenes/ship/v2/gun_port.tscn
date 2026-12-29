@@ -8,7 +8,7 @@ script = ExtResource("1_room")
 room = "gun_port"
 
 [node name="SeatRing" type="StaticBody3D" parent="."]
-position = Vector3(-8, 0.017, -3)
+position = Vector3(-9, 0.017, -3.8)
 script = ExtResource("2_block")
 shape = "cylinder"
 size = Vector3(2, 0.03, 2)
@@ -16,26 +16,26 @@ tint = "dark"
 solid = false
 
 [node name="Seat" type="StaticBody3D" parent="."]
-position = Vector3(-8.2, 0.25, -3)
+position = Vector3(-9.2, 0.25, -3.8)
 script = ExtResource("2_block")
 shape = "cylinder"
 size = Vector3(0.6, 0.5, 0.6)
 tint = "olive"
 
 [node name="SeatBack" type="StaticBody3D" parent="."]
-position = Vector3(-7.9, 0.85, -3)
+position = Vector3(-8.9, 0.85, -3.8)
 script = ExtResource("2_block")
 size = Vector3(0.12, 0.7, 0.55)
 tint = "olive"
 
 [node name="LowShelf" type="StaticBody3D" parent="."]
-position = Vector3(-6.8, 0.25, -0.12)
+position = Vector3(-7.6, 0.25, -0.32)
 script = ExtResource("2_block")
 size = Vector3(1.8, 0.5, 0.4)
 tint = "slate"
 
 [node name="Light1" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(-6.6, 2.6, -4.6)
+position = Vector3(-7.4, 2.6, -5.8)
 light_color = Color(0.72, 1, 0.8, 1)
 light_energy = 1.1
 shadow_enabled = true
@@ -43,11 +43,11 @@ distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 5
+omni_range = 5.6
 omni_attenuation = 0.5
 
 [node name="Light2" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(-6.6, 2.6, -1.4)
+position = Vector3(-7.4, 2.6, -2)
 light_color = Color(0.72, 1, 0.8, 1)
 light_energy = 1.1
 shadow_enabled = true
@@ -55,5 +55,5 @@ distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 5
+omni_range = 5.6
 omni_attenuation = 0.5

@@ -8,13 +8,13 @@ script = ExtResource("1_room")
 room = "starboard"
 
 [node name="Terminal" type="StaticBody3D" parent="."]
-position = Vector3(4.85, 0.75, 6.6)
+position = Vector3(5.35, 0.75, 7.6)
 script = ExtResource("2_block")
 size = Vector3(0.3, 1.5, 0.6)
 tint = "navy"
 
 [node name="Light1" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(4.15, 2.65, -9)
+position = Vector3(4.65, 2.65, -10.3)
 light_color = Color(1, 0.62, 0.5, 1)
 light_energy = 1.1
 shadow_enabled = true
@@ -22,11 +22,11 @@ distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 5.5
+omni_range = 6
 omni_attenuation = 0.5
 
 [node name="Light2" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(4.15, 2.65, -1.5)
+position = Vector3(4.65, 2.65, -1.7)
 light_color = Color(1, 0.62, 0.5, 1)
 light_energy = 1.1
 shadow_enabled = true
@@ -34,11 +34,11 @@ distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 5.5
+omni_range = 6
 omni_attenuation = 0.5
 
 [node name="Light3" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(4.15, 2.65, 6)
+position = Vector3(4.65, 2.65, 7)
 light_color = Color(1, 0.62, 0.5, 1)
 light_energy = 1.1
 shadow_enabled = true
@@ -46,5 +46,5 @@ distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 5.5
+omni_range = 6
 omni_attenuation = 0.5

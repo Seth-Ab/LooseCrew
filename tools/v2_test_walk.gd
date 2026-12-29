@@ -203,6 +203,8 @@ func _descend(what: String, way: Vector2, ladder: Vector2) -> void:
 func _pit() -> void:
 	var pit: Dictionary = _layout.data.pit
 	var core := Vector2(pit.core[0], pit.core[2])
+	var hold := _bounds("hold").grow(-0.55)  # Where a player fits, clear of the walls.
+	var near := Rect2(hold.position.x, 0.0, hold.size.x, hold.end.y)
 	var deepest := 0.0
 	var fell := 0
 	for i in 16:
@@ -210,9 +212,9 @@ func _pit() -> void:
 		# Past the core's middle and past both sides of it.
 		for aside: float in [-1.15, 0.0, 1.15]:
 			var from := core + way * DROP_FROM + way.orthogonal() * aside
-			if _layout.room_at("main", from + way * 0.5) != "hold" or absf(from.x) > 2.6 or from.y > 8.5:
+			if _layout.room_at("main", from + way * 0.5) != "hold" or not near.has_point(from):
 				from = core + way * 2.5 + way.orthogonal() * aside
-				from = from.clamp(Vector2(-2.6, 0.0), Vector2(2.6, 8.5))
+				from = from.clamp(near.position, near.end)
 			_teleport(Vector3(from.x, 0.02, from.y))
 			_face(-way)
 			Input.action_press("move_forward")
@@ -328,8 +330,11 @@ func _make_grid(deck: String) -> AStar3D:
 	shape.shape.radius = RADIUS + CLEARANCE
 	shape.shape.height = HEIGHT - LIFT
 	shape.collision_mask = 1
-	for column in range(-50, 51):
-		for row in range(-112, 106):
+	var ship := Rect2()
+	for room: String in _layout.rooms():
+		ship = ship.merge(_bounds(room))
+	for column in range(floori(ship.position.x / STEP), ceili(ship.end.x / STEP)):
+		for row in range(floori(ship.position.y / STEP), ceili(ship.end.y / STEP)):
 			var at := Vector2(column, row) * STEP + OFF_LINES
 			if _layout.room_at(deck, at) == "":
 				continue
@@ -351,6 +356,13 @@ func _make_grid(deck: String) -> AStar3D:
 				grid.connect_points(ids[cell], ids[cell + way])
 	print("  %d places to stand on the %s deck" % [ids.size(), deck])
 	return grid
+
+
+func _bounds(room: String) -> Rect2:
+	var out := Rect2(_layout.outline(room)[0], Vector2.ZERO)
+	for point: Vector2 in _layout.outline(room):
+		out = out.expand(point)
+	return out
 
 
 ## The middle of a room.

@@ -8,64 +8,64 @@ script = ExtResource("1_room")
 room = "engine"
 
 [node name="GasColumn" type="StaticBody3D" parent="."]
-position = Vector3(0, 3.25, 15.2)
+position = Vector3(0, 3.9, 17.6)
 script = ExtResource("2_block")
 shape = "cylinder"
-size = Vector3(2.4, 6.5, 2.4)
+size = Vector3(2.8, 7.8, 2.8)
 tint = "plum"
 
 [node name="DriveBayLowerPort" type="StaticBody3D" parent="."]
-position = Vector3(-3, 1.6, 19.95)
+position = Vector3(-3.4, 1.9, 23.95)
 rotation_degrees = Vector3(90, 0, 0)
 script = ExtResource("2_block")
 shape = "cylinder"
-size = Vector3(2.2, 0.5, 2.2)
+size = Vector3(2.6, 0.5, 2.6)
 tint = "alloy"
 
 [node name="DriveBayUpperPort" type="StaticBody3D" parent="."]
-position = Vector3(-3, 5, 19.95)
+position = Vector3(-3.4, 5.9, 23.95)
 rotation_degrees = Vector3(90, 0, 0)
 script = ExtResource("2_block")
 shape = "cylinder"
-size = Vector3(2.2, 0.5, 2.2)
+size = Vector3(2.6, 0.5, 2.6)
 tint = "alloy"
 
 [node name="DriveBayLowerStarboard" type="StaticBody3D" parent="."]
-position = Vector3(3, 1.6, 19.95)
+position = Vector3(3.4, 1.9, 23.95)
 rotation_degrees = Vector3(90, 0, 0)
 script = ExtResource("2_block")
 shape = "cylinder"
-size = Vector3(2.2, 0.5, 2.2)
+size = Vector3(2.6, 0.5, 2.6)
 tint = "alloy"
 
 [node name="DriveBayUpperStarboard" type="StaticBody3D" parent="."]
-position = Vector3(3, 5, 19.95)
+position = Vector3(3.4, 5.9, 23.95)
 rotation_degrees = Vector3(90, 0, 0)
 script = ExtResource("2_block")
 shape = "cylinder"
-size = Vector3(2.2, 0.5, 2.2)
+size = Vector3(2.6, 0.5, 2.6)
 tint = "alloy"
 
 [node name="Recycler" type="StaticBody3D" parent="."]
-position = Vector3(5.3, 1, 14.6)
+position = Vector3(6, 1, 17)
 script = ExtResource("2_block")
 size = Vector3(1.4, 2, 1.2)
 tint = "tug"
 
 [node name="Terminal" type="StaticBody3D" parent="."]
-position = Vector3(-1.7, 0.75, 11.6)
+position = Vector3(-1.9, 0.75, 13.1)
 script = ExtResource("2_block")
 size = Vector3(0.6, 1.5, 0.4)
 tint = "navy"
 
 [node name="Terminal2" type="StaticBody3D" parent="."]
-position = Vector3(-5, 0.75, 17.5)
+position = Vector3(-5.7, 0.75, 20.7)
 script = ExtResource("2_block")
 size = Vector3(0.5, 1.5, 0.6)
 tint = "navy"
 
 [node name="Light1" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(-4, 5.7, 17.2)
+position = Vector3(-4.4, 6.9, 20.5)
 light_color = Color(0.72, 0.86, 1, 1)
 light_energy = 1.4
 shadow_enabled = true
@@ -73,11 +73,11 @@ distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 8
+omni_range = 9.5
 omni_attenuation = 0.5
 
 [node name="Light2" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(4, 5.7, 17.2)
+position = Vector3(4.4, 6.9, 20.5)
 light_color = Color(0.72, 0.86, 1, 1)
 light_energy = 1.4
 shadow_enabled = true
@@ -85,11 +85,11 @@ distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 8
+omni_range = 9.5
 omni_attenuation = 0.5
 
 [node name="Light3" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(0, 2.5, 12.6)
+position = Vector3(0, 2.5, 14.3)
 light_color = Color(1, 0.8, 0.5, 1)
 light_energy = 1.1
 shadow_enabled = true
@@ -97,5 +97,5 @@ distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 6
+omni_range = 6.8
 omni_attenuation = 0.5

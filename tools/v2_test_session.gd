@@ -74,18 +74,18 @@ func _client() -> void:
 	var points := root.get_node("Main/World/SpawnPoints").get_children()
 	_check(_player.global_position.distance_to(points[1].global_position) < START_NEAR, "starts at the second start point: %s" % _player.global_position)
 
-	await _aim(Vector3(0.55, 0.05, -1.4), _item("Crate2").get_node("CrateSocket"))
+	await _aim(Vector3(1.0, 0.05, -2.6), _item("Crate2").get_node("CrateSocket"))
 	_key("interact", true)
 	await _until(func() -> bool: return not _item("Crate2").sealed, "the crate to open")
 	_key("interact", false)
-	await _aim(Vector3(0.9, 0.05, -7.75), _item("Tank1"))
+	await _aim(Vector3(0.9, 0.05, -9.15), _item("Tank1"))
 	await _tap_e()
 	await _until(func() -> bool: return _item("Tank1").net_holder == _player.peer_id(), "the host to give it the tank")
 	await _switch_gravity(false)
 	_player._bot_tell("has tank")
 	await _told("seen all")
 	await _switch_gravity(true)
-	_player._bot_teleport(Vector3(0.0, 0.05, 0.5))
+	_player._bot_teleport(Vector3(0.0, 0.05, 1.0))
 	await _seconds(0.5)
 	_key("drop", true)
 	await _seconds(0.05)
@@ -105,7 +105,7 @@ func _late() -> void:
 
 
 func _switch_gravity(on: bool) -> void:
-	await _aim(Vector3(-1.9, 0.05, 3.7), root.get_node("Main/World/GravitySwitchHold"))
+	await _aim(Vector3(-2.4, 0.05, 3.9), root.get_node("Main/World/GravitySwitchHold"))
 	await _tap_e()
 	await _until(func() -> bool: return root.get_node("GameState").gravity_on == on, "gravity to be %s" % ("on" if on else "off"))
 

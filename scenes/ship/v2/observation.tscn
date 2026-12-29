@@ -7,7 +7,7 @@ script = ExtResource("1_room")
 room = "observation"
 
 [node name="Light1" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(-3, 6.1, 12.6)
+position = Vector3(-3.3, 7.2, 14.3)
 light_color = Color(0.84, 0.76, 1, 1)
 light_energy = 1
 shadow_enabled = true
@@ -15,11 +15,11 @@ distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 5
+omni_range = 6
 omni_attenuation = 0.5
 
 [node name="Light2" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(3, 6.1, 12.6)
+position = Vector3(3.3, 7.2, 14.3)
 light_color = Color(0.84, 0.76, 1, 1)
 light_energy = 1
 shadow_enabled = true
@@ -27,5 +27,5 @@ distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 5
+omni_range = 6
 omni_attenuation = 0.5
