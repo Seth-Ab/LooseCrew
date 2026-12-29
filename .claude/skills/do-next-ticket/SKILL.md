@@ -1,6 +1,6 @@
 ---
 name: do-next-ticket
-description: Pick the next ready LooseCrew GitHub ticket that won't collide with work already in flight, then complete it with the do-ticket skill. Detects in-progress work from open pull requests, ticket branches and worktrees, Herdr agents, and tickets the user mentions. Use when asked for the next ticket, to work through the backlog, or to start another ticket in parallel. Do not use when a specific ticket is named; use do-ticket for that.
+description: Pick the next ready LooseCrew GitHub ticket that won't collide with work already in flight, then complete it with the do-ticket skill. Detects in-progress work from tickets labeled active, open pull requests, ticket branches and worktrees, Herdr agents, and tickets the user mentions. Use when asked for the next ticket, to work through the backlog, or to start another ticket in parallel. Do not use when a specific ticket is named; use do-ticket for that.
 argument-hint: "[tickets already in progress elsewhere]"
 ---
 
@@ -20,12 +20,17 @@ Build one list of in-progress tickets from every source below. A missing source 
 
 1. **Named by the user.** Ticket numbers, URLs, branches or PRs named in the invocation are in
    flight, even if GitHub doesn't show them (work on another machine or checkout).
-2. **Git and GitHub.** Run `git fetch -q origin`, `git worktree list`,
+2. **Marked active.** Run
+   `gh issue list --state open --label active --json number,title,assignees`. `do-ticket` adds that
+   label when it takes a ticket, so these are in flight even when nothing else shows it. If one has
+   no branch, worktree, PR or agent that you can see, still leave it alone, and mention it: it may
+   be on another machine, or left over from a run that stopped.
+3. **Git and GitHub.** Run `git fetch -q origin`, `git worktree list`,
    `git branch -a --list '*issue-*'` and
    `gh pr list --state open --json number,title,headRefName,files,body`. Branches and PRs naming
    `issue-<n>`, or whose body says `Closes #<n>`, are in flight. Also glance at recently merged PRs
    so finished work isn't picked again.
-3. **Herdr.** If `HERDR_ENV` is exactly `1`, run `herdr agent list` and `herdr tab list`. Keep
+4. **Herdr.** If `HERDR_ENV` is exactly `1`, run `herdr agent list` and `herdr tab list`. Keep
    agents whose working directory is this repository or one of its worktrees, and map each to a
    ticket by its name (`ticket_<n>`), tab label, or `herdr agent read <name> --source
    recent-unwrapped`. `working` and `blocked` agents are in flight; an `idle` one is too if its

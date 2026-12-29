@@ -4,6 +4,10 @@ extends Node
 ##
 ## The transport is ENet for local/LAN testing. GodotSteam will replace it for
 ## internet invites and relay without changing anything above this layer.
+##
+## A joining player first sends the host its crew id (CrewId), and only counts as
+## connected once the host lets it in. Until then nobody gets peer_connected for it, so
+## no other script sends it anything. A refused one is told why and never gets that far.
 
 ## Host only: a player needs spawning. The host's own player is peer 1.
 signal player_joined(peer_id: int)
@@ -17,6 +21,15 @@ const MAX_PLAYERS := 4
 const DEFAULT_SIMULATED_LATENCY_MS := 120
 const DEFAULT_SIMULATED_JITTER_MS := 30
 const PING_INTERVAL_S := 1.0
+## How long a joining player may take to be let in. It's longer than the engine's 3 s, for
+## a slow connection or a computer that's still loading.
+const JOIN_TIMEOUT_S := 10.0
+## Why the host doesn't let someone in: what it sends, and what the player is told. Two
+## lines of the menu at most, or it doesn't fit the smallest screen.
+const REFUSALS := {
+	"taken": "You're already aboard: someone here has your crew id. Lost the connection? Try again soon.",
+	"no-id": "The host couldn't tell who you are. Do you both have the same version of the game?",
+}
 
 ## Round-trip time in ms to each remote peer, including simulated delay.
 var pings_ms := {}
@@ -26,9 +39,17 @@ var simulated_jitter_ms := 0
 var _latency_peer: SimulatedLatencyPeer
 var _in_session := false
 var _ping_timer := 0.0
+# Host only: the crew id of each player, by peer id.
+var _crew_ids := {}
 
 
 func _ready() -> void:
+	CrewId.mine()  # Makes one on the first start.
+	var api := multiplayer as SceneMultiplayer
+	api.auth_callback = _on_auth_received
+	api.auth_timeout = JOIN_TIMEOUT_S
+	api.peer_authenticating.connect(_on_peer_authenticating)
+	api.peer_authentication_failed.connect(_on_peer_authentication_failed)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
@@ -52,6 +73,8 @@ func host(port := DEFAULT_PORT) -> Error:
 		return err
 	_use_peer(enet)
 	print("[net] hosting on port %d" % port)
+	_crew_ids = {1: CrewId.mine()}
+	print("[net] peer 1 is crew member %s" % CrewId.tag(_crew_ids[1]))
 	_in_session = true
 	session_started.emit()
 	player_joined.emit(1)
@@ -74,6 +97,12 @@ func leave() -> void:
 
 func is_in_session() -> bool:
 	return _in_session
+
+
+## Host only: who a player is, the same in every session, or "" if they aren't in this one.
+## It still answers while player_left is emitted. It's a secret: see CrewId.
+func crew_id_of(peer_id: int) -> String:
+	return _crew_ids.get(peer_id, "")
 
 
 func set_simulated_latency(delay_ms: int, jitter_ms := DEFAULT_SIMULATED_JITTER_MS) -> void:
@@ -104,12 +133,54 @@ func _end_session(reason: String) -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	_latency_peer = null
 	pings_ms.clear()
+	_crew_ids.clear()
 	var was_in_session := _in_session
 	_in_session = false
 	if reason != "":
 		print("[net] session ended: %s" % reason)
 	if was_in_session or reason != "":
 		session_ended.emit(reason)
+
+
+## Both ends: the transport is connected, but the player isn't let in yet.
+func _on_peer_authenticating(peer_id: int) -> void:
+	if peer_id != 1:
+		return
+	var api := multiplayer as SceneMultiplayer
+	api.send_auth(1, CrewId.mine().to_ascii_buffer())
+	api.complete_auth(1)
+
+
+## On the host, a joining player's crew id. On a client, why the host refused it.
+func _on_auth_received(peer_id: int, data: PackedByteArray) -> void:
+	if peer_id == 1:
+		# Not now: the engine is still reading this peer's packets.
+		_end_session.call_deferred(REFUSALS.get(data.get_string_from_ascii(),
+			"The host didn't let you in."))
+		return
+	var id := CrewId.from_bytes(data)
+	var refusal := ""
+	if id == "":
+		refusal = "no-id"
+	elif _crew_ids.values().has(id):
+		refusal = "taken"
+	var api := multiplayer as SceneMultiplayer
+	if refusal != "":
+		# The player leaves when it reads this. If it doesn't, JOIN_TIMEOUT_S ends it.
+		print("[net] refused peer %d: %s" % [peer_id, refusal])
+		api.send_auth(peer_id, refusal.to_ascii_buffer())
+		return
+	_crew_ids[peer_id] = id
+	print("[net] peer %d is crew member %s" % [peer_id, CrewId.tag(id)])
+	api.complete_auth(peer_id)
+
+
+## Lost, or out of time, before it was let in.
+func _on_peer_authentication_failed(peer_id: int) -> void:
+	if peer_id == 1:
+		_end_session.call_deferred("Couldn't connect to the host.")
+	else:
+		_crew_ids.erase(peer_id)
 
 
 func _on_connected_to_server() -> void:
@@ -140,6 +211,7 @@ func _on_peer_disconnected(peer_id: int) -> void:
 	pings_ms.erase(peer_id)
 	if multiplayer.is_server():
 		player_left.emit(peer_id)
+		_crew_ids.erase(peer_id)
 
 
 func _process(delta: float) -> void:

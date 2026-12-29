@@ -72,9 +72,9 @@ prove the prompt wasn't delivered, so never resubmit blindly.
 
 ## 5. Monitor Without Competing
 
-After submitting, the coordinator makes no repository or GitHub changes. Watch the agent with
-`herdr agent get`, `herdr agent read <name> --source recent-unwrapped`, and bounded
-`herdr agent wait` calls, giving the user short progress updates between waits.
+After submitting, the coordinator makes no repository or GitHub changes. The child marks the ticket
+as active itself. Watch the agent with `herdr agent get`,
+`herdr agent read <name> --source recent-unwrapped`, and bounded `herdr agent wait` calls, giving the user short progress updates between waits.
 
 - `working`: keep waiting.
 - `blocked`: read the recent output and surface the exact question. Don't answer it or send keys
@@ -89,7 +89,8 @@ to check now, never as proof.
 
 Capture the child's ticket URL, branch, commits, PR URL, test results and blockers. Verify a PR
 through GitHub before reporting success. If the child stopped before opening a PR, report exactly
-why. Say that the work ran in the Herdr tab, and give the tab, pane and agent ids.
+why, and whether the ticket is still labeled `active`. Say that the work ran in
+the Herdr tab, and give the tab, pane and agent ids.
 
 ## 7. Close the Tab Only After Verification
 

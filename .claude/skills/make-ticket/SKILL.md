@@ -153,7 +153,8 @@ Use only labels that already exist (`gh label list`). Pick:
 - **`needs-playtest`** when acceptance depends on a human playtest result (feel, readability,
   tuning) that a headless test can't settle. It can combine with `agent-ready`: the agent builds
   it and lists what the playtest should check.
-- `good first issue` only for small, self-contained, low-risk changes. Do not use `duplicate`,
+- `good first issue` only for small, self-contained, low-risk changes. Never file a
+  ticket as `active`: `do-ticket` adds that when work starts. Do not use `duplicate`,
   `invalid`, `wontfix` or `help wanted` when filing.
 
 ## 6. Publish
