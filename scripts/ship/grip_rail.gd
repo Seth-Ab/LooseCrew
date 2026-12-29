@@ -11,6 +11,9 @@ extends StaticBody3D
 ## it. The bridge ladder has a hidden one round each upright, with a wide
 ## `catch_radius`, because its uprights stand too far apart to catch from between.
 ##
+## With a `ring_radius` it's a ring round its local Y axis instead, to go round something
+## with: A/D slide along it, and round it for as long as you keep facing the middle.
+##
 ## An upright can carry one half of a ladder's `rungs`. They're as solid as the
 ## rail, and a hand that catches one holds the rail it belongs to.
 
@@ -22,6 +25,8 @@ const RUNG_RADIUS := 0.026
 ## The ship's layer, and the one for rails that only hands touch.
 const LAYER_WORLD := 1
 const LAYER_HANDHOLD := 8
+## A ring's collision is this many straight pieces.
+const RING_PIECES := 24
 const MATERIAL := preload("res://assets/materials/rail.tres")
 
 @export var length := 2.0:
@@ -37,6 +42,11 @@ const MATERIAL := preload("res://assets/materials/rail.tres")
 @export var catch_radius := RADIUS * 2.0:
 	set(value):
 		catch_radius = value
+		_rebuild()
+## Above 0, the rail is a ring this wide from its middle, and `length` doesn't count.
+@export var ring_radius := 0.0:
+	set(value):
+		ring_radius = maxf(value, 0.0)
 		_rebuild()
 ## How many rungs reach from this rail toward the ladder's other upright.
 @export var rungs := 0:
@@ -67,23 +77,34 @@ var _caps: MeshInstance3D
 var _shape: CollisionShape3D
 var _rung_mesh: MeshInstance3D
 var _rung_shapes: Array[CollisionShape3D] = []
+var _ring_shapes: Array[CollisionShape3D] = []
 
 
 func _ready() -> void:
 	_rebuild()
 
 
-## World-space direction of the rail.
-func axis() -> Vector3:
+## World-space direction of the rail. A ring's is the one it has at `at`.
+func axis(at := Vector3.ZERO) -> Vector3:
+	if ring_radius > 0.0:
+		return global_basis.y.cross(_out_on_ring(at)).normalized()
 	return global_basis.y.normalized()
 
 
 ## Closest point on the rail's center line to `point`, clamped to its ends.
 func closest_point(point: Vector3) -> Vector3:
+	if ring_radius > 0.0:
+		return global_position + _out_on_ring(point) * ring_radius
 	var a := axis()
 	var half := length * 0.5 * global_basis.y.length()
 	var along := clampf(a.dot(point - global_position), -half, half)
 	return global_position + a * along
+
+
+## From a ring's middle toward `point`, level with the ring.
+func _out_on_ring(point: Vector3) -> Vector3:
+	var out := (point - global_position).slide(global_basis.y.normalized())
+	return out.normalized() if out.length_squared() > 0.000001 else global_basis.x.normalized()
 
 
 func _rebuild() -> void:
@@ -98,6 +119,13 @@ func _rebuild() -> void:
 		add_child(_caps)
 		_shape = CollisionShape3D.new()
 		add_child(_shape)
+	for old in _ring_shapes:
+		old.queue_free()
+	_ring_shapes.clear()
+	if ring_radius > 0.0:
+		_build_ring()
+		return
+	_shape.transform = Transform3D.IDENTITY
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = RADIUS
 	mesh.bottom_radius = RADIUS
@@ -111,6 +139,29 @@ func _rebuild() -> void:
 	shape.height = length
 	_shape.shape = shape
 	_rebuild_rungs()
+
+
+func _build_ring() -> void:
+	var ring := TorusMesh.new()
+	ring.inner_radius = ring_radius - RADIUS
+	ring.outer_radius = ring_radius + RADIUS
+	ring.rings = 48
+	ring.ring_segments = 10
+	_mesh.mesh = ring
+	_caps.mesh = null
+	var piece := CapsuleShape3D.new()
+	piece.radius = catch_radius
+	piece.height = TAU * ring_radius / RING_PIECES + 2.0 * catch_radius
+	_shape.shape = piece  # The first piece is the straight rail's own.
+	_shape.position = Vector3(ring_radius, 0, 0)
+	_shape.rotation = Vector3(PI / 2.0, 0, 0)
+	for i in range(1, RING_PIECES):
+		var turn := Basis.from_euler(Vector3(0, TAU * i / RING_PIECES, 0))
+		var solid := CollisionShape3D.new()
+		solid.shape = piece
+		solid.transform = Transform3D(turn * Basis.from_euler(Vector3(PI / 2.0, 0, 0)), turn * Vector3(ring_radius, 0, 0))
+		add_child(solid)
+		_ring_shapes.append(solid)
 
 
 func _rebuild_rungs() -> void:

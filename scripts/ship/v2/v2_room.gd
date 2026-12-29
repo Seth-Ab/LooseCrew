@@ -30,6 +30,10 @@ const BLISTER_STEPS: Array[Vector2] = [Vector2(8.25, 1.0), Vector2(8.95, 0.92), 
 ## its "sill" and "top" over the floor.
 @export var windows: Array[Dictionary] = []
 
+## The railings this room built, for V2Rails to put a rail on: the two ends of each one's
+## top, in the middle of it.
+var railings: Array[PackedVector3Array] = []
+
 var _kit := ShipKit.new()
 var _outline: PackedVector2Array
 var _floor := 0.0
@@ -59,6 +63,33 @@ func _ready() -> void:
 	if room in V2Layout.data.blister.rooms:
 		_blister()
 	add_child(_kit.build("Shell"))
+
+
+# --- For V2Rails ------------------------------------------------------------------------
+
+func wall_count() -> int:
+	return _outline.size()
+
+
+func wall_length(wall: int) -> float:
+	return _length(wall)
+
+
+## The way into the room from a wall, on the plan (x, z).
+func wall_faces(wall: int) -> Vector2:
+	return _in(wall)
+
+
+## A place on the plan, as how far along a wall it is and how far into the room from the
+## wall's face at height `y`.
+func to_wall(wall: int, at: Vector2, y: float) -> Vector2:
+	var from := at - _start(wall)
+	return Vector2(from.dot(_along(wall)), from.dot(_in(wall)) - _depth(wall, y, false))
+
+
+func from_wall(wall: int, along: float, into: float, y: float) -> Vector3:
+	var at := _beside(wall, along, _depth(wall, y, false) + into)
+	return Vector3(at.x, y, at.y)
 
 
 # --- What the layout says about each wall ----------------------------------------------
@@ -285,9 +316,9 @@ func _open_edge(wall: int, from: float, to: float) -> void:
 	if absf(a.y - gap.z) < 0.01 and absf(b.y - gap.z) < 0.01:
 		var left := minf(a.x, b.x)
 		var right := maxf(a.x, b.x)
-		if gap.x0 > left:
+		if gap.x0 > left + 0.01:
 			_railing(Vector2(left, a.y), Vector2(gap.x0, a.y))
-		if gap.x1 < right:
+		if gap.x1 < right - 0.01:
 			_railing(Vector2(gap.x1, a.y), Vector2(right, a.y))
 	else:
 		_railing(a, b)
@@ -304,6 +335,7 @@ func _railing(a: Vector2, b: Vector2) -> void:
 		return ShipKit.at(at.x, _floor + y, at.y, turn)
 	for bar: Array in [[height - 0.04, 0.08], [height * 0.62, GUARD_BAR], [height * 0.34, GUARD_BAR], [0.06, 0.12]]:
 		_bar(Vector3(length, bar[1], GUARD_BAR), place.call(0.0, bar[0]))
+	railings.append(PackedVector3Array([Vector3(a.x, _floor + height, a.y), Vector3(b.x, _floor + height, b.y)]))
 	var posts := maxi(1, ceili(length / POST_SPACING))
 	for i in posts + 1:
 		var along := clampf(length * i / posts, 0.04, length - 0.04) - length / 2.0

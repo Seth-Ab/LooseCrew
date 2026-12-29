@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/ship/grip_rail.tscn" id="1_rail"]
 [ext_resource type="PackedScene" path="res://scenes/ship/gravity_switch.tscn" id="2_switch"]
+[ext_resource type="Script" path="res://scripts/ship/v2/v2_rails.gd" id="3_rails"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/suit.tscn" id="room_suit"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/airlock.tscn" id="room_airlock"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/breakers_bow.tscn" id="room_breakers_bow"]
@@ -133,6 +134,7 @@ environment = SubResource("Environment_ship")
 [node name="Observation" parent="Rooms" instance=ExtResource("room_observation")]
 
 [node name="Rails" type="Node3D" parent="."]
+script = ExtResource("3_rails")
 
 [node name="LadderForeFore" parent="Rails" instance=ExtResource("1_rail")]
 position = Vector3(-4.95, 2.45, -7.3)
