@@ -179,6 +179,7 @@ func _check_bridge() -> void:
 		for trip: Array in [[1, 0.01, 40.0, true, "600:00 LEFT"], [1, 0.01, 4.0, true, "WON'T REACH"],
 				[1, 0.0, 40.0, false, "STOPPED: NO THRUST"], [1, 0.0, 0.0, true, "STOPPED: NO GAS"],
 				[1, 0.0, 0.0, true, "GAS 0  HOLD LEVER FOR TOW"], [2, 0.0, 40.0, true, "ARRIVED AT"],
+				[3, 0.0, 40.0, true, "HAND IN DOCKET FOR PAY"],
 				[0, 0.0, 40.0, true, "RANGE 13.3 PC"], [0, 0.0, 40.0, false, "NO THRUST"], [0, 0.0, 4.0, true, "TOO FAR"]]:
 			ship_state.phase = trip[0]
 			ship_state.speed = trip[1]

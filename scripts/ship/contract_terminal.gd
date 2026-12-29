@@ -7,7 +7,10 @@ extends StaticBody3D
 ## same offer and page.
 ##
 ## Holding E pulls the lever, which prints a paper docket for the offer into the slot.
-## Clipping that to the pilot's desk is what takes the contract (Docket, DocketClip).
+## Clipping that to the pilot's desk is what takes the contract (Docket, DocketClip). Once
+## the ship has docked, E with that docket in hand puts it back in the slot (DocketSlot),
+## which pays the crew (CrewFunds), and the screen shows the payout for a while. If the
+## docket got lost meanwhile, the lever prints it again.
 ##
 ## Authority: the host owns who is using it and which page shows, and sends both as
 ## a reliable RPC on every change and to a peer when it connects. Everything a player
@@ -31,18 +34,24 @@ const BULGE := 0.045
 ## How far the lever tips toward the user, when it prints and when it won't.
 const PULL := 0.9
 const STUCK := 0.12
+## How long the screen shows a payout.
+const PAID_MS := 8000
 
 ## Replicated from the host: the peer using the terminal, or 0, and the page showing.
 var user := 0
 var page := PAGES[0]
 
 var _shown := {}
+# The last payout, and when this peer heard of it.
+var _paid := {}
+var _paid_ms := 0
 var _lever: Node3D
 var _lever_tween: Tween
 
 @onready var screen: ContractScreen = $ScreenView/Screen
 @onready var _view: SubViewport = $ScreenView
 @onready var glass: MeshInstance3D = $Glass
+@onready var slot: DocketSlot = $DocketSlot
 
 
 func _ready() -> void:
@@ -54,7 +63,12 @@ func _ready() -> void:
 	_lever = _make_lever()
 	add_child(_lever)
 	multiplayer.peer_connected.connect(_on_peer_connected)
-	Network.session_ended.connect(func(_reason: String) -> void: _set_state(0, PAGES[0]))
+	Network.session_ended.connect(func(_reason: String) -> void:
+		_set_state(0, PAGES[0])
+		_paid = {})
+	var money := CrewFunds.find(get_tree())
+	if money:
+		money.paid.connect(_on_paid)
 
 
 static func find(tree: SceneTree) -> ContractTerminal:
@@ -68,20 +82,33 @@ func describe() -> String:
 
 # --- For the player ----------------------------------------------------------------
 
-## Whether E steps up to it. If not, the hint says why.
+## Whether E steps up to it, or hands in the docket. If not, the hint says why.
 func can_interact() -> bool:
-	return user == 0 and LifeSupport.failed_systems(get_tree()).is_empty()
+	return (user == 0 or _due_docket(get_tree().get_first_node_in_group("local_player")) != null) \
+		and LifeSupport.failed_systems(get_tree()).is_empty()
 
 
 func interact_hint() -> String:
 	if not LifeSupport.failed_systems(get_tree()).is_empty():
 		return "Contract terminal: no contracts during an alarm"
+	var docket := _due_docket(get_tree().get_first_node_in_group("local_player"))
+	if docket:
+		return slot.insert_hint(docket)
 	return "use the contract terminal" if user == 0 else "%s is using the contract terminal" % Player.crew_name(user)
 
 
-func interact(_player: Node) -> void:
-	if can_interact():
+func interact(player: Node) -> void:
+	var docket := _due_docket(player)
+	if docket:
+		docket.request_insert(slot)
+	elif can_interact():
 		request("use")
+
+
+## The docket in this player's hand, if the slot would take it now and pay for it.
+func _due_docket(player: Player) -> Docket:
+	var docket := player.held_item() as Docket if player else null
+	return docket if docket and slot.accepts(docket) and slot.shown_occupant() == null else null
 
 
 ## Asks the host for one thing: "use", "leave", "previous", "next", or a page from
@@ -105,8 +132,14 @@ func request_docket(contract_id: String) -> void:
 ## same answer from replicated state.
 func docket_problem(contract_id: String) -> String:
 	var board := ContractBoard.find(get_tree())
-	if ShipState.find(get_tree()).is_travelling():
-		return "the ship is on its way"
+	match ShipState.find(get_tree()).phase:
+		ShipState.Phase.TRAVELLING:
+			return "the ship is on its way"
+		ShipState.Phase.ARRIVED:
+			return "the ship is docking"
+		ShipState.Phase.DOCKED:  # Only the finished job's, in case it got lost.
+			var clip := ItemSocket.find(get_tree(), "DocketClip")
+			return "take the docket off the pilot's desk first" if clip.shown_occupant() else ""
 	if board.state.taken != "":
 		return "take the docket off the pilot's desk first"
 	if not contract_id in board.state.offers:
@@ -119,6 +152,16 @@ func docket_problem(contract_id: String) -> String:
 		ContractBoard.Reach.HERE:
 			return "the ship is already there"
 	return ""
+
+
+## What the HUD says about the lever, to whoever is using the terminal.
+func lever_hint() -> String:
+	var problem := docket_problem(ContractBoard.find(get_tree()).state.showing)
+	if problem != "":
+		return "No docket: %s" % problem
+	if ShipState.find(get_tree()).phase == ShipState.Phase.DOCKED:
+		return "Lost the finished job's docket? Hold E to print it again"
+	return "Hold E to print this job's docket"
 
 
 # --- Host --------------------------------------------------------------------------
@@ -161,7 +204,8 @@ func _rpc_docket(contract_id: String) -> void:
 	var problem := docket_problem(contract_id)
 	_pull_lever.rpc(problem == "")
 	if problem == "":
-		printing.emit(contract_id, $DocketSlot)
+		var ship := ShipState.find(get_tree())
+		printing.emit(ship.contract_id if ship.phase == ShipState.Phase.DOCKED else contract_id, slot)
 	else:
 		print("[terminal] no docket for %s: %s" % [contract_id, problem])
 
@@ -210,7 +254,15 @@ func _set_state(p_user: int, p_page: String) -> void:
 	page = p_page
 
 
+func _on_paid(contract_id: String, amount: int) -> void:
+	_paid = {"title": ContractBoard.find(get_tree()).contract(contract_id).title, "amount": amount}
+	_paid_ms = Time.get_ticks_msec()
+	_pull_lever(true)
+
+
 func _process(_delta: float) -> void:
+	if _paid and Time.get_ticks_msec() - _paid_ms > PAID_MS:
+		_paid = {}
 	var now := _what_to_show()
 	if now != _shown:
 		_shown = now
@@ -224,6 +276,7 @@ func _what_to_show() -> Dictionary:
 		return [system.system_name, system.compartment, system.fault])
 	var board := ContractBoard.find(get_tree())
 	var engines := EngineSystem.find(get_tree())
+	var money := CrewFunds.find(get_tree())
 	var offers: Array[ContractDef] = board.offers() if board else ([] as Array[ContractDef])
 	return {
 		"page": page,
@@ -233,6 +286,8 @@ func _what_to_show() -> Dictionary:
 		"showing": board.state.showing if board else "",
 		"taken": board.state.taken if board else "",
 		"fuel": floorf(engines.state.fuel) if engines else 0.0,
+		"funds": money.funds if money else 0,
+		"paid": _paid,
 	}
 
 

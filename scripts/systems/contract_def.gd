@@ -29,6 +29,8 @@ const PLACES := {
 ## In crew funds, or UNKNOWN. Contracts that pay nothing or don't say need a pay_note.
 @export var pay := 0
 @export var pay_note := ""
+## What it turns out to pay, in crew funds, when `pay` doesn't say. Only shown on payout.
+@export var actual_pay := 0
 ## 1 to 5, or UNKNOWN.
 @export var danger := 0
 ## 1 to 5, or UNKNOWN.
@@ -73,6 +75,11 @@ func pay_text() -> String:
 	return "%s cr" % money(pay) + (", " + pay_note if pay_note != "" else "")
 
 
+## What it pays before any reduction or bonus (CrewFunds.payout_for()).
+func full_pay() -> int:
+	return pay if pay > 0 else actual_pay
+
+
 func is_gentle() -> bool:
 	return danger != UNKNOWN and danger <= GENTLE_DANGER
 
@@ -89,6 +96,10 @@ func problems() -> PackedStringArray:
 		found.append("pay is %d" % pay)
 	elif pay <= 0 and pay_note == "":
 		found.append("no pay and no pay_note")
+	if (pay == 0 or pay == UNKNOWN) and actual_pay <= 0:
+		found.append("no pay and no actual_pay")
+	elif pay > 0 and actual_pay != 0:
+		found.append("both pay and actual_pay")
 	for field: String in ["danger", "awkwardness"]:
 		var value: int = get(field)
 		if value != UNKNOWN and (value < 1 or value > 5):
