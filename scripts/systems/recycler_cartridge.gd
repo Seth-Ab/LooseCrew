@@ -50,6 +50,16 @@ func host_make_ours() -> void:
 	_apply_ours.rpc()
 
 
+func saved_state() -> Dictionary:
+	return {"spent": spent, "rinsed": rinsed, "customers": customers}
+
+
+## Whose it is comes from the contract, which puts a customer's aboard.
+func host_restore(saved: Dictionary) -> void:
+	if saved.get("spent") is bool and saved.get("rinsed") is float:
+		_apply_spent.rpc(saved.spent, clampi(int(saved.rinsed), 0, RINSES - 1) if saved.spent else 0)
+
+
 @rpc("authority", "call_local", "reliable")
 func _apply_spent(value: bool, p_rinsed: int) -> void:
 	spent = value

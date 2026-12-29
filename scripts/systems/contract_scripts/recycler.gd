@@ -33,6 +33,16 @@ func on_taken() -> void:
 	_crate.host_pack(_part)
 
 
+func saved_state() -> Dictionary:
+	return super().merged({"part_used": _part_used, "failed": _failed})
+
+
+func restore(saved: Dictionary) -> void:
+	super(saved)
+	_part_used = saved.get("part_used") is bool and saved.part_used
+	_failed = saved.get("failed") is bool and saved.failed
+
+
 func on_tick() -> void:
 	if _part.net_state == Item.State.SECURED and _part.net_socket == RECYCLER_SOCKET:
 		_part_used = true
