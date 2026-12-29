@@ -1,0 +1,998 @@
+class_name WornKit
+extends RefCounted
+## The kit of parts the new Jerry-Rig is dressed with: patched plates with vents, hatches
+## and open bays, ribs, eight-sided doorways, decks, beams, rails, ducts, cables, lamps and
+## lettering, all in old, chipped paint. docs/SHIP_V2.md has the look and its limits, and
+## scenes/ship/worn_preview.tscn shows every part. The ship in the game today is dressed
+## with ShipKit instead, which stays as it is.
+##
+## Make a kit, add parts to it, then add what build() returns to the room:
+##
+##     var kit := WornKit.new(7)
+##     var hall := WornKit.Hall.new(2.5, 2.7, 0.55)
+##     kit.plates(hall.wall("port", -1.2, 1.0))
+##     kit.wear = 1.1
+##     kit.hall_rib(hall, 1.0)
+##     add_child(kit.build())
+##
+## Everything goes into one mesh with at most three surfaces: the paint, what's sprayed or
+## stuck on it, and what shines. A lamp is only a model, so a room puts its own lights
+## under the few that should light it.
+##
+## `wear`, `rust`, `dust` and `grime` are how worn the parts added next are, from 0 to 2.
+## Whatever is picked at random comes from the kit's seed, and what each part's paint
+## looks like from the order the parts are added in. So a kit with the same seed and the
+## same calls is the same on every peer and at every start.
+##
+## Only what sticks out and people would bump into collides: beams, railings and ribs
+## deeper than SOLID_FROM. Plates, decks, doorways, ducts, cables, lamps, lettering and
+## the look of a grab rail don't, so dressing a room doesn't change where people walk,
+## drift or grip.
+##
+## Lengths are meters and positions are the ship's: bow -Z, port -X. Walls are
+## ShipKit.Wall: X along them, Y up and Z into the room. Flat parts lie in their
+## transform's XY plane and face its +Z.
+
+## The new ship's colors, and the only place they're written down.
+const COLORS := {
+	# Plates, from the most common to the least.
+	"bone": Color("#a99c7f"), "putty": Color("#8d8471"), "ash": Color("#5f6568"),
+	"gun": Color("#3b3e40"),  # Ribs, frames and posts.
+	"petrol": Color("#27575a"), "oxide": Color("#7a3522"), "olive": Color("#595b3c"),
+	"sand": Color("#9c7f4c"), "navy": Color("#2b3a4c"),
+	"deck": Color("#4a4844"), "deck_dark": Color("#3f3e3b"),
+	"soot": Color("#1c1c1d"),  # Behind and between the plates.
+	"iron": Color("#4b4a48"), "bare": Color("#7d7b77"), "brass": Color("#8f6a35"),
+	"rubber": Color("#141415"), "wire_red": Color("#5a1f16"), "wire_blue": Color("#23384c"),
+	"wire_brown": Color("#5f4a22"),
+	"letters": Color("#cfc4a4"), "paper": Color("#b9a47a"), "ink": Color("#161616"),
+	"warning": Color("#8a2a1c"), "hazard": Color("#a8822f"),
+	# These carry meaning. Never use them as decoration.
+	"door": Color("#b5611f"),  # A way through.
+	"grip": Color("#d79a12"),  # Something to hold.
+	# What shines.
+	"amber": Color("#ffc88a"), "cool": Color("#9fe8d0"), "working": Color("#3fea8c"), "failed": Color("#ff3a20"),
+	# What the paint wears down to.
+	"chip_dark": Color("#2a2724"), "chip_light": Color("#5d5852"), "rim": Color("#5d2a12"),
+	"rust_dark": Color("#3d1a0b"), "rust_light": Color("#8a4218"),
+	"grime": Color("#17120d"), "dust": Color("#6f6350"),
+}
+## What plates are painted in, and how often.
+const PLATE_MIX := {"bone": 9, "putty": 8, "ash": 3}
+const WIRES: Array[String] = ["rubber", "rubber", "rubber", "wire_red", "wire_blue", "wire_brown"]
+
+const PAINT_SHADER := preload("res://scripts/ship/worn_paint.gdshader")
+const DECAL_SHADER := preload("res://scripts/ship/worn_decal.gdshader")
+const LAMP_SHADER := preload("res://scripts/ship/worn_lamp.gdshader")
+const NOISE := preload("res://assets/worn/worn_paint.png")
+const DENTS := preload("res://assets/worn/worn_dents.png")
+const STENCIL_FONT := preload("res://assets/fonts/saira_stencil_one/SairaStencilOne-Regular.ttf")
+const LABEL_FONT := preload("res://assets/fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf")
+
+## Nothing on a plate reaches further off its wall than this.
+const PLATE_REACH := 0.12
+## Plates are cut until they're about this size.
+const PLATE_SIZES := Vector2(0.45, 1.1)
+## Shorter and narrower than this, a plate stays plain.
+const EXTRA_FROM := 0.28
+const GAP := 0.014
+## A rib that sticks out further than this collides.
+const SOLID_FROM := 0.1
+const RAILING_POSTS := 1.1
+const CLAMPS := 0.9
+## Decals float this far over the paint.
+const LIFT := 0.003
+const NO_CREASE := 9.0
+const PATTERN_GRATE := 1
+const PATTERN_HAZARD := 2
+
+enum { PAINT, DECAL, LAMP }
+
+static var _materials: Array[ShaderMaterial] = []
+static var _shapes := {}
+
+var wear := 0.8
+var rust := 0.5
+var dust := 0.5
+var grime := 1.0
+
+var _random := RandomNumberGenerator.new()
+var _surfaces: Array[Surface] = [Surface.new(), Surface.new(), Surface.new()]
+var _body: StaticBody3D
+var _count := 0
+## The wall that parts are being put on, for the dirt in its corners.
+var _on: ShipKit.Wall
+## How deep inside something the next shapes are: 0 is not at all, 1 is black.
+var _gloom := 0.0
+
+
+class Surface:
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var uv2s := PackedVector2Array()
+	var amounts := PackedInt32Array()  # Four bytes each.
+	var finishes := PackedInt32Array()
+	var creases := PackedFloat32Array()
+	var indices := PackedInt32Array()
+
+
+## Faces with what the paint needs to know about them. See worn_paint.gdshaderinc.
+class Shape:
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var uv2s := PackedVector2Array()
+	var indices := PackedInt32Array()
+
+	## Four corners, counterclockwise from its lower left as seen from its front. `uvs` are
+	## their places on it and `half` its half size.
+	func quad(corners: PackedVector3Array, places: PackedVector2Array, half: Vector2) -> void:
+		var normal := (corners[1] - corners[0]).cross(corners[3] - corners[0]).normalized()
+		var first := vertices.size()
+		vertices.append_array(corners)
+		normals.append_array([normal, normal, normal, normal])
+		uvs.append_array(places)
+		uv2s.append_array([half, half, half, half])
+		indices.append_array([first, first + 2, first + 1, first, first + 3, first + 2])
+
+	## A flat rectangle: `right` and `up` are half its sides.
+	func rect(middle: Vector3, right: Vector3, up: Vector3) -> void:
+		var half := Vector2(right.length(), up.length())
+		quad([middle - right - up, middle + right - up, middle + right + up, middle - right + up],
+			[-half, Vector2(half.x, -half.y), half, Vector2(-half.x, half.y)], half)
+
+
+## The inside of an eight-sided passage that runs along Z, with its floor's middle at `at`.
+## `cut` is what the four slopes take off its corners.
+class Hall:
+	const SIDES: Array[String] = ["starboard", "starboard_high", "ceiling", "port_high", "port",
+		"port_low", "floor", "starboard_low"]
+	var width: float
+	var height: float
+	var cut: float
+	var at: Vector3
+
+	func _init(wide: float, high: float, slope: float, middle := Vector3.ZERO) -> void:
+		width = wide
+		height = high
+		cut = slope
+		at = middle
+
+	## Its eight corners, counterclockwise as seen from aft, `inset` closer to the middle
+	## (or further, below 0). A side of SIDES runs from its corner to the next.
+	func outline(inset := 0.0) -> PackedVector2Array:
+		# Moving every side in shortens the slopes by this much.
+		var c := cut - inset * (2.0 - sqrt(2.0))
+		return WornKit.octagon(Vector2(width, height) - Vector2.ONE * 2.0 * inset, c, Vector2(0, height / 2.0))
+
+	## One of SIDES from `fore` to `aft` (z), as a wall to put parts on. Its Y runs up, or
+	## to starboard on the floor and the ceiling.
+	func wall(side: String, fore: float, aft: float) -> ShipKit.Wall:
+		var corners := outline()
+		var i := SIDES.find(side)
+		var from := corners[i]
+		var to := corners[(i + 1) % 8]
+		if to.y < from.y - 0.001 or absf(to.y - from.y) < 0.001 and to.x < from.x:
+			var swap := from
+			from = to
+			to = swap
+		var up := (to - from).normalized()
+		var into := up.orthogonal()
+		if into.dot(Vector2(0, height / 2.0) - from) < 0.0:
+			into = -into
+		var out := ShipKit.Wall.new()
+		var y := Vector3(up.x, up.y, 0)
+		var z := Vector3(into.x, into.y, 0)
+		var x := y.cross(z)
+		out.frame = Transform3D(Basis(x, y, z), at + Vector3(from.x, from.y, fore if x.z > 0.0 else aft))
+		out.length = aft - fore
+		out.height = from.distance_to(to)
+		return out
+
+
+func _init(seed := 1) -> void:
+	_random.seed = seed
+	_count = seed * 1009
+
+
+## Everything added so far, as one node.
+func build(name := "Dressing") -> MeshInstance3D:
+	var mesh := ArrayMesh.new()
+	const FORMAT := (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) \
+		| (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) \
+		| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)
+	for i in _surfaces.size():
+		var surface := _surfaces[i]
+		if surface.vertices.is_empty():
+			continue
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = surface.vertices
+		arrays[Mesh.ARRAY_NORMAL] = surface.normals
+		arrays[Mesh.ARRAY_COLOR] = surface.colors
+		arrays[Mesh.ARRAY_INDEX] = surface.indices
+		if i != LAMP:
+			arrays[Mesh.ARRAY_TEX_UV] = surface.uvs
+			arrays[Mesh.ARRAY_TEX_UV2] = surface.uv2s
+			arrays[Mesh.ARRAY_CUSTOM0] = surface.amounts.to_byte_array()
+			arrays[Mesh.ARRAY_CUSTOM1] = surface.finishes.to_byte_array()
+			arrays[Mesh.ARRAY_CUSTOM2] = surface.creases
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, FORMAT if i != LAMP else 0)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, material(i))
+	var out := MeshInstance3D.new()
+	out.name = name
+	out.mesh = mesh
+	# Plates are open at the back, and light from behind a wall mustn't come through.
+	out.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	if _body:
+		out.add_child(_body)
+	return out
+
+
+static func color(name: String) -> Color:
+	return COLORS[name]
+
+
+## The materials all kits share: PAINT, DECAL and LAMP. Dimming LAMP's `brightness` dims every
+## lamp aboard.
+static func material(surface: int) -> ShaderMaterial:
+	if _materials.is_empty():
+		for shader: Shader in [PAINT_SHADER, DECAL_SHADER, LAMP_SHADER]:
+			_materials.append(ShaderMaterial.new())
+			_materials[-1].shader = shader
+		for with: ShaderMaterial in [_materials[PAINT], _materials[DECAL]]:
+			with.set_shader_parameter("worn", NOISE)
+			with.set_shader_parameter("dents", DENTS)
+			for uniform: String in ["chip_dark", "chip_light", "rust_dark", "rust_light"]:
+				with.set_shader_parameter(uniform, COLORS[uniform])
+			with.set_shader_parameter("rim_tint", COLORS.rim)
+			with.set_shader_parameter("grime_tint", COLORS.grime)
+			with.set_shader_parameter("dust_tint", COLORS.dust)
+			with.set_shader_parameter("stripe_tint", COLORS.ink)
+	return _materials[surface]
+
+
+# --- Basic shapes --------------------------------------------------------------------------
+
+## A box, centered. `metal` and `rough` are its surface under the wear.
+func block(tint: String, size: Vector3, place: Transform3D, rough := 0.55, metal := 0.0) -> void:
+	_add(PAINT, _box(size, true), place, tint, rough, metal)
+
+
+## A plate standing on its transform's XY plane, open at the back.
+func plate(tint: String, size: Vector2, place: Transform3D, depth := 0.03, rough := 0.55, metal := 0.0) -> void:
+	_add(PAINT, _box(Vector3(size.x, size.y, depth), false), place * ShipKit.at(0, 0, depth / 2.0), tint, rough, metal)
+
+
+## A flat piece of any convex `outline`, or a ring if there's a `hole` with as many
+## corners, both counterclockwise. It's centered on its transform's XY plane.
+func prism(tint: String, outline: PackedVector2Array, depth: float, place: Transform3D,
+		hole := PackedVector2Array(), rough := 0.55) -> void:
+	_add(PAINT, _prism(outline, depth, hole), place, tint, rough, 0.0)
+
+
+## Something round along its transform's Z. `profile` is (distance from Z, height) from the
+## back over the outside to the front, which is one curve if it's `smooth`.
+func turned(tint: String, profile: PackedVector2Array, place: Transform3D, rough := 0.42, metal := 0.45, sides := 20, smooth := false) -> void:
+	_add(PAINT, _lathe(profile, sides, smooth), place, tint, rough, metal)
+
+
+## A pipe or cable through `points`, along a smooth curve or straight from one to the next.
+func tube(tint: String, radius: float, points: PackedVector3Array, place := Transform3D.IDENTITY,
+		curved := true, rough := 0.55, metal := 0.0, sides := 8) -> void:
+	_add(PAINT, _tube(points, radius, curved, sides), place, tint, rough, metal)
+
+
+## The head of a bolt, on its transform's XY plane.
+func bolt(place: Transform3D, radius := 0.013, height := 0.01) -> void:
+	var key := "bolt %s %s" % [radius, height]
+	if not _shapes.has(key):
+		_shapes[key] = _lathe([Vector2(radius, 0), Vector2(radius, height * 0.7), Vector2(radius * 0.72, height), Vector2(0, height)], 6)
+	_add(PAINT, _shapes[key], place, "iron", 0.42, 0.45)
+
+
+## Four bolts, `inset` from the corners of a plate of this `size`.
+func bolts(place: Transform3D, size: Vector2, inset := 0.04, radius := 0.013) -> void:
+	for x: float in [-1.0, 1.0]:
+		for y: float in [-1.0, 1.0]:
+			bolt(place * ShipKit.at(x * (size.x / 2.0 - inset), y * (size.y / 2.0 - inset), 0.0,
+				Vector3(0, 0, _random.randf() * PI)), radius, radius * 0.77)
+
+
+## A box that shines. `power` is how bright it is beside the brightest lamps.
+func lamp(tint: String, size: Vector3, place: Transform3D, power := 0.5) -> void:
+	_add(LAMP, _box(size, true), place, tint, 0.0, 0.0, power)
+
+
+## An invisible box that players and items bump into.
+func solid(size: Vector3, place: Transform3D) -> void:
+	var box := BoxShape3D.new()
+	box.size = size
+	_collide(box, place)
+
+
+func _collide(with: Shape3D, place: Transform3D) -> void:
+	if _body == null:
+		_body = StaticBody3D.new()
+		_body.name = "Solids"
+		_body.collision_layer = 1
+		_body.collision_mask = 0
+	var node := CollisionShape3D.new()
+	node.shape = with
+	node.transform = place
+	_body.add_child(node)
+
+
+# --- Walls ---------------------------------------------------------------------------------
+
+## Covers a wall with mismatched plates, none like another. `extras` is how many of them are
+## vents, hatches, open bays or dials, and `mix` what they're painted in, as in PLATE_MIX.
+## An `opening` (from the wall's lower start) is left free, for a doorway.
+func plates(on: ShipKit.Wall, extras := 0.35, mix := PLATE_MIX, opening := Rect2(), sizes := PLATE_SIZES) -> void:
+	var areas: Array[Rect2] = [Rect2(0, 0, on.length, on.height)]
+	if opening.has_area():
+		# Beside it from floor to ceiling, then over and under it.
+		areas = [Rect2(0, 0, opening.position.x, on.height),
+			Rect2(opening.end.x, 0, on.length - opening.end.x, on.height),
+			Rect2(opening.position.x, opening.end.y, opening.size.x, on.height - opening.end.y),
+			Rect2(opening.position.x, 0, opening.size.x, opening.position.y)]
+	_on = on
+	for area in areas:
+		if area.size.x < 0.04 or area.size.y < 0.04:
+			continue
+		_gloom = 0.6
+		plate("soot", area.size, on.at(area.get_center().x, area.get_center().y, -0.01), 0.008, 0.8)
+		_gloom = 0.0
+		for cell in _cells(area, sizes):
+			_plate_or_extra(on, cell, extras, _pick(mix), mix)
+	_on = null
+
+
+func _plate_or_extra(on: ShipKit.Wall, cell: Rect2, extras: float, tint: String, mix: Dictionary) -> void:
+	var size := cell.size - Vector2.ONE * GAP
+	var at := cell.get_center()
+	var pick := _random.randf()
+	if pick >= extras or minf(size.x, size.y) < EXTRA_FROM:
+		var depth := _random.randf_range(0.02, 0.045)
+		# Never quite straight, but never into the next one either.
+		var lean := _random.randf_range(-1.0, 1.0) * GAP * 0.4 / maxf(size.x, size.y)
+		var place := on.at(at.x, at.y, 0.0, Vector3(0, 0, lean))
+		plate(tint, size, place, depth)
+		if size.x > 0.5 and size.y > 0.4 and _random.randf() < 0.3:
+			plate(tint, size - Vector2(0.22, 0.2), place * ShipKit.at(0, 0, depth), 0.012)
+		bolts(place * ShipKit.at(0, 0, depth), size)
+		return
+	var place := on.at(at.x, at.y)
+	if pick < extras * 0.32:
+		vent(tint, size, place)
+	elif pick < extras * 0.55:
+		hatch(tint, _pick(mix), size, place)
+	elif pick < extras * 0.9:
+		open_bay(tint, size, place)
+	else:
+		dials(tint, size, place)
+
+
+## A plate with slats, for air.
+func vent(tint: String, size: Vector2, place: Transform3D) -> void:
+	const DEPTH := 0.035
+	const SLAT := 0.05
+	var count := maxi(3, floori(size.y * 0.62 / SLAT))
+	var hole := Vector2(size.x * 0.72, count * SLAT + 0.02)
+	_frame(tint, size, hole, place, DEPTH)
+	_gloom = 0.85
+	plate("soot", hole, place * ShipKit.at(0, 0, 0.002), 0.004, 0.8)
+	_gloom = 0.0
+	for i in count:
+		block(tint, Vector3(hole.x, 0.034, 0.007), place * ShipKit.at(0, (i - (count - 1) / 2.0) * SLAT, DEPTH - 0.012, Vector3(0.7, 0, 0)))
+	bolts(place * ShipKit.at(0, 0, DEPTH), size)
+
+
+## A lid on hinges with a handle, over a plate.
+func hatch(tint: String, lid: String, size: Vector2, place: Transform3D) -> void:
+	plate(tint, size, place, 0.022)
+	bolts(place * ShipKit.at(0, 0, 0.022), size, 0.03)
+	var inner := size - Vector2.ONE * 0.12
+	plate(lid, inner, place * ShipKit.at(0, 0, 0.022), 0.026)
+	for y: float in [-1.0, 1.0]:
+		block("iron", Vector3(0.05, 0.1, 0.03), place * ShipKit.at(0.07 - size.x / 2.0, y * size.y * 0.28, 0.05), 0.42, 0.45)
+	var handle := place * ShipKit.at(size.x / 2.0 - 0.13, 0, 0.048)
+	block("iron", Vector3(0.028, 0.16, 0.016), handle * ShipKit.at(0, 0, 0.036), 0.42, 0.45)
+	for y: float in [-1.0, 1.0]:
+		block("iron", Vector3(0.024, 0.02, 0.036), handle * ShipKit.at(0, y * 0.065, 0.014), 0.42, 0.45)
+
+
+## A frame whose plate is missing, with the cables behind it showing.
+func open_bay(tint: String, size: Vector2, place: Transform3D) -> void:
+	const RIM := 0.04
+	const DEPTH := 0.06
+	_gloom = 0.75
+	plate("soot", size, place, 0.004, 0.8)
+	var inner := size - Vector2.ONE * 2.0 * RIM
+	var count := floori(inner.x / 0.062)
+	for i in count:
+		_gloom = _random.randf_range(0.0, 0.5)
+		var x := (i + 0.5) * inner.x / count - inner.x / 2.0
+		var radius := _random.randf_range(0.009, 0.019)
+		var slack := inner.x / 2.0 - radius
+		tube(_wire(), radius, [Vector3(x, -inner.y / 2.0, 0.02),
+			Vector3(clampf(x + _random.randf_range(-0.05, 0.05), -slack, slack), _random.randf_range(-0.2, 0.2) * inner.y, 0.04),
+			Vector3(clampf(x + _random.randf_range(-0.03, 0.03), -slack, slack), inner.y / 2.0, 0.02)], place, true, 0.6, 0.0, 6)
+	_gloom = 0.0
+	_frame(tint, size, inner, place, DEPTH)
+
+
+## A plate with a few gauges and a label.
+func dials(tint: String, size: Vector2, place: Transform3D) -> void:
+	const DEPTH := 0.03
+	plate(tint, size, place, DEPTH)
+	bolts(place * ShipKit.at(0, 0, DEPTH), size)
+	var count := clampi(floori((size.x - 0.1) / 0.19), 1, 3)
+	for i in count:
+		dial(0.065, place * ShipKit.at(0.13 - size.x / 2.0 + i * 0.19, size.y * 0.18, DEPTH), _random.randf())
+	sticker(Vector2(size.x * 0.6, 0.09), place * ShipKit.at(0, -size.y * 0.2, DEPTH), "paper" if _random.randf() < 0.6 else "warning")
+
+
+## A round gauge. `level` goes from 0 to 1.
+func dial(radius: float, place: Transform3D, level: float) -> void:
+	turned("iron", [Vector2(radius * 1.18, 0), Vector2(radius * 1.18, 0.022), Vector2(radius, 0.03), Vector2(radius * 0.96, 0.016)], place)
+	var worn_by := wear
+	wear = 0.0
+	turned("paper", [Vector2(radius * 0.97, 0.016), Vector2(0, 0.016)], place, 0.5, 0.0)
+	for i in 9:
+		var mark := place * ShipKit.at(0, 0, 0.0175, Vector3(0, 0, deg_to_rad(220.0 - i * 32.5))) * ShipKit.at(radius * 0.76, 0, 0)
+		_add(DECAL, _flat(Vector2(radius * 0.2, radius * 0.06)), mark, "ink", 0.6)
+	var hand := place * ShipKit.at(0, 0, 0.019, Vector3(0, 0, deg_to_rad(220.0 - level * 260.0))) * ShipKit.at(radius * 0.3, 0, 0)
+	_add(DECAL, _flat(Vector2(radius * 0.8, radius * 0.07)), hand, "warning", 0.6)
+	wear = worn_by
+
+
+## A plate with a rectangular hole, in four pieces.
+func _frame(tint: String, size: Vector2, hole: Vector2, place: Transform3D, depth: float) -> void:
+	var side := (size - hole) / 2.0
+	for way: float in [-1.0, 1.0]:
+		plate(tint, Vector2(size.x, side.y), place * ShipKit.at(0, way * (hole.y + side.y) / 2.0, 0), depth)
+		plate(tint, Vector2(side.x, hole.y), place * ShipKit.at(way * (hole.x + side.x) / 2.0, 0, 0), depth)
+
+
+## Cuts `area` up at random until every piece is small enough.
+func _cells(area: Rect2, sizes: Vector2) -> Array[Rect2]:
+	var most := _random.randf_range(sizes.x, sizes.y)
+	if maxf(area.size.x, area.size.y) <= most or area.size.x < sizes.x * 1.4 and area.size.y < sizes.y:
+		return [area]
+	const CUTS: Array[float] = [0.33, 0.5, 0.5, 0.66]
+	var cut := CUTS[_random.randi() % CUTS.size()]
+	var a := area
+	var b := area
+	if area.size.x / area.size.y > _random.randf_range(0.75, 1.5) and area.size.x > sizes.x * 1.2:
+		a.size.x *= cut
+		b.position.x += a.size.x
+		b.size.x -= a.size.x
+	elif area.size.y > sizes.x * 1.2:
+		a.size.y *= cut
+		b.position.y += a.size.y
+		b.size.y -= a.size.y
+	else:
+		return [area]
+	return _cells(a, sizes) + _cells(b, sizes)
+
+
+# --- Ribs, doorways and beams ------------------------------------------------------------------
+
+## The heavy frame that goes round a hall at `z`, `size` wide (along the hall) and deep. It
+## lies on the floor as a strip SILL high, so there's nothing to trip over.
+func hall_rib(hall: Hall, z: float, size := Vector2(0.2, 0.2)) -> void:
+	const SILL := 0.03
+	var place := Transform3D(Basis.IDENTITY, hall.at + Vector3(0, 0, z))
+	var outer := hall.outline(-0.06)
+	var inner := hall.outline(size.y)
+	var lip := hall.outline(size.y + 0.03)
+	var flush := hall.outline(size.y - 0.02)
+	for ring: PackedVector2Array in [inner, lip, flush]:
+		var sill := SILL + (0.012 if ring == lip else 0.0)
+		ring[6].y = sill
+		ring[7].y = sill
+	var rusty_by := rust
+	rust *= 1.5  # Everybody steps on them and bumps into them.
+	prism("gun", outer, size.x, place, inner)
+	# A flat strip on the inside, a little wider.
+	prism("gun", flush, size.x + 0.08, place, lip)
+	rust = rusty_by
+	if size.y < SOLID_FROM + 0.001:
+		return
+	for i in 8:
+		if Hall.SIDES[i] == "floor":
+			continue
+		var j := (i + 1) % 8
+		var corners := PackedVector3Array()
+		for across: float in [-size.x / 2.0, size.x / 2.0]:
+			for point: Vector2 in [outer[i], outer[j], lip[j], lip[i]]:
+				corners.append(Vector3(point.x, point.y, across))
+		var shape := ConvexPolygonShape3D.new()
+		shape.points = corners
+		_collide(shape, place)
+
+
+## An upright on a flat wall, from its foot up to `height`.
+func rib(on: ShipKit.Wall, x: float, height: float, size := Vector2(0.2, 0.1)) -> void:
+	var place := on.at(x, height / 2.0)
+	plate("gun", Vector2(size.x, height), place, size.y * 0.7)
+	plate("gun", Vector2(size.x * 0.6, height), place * ShipKit.at(0, 0, size.y * 0.7), size.y * 0.3)
+	for i in maxi(2, roundi(height / 0.6)):
+		for side: float in [-1.0, 1.0]:
+			bolt(on.at(x + side * size.x * 0.4, 0.15 + i * (height - 0.3) / maxf(1.0, roundf(height / 0.6) - 1.0), size.y * 0.7), 0.014)
+	if size.y > SOLID_FROM + 0.001:
+		solid(Vector3(size.x, height, size.y), place * ShipKit.at(0, 0, size.y / 2.0))
+
+
+## The eight-sided frame that lines a way through, and nothing else is orange. It stands on
+## its transform's origin and faces along Z. `clear` is the opening, `cut` its corners,
+## `depth` the whole wall, and `sill` how high its foot is.
+func doorway(clear: Vector2, place: Transform3D, depth := 0.32, cut := 0.24, sill := 0.03, wide := 0.13) -> void:
+	var middle := Vector2(0, sill + clear.y / 2.0)
+	var hole := octagon(clear, cut, middle)
+	var frame := clear + Vector2.ONE * 2.0 * wide
+	var slope := cut + wide * (2.0 - sqrt(2.0))
+	var worn_by := wear
+	wear *= 1.15
+	prism("door", octagon(frame, slope, middle), depth, place, hole)
+	wear = worn_by
+	# A gun-gray collar round it, which the plates end at.
+	prism("gun", octagon(frame + Vector2.ONE * 0.16, slope + 0.05, middle), depth * 0.6, place,
+		octagon(frame - Vector2.ONE * 0.05, slope - 0.015, middle))
+	for face: float in [-1.0, 1.0]:
+		for i in 8:
+			var a := octagon(clear + Vector2.ONE * wide, cut + wide * 0.29, middle)[i]
+			bolt(place * Transform3D(Basis.IDENTITY if face > 0.0 else Basis(Vector3.UP, PI), Vector3(a.x, a.y, face * depth / 2.0)), 0.016)
+
+
+## An I-beam from one point to another, `size` wide and high. It collides.
+func beam(from: Vector3, to: Vector3, size := Vector2(0.2, 0.28), tint := "gun") -> void:
+	const FLANGE := 0.03
+	var length := from.distance_to(to)
+	var place := _along(from, to)
+	for side: float in [-1.0, 1.0]:
+		block(tint, Vector3(size.x, FLANGE, length), place * ShipKit.at(0, side * (size.y - FLANGE) / 2.0, 0))
+	block(tint, Vector3(FLANGE, size.y - 2.0 * FLANGE, length), place)
+	for i in maxi(1, floori(length / 0.8)):
+		block(tint, Vector3(size.x * 0.88, size.y - 2.0 * FLANGE, 0.016),
+			place * ShipKit.at(0, 0, 0.4 + i * 0.8 - length / 2.0 if length > 0.8 else 0.0))
+	solid(Vector3(size.x, size.y, length), place)
+
+
+# --- Decks ----------------------------------------------------------------------------------------
+
+## Deck plates over `area` (x and z) at height `y`: every other one has raised treads. `size`
+## is about how big one is.
+func deck(area: Rect2, y := 0.0, size := 1.1) -> void:
+	var floor_wall := _floor_wall(area, y)
+	_on = floor_wall
+	_gloom = 0.6
+	plate("soot", area.size, floor_wall.at(area.size.x / 2.0, area.size.y / 2.0, -0.05), 0.01, 0.8)
+	_gloom = 0.0
+	var count := Vector2i(maxi(1, roundi(area.size.x / size)), maxi(1, roundi(area.size.y / size)))
+	var cell := area.size / Vector2(count)
+	for i in count.x:
+		for j in count.y:
+			var tint := "deck" if _random.randf() < 0.5 else "deck_dark"
+			var place := floor_wall.at((i + 0.5) * cell.x, (j + 0.5) * cell.y)
+			plate(tint, cell - Vector2.ONE * 0.016, place * ShipKit.at(0, 0, -0.03), 0.03, 0.5)
+			if (i + j) % 2 == 0:
+				var treads := floori((cell.y - 0.2) / 0.075)
+				for k in treads:
+					block(tint, Vector3(cell.x - 0.2, 0.026, 0.012), place * ShipKit.at(0, (k - (treads - 1) / 2.0) * 0.075, 0.003), 0.45)
+			bolts(place, cell, 0.06, 0.017)
+	_on = null
+
+
+## A deck of bars with the dark under it, in frames about `size` long. The bars are drawn, so
+## they don't flicker in the distance, and nothing shows through them.
+func grating(area: Rect2, y := 0.0, size := 1.2) -> void:
+	const RIM := 0.05
+	var floor_wall := _floor_wall(area, y)
+	_on = floor_wall
+	var count := Vector2i(maxi(1, roundi(area.size.x / size)), maxi(1, roundi(area.size.y / size)))
+	var cell := area.size / Vector2(count)
+	for i in count.x:
+		for j in count.y:
+			var place := floor_wall.at((i + 0.5) * cell.x, (j + 0.5) * cell.y)
+			var outer := cell - Vector2.ONE * 0.01
+			_frame("gun", outer, outer - Vector2.ONE * 2.0 * RIM, place * ShipKit.at(0, 0, -0.03), 0.03)
+			_add(PAINT, _flat(outer - Vector2.ONE * 2.0 * RIM), place * ShipKit.at(0, 0, -0.008), "iron", 0.5, 0.45, 1.0, PATTERN_GRATE)
+			bolts(place, outer, RIM / 2.0, 0.01)
+	_on = null
+
+
+## A floor as a wall: X to starboard, Y to the bow and Z up.
+func _floor_wall(area: Rect2, y: float) -> ShipKit.Wall:
+	var out := ShipKit.Wall.new()
+	out.frame = Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), Vector3(area.position.x, y, area.end.y))
+	out.length = area.size.x
+	out.height = area.size.y
+	return out
+
+
+# --- Rails, pipes and cables ------------------------------------------------------------------------
+
+## The look of something to hold, through `points`: yellow, with an iron knob on each end. Put it
+## round a GripRail, which is what hands and bodies meet.
+func grab_rail(points: PackedVector3Array, radius := 0.024) -> void:
+	var worn_by := wear
+	wear *= 0.5  # It has to stay yellow.
+	tube("grip", radius, points, Transform3D.IDENTITY, false, 0.7, 0.0, 12)
+	wear = worn_by
+	for end in [points[0], points[-1]]:
+		_ball("iron", radius * 1.7, end)
+
+
+## A railing from one point on the floor to another, with a rail to hold on top. It collides.
+func railing(from: Vector3, to: Vector3, height := 1.0) -> void:
+	var up := Vector3.UP * height
+	var posts := maxi(1, roundi(from.distance_to(to) / RAILING_POSTS))
+	for i in posts + 1:
+		var foot := from.lerp(to, float(i) / posts)
+		tube("gun", 0.02, [foot, foot + up], Transform3D.IDENTITY, false)
+		turned("gun", [Vector2(0.045, 0), Vector2(0.045, 0.012), Vector2(0.02, 0.016)], Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), foot), 0.55, 0.0, 10)
+	tube("gun", 0.014, [from + up * 0.5, to + up * 0.5], Transform3D.IDENTITY, false)
+	grab_rail([from + up, to + up], 0.026)
+	solid(Vector3(0.06, height, from.distance_to(to)), _along(from, to).translated(up / 2.0))
+
+
+## A pipe that goes straight from point to point, with a clamp every so often.
+func duct(points: PackedVector3Array, radius := 0.065, tint := "putty") -> void:
+	tube(tint, radius, points, Transform3D.IDENTITY, false, 0.62, 0.0, 14)
+	for i in points.size() - 1:
+		var length := points[i].distance_to(points[i + 1])
+		var place := _along(points[i], points[i + 1])
+		if i > 0:
+			_ball(tint, radius * 1.03, points[i])
+		var clamps := maxi(1, floori(length / CLAMPS))
+		for k in clamps:
+			turned("iron", [Vector2(radius * 0.98, -0.03), Vector2(radius * 1.14, -0.03), Vector2(radius * 1.14, 0.03), Vector2(radius * 0.98, 0.03)],
+				place * ShipKit.at(0, 0, ((k + 0.5) / clamps - 0.5) * length))
+
+
+## A cable that hangs `sag` below the straight line between two points.
+func cable(from: Vector3, to: Vector3, sag := 0.3, radius := 0.014, tint := "rubber") -> void:
+	var points := PackedVector3Array()
+	for i in 6:
+		var t := i / 5.0
+		var at := from.lerp(to, t) + Vector3.DOWN * sag * 4.0 * t * (1.0 - t)
+		if i > 0 and i < 5:
+			at += Vector3(_random.randf_range(-1, 1), _random.randf_range(-1, 1), _random.randf_range(-1, 1)) * 0.02
+		points.append(at)
+	tube(tint, radius, points, Transform3D.IDENTITY, true, 0.6, 0.0, 6)
+
+
+## A bundle of `count` cables, `spread` out round the line between two points.
+func loom(from: Vector3, to: Vector3, count := 7, spread := 0.07, sag := 0.25) -> void:
+	for i in count:
+		var beside := Vector3(_random.randf_range(-1, 1), _random.randf_range(-1, 1), _random.randf_range(-1, 1)) * spread
+		cable(from + beside, to + beside * 0.8, sag * _random.randf_range(0.7, 1.4), _random.randf_range(0.009, 0.022), _wire())
+
+
+# --- Lamps --------------------------------------------------------------------------------------------
+
+## A caged tube along its transform's X that shines along Z. An unlit one is gray.
+func tube_lamp(place: Transform3D, length := 1.2, tint := "amber", lit := true) -> void:
+	plate("gun", Vector2(length + 0.16, 0.2), place, 0.03)
+	for side: float in [-1.0, 1.0]:
+		block("gun", Vector3(0.07, 0.13, 0.09), place * ShipKit.at(side * (length / 2.0 + 0.03), 0, 0.065))
+		block("iron", Vector3(length, 0.008, 0.05), place * ShipKit.at(0, side * 0.08, 0.105), 0.42, 0.45)
+	for i in floori(length / 0.16):
+		block("iron", Vector3(0.01, 0.17, 0.008), place * ShipKit.at(0.1 + i * 0.16 - length / 2.0, 0, 0.13), 0.42, 0.45)
+	var bulb := _tube([Vector3(-length / 2.0, 0, 0.075), Vector3(length / 2.0, 0, 0.075)], 0.03, false, 10)
+	if lit:
+		_add(LAMP, bulb, place, tint)
+	else:
+		_add(PAINT, bulb, place, "ash", 0.3)
+
+
+## A round lamp behind a guard, facing its transform's Z.
+func bulkhead_lamp(place: Transform3D, tint := "amber", lit := true, radius := 0.075) -> void:
+	turned("gun", [Vector2(radius * 1.5, 0), Vector2(radius * 1.5, 0.03), Vector2(radius * 1.2, 0.05), Vector2(0, 0.05)], place, 0.55, 0.0)
+	var dome := PackedVector2Array()
+	for i in 6:
+		dome.append(Vector2.from_angle(i * PI / 10.0) * radius + Vector2(0, 0.05))
+	if lit:
+		_add(LAMP, _lathe(dome, 16, true), place, tint, 0.0, 0.0, 0.85)
+	else:
+		_add(PAINT, _lathe(dome, 16, true), place, "ash", 0.3)
+	for turn: float in [0.0, PI / 2.0]:
+		var guard := PackedVector3Array()
+		for i in 7:
+			var way := Vector2.from_angle(i * PI / 6.0) * radius * 1.22
+			guard.append(Vector3(way.x, 0, 0.05 + way.y))
+		tube("iron", 0.006, guard, place * ShipKit.at(0, 0, 0, Vector3(0, 0, turn)), true, 0.42, 0.45, 5)
+
+
+# --- Lettering, stripes and stickers ------------------------------------------------------------------
+
+## Letters sprayed on through a stencil, centered, their capitals `height` high. They wear off
+## with the wall.
+func stencil(text: String, place: Transform3D, height := 0.2, tint := "letters") -> void:
+	_letters(text, STENCIL_FONT, height, INF, place * ShipKit.at(0, 0, LIFT), tint)
+
+
+## Black and ochre stripes, for edges to fall over and things to stay out of. It's duller
+## than what's there to hold.
+func hazard(size: Vector2, place: Transform3D) -> void:
+	_add(DECAL, _flat(size), place * ShipKit.at(0, 0, LIFT * 0.7), "hazard", 0.55, 0.0, 1.0, PATTERN_HAZARD)
+
+
+## A label, never quite straight. Its text shrinks to fit.
+func sticker(size: Vector2, place: Transform3D, tint := "paper", text := "") -> void:
+	var worn_by := wear
+	wear *= 0.45
+	var on := place * ShipKit.at(0, 0, LIFT * 0.6, Vector3(0, 0, _random.randf_range(-0.03, 0.03)))
+	_add(DECAL, _flat(size), on, tint, 0.6)
+	if text:
+		_letters(text, LABEL_FONT, size.y * 0.5, size.x * 0.86, on * ShipKit.at(0, 0, LIFT * 0.4), "ink")
+	wear = worn_by
+
+
+func _letters(text: String, font: Font, height: float, width: float, place: Transform3D, tint: String) -> void:
+	var key := "text %s %s" % [text, font.resource_path]
+	if not _shapes.has(key):
+		var mesh := TextMesh.new()
+		mesh.text = text
+		mesh.font = font
+		mesh.font_size = 64
+		mesh.depth = 0.0
+		var arrays := mesh.get_mesh_arrays()
+		var made := Shape.new()
+		made.vertices = arrays[Mesh.ARRAY_VERTEX]
+		made.normals = arrays[Mesh.ARRAY_NORMAL]
+		made.indices = arrays[Mesh.ARRAY_INDEX]
+		_shapes[key] = made
+	var letters: Shape = _shapes[key]
+	var box := AABB(letters.vertices[0], Vector3.ZERO)
+	for vertex in letters.vertices:
+		box = box.expand(vertex)
+	var scale := minf(height / box.size.y, width / box.size.x)
+	var out := Shape.new()
+	out.vertices = Transform3D(Basis.from_scale(Vector3.ONE * scale), -box.get_center() * scale) * letters.vertices
+	out.normals = letters.normals
+	out.indices = letters.indices
+	for vertex in out.vertices:
+		out.uvs.append(Vector2(vertex.x, vertex.y))
+	out.uv2s.resize(out.uvs.size())
+	out.uv2s.fill(Vector2(NO_CREASE, -1.0))
+	_add(DECAL, out, place, tint, 0.75)
+
+
+# --- Geometry ------------------------------------------------------------------------------------------
+
+## An octagon round `middle` with flat sides on all four ends, counterclockwise from the lower
+## end of its right side. `cut` is what its slopes take off each corner.
+static func octagon(size: Vector2, cut: float, middle := Vector2.ZERO) -> PackedVector2Array:
+	var x := size.x / 2.0
+	var y := size.y / 2.0
+	var out := PackedVector2Array([Vector2(x, cut - y), Vector2(x, y - cut), Vector2(x - cut, y), Vector2(cut - x, y),
+		Vector2(-x, y - cut), Vector2(-x, cut - y), Vector2(cut - x, -y), Vector2(x - cut, -y)])
+	for i in 8:
+		out[i] += middle
+	return out
+
+
+func _add(surface: int, shape: Shape, place: Transform3D, tint: String, rough := 0.55, metal := 0.0,
+		power := 1.0, pattern := 0) -> void:
+	var to := _surfaces[surface]
+	var count := shape.vertices.size()
+	var first := to.vertices.size()
+	var placed := place * shape.vertices
+	to.vertices.append_array(placed)
+	to.normals.append_array(Transform3D(place.basis, Vector3.ZERO) * shape.normals)
+	var tinted: Color = COLORS[tint]
+	# Which part this is, in steps of a byte that don't repeat for 256 parts.
+	tinted.a = power if surface == LAMP else (_count * 97 % 256) / 255.0
+	_count += 1
+	var colors := PackedColorArray()
+	colors.resize(count)
+	colors.fill(tinted)
+	to.colors.append_array(colors)
+	var start := to.indices.size()
+	to.indices.append_array(shape.indices)
+	for i in range(start, to.indices.size()):
+		to.indices[i] += first
+	if surface == LAMP:
+		return
+	to.uvs.append_array(shape.uvs)
+	to.uv2s.append_array(shape.uv2s)
+	var bytes := PackedInt32Array()
+	bytes.resize(count)
+	bytes.fill(_bytes(wear / 2.0, rust / 2.0, dust / 2.0, grime / 2.0))
+	to.amounts.append_array(bytes)
+	bytes.fill(_bytes(metal, rough, _gloom, pattern / 255.0))
+	to.finishes.append_array(bytes)
+	var creases := PackedFloat32Array()
+	creases.resize(count * 4)
+	creases.fill(NO_CREASE)
+	if _on:
+		var on_wall := _on.frame.affine_inverse() * placed
+		for i in count:
+			var at := on_wall[i]
+			creases[i * 4] = at.x
+			creases[i * 4 + 1] = _on.length - at.x
+			creases[i * 4 + 2] = at.y
+			creases[i * 4 + 3] = _on.height - at.y
+	to.creases.append_array(creases)
+
+
+static func _bytes(a: float, b: float, c: float, d: float) -> int:
+	var out := 0
+	for value: float in [d, c, b, a]:
+		out = out << 8 | clampi(roundi(value * 255.0), 0, 255)
+	return out
+
+
+func _pick(mix: Dictionary) -> String:
+	var total := 0
+	for tint: String in mix:
+		total += mix[tint]
+	var at := _random.randi() % total
+	for tint: String in mix:
+		at -= mix[tint]
+		if at < 0:
+			return tint
+	return mix.keys()[0]
+
+
+func _wire() -> String:
+	return WIRES[_random.randi() % WIRES.size()]
+
+
+func _ball(tint: String, radius: float, at: Vector3) -> void:
+	var half := PackedVector2Array()
+	for i in 9:
+		half.append(Vector2.from_angle((i - 4) * PI / 8.0) * radius)
+	turned(tint, half, Transform3D(Basis.IDENTITY, at), 0.42, 0.45, 12, true)
+
+
+## The middle between two points, with Z from one to the other and Y as far up as it goes.
+static func _along(from: Vector3, to: Vector3) -> Transform3D:
+	var z := from.direction_to(to)
+	var x := (Vector3.UP if absf(z.y) < 0.99 else Vector3.BACK).cross(z).normalized()
+	return Transform3D(Basis(x, z.cross(x), z), (from + to) / 2.0)
+
+
+static func _flat(size: Vector2) -> Shape:
+	var out := Shape.new()
+	out.rect(Vector3.ZERO, Vector3(size.x / 2.0, 0, 0), Vector3(0, size.y / 2.0, 0))
+	return out
+
+
+static func _box(size: Vector3, back: bool) -> Shape:
+	var out := Shape.new()
+	var x := Vector3(size.x / 2.0, 0, 0)
+	var y := Vector3(0, size.y / 2.0, 0)
+	var z := Vector3(0, 0, size.z / 2.0)
+	out.rect(z, x, y)
+	out.rect(x, -z, y)
+	out.rect(-x, z, y)
+	out.rect(y, x, -z)
+	out.rect(-y, x, z)
+	if back:
+		out.rect(-z, -x, y)
+	return out
+
+
+static func _prism(outline: PackedVector2Array, depth: float, hole: PackedVector2Array) -> Shape:
+	var out := Shape.new()
+	var count := outline.size()
+	var z := Vector3(0, 0, depth / 2.0)
+	var middle := Vector2.ZERO
+	for point in outline:
+		middle += point / count
+	for i in count:
+		var j := (i + 1) % count
+		var edge := (outline[j] - outline[i]).normalized()
+		_side(out, outline[i], outline[j], z)
+		var inner: Array[Vector2] = [middle, middle]
+		if not hole.is_empty():
+			inner = [hole[i], hole[j]]
+			_side(out, hole[j], hole[i], z)
+		# Front and back, in one piece per side of the outline.
+		var wide := (inner[0] - outline[i]).dot(edge.orthogonal())
+		for front: bool in [true, false]:
+			var face := z if front else -z
+			var corners := PackedVector3Array()
+			var places := PackedVector2Array()
+			for point: Vector2 in [outline[i], outline[j], inner[1], inner[0]]:
+				corners.append(Vector3(point.x, point.y, 0) + face)
+				places.append(Vector2((point - outline[i]).dot(edge), absf((point - outline[i]).dot(edge.orthogonal()))))
+			if not front:
+				corners.reverse()
+				places.reverse()
+			var first := out.vertices.size()
+			out.vertices.append_array(corners)
+			for k in 4:
+				out.normals.append(Vector3.BACK if front else Vector3.FORWARD)
+				var from_edge := places[k].y
+				# Halfway across a ring, the inside is the nearest edge. A solid one has none.
+				out.uvs.append(places[k] - Vector2(0, absf(wide) / 2.0))
+				out.uv2s.append(Vector2(NO_CREASE, absf(wide) / 2.0) if hole.size() else Vector2(from_edge, -1.0))
+			out.indices.append_array([first, first + 2, first + 1, first, first + 3, first + 2])
+	return out
+
+
+## The strip between two corners of an outline that goes counterclockwise.
+static func _side(out: Shape, a: Vector2, b: Vector2, z: Vector3) -> void:
+	var from := Vector3(a.x, a.y, 0)
+	var to := Vector3(b.x, b.y, 0)
+	out.rect((from + to) / 2.0, z, (from - to) / 2.0)
+
+
+static func _lathe(profile: PackedVector2Array, sides: int, smooth := false) -> Shape:
+	var out := Shape.new()
+	var along := 0.0
+	for i in profile.size() - 1:
+		var a := profile[i]
+		var b := profile[i + 1]
+		var long := a.distance_to(b)
+		if long < 0.0001:
+			continue
+		var way := Vector2(b.y - a.y, a.x - b.x) / long  # Out and forward.
+		var first := out.vertices.size()
+		var reach := maxf(a.x, b.x)
+		for side in sides + 1:
+			var turn := Vector2.from_angle(TAU * side / sides)
+			for point: Vector2 in [a, b]:
+				out.vertices.append(Vector3(point.x * turn.x, point.x * turn.y, point.y))
+				var bent := way
+				if smooth:  # Halfway to the next piece's way, if there is one.
+					var k := i - 1 if point == a else i + 1
+					if k >= 0 and k < profile.size() - 1:
+						bent += Vector2(profile[k + 1].y - profile[k].y, profile[k].x - profile[k + 1].x).normalized()
+					bent = bent.normalized()
+				out.normals.append(Vector3(bent.x * turn.x, bent.x * turn.y, bent.y))
+				out.uvs.append(Vector2(TAU * reach * side / sides, along + (0.0 if point == a else long)) - Vector2(0, long / 2.0 + along))
+				out.uv2s.append(Vector2(NO_CREASE, -1.0) if smooth else Vector2(NO_CREASE, long / 2.0))
+			if side < sides:
+				var at := first + side * 2
+				out.indices.append_array([at, at + 1, at + 2, at + 1, at + 3, at + 2])
+		along += long
+	return out
+
+
+static func _tube(points: PackedVector3Array, radius: float, curved: bool, sides: int) -> Shape:
+	var line := points
+	if curved and points.size() > 2:
+		line = PackedVector3Array()
+		var steps := (points.size() - 1) * 3
+		for i in steps + 1:
+			line.append(CrewMesh._curve(points, false, float(i) / steps))
+	var out := Shape.new()
+	var length := 0.0
+	for i in line.size() - 1:
+		length += line[i].distance_to(line[i + 1])
+	var way := line[0].direction_to(line[1])
+	var side := way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT).normalized()
+	var up := way.cross(side)
+	var done := 0.0
+	for i in line.size():
+		var next := line[i].direction_to(line[i + 1]) if i < line.size() - 1 else way
+		if i > 0:
+			done += line[i - 1].distance_to(line[i])
+		# At a bend the ring stands halfway between the two ways, where both pipes meet.
+		var across := (way + next).normalized()
+		var side_shift := way * side.dot(across) / way.dot(across)
+		var up_shift := way * up.dot(across) / way.dot(across)
+		var next_side := (side - side_shift).slide(next)
+		var next_up := (up - up_shift).slide(next)
+		for j in sides + 1:
+			var angle := TAU * j / sides
+			out.vertices.append(line[i] + ((side - side_shift) * cos(angle) + (up - up_shift) * sin(angle)) * radius)
+			out.normals.append(((side + next_side) * cos(angle) + (up + next_up) * sin(angle)).normalized())
+			out.uvs.append(Vector2(angle * radius, done))
+			out.uv2s.append(Vector2(minf(done, length - done), -1.0))
+			if i < line.size() - 1 and j < sides:
+				var a := i * (sides + 1) + j
+				var b := a + sides + 1
+				out.indices.append_array([a, b, a + 1, b, b + 1, a + 1])
+		way = next
+		side = next_side
+		up = next_up
+	return out

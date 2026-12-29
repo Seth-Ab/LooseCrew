@@ -1,0 +1,93 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/worn_preview.gd" id="1_preview"]
+[ext_resource type="Environment" path="res://assets/worn/worn_air.tres" id="2_air"]
+
+[node name="WornPreview" type="Node3D"]
+script = ExtResource("1_preview")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = ExtResource("2_air")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+
+[node name="Lights" type="Node3D" parent="."]
+
+[node name="Lamp1" type="OmniLight3D" parent="Lights"]
+position = Vector3(0, 2.5, -0.4)
+light_color = Color(1, 0.78, 0.54, 1)
+light_energy = 1.6
+shadow_enabled = true
+omni_range = 6.0
+omni_attenuation = 1.0
+
+[node name="Lamp2" type="OmniLight3D" parent="Lights"]
+position = Vector3(0, 2.5, -4.4)
+light_color = Color(1, 0.78, 0.54, 1)
+light_energy = 1.1
+shadow_enabled = true
+omni_range = 6.0
+omni_attenuation = 1.0
+
+[node name="Lamp3" type="OmniLight3D" parent="Lights"]
+position = Vector3(0, 2.5, -7.6)
+light_color = Color(1, 0.78, 0.54, 1)
+light_energy = 1.1
+shadow_enabled = true
+omni_range = 6.0
+omni_attenuation = 1.0
+
+[node name="Lamp4" type="OmniLight3D" parent="Lights"]
+position = Vector3(0, 2.5, -10.8)
+light_color = Color(1, 0.78, 0.54, 1)
+light_energy = 1.0
+shadow_enabled = true
+omni_range = 6.0
+omni_attenuation = 1.0
+
+[node name="Closet" type="OmniLight3D" parent="Lights"]
+position = Vector3(-2.2, 2.2, -2.1)
+light_color = Color(0.62, 0.95, 0.84, 1)
+light_energy = 1.0
+shadow_enabled = true
+omni_range = 3.6
+omni_attenuation = 1.0
+
+[node name="FarEnd" type="OmniLight3D" parent="Lights"]
+position = Vector3(0, 1.6, -12.9)
+light_color = Color(1, 0.6, 0.45, 1)
+light_energy = 1.2
+omni_range = 5.0
+omni_attenuation = 1.0
+
+[node name="Parts1" type="OmniLight3D" parent="Lights"]
+position = Vector3(8.0, 2.6, 2.2)
+light_color = Color(1, 0.78, 0.54, 1)
+light_energy = 1.8
+shadow_enabled = true
+omni_range = 6.0
+omni_attenuation = 1.0
+
+[node name="Parts2" type="OmniLight3D" parent="Lights"]
+position = Vector3(13.2, 2.6, 2.2)
+light_color = Color(1, 0.78, 0.54, 1)
+light_energy = 1.8
+shadow_enabled = true
+omni_range = 6.0
+omni_attenuation = 1.0
+
+[node name="Parts3" type="OmniLight3D" parent="Lights"]
+position = Vector3(18.6, 2.6, 2.2)
+light_color = Color(1, 0.78, 0.54, 1)
+light_energy = 1.8
+shadow_enabled = true
+omni_range = 6.0
+omni_attenuation = 1.0
+
+[node name="Parts4" type="OmniLight3D" parent="Lights"]
+position = Vector3(24.0, 2.6, 2.2)
+light_color = Color(1, 0.78, 0.54, 1)
+light_energy = 1.8
+shadow_enabled = true
+omni_range = 6.0
+omni_attenuation = 1.0

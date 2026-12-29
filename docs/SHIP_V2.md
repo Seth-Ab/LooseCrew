@@ -226,6 +226,33 @@ Built by [`v2_rails.gd`](../scripts/ship/v2/v2_rails.gd) from the layout and the
 - **Four doorways on the way through the ship** have an upright on both sides, because nothing else is near enough to hold: from the bridge to the mess, from the hold to the workshop and to the aft passage, and the middle one from the engine room.
 - **Ladders:** a hand that reaches between the rungs without gravity holds the ladder, not the wall behind it.
 
+## The kit of parts
+
+Every room of the new ship is dressed with the parts in [`worn_kit.gd`](../scripts/ship/worn_kit.gd), in old, chipped paint. Run `godot --path . scenes/ship/worn_preview.tscn` to see each of them, and a piece of passage as big as the one in [`pass.jpg`](./design/jerry-rig-v2/img/pass.jpg). Nothing aboard uses them yet: 3C dresses the first passage.
+
+**The look**
+
+- **Dull and dirty.** Plates are bone, putty and ash gray, with ribs in gun gray. Petrol, oxide, olive, sand and navy are for single things. All of them are in `WornKit.COLORS`, and no other script has a color of its own.
+- **Few things glow:** tubes, bulkhead lamps and small lamps on panels.
+- **Paint chips** down to dark metal with a rusty rim, most along edges and in patches. Dirt runs down walls and gathers in corners, and dust lies on whatever faces up.
+- **No two plates are alike.** Sizes, colors and extras (vents, hatches, open bays, dials) come from the kit's seed, and each plate has its own piece of the wear.
+- **How worn** a part is can be set for each one: wear, rust, dust and grime, from 0 to 2. An ordinary wall has 0.8, 0.5, 0.5 and 1.
+- **The light** is warm and low, with a thin haze: `assets/worn/worn_air.tres`.
+
+**Limits**
+
+| What | Limit | Why |
+| --- | --- | --- |
+| Plates and what's on them | 12 cm off the wall at most | They don't collide, so nobody may notice sinking into them |
+| Ribs | Collide when they're deeper than 10 cm | Shallower ones are only looks, so they don't narrow a passage |
+| A hall rib's foot, a doorway's sill | 4 cm and 3 cm high, no collision | Nothing to trip over |
+| Surfaces of one kit | 3: paint, decals, lamps | Each is one draw call for the whole room |
+| Grates | Nothing shows through them | The bars are drawn, so they don't flicker far away |
+| Lamps | Give no light by themselves | A room has a few lights of its own, because each costs time |
+| Grab rails | Only the look | The `GripRail` under it is what hands meet |
+
+The preview's passage is 2.5 m wide and 2.7 m high, like the picture's. The ship's side passages are 1.7 m wide and 3 m high, so ribs as deep as the picture's (20 cm) would leave 1.3 m between them. 3C has to pick shallower ones.
+
 ## Where this differs from the pictures
 
 The pictures were drawn by eye. Measured against each other and the hull, some things had to move:
