@@ -2036,7 +2036,7 @@ func _phase_doorways(_delta: float) -> bool:
 		match _d.stage:
 			"settle":
 				if door.size() > 4 and door[4] and _phase_t - _d.settle_t > 0.1 and not _d.used:
-					_d.used = true  # A door that's opened by hand is right ahead.
+					_d.used = true  # A door is right ahead.
 					_press_e.call_deferred()
 				if _phase_t - _d.settle_t > (0.6 if _d.used else 0.3) and absf(_player.velocity.y) < 0.01:
 					_d.floor_y = pos.y
@@ -2120,7 +2120,7 @@ func _from_layout(world: Dictionary) -> Dictionary:
 			if _layout.room_at(on, at - way * 0.7) == door.from and _layout.room_at(on, at + way * 0.7) == door.to:
 				var from: Vector2 = at - way * 0.7
 				out.v2_doorways.append(["%s to %s" % [door.from, door.to],
-					Vector3(from.x, _layout.floor_y(door.from) + 0.05, from.y), atan2(-way.x, -way.y), 1.4, door.opens == "hand"])
+					Vector3(from.x, _layout.floor_y(door.from) + 0.05, from.y), atan2(-way.x, -way.y), 1.4, door.closes != "never"])
 				break
 	out.routes = _v2_routes()
 	return out
@@ -2420,8 +2420,10 @@ func _phase_rail_ride(_delta: float, deck: String, back: bool) -> bool:
 
 ## Along a route and back: hold a rail, look at the next place, push off at full charge,
 ## and near it hold the closest rail in sight. A pulse helps out when the push falls short.
+## A closed door on the way is opened with E, from the rail or while drifting up to it.
 func _phase_travel(_delta: float, route: Array) -> bool:
 	const NEAR := 1.0
+	const OFF_STOP := 2.0
 	const PULSES := 2
 	if _d.is_empty():
 		_set_gravity(false)
@@ -2429,6 +2431,7 @@ func _phase_travel(_delta: float, route: Array) -> bool:
 		_d.i = 0
 		_d.back = false
 		_d.pulses = 0
+		_d.opened = 0
 		_d.leg_pulses = 0
 		_d.speeds = 0.0
 		_teleport(route[0] - Vector3.UP * (_camera.global_position.y - _player.global_position.y), 0.0, 0.0)
@@ -2465,8 +2468,10 @@ func _phase_travel(_delta: float, route: Array) -> bool:
 			if not _player.is_gripping():
 				return _fail("lost the grip at stop %d" % _d.i)
 			if t > 0.3 and _player.velocity.length() < 0.5:
+				if eyes.distance_to(stop) > OFF_STOP:  # Any rail will do, but not on the wrong side of a door.
+					return _fail("only got to %s, not to stop %d (%s)" % [_fmt(eyes), _d.i, _fmt(stop)])
 				if _d.i == _d.stops.size() - 1:
-					print("  %s in %.1f s, %d stops, %d pulses" % ["back" if _d.back else "there", _phase_t - _d.get("turned", 0.0), _d.i + 1, _d.pulses])
+					print("  %s in %.1f s, %d stops, %d pulses, %d doors opened so far" % ["back" if _d.back else "there", _phase_t - _d.get("turned", 0.0), _d.i + 1, _d.pulses, _d.opened])
 					if _d.back:
 						return true
 					_d.back = true
@@ -2484,17 +2489,36 @@ func _phase_travel(_delta: float, route: Array) -> bool:
 				Input.action_press("push")
 				_stage("charge")
 		"charge":
-			if t > P.CHARGE_TIME_S:
+			if not _open_ahead(stop) and t > P.CHARGE_TIME_S:
 				Input.action_release("push")
 				_d.leg_pulses = 0
 				_stage("fly")
 		"fly":
+			_open_ahead(stop)
 			if t > 0.1:
 				Input.action_release("grip")
 				var to := stop - eyes
 				if to.length() < NEAR or t > 0.4 and (_player.velocity.length() < 0.5 or to.dot(_player.velocity) < 0.0):
 					_stage("take")
 	return false
+
+
+## A tap of E on a closed door that's in reach, between here and `stop`. True until it's open.
+func _open_ahead(stop: Vector3) -> bool:
+	var target: Object = _player.interact_target()
+	if _d.get("door") and _d.door.is_moving():
+		return true
+	if target == null or not "door" in target:
+		return false
+	var door: Node3D = target.door
+	if door.open or door.to_local(_camera.global_position).z * door.to_local(stop).z > 0.0:
+		return false
+	if _phase_t - _d.get("tapped", -INF) > 0.3:
+		_d.tapped = _phase_t
+		_d.door = door
+		_d.opened += 1
+		_press_e.call_deferred()
+	return true
 
 
 ## The closest place on a rail to `eyes` that nothing is in front of, or somewhere far off.

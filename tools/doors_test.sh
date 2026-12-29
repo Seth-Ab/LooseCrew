@@ -4,12 +4,14 @@
 #   view     tools/doors_test_view.gd, with every door shut, every one open and a mix: from
 #            over 1000 places all over the ship, everything in sight is drawn, and every lamp
 #            is on that shines on it. Shut doors leave no gap, and have a sign on both sides.
-#   session  tools/doors_test_session.gd, with gravity on and then off: a door that opens by
-#            itself does for a client and closes behind it, on every peer. One that's worked
-#            by hand stops whoever walks into it, opens with a tank in hand, and stays as it
-#            was left. No door closes on a player, a crate, a hose or the hook's line in it,
-#            and closed ones stop a thrown crate. A hand on a door that opens doesn't stay in the air. A late
-#            joiner has the same doors open from the start.
+#   session  tools/doors_test_session.gd, with gravity on and then off: going past each door
+#            that closes by itself leaves it closed, and E opens it, from both sides, also with
+#            a tank in hand, while holding a rail and while towing a crewmate. It waits for
+#            whoever opened it from as far away as E reaches, and closes behind them, on every
+#            peer. The other doors stay as they were left. No door closes on a player, a crate, a
+#            hose or the hook's line in it, and closed ones stop a player and a thrown crate. A
+#            hand on a door that opens doesn't stay in the air. A late joiner has the same doors
+#            open from the start.
 #
 # Pass --latency=MS to run the session with simulated delay. Uses PORT.
 set -euo pipefail
@@ -17,7 +19,7 @@ cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
 export PORT="${PORT:-24890}"
 LOG_DIR="$(mktemp -d)"
-WATCHDOG_S=150
+WATCHDOG_S=270
 DEADLINE=$((SECONDS + WATCHDOG_S))
 EXTRA_ARGS=("$@")
 NAMES=()
