@@ -59,7 +59,7 @@ same "the hull" "$(picks scripts/ship/jerry_rig_hull.gd)" "cosmetics $SHIP rooms
 same "the hull's lettering" "$(picks assets/fonts/saira_stencil_one/SairaStencilOne-Regular.ttf.import)" "cosmetics rooms worn"
 same "the bridge window" "$(picks scripts/ship/wheelhouse.gd)" "cosmetics $SHIP rooms smoke travel"
 same "a room" "$(picks scripts/ship/artillery_room.gd)" "cosmetics $SHIP rooms smoke"
-same "the kit" "$(picks scripts/ship/ship_kit.gd)" "controls cosmetics look movement rooms smoke upgrades v2 worn"
+same "the kit" "$(picks scripts/ship/ship_kit.gd)" "controls cosmetics doors look movement rooms smoke upgrades v2 worn"
 same "the new ship's kit" "$(picks scripts/ship/worn_kit.gd assets/worn/worn_paint.png)" "rooms worn"
 same "a room item" "$(picks assets/cosmetics/pilot_mug.tres)" "cosmetics rooms"
 same "a contract" "$(picks assets/contracts/soup.tres)" "chart contract cosmetics first_contract payout rooms save shop travel"
@@ -83,9 +83,9 @@ for file in project.godot scripts/main.gd scripts/network/crew_id.gd scripts/sys
 	scripts/ship/something_new.gd something_new.txt tools/new_test.sh; do
 	same "$file" "$(picks "$file")" "$EVERYTHING"
 done
-same "the Jerry-Rig v2's rails" "$(picks scripts/ship/v2/v2_rails.gd)" "movement:v2,v2_routes rooms v2"
-same "a room of the Jerry-Rig v2" "$(picks scenes/ship/v2/hold.tscn)" "movement:v2,v2_routes rooms v2"
-same "the Jerry-Rig v2's measurements" "$(picks assets/ship/jerry_rig_v2.json)" "movement:v2,v2_routes rooms v2"
+same "the Jerry-Rig v2's rails" "$(picks scripts/ship/v2/v2_rails.gd)" "doors movement:v2,v2_routes rooms v2"
+same "a room of the Jerry-Rig v2" "$(picks scenes/ship/v2/hold.tscn)" "doors movement:v2,v2_routes rooms v2"
+same "the Jerry-Rig v2's measurements" "$(picks assets/ship/jerry_rig_v2.json)" "doors movement:v2,v2_routes rooms v2"
 same "several rows, and docs" "$(picks docs/PLAN.md assets/cosmetics/pilot_mug.tres scripts/ship/turn_key.gd)" "chart controls cosmetics first_contract rinse rooms"
 same "parts of movement from two rows" "$(picks scripts/ship/artillery_room.gd scripts/ship/control_panel.gd)" "controls cosmetics $SHIP,test_room rooms smoke"
 same "all of movement after some" "$(picks scripts/ship/artillery_room.gd scripts/ship/grip_rail.gd | tr ' ' '\n' | grep movement)" "movement"

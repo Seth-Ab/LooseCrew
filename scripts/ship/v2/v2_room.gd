@@ -92,6 +92,16 @@ func from_wall(wall: int, along: float, into: float, y: float) -> Vector3:
 	return Vector3(at.x, y, at.y)
 
 
+## For V2View: where this room looks down into a tall one, as the two ends of each edge.
+func open_edges() -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	for wall in _parts.size():
+		for part: Array in _parts[wall]:
+			if part[2] == "open":
+				out.append(PackedVector2Array([_beside(wall, part[0], 0.0), _beside(wall, part[1], 0.0)]))
+	return out
+
+
 # --- What the layout says about each wall ----------------------------------------------
 
 func _start(wall: int) -> Vector2:

@@ -2,7 +2,8 @@ extends SceneTree
 ## Walks the Jerry-Rig v2 with the host's player and real key input, gravity on. Run by
 ## tools/v2_test.sh, once per PART: "main" and "crew" go through every doorway
 ## of a deck and back, and so into every room, and "ways" goes round both loops both ways,
-## up and down the three ladders, and into the pit and out again.
+## up and down the three ladders, and into the pit and out again. Doors that are worked by hand
+## it opens with E on the way in and closes on the way out.
 ##
 ## Where to walk is worked out from the ship itself: a grid of places where the player's
 ## shape fits over a floor. So a moved wall or table needs no change here, and one that
@@ -106,13 +107,40 @@ func _tour(deck: String) -> void:
 		var sides := _sides_of(door)
 		var only: Array[String] = [door.from, door.to]
 		await _walk(deck, sides[0], name)
+		await _use_door(door, true)
 		await _walk(deck, sides[1], name, only)
 		await _walk(deck, sides[0], name + ", back", only)
+		await _use_door(door, false)
 	var rooms: Array = _layout.rooms().filter(func(room: String) -> bool: return _layout.deck(room) == deck)
 	for room: String in rooms:
 		if not _been.has(room) and not _failed:
 			_fail("never got into %s" % room)
 	print("  %d rooms of the %s deck, through %d doorways and back" % [rooms.size(), deck, doors])
+
+
+## A tap of E on a door for hands: on its leaf to open it, and on the frame to close it.
+func _use_door(door: Dictionary, open: bool) -> void:
+	if door.opens != "hand" or _failed:
+		return
+	var doors: Node3D = root.get_node("Main/World/Doors")
+	var there: Node3D = doors.doors[doors.number_of(door.from, door.to)]
+	var what := "%s %s" % ["open" if open else "close", there.name]
+	if there.open == open:
+		_fail("there was nothing to %s" % what)
+	var face := signf(there.to_local(_player.global_position).z) * 0.18  # This side of the frame.
+	var post: float = there.width / 2.0 + 0.07
+	for x: float in [0.1] if open else [post, -post]:  # Something can stand before one of the posts.
+		_face(_flat(_player.global_position).direction_to(_flat(there.to_global(Vector3(x, 0, face)))))
+		await _ticks(2)
+		if _player.interact_target() == there.body:
+			break
+	for down: bool in [true, false]:
+		var event := InputEventAction.new()
+		event.action = "interact"
+		event.pressed = down
+		Input.parse_input_event(event)
+		await _ticks(2)
+	await _wait(func() -> bool: return there.openness == (1.0 if open else 0.0), 1.0, "to %s" % what)
 
 
 ## Without the hold and the workshop, which are a way across too.
@@ -322,6 +350,9 @@ func _nearest(grid: AStar3D, to: Vector2) -> int:
 
 ## Every place on a deck where the player can stand, joined to those beside it.
 func _make_grid(deck: String) -> AStar3D:
+	var doors: Array[RID] = []  # They open.
+	for door: Node3D in root.get_node("Main/World/Doors").doors:
+		doors.append(door.body.get_rid())
 	var grid := AStar3D.new()
 	var ids := {}
 	var floor_y: float = _layout.data.floors[deck]
@@ -330,6 +361,7 @@ func _make_grid(deck: String) -> AStar3D:
 	shape.shape.radius = RADIUS + CLEARANCE
 	shape.shape.height = HEIGHT - LIFT
 	shape.collision_mask = 1
+	shape.exclude = doors
 	var ship := Rect2()
 	for room: String in _layout.rooms():
 		ship = ship.merge(_bounds(room))
@@ -338,7 +370,7 @@ func _make_grid(deck: String) -> AStar3D:
 			var at := Vector2(column, row) * STEP + OFF_LINES
 			if _layout.room_at(deck, at) == "":
 				continue
-			var ray := PhysicsRayQueryParameters3D.create(Vector3(at.x, floor_y + 1.0, at.y), Vector3(at.x, floor_y - 1.0, at.y), 1)
+			var ray := PhysicsRayQueryParameters3D.create(Vector3(at.x, floor_y + 1.0, at.y), Vector3(at.x, floor_y - 1.0, at.y), 1, doors)
 			var hit := _space.intersect_ray(ray)
 			if hit.is_empty() or hit.position.y > floor_y + 0.05 or hit.normal.y < 0.75:
 				continue
