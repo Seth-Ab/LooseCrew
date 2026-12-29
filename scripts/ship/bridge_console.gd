@@ -93,7 +93,9 @@ func _trip() -> String:
 		return _offer()
 	var place := ship.contract().place_name().to_upper()
 	if ship.phase == ShipState.Phase.ARRIVED:
-		return "ARRIVED AT %s" % place
+		return "ARRIVED AT %s  DOCKING" % place
+	if ship.phase == ShipState.Phase.DOCKED:
+		return "DOCKED AT %s  HAND IN DOCKET FOR PAY" % place
 	if ship.speed <= 0.0:
 		return "TO %s  STOPPED: NO %s" % [place, "GAS" if ship.needs_tow() else "THRUST"]
 	return "TO %s  %s LEFT" % [place, _clock(ship.seconds_left())]

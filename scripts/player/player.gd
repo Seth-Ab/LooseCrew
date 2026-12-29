@@ -82,14 +82,15 @@ extends CharacterBody3D
 ##                offer, W/S the map or the list, and a tap of E steps away.
 ##                Holding E pulls the lever, which prints the offer's docket.
 ##                Clip that to the pilot's desk to take the job, and take it
-##                off to give the job up (Docket).
+##                off to give the job up (Docket). Once the ship has docked,
+##                take it off and press E with it at the terminal to get paid.
 ##                The mouse still looks around. You stay where you are
 ##                meanwhile, with gravity off too. The host decides who uses it
 ##                (ContractTerminal), and an alarm or a blackout ends it.
 ##   Leaving:     hold E on the lever at the port end of the pilot's desk to
 ##                leave for the taken job's place (FlightLever), or calls a tow
 ##                once the ship can't go on by itself. The docket is
-##                then locked on the desk until the ship arrives.
+##                then locked on the desk until the ship has docked.
 ##   Controls:    tap E on a button or a switch, or hold E to turn a key
 ##                (HandControl). Hold E on a dial or a number wheel and move the
 ##                mouse to turn it (TurnControl): the view stays still meanwhile.
@@ -1595,8 +1596,7 @@ func hud_state() -> Dictionary:
 	if using_terminal():
 		hint = ""
 		status.append("Contract terminal · A/D offer · W map · S list · E step away")
-		var problem := using_terminal().docket_problem(ContractBoard.find(get_tree()).state.showing)
-		status.append("Hold E to print this job's docket" if problem == "" else "No docket: %s" % problem)
+		status.append(using_terminal().lever_hint())
 	elif _gripping:
 		status.append("Gripping %s%s" % ["rail · WASD pull" if _grip_rail else "surface",
 			"" if GameState.gravity_on else " · hold Space to push"])

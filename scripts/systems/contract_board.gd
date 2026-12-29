@@ -1,7 +1,9 @@
 class_name ContractBoard
 extends Node
 ## The contracts on offer aboard, which one the crew is looking at and which one
-## it has taken. The contract terminal shows them, and its docket takes one.
+## it has taken. The contract terminal shows them, and its docket takes one. Once a job
+## has been paid for (CrewFunds) it's over, and there are new offers. None is for the
+## place the ship is at.
 ##
 ## Authority: the host picks the offers when the session starts and owns `state`.
 ## It sends the whole of it as a reliable RPC on every change, and to a peer when
@@ -11,7 +13,8 @@ extends Node
 
 ## The state changed, on every peer.
 signal changed
-## The crew took the contract with this id, or gave it up (""), on every peer.
+## The crew took the contract with this id, or gave it up or was paid for it (""), on
+## every peer.
 signal taken_changed(id: String)
 
 ## Whether the ship, as it is now, can fly a contract.
@@ -48,7 +51,8 @@ static func find(tree: SceneTree) -> ContractBoard:
 
 
 ## The offers of sessions this peer hosts, instead of random ones. For tests, so
-## any number goes. Call it before hosting.
+## any number goes. After a payout they're on offer again, but for those at the place the
+## ship is at. With none left the offers are random. Call it before hosting.
 func set_start(ids: PackedStringArray) -> void:
 	_start_offers.clear()
 	for id in ids:
@@ -160,20 +164,40 @@ func describe() -> String:
 
 ## Host only, once the engines have started: puts up the session's offers.
 func host_start() -> void:
-	var ids := _start_offers if _start_offers else pick_offers()
-	_send({"offers": ids.duplicate(), "showing": ids[0], "taken": ""})
+	_send_new_offers()
+
+
+## Host only. The contract the crew has taken is done and paid for (CrewFunds): puts up
+## new offers, from where the ship is.
+func host_finish() -> void:
+	if _is_host() and state.taken != "":
+		_send_new_offers()
+
+
+func _send_new_offers() -> void:
+	var ids := _start_offers.filter(func(id: String) -> bool: return not _is_here(contract(id)))
+	if ids.is_empty():
+		ids = pick_offers()
+	_send({"offers": ids, "showing": ids[0], "taken": ""})
+
+
+## Whether a contract goes to the place the ship is at.
+func _is_here(def: ContractDef) -> bool:
+	return def.place == ShipState.find(get_tree()).place
 
 
 ## Four or five different contracts in a random order, one of them gentle and in
-## range of the ship as it is. If none is, the nearest gentle one stands in.
+## range of the ship as it is. If none is, the nearest gentle one stands in. None is for
+## the place the ship is at.
 func pick_offers() -> Array[String]:
-	var gentle := _catalog.filter(func(def: ContractDef) -> bool: return def.is_gentle())
+	var pool := _catalog.filter(func(def: ContractDef) -> bool: return not _is_here(def))
+	var gentle := pool.filter(func(def: ContractDef) -> bool: return def.is_gentle())
 	var near := gentle.filter(func(def: ContractDef) -> bool: return check(def).reach == Reach.IN_RANGE)
 	if near.is_empty():
 		gentle.sort_custom(func(a: ContractDef, b: ContractDef) -> bool: return check(a).parsecs < check(b).parsecs)
 		near = [gentle[0]]
 	var sure: ContractDef = near.pick_random()
-	var others := _catalog.filter(func(def: ContractDef) -> bool: return def != sure)
+	var others := pool.filter(func(def: ContractDef) -> bool: return def != sure)
 	others.shuffle()
 	var ids: Array[String] = [sure.id]
 	for def: ContractDef in others.slice(0, randi_range(MIN_OFFERS, MAX_OFFERS) - 1):
@@ -195,8 +219,32 @@ func host_take(id: String) -> bool:
 func host_give_up() -> bool:
 	if not _is_host() or state.taken == "":
 		return false
-	_send(state.merged({"taken": ""}, true))
+	_send(_without_here(state.merged({"taken": ""}, true)))
 	return true
+
+
+## Host only. After a tow: swaps the offers for the place the ship is now at.
+func host_swap_here() -> void:
+	if _is_host():
+		_send(_without_here(state))
+
+
+## `from` with other contracts for those at the place the ship is at, gentle ones first,
+## so that there still is one. The one that's taken stays.
+func _without_here(from: Dictionary) -> Dictionary:
+	var spare := _catalog.filter(func(def: ContractDef) -> bool: return not _is_here(def) and not def.id in from.offers)
+	spare.shuffle()
+	spare = spare.filter(func(def: ContractDef) -> bool: return def.is_gentle()) \
+		+ spare.filter(func(def: ContractDef) -> bool: return not def.is_gentle())
+	var to := from.duplicate(true)
+	for i: int in to.offers.size():
+		var id: String = to.offers[i]
+		if id == to.taken or not _is_here(contract(id)) or spare.is_empty():
+			continue
+		to.offers[i] = spare.pop_front().id
+		if to.showing == id:
+			to.showing = to.offers[i]
+	return to
 
 
 ## Host only. Shows the next offer (1) or the one before (-1), round and round. It's

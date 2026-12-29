@@ -1,7 +1,7 @@
 class_name ContractScreen
 extends TubeScreen
 ## Draws the contract terminal's screen: one offer with a map, every offer in a list,
-## or an alarm. It decides nothing: ContractTerminal calls show_state() when something
+## a payout or an alarm. It decides nothing: ContractTerminal calls show_state() when something
 ## changes. The map is a picture, not to scale. tools/contract_test.gd checks that all of
 ## the text fits.
 
@@ -50,8 +50,11 @@ func _draw() -> void:
 			at = i
 	var third := (SIZE.x - MARGIN * 2.0) / 3.0
 	_write("Contracts", Vector2(MARGIN, 22), third, SMALL, "bright")
-	_write("Gas %d" % floori(_state.fuel), Vector2(MARGIN + third, 22), third, SMALL, "mid", HORIZONTAL_ALIGNMENT_CENTER)
+	_write("Gas %d   Funds %s cr" % [floori(_state.fuel), ContractDef.money(_state.funds)], Vector2(MARGIN + third, 22), third, SMALL, "mid", HORIZONTAL_ALIGNMENT_CENTER)
 	draw_line(Vector2(MARGIN, TOP - 6), Vector2(SIZE.x - MARGIN, TOP - 6), palette.dim, 2.0)
+	if _state.paid:
+		_draw_paid()
+		return
 	if at < 0:
 		_write("Nothing on offer", Vector2(MARGIN, 310), SIZE.x - MARGIN * 2.0, HUGE, "mid", HORIZONTAL_ALIGNMENT_CENTER)
 		return
@@ -73,6 +76,19 @@ static func _known(value: int) -> String:
 
 static func _minutes(trip: Dictionary) -> String:
 	return "?" if is_inf(trip.minutes) else str(roundi(trip.minutes))
+
+
+# --- A payout ----------------------------------------------------------------------------
+
+func _draw_paid() -> void:
+	var width := SIZE.x - MARGIN * 2.0
+	var y := _write("Job done", Vector2(MARGIN, 130), width, HUGE, "mid", HORIZONTAL_ALIGNMENT_CENTER)
+	y = _write(_state.paid.title, Vector2(MARGIN, y), width, LARGE, "bright", HORIZONTAL_ALIGNMENT_CENTER)
+	var plate := Rect2(MARGIN + 120, y + 30, width - 240, 170)
+	draw_rect(plate, palette.bright)
+	_write("Paid %s cr" % ContractDef.money(_state.paid.amount), plate.position + Vector2(0, 22), plate.size.x, 96, "back",
+		HORIZONTAL_ALIGNMENT_CENTER)
+	_write("New jobs are in", Vector2(MARGIN, plate.end.y + 36), width, LARGE, "mid", HORIZONTAL_ALIGNMENT_CENTER)
 
 
 # --- One offer ---------------------------------------------------------------------------
