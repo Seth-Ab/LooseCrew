@@ -12,8 +12,10 @@ extends Node3D
 ##
 ## The skin is a closed shell round the rooms, and nothing here may reach into them:
 ## tools/rooms_test.gd has the space they take up (CAVITIES). The window is open, and
-## its glass closes the shell (wheelhouse.gd has its shape). The name is still the old
-## one, moved onto this hull.
+## its glass closes the shell (wheelhouse.gd has its shape).
+##
+## The worn paint is hull_paint.gdshader, and so is the name, which is a mask made here
+## from its two fonts. Neither is a shape of its own, so there's nothing to bump into.
 
 const EXTERIOR_LAYER := 2
 const SHIP_LAYER := 1
@@ -76,26 +78,31 @@ const DISH_CLEAR := 1.3
 const POD_Y := 1.3
 const POD_OUT := 1.05  # The pods' middle, out from the hip.
 
-const NAME := "JERRY-RIG"
-const LETTER_STEP := 1.42
-const LETTER_PLATE := Vector2(1.28, 1.75)
-## The letters were made for a longer wall. This fits them between two ribs.
-const NAME_SCALE := 0.84
-const NAME_Y := 5.3
-const NAME_Z := 1.8
-## Each letter's plate, how far it leans and how far off the line it is.
-const LETTER_TINTS: Array[String] = ["bone", "teal", "bone", "navy", "brass", "tape", "plum", "bone", "olive"]
-const LETTER_LEANS: Array[float] = [0.04, -0.05, 0.02, 0.07, -0.03, 0.0, -0.06, 0.05, -0.02]
-const LETTER_RISES: Array[float] = [0.0, 0.12, -0.06, 0.1, -0.1, 0.0, 0.08, -0.05, 0.1]
+## How worn the paint is, from 0 (new) to 1.
+const WEAR := 0.5
+const PAINT_SHADER := preload("res://scripts/ship/hull_paint.gdshader")
+const PLATING := 16.9  # Between the sides' places on the plating, as in the shader.
+## These have plates. The ones with the white band round them are the first two.
+const PLATED: Array[String] = ["hull_main", "hull_top", "hull_dark"]
 
-const SERIF := preload("res://assets/fonts/stix_two/STIXTwoText.ttf")
-const MONO := preload("res://assets/fonts/source_code_pro/SourceCodePro-Bold.ttf")
+## The name: its middle on the walls, its size in meters and as a picture, and each
+## line's words, font, letter size, extra space between letters and middle, in pixels.
+const NAME_Y := 5.12
+const NAME_Z := 1.9
+const NAME_SIZE := Vector2(10.4, 2.234)
+const NAME_PIXELS := Vector2i(2048, 440)
+const NAME_LINES: Array[Array] = [
+	["JERRY-RIG", preload("res://assets/fonts/saira_stencil_one/SairaStencilOne-Regular.ttf"), 306, 12, 128],
+	["LC-01   LOOSECREW FREIGHT", preload("res://assets/fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"), 62, 8, 377],
+]
 
 var _kit := ShipKit.new()
 var _solid := PackedVector3Array()
+var _paint := ShaderMaterial.new()
 
 
 func _ready() -> void:
+	_mix_paint()
 	_loft(_rings(SECTIONS), _both_sides(SKIN_ZONES), "", "hull_dark")
 	_chin()
 	_window()
@@ -108,7 +115,6 @@ func _ready() -> void:
 		_pod(side)
 		_shoulder(side)
 		_roof_rail(side)
-		_name(side)
 	var mesh := _kit.build("Mesh")
 	(mesh as VisualInstance3D).layers = EXTERIOR_LAYER
 	add_child(mesh)
@@ -136,11 +142,11 @@ func _chin() -> void:
 	for side: float in [-1.0, 1.0]:
 		# Higher than on the page, where the bumper hides them.
 		var x: float = side * half[1].x * 0.62
-		_kit.block("hull_trim", Vector3(0.62, 0.3, 0.16), ShipKit.at(x, 0.12, front - 0.05))
+		_block("hull_trim", Vector3(0.62, 0.3, 0.16), ShipKit.at(x, 0.12, front - 0.05))
 		_kit.block("lamp", Vector3(0.46, 0.17, 0.08), ShipKit.at(x, 0.12, front - 0.12), 0.02, ShipKit.GLOW)
 	_solid_block("hull_accent", Vector3(11.4, 0.55, 0.5), Vector3(0, -0.35, front - 0.35), 0.11)
 	for x: float in [-4.4, -1.6, 1.6, 4.4]:
-		_kit.block("hull_trim", Vector3(0.4, 0.5, 0.6), ShipKit.at(x, -0.35, front - 0.1), 0.08)
+		_block("hull_trim", Vector3(0.4, 0.5, 0.6), ShipKit.at(x, -0.35, front - 0.1), 0.08)
 
 
 ## The dark block at the stern, and a cowl round each nozzle.
@@ -155,12 +161,12 @@ func _stern() -> void:
 func _spine() -> void:
 	_loft(_rings(SPINE), ["hull_top"], "hull_dark", "hull_dark")
 	for i in 6:
-		_kit.block("hull_trim", Vector3(2.7, 0.16, 0.42), ShipKit.at(0, 9.28, 4.6 + i * 0.8, Vector3(0.35, 0, 0)), 0.035)
+		_block("hull_trim", Vector3(2.7, 0.16, 0.42), ShipKit.at(0, 9.28, 4.6 + i * 0.8, Vector3(0.35, 0, 0)), 0.035)
 	# On the page these two stand where the dish goes, so they're further aft here.
-	_kit.block("hull_top", Vector3(1.8, 0.5, 1.6), ShipKit.at(0.5, 9.4, 3.1), 0.11)
-	_kit.block("hull_trim", Vector3(0.9, 0.34, 1.1), ShipKit.at(-1.1, 9.35, 3.0), 0.075)
+	_block("hull_top", Vector3(1.8, 0.5, 1.6), ShipKit.at(0.5, 9.4, 3.1), 0.11)
+	_block("hull_trim", Vector3(0.9, 0.34, 1.1), ShipKit.at(-1.1, 9.35, 3.0), 0.075)
 	for z: float in [-0.9, 0.9]:
-		_kit.block("steel", Vector3(1.6, 0.12, 0.5), ShipKit.at(DISH_MOUNT.x, DISH_MOUNT.y - 0.06, DISH_MOUNT.z + z), 0.03)
+		_block("steel", Vector3(1.6, 0.12, 0.5), ShipKit.at(DISH_MOUNT.x, DISH_MOUNT.y - 0.06, DISH_MOUNT.z + z), 0.03)
 	# The aerial.
 	_kit.cylinder("steel", 0.07, 2.6, ShipKit.at(-1, 10.5, -2.8), 0.05)
 	_kit.cylinder("steel", 0.04, 1.7, ShipKit.at(-0.5, 10.1, -2.5, Vector3(0, 0, -0.08)), 0.03)
@@ -222,7 +228,7 @@ func _shoulder(side: float) -> void:
 	var half := section(0)
 	var x := (half[HIP].x + half[SHOULDER].x) / 2.0
 	for box: Vector2 in [Vector2(1.2, 1.5), Vector2(6.6, 2.2)]:
-		_kit.block("hull_trim", Vector3(0.55, 0.5, box.y), ShipKit.at(side * (x + 0.12), 3.55, box.x, Vector3(0, 0, -side * 0.55)), 0.11)
+		_block("hull_trim", Vector3(0.55, 0.5, box.y), ShipKit.at(side * (x + 0.12), 3.55, box.x, Vector3(0, 0, -side * 0.55)), 0.11)
 	_kit.cylinder("steel", 0.1, 12.5, ShipKit.at(side * (x + 0.22), 3.62, 4.6, ALONG_Z))
 
 
@@ -254,49 +260,71 @@ func _window() -> void:
 			# Godot's front faces go clockwise, for collision too.
 			if (corners[2] - corners[0]).cross(corners[1] - corners[0]).z > 0.0:
 				corners.reverse()
-			_kit.face("hull_top", corners, Vector3.FORWARD)
+			var plating := PackedVector2Array()
+			for corner in corners:
+				plating.append(Vector2(corner.x, corner.y))
+			_add_skin("hull_top", corners, plating)
 			_solid.append_array(corners)
 
 	# The last side is the opening, so it's left out.
 	_loft([Wheelhouse.low(), Wheelhouse.high()], ["glass", "glass", "glass", "glass", "glass", ""], "hull_trim", "hull_trim")
-	Wheelhouse.frames(_kit, "hull_trim", 1.0)
+	Wheelhouse.frames(_kit, "hull_trim", 1.0, _paint)
 	var middle := opening.get_center()
 	for side: float in [-1.0, 1.0]:
-		_kit.block("hull_trim", Vector3(0.2, opening.size.y + 0.4, 0.2), ShipKit.at(side * (opening.end.x + 0.1), middle.y, bow - 0.04), 0.03)
-		_kit.block("hull_trim", Vector3(opening.size.x, 0.2, 0.2), ShipKit.at(0, middle.y + side * (opening.size.y / 2.0 + 0.1), bow - 0.04), 0.03)
+		_block("hull_trim", Vector3(0.2, opening.size.y + 0.4, 0.2), ShipKit.at(side * (opening.end.x + 0.1), middle.y, bow - 0.04), 0.03)
+		_block("hull_trim", Vector3(opening.size.x, 0.2, 0.2), ShipKit.at(0, middle.y + side * (opening.size.y / 2.0 + 0.1), bow - 0.04), 0.03)
 
 	const TIP := Vector3(0.1, 0, 0)
 	var width: float = SECTIONS[0][1][WALL_TOP].x * 1.62
 	_solid_block("hull_accent", Vector3(width, 0.2, 1.1), Vector3(0, 3.32, bow - 0.5), 0.05, TIP.x)
 	for side: float in [-1.0, 1.0]:
-		_kit.block("hull_trim", Vector3(0.3, 0.34, 0.8), ShipKit.at(side * width * 0.43, 3.5, bow - 0.35, TIP), 0.06)
+		_block("hull_trim", Vector3(0.3, 0.34, 0.8), ShipKit.at(side * width * 0.43, 3.5, bow - 0.35, TIP), 0.06)
 		_kit.block("lamp", Vector3(0.5, 0.22, 0.12), ShipKit.at(side * width * 0.27, 3.52, bow - 0.72), 0.03, ShipKit.GLOW)
 
 
-## Reads from left to right on either side of the ship.
-func _name(side: float) -> void:
-	var serif := FontVariation.new()
-	serif.base_font = SERIF
-	serif.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 700}
-	var faces: Array = [[CrewSuit.font(900), Vector2(0.92, 1.25)], [serif, Vector2(0.95, 1.2)], [MONO, Vector2(0.74, 1.4)]]
-	var wall := ShipKit.at(side * section(NAME_Z)[WALL_TOP].x, NAME_Y, NAME_Z, Vector3(0, side * PI / 2.0, 0)) \
-		.scaled_local(Vector3.ONE * NAME_SCALE)
-	for i in NAME.length():
-		var along := (i - (NAME.length() - 1) / 2.0) * LETTER_STEP
-		var place := wall * ShipKit.at(along, LETTER_RISES[i], 0, Vector3(0, 0, LETTER_LEANS[i]))
-		var tint := LETTER_TINTS[i]
-		if NAME[i] == "-":
-			_kit.block(tint, Vector3(1.0, 0.28, 0.1), place * ShipKit.at(0, 0, 0.06), 0.03)
-			continue
-		_kit.panel(tint, LETTER_PLATE, place, 0.09, 0.08)
-		var face: Array = faces[i % faces.size()]
-		var size: Vector2 = face[1]
-		if NAME[i] == "I":
-			size.x *= 0.6
-		_kit.big_letters("ink" if tint in ["bone", "brass"] else "pale", NAME[i], face[0], size, place * ShipKit.at(0, 0, 0.092))
-		for x: float in [-1.0, 1.0]:
-			for y: float in [-1.0, 1.0]:
-				_kit.cylinder("steel", 0.05, 0.05, place * ShipKit.at(x * 0.54, y * 0.77, 0.1, ALONG_Z), -1.0, ShipKit.GLOSS, 8)
+# --- Paint ------------------------------------------------------------------------------
+
+func _mix_paint() -> void:
+	_paint.shader = PAINT_SHADER
+	_paint.set_shader_parameter("wear", WEAR)
+	_paint.set_shader_parameter("accent", ShipKit.color("hull_accent"))
+	_paint.set_shader_parameter("bare", ShipKit.color("hull_bare"))
+	_paint.set_shader_parameter("name_paint", ShipKit.color("hull_name"))
+	_paint.set_shader_parameter("name_mask", ImageTexture.create_from_image(name_mask()))
+	_paint.set_shader_parameter("name_at", Vector3(section(NAME_Z)[WALL_TOP].x, NAME_Y, NAME_Z))
+	_paint.set_shader_parameter("name_size", NAME_SIZE)
+
+
+## The name as a picture, painted where its alpha is. The shader turns it to read from
+## left to right on either side of the ship.
+static func name_mask() -> Image:
+	var text_server := TextServerManager.get_primary_interface()
+	var out := Image.create_empty(NAME_PIXELS.x, NAME_PIXELS.y, false, Image.FORMAT_LA8)
+	for each in NAME_LINES:
+		var line := TextLine.new()
+		line.add_string(each[0], each[1], each[2])
+		var glyphs := text_server.shaped_text_get_glyphs(line.get_rid())
+		var spacing: int = each[3]
+		var pen := Vector2((NAME_PIXELS.x - line.get_line_width() - spacing * glyphs.size()) / 2.0,
+			each[4] + (line.get_line_ascent() - line.get_line_descent()) / 2.0)
+		for glyph: Dictionary in glyphs:
+			var font: RID = glyph.font_rid
+			var size := Vector2i(glyph.font_size, 0)
+			text_server.font_render_glyph(font, size, glyph.index)
+			var from := text_server.font_get_glyph_uv_rect(font, size, glyph.index)
+			var texture := text_server.font_get_glyph_texture_idx(font, size, glyph.index)
+			if from.has_area() and texture >= 0:
+				var atlas := text_server.font_get_texture_image(font, size, texture)
+				atlas.convert(Image.FORMAT_LA8)
+				var to: Vector2 = pen + glyph.offset + text_server.font_get_glyph_offset(font, size, glyph.index)
+				out.blend_rect(atlas, Rect2i(from), Vector2i(to.round()))
+			pen.x += glyph.advance + spacing
+	out.generate_mipmaps()
+	return out
+
+
+func _block(tint: String, size: Vector3, place: Transform3D, radius := 0.045) -> void:
+	_kit.block(tint, size, place, radius, _paint)
 
 
 # --- Geometry ---------------------------------------------------------------------------
@@ -355,17 +383,25 @@ func _solid_block(tint: String, size: Vector3, middle: Vector3, cut: float, tip 
 ## Joins closed outlines with the same number of corners, flat shaded. `tints` has one
 ## color per side, or one for all of them, and "" leaves a side out. `first` and `last` are the lids' colors, or
 ## "" for none. It works out which way is out, so the outlines may go either way round,
-## and may fold back inside the shape (a cowl).
+## and may fold back inside the shape (a cowl). The plating runs along the first
+## corners and round each side.
 func _loft(rings: Array[PackedVector3Array], tints: Array, first := "", last := "", collides := true) -> void:
 	var faces := {}
 	var volume := 0.0
 	var count := rings[0].size()
+	var along := 0.0
 	for r in rings.size() - 1:
+		var next := along + rings[r][0].distance_to(rings[r + 1][0])
 		for i in count:
 			var j := (i + 1) % count
 			var tint: String = tints[i % tints.size()]
-			volume += _face(faces, tint, rings[r][i], rings[r][j], rings[r + 1][j])
-			volume += _face(faces, tint, rings[r][i], rings[r + 1][j], rings[r + 1][i])
+			var a := Vector2(along, i * PLATING)
+			var b := a + Vector2(0, rings[r][i].distance_to(rings[r][j]))
+			var d := Vector2(next, i * PLATING)
+			var c := d + Vector2(0, rings[r + 1][i].distance_to(rings[r + 1][j]))
+			volume += _face(faces, tint, [rings[r][i], rings[r][j], rings[r + 1][j]], [a, b, c])
+			volume += _face(faces, tint, [rings[r][i], rings[r + 1][j], rings[r + 1][i]], [a, c, d])
+		along = next
 	# The lids count for the volume even when they're left out.
 	for lid: Array in [[rings[0], first, true], [rings[-1], last, false]]:
 		var ring: PackedVector3Array = lid[0]
@@ -375,31 +411,47 @@ func _loft(rings: Array[PackedVector3Array], tints: Array, first := "", last := 
 		for i in count:
 			var from := ring[(i + 1) % count] if lid[2] else ring[i]
 			var to := ring[i] if lid[2] else ring[(i + 1) % count]
-			volume += _face(faces, lid[1], middle, from, to)
+			volume += _face(faces, lid[1], [middle, from, to],
+				[Vector2(middle.x, middle.y), Vector2(from.x, from.y), Vector2(to.x, to.y)])
 	for tint: String in faces:
 		if tint == "":
 			continue
 		# Godot's front faces go clockwise.
-		var corners: PackedVector3Array = faces[tint]
-		var normals := PackedVector3Array()
+		var corners: PackedVector3Array = faces[tint][0]
+		var plating: PackedVector2Array = faces[tint][1]
 		if volume > 0.0:
 			corners.reverse()
-		for i in range(0, corners.size(), 3):
-			var normal := (corners[i + 2] - corners[i]).cross(corners[i + 1] - corners[i]).normalized()
-			normals.append_array([normal, normal, normal])
-		_kit.shape(tint, [corners, normals, PackedInt32Array(range(corners.size()))],
-			Transform3D.IDENTITY, ShipKit.GLASS if tint == "glass" else ShipKit.MATTE)
+			plating.reverse()
+		_add_skin(tint, corners, plating)
 		if collides:
 			_solid.append_array(corners)
 
 
-## Adds a triangle to `faces` under its color, and returns its part of the volume.
-func _face(faces: Dictionary, tint: String, a: Vector3, b: Vector3, c: Vector3) -> float:
-	var corners: PackedVector3Array = faces.get(tint, PackedVector3Array())
-	if (b - a).cross(c - a).length_squared() > 1e-10:
-		corners.append_array([a, b, c])
-	faces[tint] = corners
-	return a.dot(b.cross(c))
+## Adds a triangle to `faces` under its color, with its places on the plating, and
+## returns its part of the volume.
+func _face(faces: Dictionary, tint: String, corners: PackedVector3Array, plating: PackedVector2Array) -> float:
+	if not faces.has(tint):
+		faces[tint] = [PackedVector3Array(), PackedVector2Array()]
+	if (corners[1] - corners[0]).cross(corners[2] - corners[0]).length_squared() > 1e-10:
+		faces[tint][0].append_array(corners)
+		faces[tint][1].append_array(plating)
+	return corners[0].dot(corners[1].cross(corners[2]))
+
+
+## Draws flat triangles, painted, or as glass.
+func _add_skin(tint: String, corners: PackedVector3Array, plating: PackedVector2Array) -> void:
+	var normals := PackedVector3Array()
+	for i in range(0, corners.size(), 3):
+		var normal := (corners[i + 2] - corners[i]).cross(corners[i + 1] - corners[i]).normalized()
+		normals.append_array([normal, normal, normal])
+	var shape := [corners, normals, PackedInt32Array(range(corners.size()))]
+	if tint == "glass":
+		_kit.shape(tint, shape, Transform3D.IDENTITY, ShipKit.GLASS)
+		return
+	var marks := PackedVector2Array()
+	marks.resize(corners.size())
+	marks.fill(Vector2(1.0 if tint in PLATED else 0.0, 1.0 if tint in PLATED.slice(0, 2) else 0.0))
+	_kit.shape(tint, shape + [plating, marks], Transform3D.IDENTITY, _paint)
 
 
 func _add_body() -> void:
