@@ -2383,7 +2383,9 @@ func _bot_steps() -> Array:
 					func() -> void: _bot_named("Cartridge1").request_release(hand_transform(), Vector3.ZERO)],
 				["to let go of it", func() -> bool: return held_item() == null, func() -> void: _bot_teleport(Vector3(-5.0, 0.1, 1.6))],
 				["to be at the spares", _bot_arrived, func() -> void: _bot_named("Cartridge2").request_pickup()],
-				["the spare", has.bind("Cartridge2"), func() -> void: _bot_teleport(Vector3(-4.6, 0.1, 8.0))],
+				# Not where the spent one floats: the spare would knock it away, maybe into
+				# the socket or a loose tank.
+				["the spare", has.bind("Cartridge2"), func() -> void: _bot_teleport(Vector3(-4.6, 0.1, 9.0))],
 				["to be back at the recycler", _bot_arrived,
 					func() -> void: _bot_named("Cartridge2").request_insert(ItemSocket.find(get_tree(), "RecyclerSocket"))],
 				["the recycler to work, still on the way", func() -> bool: return not recycler.is_failed() and ship.is_travelling(), to_lever],
@@ -2498,6 +2500,8 @@ func _bot_steps() -> Array:
 			if bot_script == "knocks-late":
 				return [
 					["the second knock", func() -> bool: return knocks.hits == 2, func() -> void: pass],
+					# As a slow computer does when something loads. The countdown must catch up.
+					["the last warning", func() -> bool: return knocks.coming, func() -> void: OS.delay_msec(2000)],
 					["the ship to arrive", func() -> bool: return ship.phase == ShipState.Phase.ARRIVED, func() -> void: pass],
 					rest,
 				]
@@ -2718,12 +2722,26 @@ func _bot_have_told(words: Array) -> bool:
 	return told == words
 
 
-## A client's waiting bot asks the host whether it sees the bot where it says it is.
+## A client's waiting bot asks the host whether it sees the bot, and what it carries, where
+## it says it is.
 ## Positions go out unreliably, so a request sent after a teleport can overtake them.
 @rpc("authority", "reliable")
 func _bot_ask_host(at: Vector3) -> void:
-	if multiplayer.is_server() and global_position.distance_to(at) < 0.3:
+	if multiplayer.is_server() and global_position.distance_to(at) < 0.3 and _bot_items_here():
 		_bot_host_answers.rpc_id(peer_id(), global_position)
+
+
+## Host: whether what this player holds or wears came along when the bot teleported.
+## Physics takes a tick to move it and can put it back until then, and the host refuses to
+## put an item in a socket that's far from it.
+func _bot_items_here() -> bool:
+	for item: Item in get_tree().get_nodes_in_group("items"):
+		if item.net_holder != peer_id() or item.net_state not in [Item.State.HELD, Item.State.WORN]:
+			continue
+		var body := PhysicsServer3D.body_get_direct_state(item.get_rid()).transform.origin
+		if maxf(body.distance_to(global_position), item.global_position.distance_to(global_position)) > 3.0:
+			return false
+	return true
 
 
 @rpc("any_peer", "reliable")

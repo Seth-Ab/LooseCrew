@@ -405,13 +405,19 @@ func _process(delta: float) -> void:
 	var window := get_node_or_null("World/Rooms/Bridge/WindowView")
 	if window and Network.is_in_session():
 		print("[main] window %s t=%.3f" % [window.describe(), now])
-	var screen := get_node_or_null("World/BridgeConsole/Screen") as Label3D
-	if screen and Network.is_in_session():
-		print("[main] console %s t=%.3f" % [screen.text.replace("\n", " | "), now])
+	_log_console.call_deferred()
 	for stabilizer: GravityStabilizerView in get_tree().get_nodes_in_group("gravity_stabilizers"):
 		print("[main] stabilizer spin %.2f" % stabilizer.spin)
 	for peer_id in Network.pings_ms:
 		print("[main] ping to %d: %d ms" % [peer_id, Network.pings_ms[peer_id]])
+
+
+## Prints the bridge console's text at the end of the frame, once the console has written
+## it: before that it's the last frame's, which is long ago after a stall.
+func _log_console() -> void:
+	var screen := get_node_or_null("World/BridgeConsole/Screen") as Label3D
+	if screen and Network.is_in_session():
+		print("[main] console %s t=%.3f" % [screen.text.replace("\n", " | "), Time.get_unix_time_from_system()])
 
 
 ## Prints how far apart linked players (CrewGrab) are drawn, ten times a second.
