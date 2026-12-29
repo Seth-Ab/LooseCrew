@@ -16,6 +16,7 @@ const TOLERANCE := 0.011
 const HEADROOM := 2.4  # Under a rail that people walk under.
 const DIRECTIONS := 500
 const HALF_WALL := 0.15
+const DRESSED := 0.12  # How far a finished room's dressing may reach into a player.
 const COLUMN_ROOM := 1.0  # Between the gas column and the observation deck's railing.
 
 var _layout: Script = load("res://scripts/ship/v2/v2_layout.gd")
@@ -58,6 +59,8 @@ func _run() -> void:
 		_check_blocks()
 		_check_starts()
 		_check_items()
+		_check_dressing()
+		await _check_alarm()
 		if _failures == 0:
 			print("PASS: %d rooms load and are in the ship, as big as the layout says, with %d doorways open and clear start points" % [
 				_layout.rooms().size(), _layout.data.doors.size()])
@@ -353,6 +356,155 @@ func _check_blocks() -> void:
 		var there := blocks.filter(func(block: GrayBlock) -> bool: return block.name.begins_with("Terminal") and block.get_parent().room == terminal.room)
 		_check(there.any(func(block: GrayBlock) -> bool: return Vector2(block.position.x, block.position.z).distance_to(Vector2(terminal.x, terminal.z)) < 0.01), "no terminal at %s" % terminal)
 	print("  %d blocks" % blocks.size())
+
+
+# --- Finished rooms -----------------------------------------------------------------------
+
+## The dressing of the finished rooms collides with nothing, so nobody notices if it's in the
+## way: no deeper into a player than DRESSED, out of the doorways, off the rails, inside the
+## blocks it stands for, and with no hole that shows what's behind it.
+func _check_dressing() -> void:
+	var rooms := _ship.get_node("Rooms").get_children().filter(func(room: Node3D) -> bool: return room.is_dressed())
+	for room: Node3D in rooms:
+		var faces := PackedVector3Array()
+		for mesh: MeshInstance3D in room.find_children("*", "MeshInstance3D", true, false):
+			if mesh.name in ["Shell", "Rails"] or mesh.get_parent() is GrayBlock:
+				continue
+			for vertex in mesh.mesh.get_faces():
+				faces.append(mesh.global_transform * vertex)
+		var tight := TriangleMesh.new()
+		_check(tight.create_from_faces(faces), "%s's dressing has no faces" % room.name)
+		_check_reach(room, faces)
+		_check_openings(room, tight)
+		_check_rail_room(room, tight)
+		_check_holes(room, tight)
+		_check(room.find_children("*", "CollisionShape3D", true, false).all(func(shape: Node) -> bool:
+			return shape.get_parent().name in ["Shell", "Solids"] or shape.get_parent() is GrayBlock or shape.get_parent().get_parent() == room), "%s's dressing collides" % room.name)
+		print("  %s: %d triangles of dressing out of the way" % [room.name, faces.size() / 3])
+	_check(not rooms.is_empty(), "no room is finished")
+
+
+## How deep each corner is in a player who stands or floats as close to it as the walls let them.
+func _check_reach(room: Node3D, faces: PackedVector3Array) -> void:
+	var blocks := room.get_children().filter(func(node: Node) -> bool: return node is GrayBlock)
+	var low: float = _layout.floor_y(room.room)
+	var high: float = _layout.top_y(room.room)
+	var seen := {}
+	for at in faces:
+		if seen.has(at.snappedf(0.001)):
+			continue
+		seen[at.snappedf(0.001)] = true
+		if at.y <= low + 0.03 or at.y >= high or not Geometry2D.is_point_in_polygon(Vector2(at.x, at.z), _inner_outline(room)):
+			continue
+		if blocks.any(func(block: GrayBlock) -> bool:
+				var into: Vector3 = (block.global_transform.affine_inverse() * at).abs()
+				return into.x < block.size.x / 2.0 + 0.012 and into.y < block.size.y / 2.0 + 0.012 and into.z < block.size.z / 2.0 + 0.012):
+			continue
+		var off := INF
+		for wall: int in room.wall_count():
+			var on: Vector2 = room.to_wall(wall, Vector2(at.x, at.z), 0.0)
+			if on.x > -0.01 and on.x < room.wall_length(wall) + 0.01:
+				off = minf(off, on.y)
+		var corner := Vector2(maxf(0.0, RADIUS - off), maxf(0.0, RADIUS - minf(at.y - low, high - at.y)))
+		_check(RADIUS - corner.length() < DRESSED + 0.001, "%s's dressing is %.3f m into a player at %s" % [room.name, RADIUS - corner.length(), at.snappedf(0.01)])
+
+
+## Where the air of a room starts.
+func _inner_outline(room: Node3D) -> PackedVector2Array:
+	return Geometry2D.offset_polygon(_layout.outline(room.room), -HALF_WALL - 0.001)[0]
+
+
+func _check_openings(room: Node3D, tight: TriangleMesh) -> void:
+	for door: Dictionary in _layout.doorways(room.room):
+		var across := _is_across({"from": room.room, "x": door.at.x, "z": door.at.y})
+		var along := Vector3.RIGHT if across else Vector3.BACK
+		var through := Vector3.BACK if across else Vector3.RIGHT
+		var width: float = door.width - (0.6 if door.open else 0.02)  # The slopes and ribs run on into an open one.
+		var height: float = door.height - (0.35 if door.open else 0.02)
+		for i in 15:
+			for j in 15:
+				var at := Vector3(door.at.x, _layout.floor_y(room.room), door.at.y) + along * (i / 14.0 - 0.5) * width + Vector3.UP * lerpf(0.35 if door.open else 0.03, height, j / 14.0)
+				var hit := tight.intersect_segment(at - through * 0.6, at + through * 0.6)
+				_check(hit.is_empty(), "%s's dressing is in the doorway to %s, at %s" % [room.name, door.to, at.snappedf(0.01)])
+
+
+## Room for fingers round every rail, all along it.
+func _check_rail_room(room: Node3D, tight: TriangleMesh) -> void:
+	for rail: Node3D in _rails:
+		if rail.ring_radius > 0.0:
+			continue
+		var axis: Vector3 = rail.axis()
+		var side := axis.cross(Vector3.RIGHT if absf(axis.x) < 0.9 else Vector3.UP).normalized()
+		var need := 0.04 if absf(axis.y) > 0.9 else 0.075  # A ladder stands 5 cm off its wall.
+		for i in int(rail.length / 0.04) + 1:
+			var at: Vector3 = rail.global_position + axis * (i * 0.04 - rail.length / 2.0)
+			for turn in 12:
+				var hit := tight.intersect_segment(at, at + side.rotated(axis, turn * TAU / 12.0) * need)
+				if not _check(hit.is_empty(), "%s's dressing is on the rail %s, at %s" % [room.name, rail.name, at.snappedf(0.01)]):
+					return
+
+
+## Wherever the bare wall, floor or ceiling is in sight, there's dressing on it.
+func _check_holes(room: Node3D, tight: TriangleMesh) -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 3
+	var inner := _inner_outline(room)
+	var box := Rect2(inner[0], Vector2.ZERO)
+	for point in inner:
+		box = box.expand(point)
+	var skip := _rail_rids + _furniture_rids()  # A block may be a little bigger than its looks.
+	var looks := 0
+	while looks < 60000:
+		var flat := Vector2(random.randf_range(box.position.x, box.end.x), random.randf_range(box.position.y, box.end.y))
+		var eye := Vector3(flat.x, _layout.floor_y(room.room) + random.randf_range(0.3, 2.6), flat.y)
+		if _is_blocked(eye):
+			looks += 1
+			continue
+		for i in 50:
+			looks += 1
+			var way := Vector3(random.randfn(), random.randfn(), random.randfn()).normalized()
+			var hit := _ray(eye, way, 50.0, skip)
+			if hit.is_empty() or not room.is_ancestor_of(hit.collider):
+				continue
+			var seen := tight.intersect_ray(eye, way)
+			if not _check(not seen.is_empty() and (hit.position - seen.position).dot(hit.normal) < 0.12,
+					"there's a hole in %s's dressing at %s, seen from %s" % [room.name, hit.position.snappedf(0.01), eye.snappedf(0.01)]):
+				return
+
+
+func _is_blocked(at: Vector3) -> bool:
+	var query := PhysicsPointQueryParameters3D.new()
+	query.position = at
+	query.collision_mask = 1
+	return not _space.intersect_point(query, 1).is_empty()
+
+
+## The red light comes on with any system in the `ship_systems` group that's down, and the
+## rest goes dim. There are none aboard yet, so this puts one there.
+func _check_alarm() -> void:
+	var lamps := _ship.get_node("Rooms").find_children("*", "Light3D").filter(func(light: Node) -> bool: return light.is_in_group("room_lights"))
+	var red := _ship.get_node("Rooms").find_children("*", "Light3D").filter(func(light: Node) -> bool: return "shown" in light)
+	var before := lamps.map(func(light: Light3D) -> float: return light.light_energy)
+	_check(red.size() >= 4 and red.all(func(light: Light3D) -> bool: return not light.visible), "%d alarm lights, or one is on with nothing wrong" % red.size())
+	var script := GDScript.new()
+	script.source_code = "extends Node\nfunc is_failed() -> bool:\n\treturn true\n"
+	script.reload()
+	var system := Node.new()
+	system.set_script(script)
+	system.add_to_group("ship_systems")
+	_ship.add_child(system)
+	await create_timer(0.8).timeout
+	for i in lamps.size():
+		_check(lamps[i].light_energy < before[i] * 0.3, "%s isn't dim in an alarm" % _ship.get_path_to(lamps[i]))
+	_check(red.any(func(light: Light3D) -> bool: return light.shown), "no alarm light is shown")
+	for light: Light3D in red:
+		_check(light.visible == light.shown, "%s isn't on in an alarm" % _ship.get_path_to(light))
+	system.free()
+	await create_timer(0.8).timeout
+	for i in lamps.size():
+		_check(is_equal_approx(lamps[i].light_energy, before[i]), "%s didn't come back after the alarm" % _ship.get_path_to(lamps[i]))
+	_check(red.all(func(light: Light3D) -> bool: return not light.visible), "an alarm light stayed on")
+	print("  %d lamps dim and %d alarm lights come on in an alarm" % [lamps.size(), red.size()])
 
 
 func _check_starts() -> void:

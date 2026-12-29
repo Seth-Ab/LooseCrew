@@ -1,8 +1,9 @@
 class_name V2Door
 extends Node3D
-## A door in one of the Jerry-Rig v2's framed doorways, built in code by V2Doors, in plain
-## shapes for now. Its two leaves slide into the walls beside it, so nothing swings into a room.
-## Closed, they stop players and items like the wall does.
+## A door in one of the Jerry-Rig v2's framed doorways, built in code by V2Doors, in worn
+## paint beside a finished room and in plain shapes elsewhere. Its two leaves slide into the
+## walls beside it, so nothing swings into a room. Closed, they stop players and items like
+## the wall does.
 ##
 ## V2Doors says whether it should be `open`, and this only moves there. It never closes on
 ## anyone or anything: while something is in the doorway as this peer sees it, the leaves go
@@ -60,6 +61,9 @@ var to := ""
 var width := 1.0
 var height := 2.2
 var by_hand := false
+## Whether a room beside it is finished, so that it's built with WornKit. Set it before the
+## door is in the tree.
+var worn := false
 ## Where it's going, on this peer.
 var open := false:
 	set(value):
@@ -238,13 +242,8 @@ func _leaf_x(leaf: int, at: float) -> float:
 
 func _build_leaf(side: float) -> void:
 	var size := Vector3(width / 2.0 + OVERLAP, height + 2.0 * OVERLAP, DEPTH)
-	var kit := ShipKit.new()
-	kit.block("bone" if by_hand else "slate", size, Transform3D.IDENTITY, 0.008)
-	# A handle on the ones for hands, a dark edge on the others.
-	for face: float in [-1.0, 1.0]:
-		var at := Vector3(-side * (size.x / 2.0 - (0.09 if by_hand else 0.05)), PLATE_Y - height / 2.0 if by_hand else 0.0, face * DEPTH / 2.0)
-		kit.block("dark", Vector3(0.05, 0.34, 0.03) if by_hand else Vector3(0.06, height, 0.012), Transform3D(Basis.IDENTITY, at), 0.004)
-	var leaf := kit.build("LeafPort" if side < 0.0 else "LeafStarboard")
+	var title := "LeafPort" if side < 0.0 else "LeafStarboard"
+	var leaf := _worn_leaf(side, size, title) if worn else _plain_leaf(side, size, title)
 	leaf.position.y = height / 2.0
 	add_child(leaf)
 	_leaves.append(leaf)
@@ -257,9 +256,51 @@ func _build_leaf(side: float) -> void:
 	_solids.append(solid)
 
 
+func _plain_leaf(side: float, size: Vector3, title: String) -> Node3D:
+	var kit := ShipKit.new()
+	kit.block("bone" if by_hand else "slate", size, Transform3D.IDENTITY, 0.008)
+	# A handle on the ones for hands, a dark edge on the others.
+	for face: float in [-1.0, 1.0]:
+		var at := Vector3(-side * (size.x / 2.0 - (0.09 if by_hand else 0.05)), PLATE_Y - height / 2.0 if by_hand else 0.0, face * DEPTH / 2.0)
+		kit.block("dark", Vector3(0.05, 0.34, 0.03) if by_hand else Vector3(0.06, height, 0.012), Transform3D(Basis.IDENTITY, at), 0.004)
+	return kit.build(title)
+
+
+## Bone with a handle for hands, bare gray with a striped edge if it opens by itself. What's on
+## it stays within the wall's thickness, or it would show through the wall when the door opens.
+func _worn_leaf(side: float, size: Vector3, title: String) -> Node3D:
+	const PROUD := 0.02
+	var kit := WornKit.new((from + to).hash() % 1000 + (1 if side < 0.0 else 2))
+	kit.wear = 0.9
+	kit.rust = 0.7
+	kit.block("gun", size, Transform3D.IDENTITY)
+	for face: float in [-1.0, 1.0]:
+		var on := Transform3D(Basis(Vector3.UP, 0.0 if face > 0.0 else PI), Vector3(0, 0, face * DEPTH / 2.0))
+		var inner := -side * face  # Where the two leaves meet, along `on`'s X.
+		var plate := Vector2(size.x - OVERLAP - 0.08, 0.0)
+		var middle := -inner * OVERLAP / 2.0
+		var low := 0.62
+		var high := height - low - 0.12
+		for part: Array in [[low, -height / 2.0 + 0.04 + low / 2.0, "ash"], [high, height / 2.0 - 0.04 - high / 2.0, "bone" if by_hand else "ash"]]:
+			plate.y = part[0]
+			var at := on * ShipKit.at(middle, part[1], 0)
+			kit.plate(part[2], plate, at, PROUD)
+			kit.bolts(at * ShipKit.at(0, 0, PROUD), plate, 0.05, 0.011)
+		if by_hand:
+			var handle := on * ShipKit.at(inner * (size.x / 2.0 - OVERLAP - 0.09), PLATE_Y - height / 2.0, PROUD)
+			kit.plate("gun", Vector2(0.08, 0.4), handle, 0.006)
+			kit.block("iron", Vector3(0.034, 0.3, 0.02), handle * ShipKit.at(0, 0, 0.018), 0.42, 0.45)
+		else:
+			if inner > 0.0 and width > 2.0:  # So tall that there's hardly room for a sign over it.
+				kit.stencil(V2Layout.title(from if face > 0.0 else to).to_upper(), on * ShipKit.at(middle, 1.75 - height / 2.0, PROUD), 0.2)
+			kit.hazard(Vector2(0.07, high - 0.1), on * ShipKit.at(inner * (size.x / 2.0 - OVERLAP - 0.09), height / 2.0 - 0.04 - high / 2.0, PROUD))
+	return kit.build(title)
+
+
 ## The frame's sides, which V2Room draws, with a dark plate to show where E works.
 func _build_posts() -> void:
 	var kit := ShipKit.new()
+	var worn_kit := WornKit.new((from + to).hash() % 1000)
 	for side: float in [-1.0, 1.0]:
 		for face: float in [-1.0, 1.0]:
 			var z := face * (V2Layout.HALF_WALL + POST_DEPTH / 2.0)
@@ -270,6 +311,11 @@ func _build_posts() -> void:
 			solid.position = Vector3(side * (width + POST) / 2.0, height / 2.0, z)
 			body.add_child(solid)
 			var plate := Vector3(side * (width / 2.0 + 0.06), PLATE_Y, face * (V2Layout.HALF_WALL + POST_DEPTH))
+			if worn:
+				var on := Transform3D(Basis(Vector3.UP, 0.0 if face > 0.0 else PI), plate + Vector3(0, 0, face * 0.008))
+				worn_kit.plate("gun", Vector2(0.09, 0.2), on, 0.012)
+				worn_kit.plate("bone", Vector2(0.045, 0.09), on * ShipKit.at(0, 0, 0.012), 0.012)
+				continue
 			kit.block("dark", Vector3(0.09, 0.2, 0.02), Transform3D(Basis.IDENTITY, plate), 0.004)
 			kit.block("pale", Vector3(0.045, 0.07, 0.03), Transform3D(Basis.IDENTITY, plate), 0.004)
-	add_child(kit.build("Plates"))
+	add_child(worn_kit.build("Plates") if worn else kit.build("Plates"))

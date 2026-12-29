@@ -46,6 +46,7 @@ func _ready() -> void:
 			continue
 		var door := V2Door.new()
 		door.setup(data)
+		door.worn = [data.from, data.to].any(_is_dressed)
 		door.name = "%sTo%s%d" % [data.from.to_pascal_case(), data.to.to_pascal_case(), doors.size() + 1]
 		add_child(door)
 		if door.by_hand:
@@ -54,6 +55,10 @@ func _ready() -> void:
 		_alone.append(0.0)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	Network.session_ended.connect(_on_session_ended)
+
+
+func _is_dressed(room: String) -> bool:
+	return get_node("../Rooms").get_children().any(func(one: V2Room) -> bool: return one.room == room and one.is_dressed())
 
 
 ## Whether the host has it open. The door itself (V2Door.open) can be ahead of that here.

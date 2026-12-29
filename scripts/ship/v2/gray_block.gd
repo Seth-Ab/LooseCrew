@@ -24,6 +24,12 @@ extends StaticBody3D
 	set(value):
 		solid = value
 		_rebuild()
+## Off once its room's dressing shows what it stood for. It stays as solid, and rails still
+## keep clear of it (V2Rails), so the dressing has to stay inside it.
+@export var drawn := true:
+	set(value):
+		drawn = value
+		_rebuild()
 
 static var _materials := {}
 
@@ -76,6 +82,7 @@ func _rebuild() -> void:
 			_mesh.mesh = ball
 			_shape.shape = ball_shape
 	_shape.disabled = not solid
+	_mesh.visible = drawn
 	_mesh.material_override = _material(tint)
 
 

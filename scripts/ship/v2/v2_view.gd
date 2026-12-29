@@ -48,6 +48,8 @@ class Lamp:
 	var space := ""
 	var reach := 0.0
 	var lights := {}
+	## A red one (alarm_light.gd) decides itself when it's on, and this only whether it may be.
+	var is_alarm := false
 
 
 ## Off for a look at the whole ship at once.
@@ -201,7 +203,7 @@ func update(eye: Vector3) -> void:
 			if seen.has(lit):
 				on = true
 				drawn.merge(lamp.lights[lit])
-		_set_shown(lamp.light, on)
+		_set_lamp(lamp, on)
 	if drawn.size() == before.size() and drawn.has_all(before.keys()):
 		return
 	for thing: Node3D in _things:
@@ -215,7 +217,7 @@ func _show_all() -> void:
 	if _all:
 		return
 	for lamp in _lamps:
-		_set_shown(lamp.light, true)
+		_set_lamp(lamp, true)
 	for thing: Node3D in _things:
 		_set_shown(thing, true)
 	_all = true
@@ -224,6 +226,13 @@ func _show_all() -> void:
 func _set_shown(node: Node3D, on: bool) -> void:
 	if node.visible != on:
 		node.visible = on
+
+
+func _set_lamp(lamp: Lamp, on: bool) -> void:
+	if lamp.is_alarm:
+		lamp.light.shown = on
+	else:
+		_set_shown(lamp.light, on)
 
 
 func _light_up(lamp: Lamp) -> void:
@@ -292,11 +301,14 @@ func _find_things() -> void:
 			var lamp := Lamp.new()
 			lamp.light = light
 			lamp.space = space_at(light.global_position)
+			lamp.is_alarm = "shown" in light
 			lamp.reach = light.omni_range if light is OmniLight3D else light.spot_range if light is SpotLight3D else INF
 			_lamps.append(lamp)
 	for door: V2Door in get_node("../Doors").get_children():
 		_things[door] = [space_of(door.from), space_of(door.to)]
 	for rail: GripRail in get_node("../Rails").get_children():
+		if not rail.visible:
+			continue  # Only for hands, like the one between a ladder's uprights.
 		var places := PackedVector3Array()
 		if rail.ring_radius > 0.0:
 			for i in 8:

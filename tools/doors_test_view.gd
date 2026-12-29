@@ -77,7 +77,7 @@ func _look_round() -> void:
 		for eye in _places_in(room):
 			places += 1
 			_view.update(eye)
-			var on := _lamps.filter(func(lamp: Node3D) -> bool: return lamp.is_visible_in_tree()).size()
+			var on := _lamps.filter(func(lamp: Node3D) -> bool: return _is_on(lamp) and not "shown" in lamp).size()
 			drawn += _rooms_drawn()
 			lit += on
 			most = maxi(most, _rooms_drawn())
@@ -140,10 +140,15 @@ func _look(eye: Vector3, way: Vector3, room: String, check_lamps: bool) -> void:
 		return
 	var at: Vector3 = hit.position + hit.normal * 0.01
 	for lamp: OmniLight3D in _lamps:
-		if lamp.is_visible_in_tree() or lamp.global_position.distance_to(at) > lamp.omni_range or hit.normal.dot(lamp.global_position - at) <= 0.0:
+		if _is_on(lamp) or lamp.global_position.distance_to(at) > lamp.omni_range or hit.normal.dot(lamp.global_position - at) <= 0.0:
 			continue
 		_check(not _ray(at, lamp.global_position).is_empty(), "%s/%s is off, but it shines on %s, seen from %s in %s" % [
 			lamp.get_parent().name, lamp.name, at.snappedf(0.01), eye.snappedf(0.01), room])
+
+
+## Whether a lamp is drawn, or for an alarm light, would be in an alarm.
+func _is_on(lamp: Light3D) -> bool:
+	return lamp.shown and lamp.get_parent_node_3d().is_visible_in_tree() if "shown" in lamp else lamp.is_visible_in_tree()
 
 
 func _ray(from: Vector3, to: Vector3) -> Dictionary:
@@ -160,7 +165,7 @@ func _check_whole() -> void:
 	_check(_rooms_drawn() < rooms, "every room is drawn from the mess")
 	_view.enabled = false
 	_view.update(Vector3(0, 5.1, -12.0))
-	_check(_rooms_drawn() == rooms and _lamps.all(func(lamp: Node3D) -> bool: return lamp.is_visible_in_tree()), "switched off, it still hides something")
+	_check(_rooms_drawn() == rooms and _lamps.all(func(lamp: Node3D) -> bool: return _is_on(lamp)), "switched off, it still hides something")
 	_view.enabled = true
 
 
@@ -179,11 +184,16 @@ func _check_shut_doors() -> void:
 
 ## Over the doorway, on the side of the wall where people come from.
 func _check_signs() -> void:
-	var labels := _ship.get_node("Rooms").find_children("*", "Label3D", true, false)
+	# In a finished room they're sprayed on the wall.
+	var signs := _ship.get_node("Rooms").find_children("*", "Label3D", true, false).map(func(label: Label3D) -> Dictionary:
+		return {"text": label.text, "at": label.global_position})
+	for room: Node3D in _ship.get_node("Rooms").get_children():
+		if room.is_dressed():
+			signs.append_array(room.signs)
 	for door: Node3D in _doors.doors:
 		for way: Array in [[-1.0, door.to], [1.0, door.from]]:
-			var found := labels.filter(func(label: Label3D) -> bool:
-				var at := door.to_local(label.global_position)
-				return label.text == _layout.title(way[1]) and at.z * way[0] > 0.1 and absf(at.z) < 0.3 and absf(at.x) < 0.1 and at.y > door.height)
+			var found := signs.filter(func(one: Dictionary) -> bool:
+				var at := door.to_local(one.at)
+				return one.text == _layout.title(way[1]) and at.z * way[0] > 0.1 and absf(at.z) < 0.3 and absf(at.x) < 0.1 and at.y > door.height)
 			_check(found.size() == 1, "%d signs say %s over %s" % [found.size(), _layout.title(way[1]), door.name])
 	print("  %d doors without a gap, with a sign on both sides" % _doors.doors.size())

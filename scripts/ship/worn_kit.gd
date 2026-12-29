@@ -51,7 +51,7 @@ const COLORS := {
 	"door": Color("#b5611f"),  # A way through.
 	"grip": Color("#d79a12"),  # Something to hold.
 	# What shines.
-	"amber": Color("#ffc88a"), "cool": Color("#9fe8d0"), "working": Color("#3fea8c"), "failed": Color("#ff3a20"),
+	"amber": Color("#ffc88a"), "screen": Color("#ff9a2e"), "cool": Color("#9fe8d0"), "working": Color("#3fea8c"), "failed": Color("#ff3a20"),
 	# What the paint wears down to.
 	"chip_dark": Color("#2a2724"), "chip_light": Color("#5d5852"), "rim": Color("#5d2a12"),
 	"rust_dark": Color("#3d1a0b"), "rust_light": Color("#8a4218"),
@@ -83,6 +83,8 @@ const CLAMPS := 0.9
 ## Decals float this far over the paint.
 const LIFT := 0.003
 const NO_CREASE := 9.0
+## How bright the brightest lamp is. V2Lighting turns it down in an alarm.
+const LAMP_BRIGHTNESS := 7.0
 const PATTERN_GRATE := 1
 const PATTERN_HAZARD := 2
 
@@ -95,6 +97,8 @@ var wear := 0.8
 var rust := 0.5
 var dust := 0.5
 var grime := 1.0
+## Off where nothing can be opened: hatches are then lids that are bolted shut.
+var handles := true
 
 var _random := RandomNumberGenerator.new()
 var _surfaces: Array[Surface] = [Surface.new(), Surface.new(), Surface.new()]
@@ -242,6 +246,7 @@ static func material(surface: int) -> ShaderMaterial:
 		for shader: Shader in [PAINT_SHADER, DECAL_SHADER, LAMP_SHADER]:
 			_materials.append(ShaderMaterial.new())
 			_materials[-1].shader = shader
+		_materials[LAMP].set_shader_parameter("brightness", LAMP_BRIGHTNESS)
 		for with: ShaderMaterial in [_materials[PAINT], _materials[DECAL]]:
 			with.set_shader_parameter("worn", NOISE)
 			with.set_shader_parameter("dents", DENTS)
@@ -396,6 +401,9 @@ func hatch(tint: String, lid: String, size: Vector2, place: Transform3D) -> void
 	bolts(place * ShipKit.at(0, 0, 0.022), size, 0.03)
 	var inner := size - Vector2.ONE * 0.12
 	plate(lid, inner, place * ShipKit.at(0, 0, 0.022), 0.026)
+	if not handles:
+		bolts(place * ShipKit.at(0, 0, 0.048), inner, 0.05)
+		return
 	for y: float in [-1.0, 1.0]:
 		block("iron", Vector3(0.05, 0.1, 0.03), place * ShipKit.at(0.07 - size.x / 2.0, y * size.y * 0.28, 0.05), 0.42, 0.45)
 	var handle := place * ShipKit.at(size.x / 2.0 - 0.13, 0, 0.048)
@@ -548,6 +556,41 @@ func doorway(clear: Vector2, place: Transform3D, depth := 0.32, cut := 0.24, sil
 			bolt(place * Transform3D(Basis.IDENTITY if face > 0.0 else Basis(Vector3.UP, PI), Vector3(a.x, a.y, face * depth / 2.0)), 0.016)
 
 
+## The frame of a doorway with a sliding door, on the wall it's in: `place` is on the floor in
+## the middle of the opening, on the wall's face, with Z into the room. Its outside has cut
+## corners like doorway()'s, but the opening keeps its square ones, because the leaves fill it.
+## `lining` is how deep the opening's own sides are painted, into the wall.
+func door_frame(clear: Vector2, place: Transform3D, lining := 0.15, wide := 0.15, depth := 0.035) -> void:
+	const COLLAR := 0.08
+	var worn_by := wear
+	wear *= 1.15
+	_door_ring("gun", clear, wide + COLLAR, depth * 0.6, place)
+	_door_ring("door", clear, wide, depth, place)
+	for side: float in [-1.0, 1.0]:
+		plate("door", Vector2(lining, clear.y), place * Transform3D(Basis(Vector3.UP, -side * PI / 2.0), Vector3(side * (clear.x / 2.0 + 0.01), clear.y / 2.0, -lining / 2.0)), 0.01)
+		for y: float in [0.25, clear.y - 0.25]:
+			bolt(place * ShipKit.at(side * (clear.x + wide) / 2.0, y, depth), 0.014)
+	plate("door", Vector2(clear.x, lining), place * ShipKit.at(0, clear.y + 0.01, -lining / 2.0, Vector3(PI / 2.0, 0, 0)), 0.01)
+	wear = worn_by
+
+
+## Two posts and a lintel round an opening, in one piece each.
+func _door_ring(tint: String, clear: Vector2, wide: float, depth: float, place: Transform3D) -> void:
+	var cut := wide * 1.05
+	var on := place * ShipKit.at(0, 0, depth / 2.0)
+	var x := clear.x / 2.0
+	var post := PackedVector2Array([Vector2(x, 0), Vector2(x + wide, 0), Vector2(x + wide, clear.y + wide - cut),
+		Vector2(x + wide - cut / 2.0, clear.y + wide - cut / 2.0), Vector2(x, clear.y)])
+	prism(tint, post, depth, on)
+	var mirrored := PackedVector2Array()
+	for point in post:
+		mirrored.append(Vector2(-point.x, point.y))
+	mirrored.reverse()
+	prism(tint, mirrored, depth, on)
+	prism(tint, [Vector2(-x, clear.y), Vector2(x, clear.y), post[3], Vector2(x + wide - cut, clear.y + wide),
+		Vector2(cut - wide - x, clear.y + wide), mirrored[1]], depth, on)
+
+
 ## An I-beam from one point to another, `size` wide and high. It collides.
 func beam(from: Vector3, to: Vector3, size := Vector2(0.2, 0.28), tint := "gun") -> void:
 	const FLANGE := 0.03
@@ -617,13 +660,13 @@ func _floor_wall(area: Rect2, y: float) -> ShipKit.Wall:
 # --- Rails, pipes and cables ------------------------------------------------------------------------
 
 ## The look of something to hold, through `points`: yellow, with an iron knob on each end. Put it
-## round a GripRail, which is what hands and bodies meet.
-func grab_rail(points: PackedVector3Array, radius := 0.024) -> void:
+## round a GripRail, which is what hands and bodies meet, and which has caps of its own.
+func grab_rail(points: PackedVector3Array, radius := 0.024, knobs := true) -> void:
 	var worn_by := wear
 	wear *= 0.5  # It has to stay yellow.
 	tube("grip", radius, points, Transform3D.IDENTITY, false, 0.7, 0.0, 12)
 	wear = worn_by
-	for end in [points[0], points[-1]]:
+	for end in [points[0], points[-1]] if knobs else []:
 		_ball("iron", radius * 1.7, end)
 
 

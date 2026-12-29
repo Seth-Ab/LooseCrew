@@ -5,6 +5,8 @@
 [ext_resource type="Script" path="res://scripts/ship/v2/v2_rails.gd" id="3_rails"]
 [ext_resource type="Script" path="res://scripts/ship/v2/v2_doors.gd" id="4_doors"]
 [ext_resource type="Script" path="res://scripts/ship/v2/v2_view.gd" id="5_view"]
+[ext_resource type="Script" path="res://scripts/ship/v2/v2_lighting.gd" id="6_lighting"]
+[ext_resource type="Environment" path="res://assets/worn/worn_air.tres" id="7_air"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/suit.tscn" id="room_suit"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/airlock.tscn" id="room_airlock"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/breakers_bow.tscn" id="room_breakers_bow"]
@@ -44,18 +46,10 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/breakers_crew.tscn" id="room_breakers_crew"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/observation.tscn" id="room_observation"]
 
-[sub_resource type="Environment" id="Environment_ship"]
-background_mode = 1
-background_color = Color(0.02, 0.02, 0.04, 1)
-ambient_light_source = 2
-ambient_light_color = Color(0.68, 0.7, 0.76, 1)
-ambient_light_energy = 0.35
-tonemap_mode = 2
-
 [node name="JerryRigV2" type="Node3D"]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-environment = SubResource("Environment_ship")
+environment = ExtResource("7_air")
 
 [node name="Rooms" type="Node3D" parent="."]
 
@@ -195,6 +189,10 @@ rotation_degrees = Vector3(0, 90, 0)
 
 [node name="View" type="Node" parent="."]
 script = ExtResource("5_view")
+
+[node name="Lighting" type="Node" parent="." node_paths=PackedStringArray("environment")]
+script = ExtResource("6_lighting")
+environment = NodePath("../WorldEnvironment")
 
 [node name="ItemSpawns" type="Node3D" parent="."]
 

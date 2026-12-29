@@ -340,10 +340,18 @@ The work has six stages. A ticket is filed when its stage is about to start, and
 
 - [x] 3A: Worn paint and the new kit of parts ([how it looks and its limits](./SHIP_V2.md#the-kit-of-parts), #209).
 - [x] 3B: Draw only what's in view: doors that close, lights off in rooms out of sight (#210). The owner decided on 2026-12-29 how doors open, a mix: by themselves on the way through the ship and into its big shared rooms, by hand into cabins, stores and closets ([which is which](./SHIP_V2.md#doors)).
-- [ ] 3C: Finish one passage, with a breaker closet and a terminal as looks only. Measure its speed on a Windows PC and a Mac.
+- [x] 3C: Finish one passage, with a breaker closet and a terminal as looks only ([the port passage](./SHIP_V2.md#the-port-passage), #212). Its speed is measured on a Windows PC, and on a Mac in playtest 2.
 - [x] 3D: The new body with one head, Moss. Working hands stay exactly on their target ([how it works](./CHARACTER_TECH.md#the-species-body), #211). Only `--look=species:moss` shows it until 6B.
 
-**Playtest 2,** a short one: does it look like the pictures, and does it run well on both computers?
+**Playtest 2,** a short one: does it look like the pictures, and does it run well on both computers? Host with `godot --path . -- --host --world=jerry_rig_v2 --look=species:moss` and join with `godot --path . -- --join=ADDRESS --world=jerry_rig_v2 --look=species:moss`. The passage is on the port side of the main deck, from the bow to the engine room.
+
+- Beside `pass.jpg` and `term.jpg` in `docs/design/jerry-rig-v2/img/`: is this the ship from the pictures? Is it too dark, too brown or too dirty anywhere? Is the haze right, also in the rooms that are still gray?
+- Does the passage still feel wide enough, for two people passing each other too? Does anyone notice a shoulder, a hand or an item sinking into a rib, a slope or a pipe?
+- With gravity off (a switch on the hold's wall), is every rail and the ladder easy to see and to catch?
+- Does anyone try to use the terminal or the breakers, and do they see why they can't?
+- Can people read the names over the doors, and tell doors for hands from doors that open by themselves?
+- `tools/ship_shots.sh --world=jerry_rig_v2 --light=alarm --out=alarm` takes pictures of the red light. Is it alarming, and can people still see where they're going?
+- On the Mac, after `git pull`: `godot --headless --path . --import && tools/ship_shots.sh --world=jerry_rig_v2 --perf`. It opens a window for about half a minute and prints a line per view. Write the numbers into the [table](./SHIP_V2.md#the-port-passage). None of the first five should be over 8 ms. Then walk the length of the passage: does it stutter anywhere?
 
 **Stage 4: Move in.** One ticket per room, each bringing its working parts. The current ship stays playable the whole time.
 
