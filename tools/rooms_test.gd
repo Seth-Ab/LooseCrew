@@ -14,6 +14,15 @@ const BRIDGE_EYES: Array[Vector3] = [Vector3(0, 1.6, -7.6), Vector3(0, 1.6, -9),
 	Vector3(-0.94, 1.3, -11.15), Vector3(0.95, 1.3, -11.15), Vector3(0.4, 1.6, -11.75), Vector3(0, 5.1, -8.0),
 	Vector3(-1.67, 1.6, -11.56), Vector3(1.67, 1.6, -11.56)]
 
+## The space the rooms take up with their walls, which the outer hull keeps out of: main
+## and crew deck, the bridge, and the raised ceiling over the bridge ladder, which is
+## only as high as the plane its roof slopes down along.
+const CAVITIES: Array[Array] = [
+	[AABB(Vector3(-7.2, -0.55, -7.2), Vector3(14.4, 7.6, 19.4)), Plane()],
+	[AABB(Vector3(-5.2, -0.55, -14.4), Vector3(10.4, 4.1, 7.4)), Plane()],
+	[AABB(Vector3(-3.42, 3.4, -11.41), Vector3(6.84, 3.32, 4.31)), Plane(Vector3(3.42, 6.72, -8.705), Vector3(-3.42, 6.72, -8.705), Vector3(3.42, 3.4, -11.41))],
+]
+
 var _failures := 0
 
 
@@ -35,7 +44,7 @@ func _run() -> void:
 	await _check_stabilizer()
 	await _check_electrical()
 	await _check_upgrades()
-	await _check_plates()
+	await _check_hull()
 	await _check_lighting()
 	_check_palette("res://scripts")
 	if _failures == 0:
@@ -1182,33 +1191,128 @@ func _check_unseen_lights(ship: Node3D, lighting: Node, room_lights: Array[Node]
 	camera.free()
 
 
-## The hull's plates are only looks: one mesh with a surface per material, drawn
-## with the exterior, that doesn't collide, reach inside or change between launches.
-func _check_plates() -> void:
+## The outer hull: one mesh drawn with the exterior and one body, the same on every
+## launch, that keep out of the rooms. What's bolted on doesn't collide, the bare
+## mounts are clear, and each cowl clears its nozzle, whatever is fitted.
+func _check_hull() -> void:
 	var ship: Node3D = load("res://scenes/ship/jerry_rig.tscn").instantiate()
 	root.add_child(ship)
 	await process_frame
-	var plates: Node3D = ship.get_node("Exterior/Plates")
-	var mesh: MeshInstance3D = plates.get_node("Mesh")
-	_check(plates.find_children("*", "VisualInstance3D", true, false) == [mesh], "the plates aren't all in one mesh")
-	_check(mesh.mesh.get_surface_count() <= 3, "the plates have %d surfaces, not one per material" % mesh.mesh.get_surface_count())
-	_check(mesh.layers == 2, "the plates aren't on the exterior's visual layer")
-	_check(plates.find_children("*", "CollisionObject3D", true, false).is_empty(), "the plates collide")
-	var inside: Array[AABB] = []
-	for cavity: String in ["InteriorCavity", "BridgeCavity"]:
-		var box: CSGBox3D = ship.get_node("Exterior/Hull/" + cavity)
-		inside.append(AABB(box.position - box.size / 2.0, box.size))
-	var again: Node3D = plates.get_script().new()
+	var hull: Node3D = ship.get_node("Exterior/Hull")
+	var mesh: MeshInstance3D = hull.get_node("Mesh")
+	var body: StaticBody3D = hull.get_node("Body")
+	_check(hull.find_children("*", "VisualInstance3D", true, false) == [mesh], "the hull isn't all in one mesh")
+	_check(mesh.mesh.get_surface_count() <= 3, "the hull has %d surfaces, not one per material" % mesh.mesh.get_surface_count())
+	_check(mesh.layers == 2, "the hull isn't on the exterior's visual layer")
+	_check(hull.find_children("*", "CollisionObject3D", true, false) == [body], "the hull isn't one body")
+	_check(body.collision_layer == 1 and body.collision_mask == 0, "the hull's body isn't on just the ship's layer")
+	var solid: PackedVector3Array = (body.get_node("Shape").shape as ConcavePolygonShape3D).get_faces()
+
+	var again: Node3D = hull.get_script().new()
 	root.add_child(again)
 	var other: Mesh = (again.get_node("Mesh") as MeshInstance3D).mesh
+	_check(solid == (again.get_node("Body/Shape").shape as ConcavePolygonShape3D).get_faces(), "the hull's collision changes between launches")
+	var drawn := PackedVector3Array()
 	for surface in mesh.mesh.get_surface_count():
 		var arrays := mesh.mesh.surface_get_arrays(surface)
-		for at: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
-			_check(not inside.any(func(box: AABB) -> bool: return box.has_point(at)), "a plate reaches inside at %s" % at)
-		_check(arrays[Mesh.ARRAY_COLOR] == other.surface_get_arrays(surface)[Mesh.ARRAY_COLOR], "the plates change color between launches")
-	print("  hull: plates in %d surfaces, all outside" % mesh.mesh.get_surface_count())
+		_check(arrays == other.surface_get_arrays(surface), "the hull changes between launches")
+		_check(_bad_triangles(arrays) == 0, "the hull has triangles facing the wrong way")
+		for i: int in arrays[Mesh.ARRAY_INDEX]:
+			drawn.append(arrays[Mesh.ARRAY_VERTEX][i])
 	again.free()
+
+	for cavity: Array in CAVITIES:
+		for faces: PackedVector3Array in [drawn, solid]:
+			var at := _first_inside(faces, cavity[0], cavity[1])
+			_check(at == Vector3.INF, "the hull reaches inside at %s" % at)
+	var gun: Vector3 = hull.GUN_MOUNT
+	for mount: Array in [["dish", hull.DISH_MOUNT, hull.DISH_CLEAR], ["starboard gun", gun, hull.GUN_CLEAR],
+			["port gun", gun * Vector3(-1, 1, 1), hull.GUN_CLEAR]]:
+		var clear: float = mount[2]
+		var over := AABB(mount[1] + Vector3(-clear, 0.01, -clear), Vector3(2.0 * clear, 4.0, 2.0 * clear))
+		var under := AABB(mount[1] + Vector3(-clear, -0.05, -clear), Vector3(2.0 * clear, 0.06, 2.0 * clear))
+		_check(_first_inside(drawn, over) == Vector3.INF, "something stands on the %s's mount at %s" % [mount[0], _first_inside(drawn, over)])
+		_check(_first_inside(drawn, under) != Vector3.INF, "the %s has no mount" % mount[0])
+	await _check_hull_solid(ship, hull)
+	_check_cowls(ship, hull)
+	print("  hull: %d triangles, %d of them solid, outside every room" % [drawn.size() / 3, solid.size() / 3])
 	ship.free()
+
+
+## Rays from outside, and what they hit: the hull itself, straight through what's bolted on.
+func _check_hull_solid(ship: Node3D, hull: Node3D) -> void:
+	for i in 2:
+		await physics_frame
+	var half: PackedVector2Array = hull.section(0.0)
+	var wall := half[hull.WALL_TOP]
+	var roof := half[hull.ROOF_EDGE]
+	var hip := half[hull.HIP]
+	var shoulder := half[hull.SHOULDER]
+	var rail := (wall + roof) / 2.0 + Vector2(0.2, 0.0)
+	var rail_y := remap(rail.x, wall.x, roof.x, wall.y, roof.y)
+	var pipe_x := (hip.x + shoulder.x) / 2.0 + 0.22
+	var pipe_y := remap(pipe_x, hip.x, shoulder.x, hip.y, shoulder.y)
+	var space := ship.get_world_3d().direct_space_state
+	for side: float in [-1.0, 1.0]:
+		# What it goes through or hits, from, to, and where it must stop (or INF for nowhere).
+		for ray: Array in [
+			["the name", Vector3(side * 20, hull.NAME_Y, hull.NAME_Z), Vector3(0, hull.NAME_Y, hull.NAME_Z), Vector3(side * wall.x, hull.NAME_Y, hull.NAME_Z)],
+			["a roof rail", Vector3(side * rail.x, 20, 0), Vector3(side * rail.x, 0, 0), Vector3(side * rail.x, rail_y, 0)],
+			["a pipe", Vector3(side * pipe_x, 20, 4), Vector3(side * pipe_x, 3.1, 4), Vector3(side * pipe_x, pipe_y, 4)],
+			["a rib", Vector3(side * 4, 20, 7.55), Vector3(side * 4, 0, 7.55), Vector3(side * 4, roof.y, 7.55)],
+			["the aerial", Vector3(side * 20, 10.5, -2.8), Vector3(-side * 20, 10.5, -2.8), Vector3.INF],
+			["a gun mount", Vector3(side * hull.GUN_MOUNT.x, 20, hull.GUN_MOUNT.z), Vector3(side * hull.GUN_MOUNT.x, 0, hull.GUN_MOUNT.z),
+				hull.GUN_MOUNT * Vector3(side, 1, 1)],
+			["the bumper", Vector3(side * 3, -0.35, -30), Vector3(side * 3, -0.35, 0), Vector3(side * 3, -0.35, -16.3)],
+		]:
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(ray[1], ray[2], 1))
+			var at: Vector3 = hit.position if hit else Vector3.INF
+			_check(at == ray[3] or at.distance_to(ray[3]) < 0.01, "a ray at %s stops at %s, not %s" % [ray[0], at, ray[3]])
+
+
+## Every thruster's nozzle and plume, and the cap, stay inside their cowl.
+func _check_cowls(ship: Node3D, hull: Node3D) -> void:
+	var inner: float = hull.COWL_INSIDE * cos(PI / 8.0)  # To the middle of a side.
+	var types: Array = ship.get_node("Rooms/EngineRoom/Engines").bays[0].KINDS.keys() + [""]
+	var nozzles := ship.get_node("Exterior/SternNozzles").get_children()
+	_check(nozzles.size() == hull.NOZZLES.size(), "there isn't one cowl per nozzle")
+	for i in nozzles.size():
+		var nozzle: Node3D = nozzles[i]
+		var middle: Vector2 = hull.NOZZLES[i]
+		_check(middle.is_equal_approx(Vector2(nozzle.position.x, nozzle.position.y)), "cowl %d isn't round its nozzle" % (i + 1))
+		for type: String in types:
+			nozzle.show_state(type, type != "")
+			var widest := 0.0
+			for part: MeshInstance3D in nozzle.find_children("*", "MeshInstance3D", true, false):
+				var faces: PackedVector3Array = part.global_transform * part.mesh.get_faces()
+				for f in range(0, faces.size(), 3):
+					for at in Geometry3D.clip_polygon(faces.slice(f, f + 3), Plane(Vector3.BACK, hull.COWL_END)):
+						widest = maxf(widest, Vector2(at.x, at.y).distance_to(middle))
+			_check(widest < inner - 0.05, "the %s is %.2f m wide in cowl %d, which has %.2f m" % [
+				type + " thruster" if type else "cap", widest, i + 1, inner])
+
+
+## Where the first triangle that reaches into `box` does, or INF. `under` cuts the box
+## down to what's below that plane.
+func _first_inside(faces: PackedVector3Array, box: AABB, under := Plane()) -> Vector3:
+	var planes: Array[Plane] = [Plane(Vector3.RIGHT, box.end.x), Plane(Vector3.UP, box.end.y), Plane(Vector3.BACK, box.end.z),
+		Plane(Vector3.LEFT, -box.position.x), Plane(Vector3.DOWN, -box.position.y), Plane(Vector3.FORWARD, -box.position.z)]
+	if under != Plane():
+		planes.append(under)
+	for i in range(0, faces.size(), 3):
+		var a := faces[i]
+		var b := faces[i + 1]
+		var c := faces[i + 2]
+		if not AABB(a, Vector3.ZERO).expand(b).expand(c).grow(0.001).intersects(box):
+			continue
+		var left := PackedVector3Array([a, b, c])
+		for plane in planes:
+			left = Geometry3D.clip_polygon(left, plane)
+			if left.is_empty():
+				break
+		if not left.is_empty():
+			return left[0]
+	return Vector3.INF
 
 
 func _check_palette(dir: String) -> void:

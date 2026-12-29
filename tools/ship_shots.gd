@@ -1,5 +1,5 @@
 extends SceneTree
-## Hosts a session aboard the Jerry-Rig, puts a camera at each of the ship design's
+## Hosts a session aboard the Jerry-Rig, puts a camera at each of the design pages'
 ## viewpoints and saves an image of each, or measures how long a frame takes there.
 ## Run it with tools/ship_shots.sh, which sets the SHOTS_* variables. It doesn't use
 ## class names, because a -s script compiles before the autoloads exist.
@@ -35,17 +35,17 @@ const ROOMS := {
 	"crew3": [Vector3(2.0, 5.1, -3.4), Vector3(6.4, 4.35, -5.6)],
 }
 const ROOM_FOV := 68.0
-## Name: Vector2(degrees round the ship from the stern, degrees down from straight
-## up), the way the design page's outside camera turns.
+## Name: [degrees round the ship from the stern, degrees up, distance, what it looks at].
+## From VIEWS in docs/design/jerry-rig-exterior/view.js, but for the starboard side.
 const OUTSIDE := {
-	"out-port": Vector2(-115, 68),
-	"out-starboard": Vector2(115, 68),
-	"out-stern": Vector2(20, 72),
-	"out-above": Vector2(-150, 18),
+	"out-bow": [-138.7, 11.5, 41.0, Vector3(0, 3, -1.5)],
+	"out-side": [-90.0, 2.9, 46.0, Vector3(0, 3.4, -1.5)],
+	"out-starboard": [90.0, 2.9, 46.0, Vector3(0, 3.4, -1.5)],
+	"out-front": [-180.0, 3.4, 33.0, Vector3(0, 2.6, -6)],
+	"out-stern": [-35.5, 12.6, 42.0, Vector3(0, 3, 1.5)],
+	"out-above": [-126.1, 54.4, 46.0, Vector3(0, 3, -1.5)],
 }
-const OUTSIDE_FOV := 40.0
-const OUTSIDE_TARGET := Vector3(0, 2.8, 0)
-const OUTSIDE_DISTANCE := 41.0
+const OUTSIDE_FOV := 34.0
 const SETTLE_FRAMES := 40
 const PERF_VIEWS: Array[String] = ["engine", "corridor", "menu"]
 const PERF_WARM_UP_MS := 700
@@ -123,11 +123,10 @@ func _look(view: String) -> void:
 		_camera.fov = ROOM_FOV
 		_camera.look_at_from_position(ROOMS[view][0], ROOMS[view][1])
 	elif OUTSIDE.has(view):
-		var round_ship := deg_to_rad(OUTSIDE[view].x)
-		var down := deg_to_rad(OUTSIDE[view].y)
+		var from: Array = OUTSIDE[view]
+		var out := Vector3.BACK.rotated(Vector3.LEFT, deg_to_rad(from[1])).rotated(Vector3.UP, deg_to_rad(from[0]))
 		_camera.fov = OUTSIDE_FOV
-		_camera.look_at_from_position(OUTSIDE_TARGET + OUTSIDE_DISTANCE * Vector3(
-			sin(round_ship) * sin(down), cos(down), cos(round_ship) * sin(down)), OUTSIDE_TARGET)
+		_camera.look_at_from_position(from[3] + out * from[2], from[3])
 	else:
 		_camera.fov = root.get_node("Main/MenuCamera").fov
 		_camera.global_transform = root.get_node("Main/World/ExteriorView").global_transform
