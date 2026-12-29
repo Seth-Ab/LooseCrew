@@ -3,7 +3,7 @@ extends CosmeticModel
 ##
 ## It's a copy of how the ship looked at commit 4dbdb84, on day one, and not a view
 ## of the real one: it has its own shapes and numbers, and must never load
-## jerry_rig_exterior.tscn, hull_plates.gd or anything else that draws the ship.
+## jerry_rig_exterior.tscn, jerry_rig_hull.gd or anything else that draws the ship.
 ## Those will change as the ship does, and this mustn't.
 ##
 ## Everything on the ship is written in the ship's own meters (bow -Z, port -X), and

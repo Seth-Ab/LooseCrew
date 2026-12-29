@@ -30,7 +30,10 @@ const COLORS := {
 	"tape": Color("#cfd3d9"), "lamp": Color("#fff3df"),
 	"coffee": Color("#4b3a33"),  # Room items: what's in the pilot mug.
 	"window": Color("#ffe3b0"), "beacon": Color("#ff8a6b"),  # Seen from outside.
-	"hull": Color("#a9adb5"), "hull2": Color("#979ca6"), "hull3": Color("#b9bcc1"),
+	"hull": Color("#a9adb5"), "hull2": Color("#979ca6"), "hull3": Color("#b9bcc1"),  # The first hull, for its model.
+	# The hull's paint, by zone. Trim is bolted on: frames, cowls, bands and brackets.
+	"hull_main": Color("#6c7d88"), "hull_top": Color("#55646e"), "hull_dark": Color("#2b3238"),
+	"hull_trim": Color("#2b3238"), "hull_accent": Color("#cfd0c8"),
 	# These carry meaning. Never use them as decoration.
 	"door": Color("#d98c33"),  # A way through: doorways, the hatch.
 	"grip": Color("#f2b81a"),  # Something to hold: rails, ladders, handles.

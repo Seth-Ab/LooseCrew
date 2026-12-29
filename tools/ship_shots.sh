@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Pictures of the Jerry-Rig from the ship design's own viewpoints: every room, the
-# outside from both sides, the stern and above, and the menu's view. To compare
-# them with the design, open docs/design/jerry-rig (see its README) on the same
-# room, stage and light. It opens a window, so it needs a display.
+# Pictures of the Jerry-Rig from the design pages' own viewpoints: every room, the
+# outside from the bow, both sides, the front, the stern and above, and the menu's
+# view. To compare them with the design, open docs/design/jerry-rig (rooms) or
+# docs/design/jerry-rig-exterior (outside; its README has the owner's picks) on the
+# same view. It opens a window, so it needs a display.
 #
 #   tools/ship_shots.sh [--stage=day-one|fitted] [--light=ship|alarm]
 #                       [--views=bridge,corridor,...] [--out=DIR] [--perf]
@@ -24,7 +25,7 @@ for arg in "$@"; do
 		--views=*) SHOTS_VIEWS="${arg#*=}" ;;
 		--out=*) SHOTS_OUT="${arg#*=}" ;;
 		--perf) SHOTS_PERF=1 ;;
-		*) echo "Unknown option: $arg"; sed -n '7,8s/^# *//p' "$0"; exit 2 ;;
+		*) echo "Unknown option: $arg"; sed -n '8,9s/^# *//p' "$0"; exit 2 ;;
 	esac
 done
 FLAGS=(--engine-preset="$STAGE" --settings=)  # The default settings, not the player's.

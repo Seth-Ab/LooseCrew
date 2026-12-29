@@ -1,10 +1,10 @@
 # Jerry-Rig ship design
 
-Status: the kit of parts is built ([`ship_kit.gd`](../scripts/ship/ship_kit.gd), shown in `scenes/ship/kit_preview.tscn`) and each room has its own scene in `scenes/ship/rooms/`. The bridge ladder and the observation deck (without its fitted-out decor) are built too, every room is dressed and lit, and the hull is plated. The [upgrades](#where-upgrades-go) replace their empty mounts when they're fitted. The day-one ship has been [compared with the design page](#compared-with-the-design-page) view by view. How each part works in the game is in [PLAN.md](./PLAN.md) (M2 decisions). Tickets [#27](https://github.com/Seth-Ab/LooseCrew/issues/27) to [#50](https://github.com/Seth-Ab/LooseCrew/issues/50) build this design.
+Status: the kit of parts is built ([`ship_kit.gd`](../scripts/ship/ship_kit.gd), shown in `scenes/ship/kit_preview.tscn`) and each room has its own scene in `scenes/ship/rooms/`. The bridge ladder and the observation deck (without its fitted-out decor) are built too, every room is dressed and lit, and the outer hull is the [Tug](#outside). The [upgrades](#where-upgrades-go) replace their empty mounts when they're fitted. The day-one ship has been [compared with the design page](#compared-with-the-design-page) view by view. How each part works in the game is in [PLAN.md](./PLAN.md) (M2 decisions). Tickets [#27](https://github.com/Seth-Ab/LooseCrew/issues/27) to [#50](https://github.com/Seth-Ab/LooseCrew/issues/50) build this design.
 
 The Jerry-Rig is what you get when a crew can't afford a ship but can afford parts of several. **Many ships, one hull:** nothing matches and everything holds. It starts bare and working. Every upgrade has a marked empty mount from day one, so the crew can see what's missing, and the ship fills up as they earn it.
 
-The original is an interactive 3D page, the [Jerry-Rig ship design](https://claude.ai/artifact/72WFgDrHdHpiSunEm8nSAJ). A pinned copy with its source is in [design/jerry-rig/](./design/jerry-rig/README.md). Its coordinates are the game's, so exact positions come from there. It shows each view on **Day one** and **Fitted out**, in ship light and in an alarm.
+The original is an interactive 3D page, the [Jerry-Rig ship design](https://claude.ai/artifact/72WFgDrHdHpiSunEm8nSAJ). A pinned copy with its source is in [design/jerry-rig/](./design/jerry-rig/README.md). Its coordinates are the game's, so exact positions come from there. It shows each view on **Day one** and **Fitted out**, in ship light and in an alarm. The outside has since changed: it comes from a second page, the [Jerry-Rig exterior](https://claude.ai/artifact/JFEReKBHc1w58UMMNn9eai), pinned in [design/jerry-rig-exterior/](./design/jerry-rig-exterior/README.md) with the owner's picks.
 
 Three kinds of statement are mixed in the design, and this page marks them:
 
@@ -21,7 +21,7 @@ Rooms, doorways, rails and item spots stay where they are, with these exceptions
 - The **engine room** loses its engine block (done) and gains four thruster bays, a gas tank and the gravity stabilizer. Its stern handrail splits into three.
 - The handrail across the aft end of the crew hall becomes upright rails beside the new doorway.
 
-The outer hull keeps its shape. New parts are plates and trim on top of it, so nothing reaches into the rooms. This is built (`scripts/ship/hull_plates.gd`). The starboard pod's hull is still 10 m long, like the port one, so a bone collar makes up the difference to its 9.2 m of olive.
+The outer hull has a new shape, the Tug ([Outside](#outside)). It goes round the same rooms and reaches into none of them. This is built (`scripts/ship/jerry_rig_hull.gd`).
 
 ## The kit of parts
 
@@ -127,15 +127,28 @@ Room items also use brick, `#a5533f` (`Color(0.647, 0.325, 0.247)`). See [ROOM_I
 
 ### Outside
 
-- Most plates are gray. About one in eight is a donor color.
-- The name is eight salvaged letter plates and a strip of tape for the hyphen, all slightly crooked.
-- The engine pods come from different ships: teal and taped to port, olive and shorter to starboard.
+The owner picked the outside on the [exterior page](./design/jerry-rig-exterior/README.md): hull **Tug**, window **Wheelhouse**, paint **Faded slate**, name **Stencil**. The hull is built. The window ([#170](https://github.com/Seth-Ab/LooseCrew/issues/170)) and the worn paint and stencilled name ([#171](https://github.com/Seth-Ab/LooseCrew/issues/171)) come next. Until then it's painted plainly and keeps the old window and name.
+
+- The hull is short, tall and square-shouldered, with five frames showing on the outside. A blunt chin with two headlamps sits under the window, behind a bumper.
+- A gun blister swells out of each hip beside its artillery room, with a bare mount on top. The sensor dish's bare mount is on the spine, behind the aerial.
+- The engine pods are eight-sided, alike, and tucked under the shoulders. A pipe and two boxes run along each shoulder.
 - Yellow rails run along the roof, ready for work outside.
-- The four stern nozzles match the thrusters fitted inside. Empty bays are capped, and only running ones glow.
+- The four stern nozzles match the thrusters fitted inside, each in a cowl on the dark stern block. Empty bays are capped, and only running ones glow.
+- One flat color per zone, and these are for the hull only:
+
+| Zone | Hex | Godot | Use |
+| --- | --- | --- | --- |
+| Main | `#6c7d88` | `Color(0.424, 0.490, 0.533)` | Sides, pods, blisters |
+| Top | `#55646e` | `Color(0.333, 0.392, 0.431)` | Roof, slopes, spine, bow face |
+| Dark | `#2b3238` | `Color(0.169, 0.196, 0.220)` | Belly, stern |
+| Trim | `#2b3238` | `Color(0.169, 0.196, 0.220)` | Frames, cowls, bands, vents, brackets |
+| Accent | `#cfd0c8` | `Color(0.812, 0.816, 0.784)` | Bumper |
+
+- The name is still eight salvaged letter plates and a strip of tape for the hyphen, all slightly crooked, a little smaller so that it fits between two frames.
 
 ## Compared with the design page
 
-`tools/ship_shots.sh` takes a picture from each of the design page's own viewpoints, inside and out, in ship light or an alarm, on day one or fitted out. [#50](https://github.com/Seth-Ab/LooseCrew/issues/50) put all of them beside the page's views. Rooms, doorways, rails, props and plates line up. What still differs:
+`tools/ship_shots.sh` takes a picture from each of the design page's own viewpoints, inside and out, in ship light or an alarm, on day one or fitted out. [#50](https://github.com/Seth-Ab/LooseCrew/issues/50) put all of them beside the page's views. The outside is compared with the [exterior page](./design/jerry-rig-exterior/README.md) instead, on its own views. Rooms, doorways, rails, props and plates line up. What still differs:
 
 **On purpose:**
 
@@ -145,17 +158,19 @@ Room items also use brick, `#a5533f` (`Color(0.647, 0.325, 0.247)`). See [ROOM_I
 - **Props.** The utility room has a pot and a mug with a handle where the page has plain shapes. The shell racks have a guard bar. The bunks have a folded blanket, and the lockers have handles.
 - **An extra sign,** "Crew deck", hangs over the observation deck's doorway.
 - **The electrical room.** The page has the observation deck's open end there, with an upright rail on the engine room's starboard wall. The crew asked for the room instead (#97), so `tools/ship_shots.sh` has its own viewpoints for it.
-- **The engine pods** are eight-sided, like the hull shapes they cover, not round.
+- **The outside** has the exterior page's shape, with five changes. The two boxes on the spine are further aft, clear of the sensor dish's mount. The cowls are 14 cm wider inside, because a heavy thruster's nozzle touched them. The headlamps are higher, because the bumper hid them. The hull's aft end is closed round the stern block, where the page leaves a gap you can see through. The dish's mount, two steel feet, isn't on the page.
 - **Spinning rings and thruster guards cast no shadow.** A moving shadow made every light near it redraw each frame.
 - **The fuel pump** is flatter and 25 cm higher than on the page, where it sits on the engine room's starboard rail and narrows the way past the stabilizer.
 - **Call boxes and camera screens** have no model on the page. The game has a small bone box with a speaker, and a frame of four dark screens.
-- The differences listed under each room above: the bridge's and crew hall's open bays, the corridor's end signs, the cargo ladder's plate and slope, and the starboard pod's collar.
+- The differences listed under each room above: the bridge's and crew hall's open bays, the corridor's end signs, and the cargo ladder's plate and slope.
 
 **Still missing, because the thing itself isn't built:**
 
 | What the page shows | Comes with |
 | --- | --- |
 | Stars and a planet round the ship from outside (black for now, the menu's view too) | M3's travel, which drives the sky from `ShipState` |
+| The exterior page's window | [#170](https://github.com/Seth-Ab/LooseCrew/issues/170) |
+| Its worn paint and stencilled name | [#171](https://github.com/Seth-Ab/LooseCrew/issues/171) |
 | The spare coil on the utility shelf, and controls that work on the stabilizer | [#45](https://github.com/Seth-Ab/LooseCrew/issues/45) |
 | The guns, inside and out, and the sensor dish | [#47](https://github.com/Seth-Ab/LooseCrew/issues/47) |
 | Rugs, made beds, posters, plants and lights in the crew rooms, and the observation deck's rug and scope | [#48](https://github.com/Seth-Ab/LooseCrew/issues/48) |
@@ -219,7 +234,7 @@ Built so far: the models of the call boxes, their switchboard, the fuel cells, t
 
 | Where | Upgrade | Place | Milestone |
 | --- | --- | --- | --- |
-| Outside | Port gun (twin barrels) and starboard gun (single) | Gun mounts, capped on day one | M5 |
+| Outside | Port gun (twin barrels) and starboard gun (single) | Gun mounts, bare on day one | M5 |
 | Outside | Sensor dish (proposal) | Roof, behind the aerial | M4 |
 | Bridge | Call box switchboard | Aft wall, by the door | M4 |
 | Bridge | Skip panel ([#132](https://github.com/Seth-Ab/LooseCrew/issues/132)) | A guarded switch by each launch game | M4 |

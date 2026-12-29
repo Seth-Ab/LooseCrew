@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jerry-Rig exterior</title>
+<meta name="claude:search" content="A 3D design tool for the outside of the Jerry-Rig, the starter ship in the co-op spaceship game LooseCrew. Pick a hull shape, bridge window, paint, name lettering and amount of wear, and compare with the current ship. Look from every side, from the bridge, or through the hull at the rooms, which never change. Copy your picks as text. Also called a ship exterior concept, spaceship configurator or livery viewer.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=Michroma&family=Rubik:wght@500;700;900&family=Saira+Stencil+One&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e4e1d8,#212325);--ink:light-dark(#222426,#e9e6dd);--mute:light-dark(#55574f,#b3b1a8);--line:light-dark(#bdb9ad,#44474a);--soft:light-dark(#d3cfc3,#303336);--acc:light-dark(#8a3a25,#c9694c);--on:light-dark(#fff,#1b1310)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:3px;background:var(--soft);padding:8px 12px;font-weight:500;cursor:pointer}
+button:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#app{height:100%;display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,33vw,400px);grid-template-rows:minmax(0,1fr)}
+#stage{position:relative;overflow:hidden;background:#15171a;color:#f0ede4}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.row{position:absolute;left:0;right:0;display:flex;gap:6px;padding:12px;overflow-x:auto;scrollbar-width:none;pointer-events:none}
+.row button{flex:none;pointer-events:auto;background:#0d0f11cc;color:#f0ede4}
+.row button[aria-pressed=true]{background:#f0ede4;color:#17191b}
+#views{bottom:0}#o-paint,#o-name{grid-template-columns:1fr 1fr}@media(min-width:641px){#views{flex-wrap:wrap}}#versions{top:0}
+#msg{position:absolute;inset:45% 16px auto;text-align:center;margin:0}
+#panel{overflow-y:auto;border-left:1px solid var(--line);padding:18px 18px 28px}
+h1{font:700 34px/1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 6px}
+h2{font:700 21px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;margin:0 0 8px}
+p{margin:0 0 10px}
+section.g{border-top:1px solid var(--line);padding-top:14px;margin-top:16px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:6px;margin-bottom:8px}
+.opts button{padding:8px 4px;font-size:15px;line-height:1.15}
+.opts button[aria-pressed=true]{background:var(--acc);color:var(--on)}
+.opts i{display:flex;height:22px;margin-bottom:6px;border-radius:2px;overflow:hidden}.opts i b{flex:1}.opts i b:first-child{flex:2.4}
+#o-name button{font-size:17px;white-space:nowrap}
+.note{color:var(--mute);font-size:15px;min-height:4.4em}
+dl{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 14px;margin:0}
+dt{color:var(--mute)}dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}dd.old{color:var(--mute);font-weight:400}
+ul{margin:0;padding-left:1.1em;display:grid;gap:5px}
+#copy{width:100%;background:var(--ink);color:var(--bg);margin-top:18px}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0}
+@media(max-width:640px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:50% minmax(0,1fr)}#panel{border-left:0;border-top:1px solid var(--line)}.row{padding:8px}h1{font-size:28px}.note{min-height:0}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="view" tabindex="0" aria-label="3D view of the ship. Drag or use the arrow keys to turn it, scroll or pinch to zoom."></canvas>
+    <p id="msg">Loading the ship</p>
+    <div id="versions" class="row" role="group" aria-label="Version"></div>
+    <div id="views" class="row" role="group" aria-label="View"></div>
+  </div>
+  <div id="panel">
+    <h1>Jerry-Rig exterior</h1>
+    <p>An older, harder-working ship. The story is now told by worn paint, swapped plates and repairs, not by bright mismatched colors. The rooms inside are untouched.</p>
+    <section class="g"><h2>Hull shape</h2><div class="opts" id="o-shape"></div><p class="note" id="n-shape"></p></section>
+    <section class="g"><h2>Bridge window</h2><div class="opts" id="o-win"></div><p class="note" id="n-win"></p></section>
+    <section class="g"><h2>Paint</h2><div class="opts" id="o-paint"></div><p class="note" id="n-paint"></p></section>
+    <section class="g"><h2>Name on the side</h2><div class="opts" id="o-name"></div><p class="note" id="n-name"></p></section>
+    <section class="g"><h2><label for="wear">Wear</label></h2><input id="wear" type="range" min="0" max="100" step="5"></section>
+    <section class="g"><h2>Measured against today</h2><dl id="facts"></dl></section>
+    <section class="g"><h2>What stays the same</h2>
+      <ul><li>Every room, doorway, ladder and rail. The see-through views show the game's own layout inside the new hull.</li><li>The four stern nozzles, which still line up with the thruster bays.</li><li>A gun mount beside each artillery room, and yellow roof rails for work outside.</li></ul></section>
+    <section class="g"><h2>What would change inside</h2><p>Only the opening in the bridge's front wall. It gets wider and taller, and the wall stays where it is. The glass bulges outward, so the bridge loses no floor space. The handrail across the window stays.</p></section>
+    <button id="copy">Copy my picks</button>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="ship.js"></script>
+<script src="hull.js"></script>
+<script src="view.js"></script>
+</body>
+</html>
