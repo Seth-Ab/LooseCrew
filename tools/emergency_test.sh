@@ -157,16 +157,18 @@ console_views() {  # console_views < TEXTS: each different console text, in orde
 # apart. In between, its console shows the alarm with the air still at 100% and
 # no time left. --fail-recycler fires in step with the once-a-second samples, so
 # one often lands there on the client and not on the host. skip_failure_gap
-# drops that one sample, only if the sample before it is all normal and the one
-# after it is the same alarm with the time left. Anything else is still compared.
+# drops that one sample, only if the sample before it is all normal with the air
+# at 100% and the one after it is the same alarm with the time left. A normal
+# console may have more lines (the gas, say) between its status and the air: they
+# don't matter here. Anything else is still compared.
 skip_failure_gap() {  # skip_failure_gap < TEXTS
 	awk '
 		{ text[NR] = $0 }
 		END {
-			normal = "SHIP STATUS | ALL SYSTEMS NORMAL | CABIN AIR 100%"
+			normal = "^SHIP STATUS [|] ALL SYSTEMS NORMAL [|] (.* [|] )?CABIN AIR 100%$"
 			alarm = "SHIP STATUS | ALARM: OXYGEN RECYCLER FAILED | LOCATION: ENGINE ROOM | FAULT: CARTRIDGE SPENT | CABIN AIR "
 			for (i = 1; i <= NR; i++) {
-				if (!skipped && text[i] == alarm "100%" && text[i - 1] == normal \
+				if (!skipped && text[i] == alarm "100%" && text[i - 1] ~ normal \
 						&& index(text[i + 1], alarm) == 1 && text[i + 1] ~ /[0-9]%  [0-9]+:[0-9][0-9] LEFT$/) {
 					skipped = 1
 					continue
