@@ -1,6 +1,6 @@
 extends SceneTree
 ## The players of tools/chart_test.sh, one per ROLE: "host", "client" and "late", and
-## "looks", which checks every screen and page without a session. The client plots with real
+## "looks", which checks every screen, map and page without a session. The client plots with real
 ## key events, and with mouse movement through Player._mouse_moved() (a headless mouse can't
 ## be captured). They wait for each other with the bots' words (Player._bot_tell()), not
 ## for fixed times.
@@ -23,6 +23,7 @@ var _player: Node3D
 var _chart: Node3D
 var _ship: Node
 var _board: Node
+var _smallest := INF
 
 
 func _initialize() -> void:
@@ -95,10 +96,10 @@ func _looks() -> void:
 				var what := "the chart from %s at zoom %d, line on %s" % [from, zoom, to]
 				_check_fits(what)
 				_check(("Add: %s" % map.place_name(to)) in text if to else "No " in text, "%s says: %s" % [what, text])
+				_check_map(what)
+				_check_line(what, from, to)
 				if zoom == 0:
-					for id: String in map.places():
-						_check(_chart.screen.written.any(func(entry: Array) -> bool: return entry[0] == map.place_name(id)),
-							"%s doesn't name %s" % [what, id])
+					_check(_chart.projection.names().size() == map.places().size(), "%s names only %s" % [what, _chart.projection.names()])
 		_chart._zoom.value = 0
 		# Every course from there, parked, with the engines off, dry, and on the way.
 		for to: String in map.places():
@@ -119,6 +120,7 @@ func _looks() -> void:
 					screens += 1
 					var what := "the course %s, %s" % [">".join(route), way]
 					_check_fits(what)
+					_check_map(what)
 					var wanted: Array = {"parked": ["Whole trip", "%d" % map.parsecs(route)], "off": ["Engines off"],
 						"dry": ["Out of gas"], "going": ["What's left", "On the way"]}[way]
 					for i in range(1, route.size()):
@@ -138,9 +140,11 @@ func _looks() -> void:
 		var text := await _drawn()
 		_check(text.begins_with("ALARM") and text.count("failed") == failures and not "Heading" in text, "%d alarms show as: %s" % [failures, text])
 		_check_fits("%d alarms" % failures)
+	_check(not _chart.projection.visible, "the map is still there in an alarm")
 	_check(_chart.add_problem() == "not during an alarm" and _chart.undo_problem() == "not during an alarm", "the course can change in an alarm")
 	await _pages(map)
 	print("CHECK %d screens, courses of up to %d legs" % [screens, most])
+	print("  names on the map at least %.1f degrees tall from the wing" % _smallest)
 
 
 ## A heading from here that's far from every place.
@@ -203,11 +207,58 @@ func _check_fits(what: String) -> void:
 			_check(not entry[1].grow(-4.0).intersects(other[1].grow(-4.0)), "%s: '%s' is over '%s'" % [what, entry[0], other[0]])
 
 
+## The map as someone at the wing sees it, worked out from what's drawn and not from how
+## ChartProjection lays it out: no name is over another, a place or the sun, and each is
+## tall enough to read.
+func _check_map(what: String) -> void:
+	var map: Node3D = _chart.projection
+	_check(map.visible, "%s: there's no map" % what)
+	var eyes := AT_WING + Vector3.UP * 1.6
+	var view := Transform3D(Basis.looking_at(map.global_position - eyes), eyes).affine_inverse()
+	var boxes := {}
+	for id: String in map.names():
+		var label: Label3D = map._labels[id]
+		var box := _seen(view * label.global_transform, label.get_aabb())
+		_smallest = minf(_smallest, rad_to_deg(atan(box.size.y)))
+		_check(rad_to_deg(atan(box.size.y)) > 1.4, "%s: %s is only %.2f degrees tall" % [what, id, rad_to_deg(atan(box.size.y))])
+		for other: String in boxes:
+			_check(not box.intersects(boxes[other]), "%s: the name of %s is over that of %s" % [what, id, other])
+		boxes[id] = box
+	for id: String in map.names():
+		var round_: Vector3 = Vector3.ONE * map._radius(id) * 0.8
+		var place := _seen(view * map.global_transform, AABB(map._place(id) - round_, round_ * 2.0))
+		for other: String in boxes:
+			_check(not place.intersects(boxes[other]), "%s: the name of %s is over %s" % [what, other, id])
+
+
+## Where a box is in a view, by the tangents of the angles from its middle.
+func _seen(to_view: Transform3D, box: AABB) -> Rect2:
+	var seen := Rect2()
+	for i in 8:
+		var at := to_view * box.get_endpoint(i)
+		var spot := Vector2(at.x, at.y) / -at.z
+		seen = Rect2(spot, Vector2.ZERO) if i == 0 else seen.expand(spot)
+	return seen
+
+
+## The line on the map runs along the heading, from the foot of the last place, and ends at
+## the foot of the one it meets.
+func _check_line(what: String, from: String, to: String) -> void:
+	var map: Node3D = _chart.projection
+	var way: Vector2 = map.line[1] - map.line[0]
+	_check(map.line[0].distance_to(map.foot_of(from)) < 0.001, "%s: the line doesn't start at %s" % [what, from])
+	# The plane is as much narrower than TubeScreen's map across as along.
+	_check(way.length() > 0.02 and absf(angle_difference(Vector2.UP.angle_to(way), deg_to_rad(_chart.heading()))) < deg_to_rad(0.6),
+		"%s: the line goes to %.1f, not %d" % [what, rad_to_deg(Vector2.UP.angle_to(way)), _chart.heading()])
+	if to:
+		_check(map.line[1].distance_to(map.foot_of(to)) < 0.001, "%s: the line doesn't end at %s" % [what, to])
+
+
 # --- The players ------------------------------------------------------------------------
 
 func _host() -> void:
 	_board.host_take("recycler")
-	await _told("compared")
+	await _until(_player._bot_told.bind("compared"), "\"compared\", which comes after all of the plotting", LIMIT_S * 2.0)
 	_check(_course() == "berth>lantern>depot", "the host has the client's course: %s" % _course())
 	print("CHECK start the late joiner")
 	await _until(func() -> bool: return _player._bot_all_told("same", 2), "both to have the same chart")
@@ -305,6 +356,7 @@ func _late() -> void:
 	await _until(func() -> bool: return _chart.course.size() > 1, "the course")
 	_check(_chart.heading() == 197 and _chart._zoom.value == 1, "the late joiner's wheels and zoom: %s" % _chart.describe())
 	await _shows("Whole trip | 10 | 30 | 11")
+	await _shows("The job goes to Halfway Depot")  # The job can come after the course.
 	_state()
 	_tell("same")
 	await _watch_engines()
@@ -386,11 +438,12 @@ func _watch_engines() -> void:
 	_tell("on")
 
 
-## The ship moves along the course on this peer's chart, over both legs.
+## The ship moves along the course on this peer's chart and map, over both legs.
 func _moving() -> void:
 	await _shows("On the way")
 	var last := -1.0
 	var steps := 0
+	var from: Vector3 = _chart.projection.ship_at
 	while _ship.is_travelling() and steps < 20:
 		var now: float = _chart._shown.covered
 		_check(now >= last - 0.3, "the ship went back on the chart, from %.2f to %.2f" % [last, now])
@@ -398,6 +451,7 @@ func _moving() -> void:
 		last = now
 		await process_frame
 	_check(steps >= 20, "the ship moved only %d times on the chart" % steps)
+	_check(_chart.projection.visible and _chart.projection.ship_at.distance_to(from) > 0.02, "the ship is still at %s on the map" % from)
 	await _until(func() -> bool: return _ship.is_travelling() and _chart._shown.legs[0].done, "the first leg to be done")
 	await _shows("done")
 	_tell("moving")
@@ -424,7 +478,7 @@ func _course() -> String:
 
 ## Everything on this peer's chart and page, for the script to compare.
 func _state() -> void:
-	print("STATE %s | %s" % [_chart.screen.text().replace("\n", " "), _player._bot_named("CodeBook1").text()])
+	print("STATE %s | %s | %s" % [_chart.screen.text().replace("\n", " "), _chart.projection.describe(), _player._bot_named("CodeBook1").text()])
 
 
 func _final() -> void:
@@ -447,9 +501,19 @@ func _stands() -> bool:
 	return _player._bot_arrived()
 
 
+## Now and then something turned or moved the bot after it looked, and it then never aimed
+## at the target. So it looks again once a second.
 func _aim(from: Vector3, target: Node3D) -> void:
 	_player._bot_look_from(from, target)
-	await _until(func() -> bool: return _stands() and _player.interact_target() == target, "to aim at %s" % target.name)
+	var looked := [Time.get_ticks_msec()]
+	await _until(func() -> bool:
+		if _stands() and _player.interact_target() == target:
+			return true
+		if Time.get_ticks_msec() - looked[0] > 1000:
+			looked[0] = Time.get_ticks_msec()
+			print("CHECK looks at %s again: stands %s at %s, aims at %s" % [target.name, _stands(), _player.global_position, _player.interact_target()])
+			_player._bot_look_from(from, target)
+		return false, "to aim at %s" % target.name)
 
 
 func _e(down: bool) -> void:
@@ -473,11 +537,11 @@ func _check(ok: bool, what: String) -> void:
 		print("  FAILED: %s" % what)
 
 
-func _until(true_when: Callable, what: String) -> void:
-	var deadline := Time.get_ticks_msec() + LIMIT_S * 1000.0
+func _until(true_when: Callable, what: String, limit_s := LIMIT_S) -> void:
+	var deadline := Time.get_ticks_msec() + limit_s * 1000.0
 	while not true_when.call():
 		if Time.get_ticks_msec() > deadline:
-			_check(false, "waited %.0f s for %s" % [LIMIT_S, what])
+			_check(false, "waited %.0f s for %s" % [limit_s, what])
 			_finish()
 			await create_timer(60.0).timeout  # quit() comes first.
 		await process_frame

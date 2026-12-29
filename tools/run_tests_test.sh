@@ -65,6 +65,7 @@ same "a contract" "$(picks assets/contracts/soup.tres)" "chart contract cosmetic
 same "the shop" "$(picks scripts/systems/shop.gd)" "contract first_contract payout rooms save shop travel"
 same "the star chart" "$(picks scripts/ship/star_chart.gd)" "chart contract first_contract payout rooms save shop travel"
 same "the console's screen" "$(picks scripts/ship/console_screen.gd)" "chart contract emergency rooms travel"
+same "the chart's projection" "$(picks scripts/ship/chart_projection.gdshader)" "chart contract emergency rooms travel"
 same "the engines" "$(picks scripts/ship/engine_view.gd)" "cosmetics emergency engine $SHIP rooms save shop travel upgrades"
 same "the stabilizer" "$(picks scenes/ship/gravity_stabilizer.tscn)" "emergency gravity $SHIP rooms save travel upgrades"
 same "the air" "$(picks scripts/ship/life_support.gd)" "chart contract controls emergency first_contract grab movement payout rinse rooms save travel"
