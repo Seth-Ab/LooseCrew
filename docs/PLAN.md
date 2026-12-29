@@ -269,6 +269,17 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 
 **Playtest:** the contract takes about 10–15 minutes, and each of the three outcomes is reachable and makes sense to players.
 
+**First playtest, 2026-12-28** (two players, from hosting to a bought fuel cell). It isn't M3's final one: saving, the start screen, the lobby and voice are still to come.
+
+- The recycler job by the short route took 12 minutes, 7 of them from leaving to getting paid. The crew rinsed both cartridges, and the cabin fell to 18% air.
+- Taking the job, plotting, flying, handing in the docket and the shop all went well.
+- The star chart looks small and cramped: a 3D projection replaces its map (#181). The console's frame and the desk's middle are now the cream of the other screens (#180).
+- Holding E at the rinse pump is dull: it becomes a game of timing (#182).
+- Big rocks should damage the ship (M4, #183). Later, the crew wants places to visit outside the ship, where it delivers, refuels and shops (#184, to decide).
+- Not tried: a second job, so paying for gas on a trip, running dry and the tow, and the first contract's other two endings.
+
+Still to ask:
+
 - Give nobody instructions about the engines. Do new players work out hose, then lever? Do they expect the lever to need turning on after connecting a hose?
 - Do the hoses get in the way in zero-g, or look wrong when their holder is on the far side of the tank?
 - Do players find the settings on Esc? Is the text comfortable at 100%, and do the mouse sensitivity and field of view go far enough both ways?
