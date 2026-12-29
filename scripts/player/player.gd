@@ -228,6 +228,7 @@ var bot := false
 ##             joiner, for tools/emergency_test.sh).
 ##   "look":   changes its suit color, then asks for a look for the host's
 ##             player, which must be ignored (client, for tools/look_test.sh).
+##   "look-host": quits at 13 s (host, for tools/look_test.sh).
 ##   "bridge": stays on the bridge, then quits (host, for
 ##             tools/emergency_test.sh).
 ##   "gravity": turns gravity off, then on again, then quits (host, for
@@ -1757,6 +1758,10 @@ func _bot_steps() -> Array:
 			return [
 				[3.0, func() -> void: request_look(CrewLook.mine.merged({"suit_color": "navy"}, true))],
 				[3.5, func() -> void: find(get_tree(), 1)._submit_look.rpc_id(1, {"name": "Hacked"})],
+			]
+		"look-host":
+			return [
+				[13.0, func() -> void: get_tree().quit()],
 			]
 		"gravity":
 			return [
