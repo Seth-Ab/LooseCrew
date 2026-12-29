@@ -29,6 +29,7 @@ var _parts := {
 	"hall_rib": [func(k: WornKit) -> void: k.hall_rib(WornKit.Hall.new(2.5, 2.7, 0.55), 1.0), AABB(Vector3(-1.32, -0.07, 0.85), Vector3(2.64, 2.84, 0.3)), 7],
 	"rib": [func(k: WornKit) -> void: k.rib(_wall(3, 2.5), 1.0, 2.5, Vector2(0.2, 0.14)), AABB(Vector3(0.9, 0, 0), Vector3(0.2, 2.5, 0.14)), 1],
 	"doorway": [func(k: WornKit) -> void: k.doorway(Vector2(1, 2), Transform3D.IDENTITY), AABB(Vector3(-0.72, -0.19, -0.18), Vector3(1.44, 2.44, 0.36)), 0],
+	"door_frame": [func(k: WornKit) -> void: k.door_frame(Vector2(1, 2), Transform3D.IDENTITY), AABB(Vector3(-0.73, 0, -0.15), Vector3(1.46, 2.23, 0.2)), 0],
 	"beam": [func(k: WornKit) -> void: k.beam(Vector3(0, 2, 0), Vector3(3, 2, 0)), AABB(Vector3(0, 1.86, -0.1), Vector3(3, 0.28, 0.2)), 1],
 	"deck": [func(k: WornKit) -> void: k.deck(Rect2(-1, -2, 2, 4)), AABB(Vector3(-1, -0.051, -2), Vector3(2, 0.066, 4)), 0],
 	"grating": [func(k: WornKit) -> void: k.grating(Rect2(-1, -2, 2, 4)), AABB(Vector3(-1, -0.051, -2), Vector3(2, 0.062, 4)), 0],
@@ -130,7 +131,7 @@ func _check_meanings() -> void:
 		_parts[part][0].call(kit)
 		var node := kit.build()
 		for tint: String in ["door", "grip"]:
-			var wanted: bool = part == "doorway" if tint == "door" else part in ["grab_rail", "railing"]
+			var wanted: bool = part in ["doorway", "door_frame"] if tint == "door" else part in ["grab_rail", "railing"]
 			var found := false
 			for surface in node.mesh.get_surface_count():
 				for color: Color in node.mesh.surface_get_arrays(surface)[Mesh.ARRAY_COLOR]:

@@ -1,6 +1,6 @@
 # Jerry-Rig v2: the layout
 
-Status: chosen on 2026-12-29. Both decks stand in the game as plain gray blocks, as a second ship: `godot --path . -- --host --world=jerry_rig_v2`. Only the doors and the two gravity switches work aboard. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The ship in the game today is in [SHIP.md](./SHIP.md).
+Status: chosen on 2026-12-29. Both decks stand in the game as a second ship, `godot --path . -- --host --world=jerry_rig_v2`: [the port passage and its breaker closet](#the-port-passage) are finished, and the rest is plain gray blocks. Only the doors and the two gravity switches work aboard. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The ship in the game today is in [SHIP.md](./SHIP.md).
 
 The pictures are on the [Jerry-Rig v2 page](https://claude.ai/artifact/Ehf7UJHF5HQpbgxG69Xkkp), with a pinned copy in [design/jerry-rig-v2/](./design/jerry-rig-v2/README.md). **Where a picture and this page differ, this page wins:** the pictures were made first, and [some of their rooms didn't fit](#where-this-differs-from-the-pictures).
 
@@ -33,7 +33,7 @@ The passages of the main deck's loop meet in openings 3 m high with no frame and
 
 - **A door never closes on anything:** a player, a loose item, a hose, the hook's line or a hand in the doorway keeps it open, and if something gets in while it closes, it opens again.
 - **Two leaves slide into the walls beside the doorway,** so none swings into a room, and the opening keeps its full width. `layout.py` checks that there's wall enough for them, and that no two doors slide into the same piece.
-- **Plain for now:** pale for the ones worked by hand, gray for the others. The new kit of parts dresses them later (3A, 3C and stage 4).
+- **Pale for the ones worked by hand, gray for the others.** Those beside a finished room are in worn paint: a handle on the pale ones, a striped edge on the gray ones. The rest are plain until stage 4 gets to their rooms.
 - **Which is which** is `BY_HAND` in [`layout.py`](./design/jerry-rig-v2/layout.py): the rooms whose doors are worked by hand.
 
 Closed doors also hide what's behind them: each player's computer draws only the rooms their camera can see into, and turns on only the lamps that shine there ([`v2_view.gd`](../scripts/ship/v2/v2_view.gd)). It works that out from the layout and the doors, so a moved wall or doorway needs nothing more.
@@ -244,7 +244,7 @@ Built by [`v2_rails.gd`](../scripts/ship/v2/v2_rails.gd) from the layout and the
 
 ## The kit of parts
 
-Every room of the new ship is dressed with the parts in [`worn_kit.gd`](../scripts/ship/worn_kit.gd), in old, chipped paint. Run `godot --path . scenes/ship/worn_preview.tscn` to see each of them, and a piece of passage as big as the one in [`pass.jpg`](./design/jerry-rig-v2/img/pass.jpg). Nothing aboard uses them yet: 3C dresses the first passage.
+Every room of the new ship is dressed with the parts in [`worn_kit.gd`](../scripts/ship/worn_kit.gd), in old, chipped paint. Run `godot --path . scenes/ship/worn_preview.tscn` to see each of them, and a piece of passage as big as the one in [`pass.jpg`](./design/jerry-rig-v2/img/pass.jpg). [The port passage](#the-port-passage) is the first room built with them.
 
 **The look**
 
@@ -259,7 +259,7 @@ Every room of the new ship is dressed with the parts in [`worn_kit.gd`](../scrip
 
 | What | Limit | Why |
 | --- | --- | --- |
-| Plates and what's on them | 12 cm off the wall at most | They don't collide, so nobody may notice sinking into them |
+| Plates and what's on them | 12 cm off the wall at most. On a slope or in a corner, 12 cm into a player who is as close as the walls let them | They don't collide, so nobody may notice sinking into them |
 | Ribs | Collide when they're deeper than 10 cm | Shallower ones are only looks, so they don't narrow a passage |
 | A hall rib's foot, a doorway's sill | 4 cm and 3 cm high, no collision | Nothing to trip over |
 | Surfaces of one kit | 3: paint, decals, lamps | Each is one draw call for the whole room |
@@ -267,7 +267,32 @@ Every room of the new ship is dressed with the parts in [`worn_kit.gd`](../scrip
 | Lamps | Give no light by themselves | A room has a few lights of its own, because each costs time |
 | Grab rails | Only the look | The `GripRail` under it is what hands meet |
 
-The preview's passage is 2.5 m wide and 2.7 m high, like the picture's. The ship's side passages are 1.7 m wide and 3 m high, so ribs as deep as the picture's (20 cm) would leave 1.3 m between them. 3C has to pick shallower ones.
+The preview's passage is 2.5 m wide and 2.7 m high, like the picture's. The ship's side passages are 1.7 m wide and 3 m high, so ribs as deep as the picture's (20 cm) would leave 1.3 m between them. The port passage has shallower ones.
+
+## The port passage
+
+The port passage on the main deck, its breaker closet and its maintenance terminal are the first piece at final quality (3C, #212). They show how [`pass.jpg`](./design/jerry-rig-v2/img/pass.jpg) and [`term.jpg`](./design/jerry-rig-v2/img/term.jpg) turn out in a passage 1.7 m wide, and stage 4 follows them.
+
+- **Nothing moved.** The gray walls and blocks are still what's solid, only not drawn. So the way through, the rails and the doorways are the same as before, and the dressing collides with nothing.
+- **Ribs are 8 cm deep,** and the slopes along the floor and over the inner wall take 26 cm off the corners. There's no slope behind the ladder, beside doorways or at the terminal. The upper corner on the outer side has three pipes instead.
+- **Flat where hands go:** the wall behind the rail and behind the ladder.
+- **Light:** five warm lamps along the ceiling, and two that are dead. The terminal glows amber and the closet is a cold green. The haze is thinner than in the kit's preview, because this passage is 25 m long.
+- **In an alarm** the lamps go dim and red ones come on, as soon as any system in the `ship_systems` group is down. There are none aboard yet. `tools/ship_shots.sh --world=jerry_rig_v2 --light=alarm` puts one there for a picture.
+- **The terminal and the breakers are only looks** until stage 5, and look it: a shutter over the keys says KEYS LOCKED, and the breakers are behind grilles with a padlock.
+- **The hold's name is on its door too,** because that doorway is so high that the sign over it is up behind the ceiling rail.
+
+**How long a view takes to draw,** at 1600×900, from `tools/ship_shots.sh --world=jerry_rig_v2 --perf`. A frame at 60 fps has 16.7 ms for everything.
+
+| View | Windows PC (RTX 3060), gray blocks | Windows PC, finished | Mac |
+| --- | --- | --- | --- |
+| `pass`, past the closet's open door | 0.99 ms | 2.03 ms | after playtest 2 |
+| `term`, the terminal | 0.80 ms | 1.80 ms | after playtest 2 |
+| `closet`, inside it | 0.80 ms | 1.83 ms | after playtest 2 |
+| `passage-fore`, down its length to the bow | 0.81 ms | 1.70 ms | after playtest 2 |
+| `passage-aft`, down its length to the stern | 0.90 ms | 1.90 ms | after playtest 2 |
+| **At most** | | **3 ms** | **8 ms** |
+
+8 ms is half a frame, which leaves the other half for the crew, their items and the bigger rooms of stage 4.
 
 ## Where this differs from the pictures
 

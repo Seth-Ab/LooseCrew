@@ -39,6 +39,26 @@ const ROOMS := {
 	"crew3": [Vector3(2.0, 5.1, -3.4), Vector3(6.4, 4.35, -5.6)],
 }
 const ROOM_FOV := 68.0
+## The same for the Jerry-Rig v2, with a field of view, and where a crewmate stands if
+## --crew asks for one: their feet, and how far they're turned (degrees). "pass" and "term"
+## are the concept pictures' viewpoints (docs/design/jerry-rig-v2/img/), and "term" is
+## mirrored, because this passage has its terminal on the other side.
+const V2 := {
+	"pass": [Vector3(-4.04, 1.6, 4.4), Vector3(-5.38, 1.2, 0.75), 66.3, Vector3(-4.72, 0, -3.3), 180.0],
+	"term": [Vector3(-3.97, 1.62, -5.05), Vector3(-5.4, 1.1, -6.72), 51.5, Vector3(-4.75, 0, -7.05), 62.0],
+	"closet": [Vector3(-5.95, 1.6, 1.95), Vector3(-8.0, 1.15, 0.75), 68.0, Vector3(-7.6, 0, 1.0), 180.0],
+	"passage-fore": [Vector3(-4.65, 1.6, 9.9), Vector3(-4.65, 1.4, -10), 68.0, Vector3(-4.8, 0, 5.4), 0.0],
+	"passage-aft": [Vector3(-4.65, 1.6, -13.3), Vector3(-4.65, 1.4, 6), 68.0, Vector3(-4.5, 0, -6.8), 180.0],
+	"ladder": [Vector3(-4.0, 1.6, -6.7), Vector3(-5.3, 2.0, -8.7), 68.0, Vector3(-4.6, 0, -10.0), 0.0],
+	"passage-doors": [Vector3(-3.98, 1.6, 7.2), Vector3(-5.5, 1.35, 3.6), 68.0, Vector3(-4.7, 0, 1.0), 0.0],
+	"passage-inner": [Vector3(-5.2, 1.6, 4.4), Vector3(-3.8, 1.75, 1.6), 68.0, Vector3(-4.7, 0, -0.5), 0.0],
+	# Plain blocks still.
+	"fore": [Vector3(-4.65, 1.6, -15.2), Vector3(3, 1.4, -15), 68.0, Vector3(0, 0, -15), 0.0],
+	"hold": [Vector3(-2.6, 1.6, 9.8), Vector3(0.8, 2.2, -3), 68.0, Vector3(0, 0, 2), 0.0],
+	"engine": [Vector3(-5.2, 1.6, 13.6), Vector3(1.5, 2.6, 21), 68.0, Vector3(-3, 0, 17), 0.0],
+	"mess": [Vector3(0, 5.1, -9.8), Vector3(-1.2, 4.7, -15), 68.0, Vector3(-1, 3.5, -13), 0.0],
+	"gallery": [Vector3(-4.65, 5.1, -6.2), Vector3(-3.6, 4.2, 6), 68.0, Vector3(-4.7, 3.5, 1), 0.0],
+}
 ## Name: [degrees round the ship from the stern, degrees up, distance, what it looks at].
 ## From VIEWS in docs/design/jerry-rig-exterior/view.js, but for the starboard side.
 const OUTSIDE := {
@@ -53,6 +73,9 @@ const OUTSIDE := {
 const OUTSIDE_FOV := 34.0
 const SETTLE_FRAMES := 40
 const PERF_VIEWS: Array[String] = ["engine", "corridor", "menu"]
+const V2_PERF_VIEWS: Array[String] = ["pass", "term", "closet", "passage-fore", "passage-aft", "hold", "engine"]
+## Doors that open by themselves are open in these pictures, and the closet's is in all.
+const V2_OPEN: Array[Array] = [["port", "breakers_port"]]
 const PERF_WARM_UP_MS := 700
 const PERF_MS := 3000
 ## macOS won't show more than 120 frames a second, even without vsync. So the view is
@@ -69,12 +92,14 @@ var _perf := OS.get_environment("SHOTS_PERF") == "1"
 var _started_ms := 0
 var _frames := 0
 var _copies: Array[Camera3D] = []
+var _v2 := OS.get_environment("SHOTS_WORLD") == "jerry_rig_v2"
+var _crew: Node3D
 
 
 func _initialize() -> void:
-	var known: Array = ROOMS.keys() + OUTSIDE.keys() + ["menu"]
+	var known: Array = V2.keys() if _v2 else ROOMS.keys() + OUTSIDE.keys() + ["menu"]
 	var wanted := OS.get_environment("SHOTS_VIEWS")
-	for view: String in wanted.split(",") if wanted else (PERF_VIEWS if _perf else known):
+	for view: String in wanted.split(",") if wanted else ((V2_PERF_VIEWS if _v2 else PERF_VIEWS) if _perf else known):
 		if not known.has(view):
 			printerr("Unknown view '%s'. Known: %s" % [view, ", ".join(known)])
 			quit(1)
@@ -83,7 +108,7 @@ func _initialize() -> void:
 	change_scene_to_file("res://scenes/main.tscn")
 
 
-func _process(_delta: float) -> bool:
+func _process(delta: float) -> bool:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_frame += 1
 	if _views.is_empty():
@@ -100,8 +125,13 @@ func _process(_delta: float) -> bool:
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 			Engine.max_fps = 0
 			_add_copies()
+		if _v2:
+			_set_up_v2()
 		if _alarm:
-			get_first_node_in_group("ship_systems").host_fail()
+			if _v2:
+				_add_failed_system()
+			else:
+				get_first_node_in_group("ship_systems").host_fail()
 			_wait = 90
 	for layer: CanvasLayer in root.find_children("*", "CanvasLayer", true, false):
 		layer.process_mode = Node.PROCESS_MODE_DISABLED  # The HUD shows itself each frame.
@@ -110,6 +140,8 @@ func _process(_delta: float) -> bool:
 		label.transparency = 1.0
 	for player: Node3D in root.get_node("Main/Players").get_children():
 		player.visible = false
+	if _crew:
+		_crew.tick(delta, "stand")
 	if _wait > 0:
 		_wait -= 1
 		return false
@@ -123,8 +155,40 @@ func _process(_delta: float) -> bool:
 	return false
 
 
+## The new ship has no systems yet, so for its red light one that's down is put aboard.
+func _add_failed_system() -> void:
+	var script := GDScript.new()
+	script.source_code = "extends Node\nvar system_name := \"Test\"\nvar compartment := \"\"\nvar fault := \"\"\nfunc is_failed() -> bool:\n\treturn true\n"
+	script.reload()
+	var system := Node.new()
+	system.set_script(script)
+	system.add_to_group("ship_systems")
+	root.get_node("Main/World").add_child(system)
+
+
+func _set_up_v2() -> void:
+	var doors := root.get_node("Main/World/Doors")
+	for pair: Array in V2_OPEN:
+		doors.host_set(doors.number_of(pair[0], pair[1]), true)
+	_wait = 40
+	var species := OS.get_environment("SHOTS_CREW")
+	if species:
+		_crew = load("res://scripts/player/crew_body.gd").new()
+		_crew.set_look(load("res://scripts/player/crew_look.gd").sanitize({"number": 7, "name": "Moss", "suit_color": "olive", "trim_color": "white", "species": species}))
+		_crew.pivot = Vector3(0, 1.6, 0)
+		_crew.floats = false
+		root.add_child(_crew)
+
+
 func _look(view: String) -> void:
-	if ROOMS.has(view):
+	if _v2:
+		var from: Array = V2[view]
+		_camera.fov = from[2]
+		_camera.look_at_from_position(from[0], from[1])
+		if _crew:
+			_crew.position = from[3]
+			_crew.rotation.y = deg_to_rad(from[4])
+	elif ROOMS.has(view):
 		_camera.fov = ROOM_FOV
 		_camera.look_at_from_position(ROOMS[view][0], ROOMS[view][1])
 	elif OUTSIDE.has(view):
@@ -162,9 +226,10 @@ func _measured() -> bool:
 	_frames += 1
 	if ms < PERF_WARM_UP_MS + PERF_MS:
 		return false
-	print("PERF %-14s %.2f ms a view, %d draw calls" % [_views[_next],
+	print("PERF %-14s %.2f ms a view, %d draw calls, %d triangles" % [_views[_next],
 		float(ms - PERF_WARM_UP_MS) / _frames / (PERF_COPIES + 1),
-		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME) / (PERF_COPIES + 1)])
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME) / (PERF_COPIES + 1),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / (PERF_COPIES + 1)])
 	return true
 
 

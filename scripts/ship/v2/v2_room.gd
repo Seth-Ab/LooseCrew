@@ -14,6 +14,9 @@ extends Node3D
 ##
 ## Everything solid is made of convex blocks, so nothing ends up inside a hollow wall.
 ## Positions are the ship's, so a room's scene goes at the ship's origin.
+##
+## A finished room has a script of its own that extends WornRoom. Its walls are the same solid
+## blocks, which nobody sees any more, so dressing it never changes where people get to.
 
 ## Floors and ceilings are this thick, and walls go this far into them.
 const SLAB := 0.25
@@ -53,8 +56,9 @@ func _ready() -> void:
 	_floor_and_ceiling()
 	for i in _outline.size():
 		_wall(i)
-	for door in V2Layout.doorways(room):
-		_door_signs(door)
+	if not is_dressed():
+		for door in V2Layout.doorways(room):
+			_door_signs(door)
 	for guard: Dictionary in V2Layout.data.railing.guards:
 		if guard.room == room:
 			_railing(Vector2(guard.x, guard.z0), Vector2(guard.x, guard.z1))
@@ -62,7 +66,15 @@ func _ready() -> void:
 		_pit()
 	if room in V2Layout.data.blister.rooms:
 		_blister()
-	add_child(_kit.build("Shell"))
+	var shell: GeometryInstance3D = _kit.build("Shell")
+	if is_dressed():  # It still keeps the light of other rooms out.
+		shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	add_child(shell)
+
+
+## Whether the room's own script draws its walls, floor, ceiling, frames and signs.
+func is_dressed() -> bool:
+	return false
 
 
 # --- For V2Rails ------------------------------------------------------------------------

@@ -221,6 +221,7 @@ static func build_parts() -> Node3D:
 	_backing(kit, 13.6, 15.5, HIGH)
 	kit.rib(ShipKit.wall(AABB(Vector3(10.9, 0, 0), Vector3(1.1, HIGH, 3)), "fore"), 0.3, HIGH)
 	kit.doorway(Vector2(1.2, 2.1), ShipKit.at(12.8, 0, 0.1))
+	kit.door_frame(Vector2(0.36, 1.6), ShipKit.at(11.6, 0, 0.0))
 	kit.beam(Vector3(10.9, 2.6, 0.6), Vector3(15.5, 2.6, 0.6))
 	kit.hall_rib(WornKit.Hall.new(1.5, 2.2, 0.4, Vector3(14.55, 0, 0.3)), 0.0, Vector2(0.18, 0.14))
 
