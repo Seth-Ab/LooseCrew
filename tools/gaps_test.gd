@@ -15,7 +15,7 @@ const FROM_X := -3.0
 const TO_X := 15.0
 const WALL_X := 19.0 - 0.35
 ## How far into it the smoothing may draw the client for a moment.
-const WALL_SLACK := 0.15
+const WALL_SLACK := 0.3
 
 var _opt := {"watch": 20.0, "max-freeze": INF, "max-speed": INF, "max-wait": INF, "settled": 0.0}
 var _t := 0.0

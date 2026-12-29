@@ -7,9 +7,11 @@
 #   gaps  Nothing comes for 0.3 s out of every 0.75 s. The client must not freeze and
 #         jump, or be carried on into the wall. A lap takes 5.5 s, so over three of them a
 #         gap comes just as the client gets to the wall.
-#   slow  3% of packets are lost, and for 4 s the link carries less than what's sent: it
-#         holds back 1 s of it and drops the rest. The session must last, the reliable
-#         requests must come, and all must be back to normal 7 s later.
+#   slow  3% of packets are lost, and for 4 s the link carries less than what's sent, so
+#         packets come up to 3 s late. The session must last, the reliable requests must
+#         come, and all must be back to normal 8 s later. (It holds packets back rather
+#         than drop them, because a request that's lost a few times in a row can take ENet
+#         over 10 s.)
 # Pass --latency=MS to run both with simulated delay as well.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -38,8 +40,8 @@ session() {  # session NAME PORT LIMITS LINK...: exits with the watcher's status
 }
 session gaps "$PORT" "watch=20,max-freeze=0.1,max-speed=13,max-wait=1.5" --delay=5 --cut=300 --every=750 &
 GAPS_PID=$!
-session slow "$((PORT + 2))" "watch=26,settled=16,max-freeze=0.1,max-speed=13,max-wait=1.5" \
-	--delay=20 --loss=3 --rate=8000 --queue=8000 --slow-from=5 --slow-until=9 &
+session slow "$((PORT + 2))" "watch=27,settled=17,max-freeze=0.1,max-speed=13,max-wait=1.5" \
+	--delay=20 --loss=3 --rate=8000 --queue=60000 --slow-from=5 --slow-until=9 &
 SLOW_PID=$!
 STATUS=0
 wait "$GAPS_PID" || STATUS=1
