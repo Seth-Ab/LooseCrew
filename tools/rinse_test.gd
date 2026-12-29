@@ -180,6 +180,8 @@ func _two() -> void:
 	_check(_player.hud_state().hint == "Hold E: hold the hose steady for whoever pumps", "the hose says: %s" % _player.hud_state().hint)
 	await _steady()
 	_check(_player.hud_state().charge < 0.0, "a charge bar for holding the hose")
+	_check(_player.hud_state().hint == "Holding the hose steady: the green is wider (rinsed 1 of 10)", "the held hose says: %s" % _player.hud_state().hint)
+	_check(not _spare()._label.visible, "the cartridge's label covers the gauge")
 	_tell("holding")
 	await _told("wide")
 	_key("interact", false)

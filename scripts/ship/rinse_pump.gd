@@ -125,16 +125,21 @@ func _result(_to: int) -> int:
 
 
 func _action_hint() -> String:
-	var cartridge := _dirty()
-	if cartridge == null:
+	if _dirty() == null:
 		var cradle := ItemSocket.find(get_tree(), CRADLE)
 		return "The cartridge is clean" if cradle and cradle.shown_occupant() else "Rinse pump: put a spent cartridge under the tap first"
-	var rinsed := "(rinsed %d of %d)" % [cartridge.rinsed, RecyclerCartridge.RINSES]
+	var rinsed := rinsed_text()
 	if not _mine:
 		return "E: take the pump's handle %s" % rinsed
 	if is_recovering():
 		return "%s %s" % ["Good stroke" if _good else "Wasted: wait for the green", rinsed]
 	return "E: push when the needle is in the green %s" % rinsed
+
+
+## How far the cartridge in the cradle is, or "" without a spent one.
+func rinsed_text() -> String:
+	var cartridge := _dirty()
+	return "(rinsed %d of %d)" % [cartridge.rinsed, RecyclerCartridge.RINSES] if cartridge else ""
 
 
 ## The spent cartridge in the cradle, or null.

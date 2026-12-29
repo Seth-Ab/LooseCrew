@@ -203,7 +203,7 @@ func _repair(crate: Node) -> void:
 	# The pump does nothing without a spent cartridge.
 	await _aim(AT_CRADLE, _pump)
 	_check(_player.hud_state().hint.begins_with("Rinse pump: put a spent"), "the pump says: %s" % _player.hud_state().hint)
-	_pump._rpc_ask.rpc_id(1, 1, 1, 0)
+	_pump._rpc_push.rpc_id(1, 800, true, 0)
 	var spare: Node = _named("Cartridge2")
 	await _aim(AT_SHELF, spare)
 	await _tap()
@@ -219,7 +219,8 @@ func _repair(crate: Node) -> void:
 	_tell("your turn")
 	await _until(func() -> bool: return not spare.spent, "a clean spare")
 	var took := (Time.get_ticks_msec() - from) / 1000.0
-	_check(took > 29.0, "rinsing took only %.1f s" % took)
+	# 10 good strokes, each with the handle's way back up but the last.
+	_check(took > 16.0, "rinsing took only %.1f s" % took)
 	await _told("rinsed")
 	await _aim_in(AT_CRADLE, cradle, "Cartridge2")
 	await _tap()
@@ -344,15 +345,22 @@ func _open(crate: Node) -> void:
 	await _until(func() -> bool: return _player.hud_state().hint == "E: take the customer's cartridge out", "a crate to take it from")
 
 
+## Takes the handle and pushes in the green until the cartridge has had `count` good strokes
+## more. tools/rinse_test.sh covers the timing itself. A push that came late, on a busy
+## computer, is wasted and made again.
 func _pump_strokes(count: int, cartridge: Node) -> void:
 	await _aim(AT_CRADLE, _pump)
-	for i in count:
-		var was: int = cartridge.rinsed
-		_check(_player.hud_state().hint == "Hold E: pump (rinsed %d of 10)" % was, "the pump says: %s" % _player.hud_state().hint)
-		_e(true)
-		await _until(func() -> bool: return cartridge.rinsed != was or not cartridge.spent, "stroke %d" % i)
-		_e(false)
-		await _until(func() -> bool: return _pump.holder == 0, "to let go of the pump")
+	var goal: int = cartridge.rinsed + count
+	await _until(func() -> bool: return _pump.holder == 0, "a free pump")
+	_check(_player.hud_state().hint == "E: take the pump's handle (rinsed %d of 10)" % cartridge.rinsed, "the pump says: %s" % _player.hud_state().hint)
+	await _tap()
+	while cartridge.spent and cartridge.rinsed < goal:
+		await _until(func() -> bool: return not _pump.is_recovering() and _pump.is_green(_pump.needle(), false), "the needle in the green")
+		await _tap()
+		await _until(func() -> bool: return _pump._heard == _pump._pushes, "the host's answer to a push")
+	_player._bot_teleport(_player.global_position + Vector3(0, 0, 2))
+	await _until(func() -> bool: return _pump.holder == 0, "to let go of the pump")
+	await _aim(AT_CRADLE, _pump)
 
 
 ## Fits what's in the hand into the recycler.

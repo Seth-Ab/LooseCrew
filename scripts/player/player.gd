@@ -97,6 +97,9 @@ extends CharacterBody3D
 ##                (HandControl). Hold E on a dial or a number wheel and move the
 ##                mouse to turn it (TurnControl): the view stays still meanwhile.
 ##                Letting go of E, moving away, an alarm or a blackout ends it.
+##   Rinse pump:  tap E to take the handle, then tap E while the needle is in
+##                the green (RinsePump). Looking away lets go. Hold E on its
+##                hose to keep it steady for a crewmate.
 ##   Air tanks:   E with a tank in hand (and nothing targeted) puts it on your
 ##                back, dropping the one you wore. E with empty hands (and
 ##                nothing targeted) takes the worn tank back into your hand.

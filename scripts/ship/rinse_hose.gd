@@ -27,7 +27,7 @@ func _result(_to: int) -> int:
 
 func _action_hint() -> String:
 	if hand() != 0:
-		return "Holding the hose steady: the green is wider"
+		return "Holding the hose steady: the green is wider %s" % _pump.rinsed_text()
 	return "Hold E: hold the hose steady for whoever pumps"
 
 
