@@ -2589,7 +2589,8 @@ func _bot_steps() -> Array:
 					func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)],
 				["the terminal to take the docket", _bot_can_hand_in, _interact],
 				["the ship to be parked there", func() -> bool: return ship.phase == ShipState.Phase.PARKED and ship.place == "beacon", to_lever],
-				["a tow on offer", at_lever.bind("Hold E: call a tow to Berth 9"), press],
+				["a tow on offer, for some of the pay", func() -> bool:
+					return _bot_aims_at(lever) and hud_state().hint.begins_with("Hold E: call a tow to Berth 9 for "), press],
 				["the second tow", func() -> bool: return ship.place == "berth", func() -> void: let_go.call(); _bot_tell("home")],
 			]
 		"travel-dry-late":
