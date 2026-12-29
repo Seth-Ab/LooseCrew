@@ -258,7 +258,7 @@ func _check_line(what: String, from: String, to: String) -> void:
 
 func _host() -> void:
 	_board.host_take("recycler")
-	await _told("compared")
+	await _until(_player._bot_told.bind("compared"), "\"compared\", which comes after all of the plotting", LIMIT_S * 2.0)
 	_check(_course() == "berth>lantern>depot", "the host has the client's course: %s" % _course())
 	print("CHECK start the late joiner")
 	await _until(func() -> bool: return _player._bot_all_told("same", 2), "both to have the same chart")
@@ -356,6 +356,7 @@ func _late() -> void:
 	await _until(func() -> bool: return _chart.course.size() > 1, "the course")
 	_check(_chart.heading() == 197 and _chart._zoom.value == 1, "the late joiner's wheels and zoom: %s" % _chart.describe())
 	await _shows("Whole trip | 10 | 30 | 11")
+	await _shows("The job goes to Halfway Depot")  # The job can come after the course.
 	_state()
 	_tell("same")
 	await _watch_engines()
@@ -500,9 +501,19 @@ func _stands() -> bool:
 	return _player._bot_arrived()
 
 
+## Now and then something turned or moved the bot after it looked, and it then never aimed
+## at the target. So it looks again once a second.
 func _aim(from: Vector3, target: Node3D) -> void:
 	_player._bot_look_from(from, target)
-	await _until(func() -> bool: return _stands() and _player.interact_target() == target, "to aim at %s" % target.name)
+	var looked := [Time.get_ticks_msec()]
+	await _until(func() -> bool:
+		if _stands() and _player.interact_target() == target:
+			return true
+		if Time.get_ticks_msec() - looked[0] > 1000:
+			looked[0] = Time.get_ticks_msec()
+			print("CHECK looks at %s again: stands %s at %s, aims at %s" % [target.name, _stands(), _player.global_position, _player.interact_target()])
+			_player._bot_look_from(from, target)
+		return false, "to aim at %s" % target.name)
 
 
 func _e(down: bool) -> void:
@@ -526,11 +537,11 @@ func _check(ok: bool, what: String) -> void:
 		print("  FAILED: %s" % what)
 
 
-func _until(true_when: Callable, what: String) -> void:
-	var deadline := Time.get_ticks_msec() + LIMIT_S * 1000.0
+func _until(true_when: Callable, what: String, limit_s := LIMIT_S) -> void:
+	var deadline := Time.get_ticks_msec() + limit_s * 1000.0
 	while not true_when.call():
 		if Time.get_ticks_msec() > deadline:
-			_check(false, "waited %.0f s for %s" % [LIMIT_S, what])
+			_check(false, "waited %.0f s for %s" % [limit_s, what])
 			_finish()
 			await create_timer(60.0).timeout  # quit() comes first.
 		await process_frame
