@@ -64,7 +64,7 @@ same "the new ship's kit" "$(picks scripts/ship/worn_kit.gd assets/worn/worn_pai
 same "a room item" "$(picks assets/cosmetics/pilot_mug.tres)" "cosmetics rooms"
 same "a contract" "$(picks assets/contracts/soup.tres)" "chart contract cosmetics first_contract payout rooms save shop travel v2_job"
 same "the shop" "$(picks scripts/systems/shop.gd)" "contract first_contract payout rooms save shop travel v2_job"
-same "the star chart" "$(picks scripts/ship/star_chart.gd)" "chart contract doors first_contract movement:v2,v2_routes payout rooms save shop travel v2 v2_job"
+same "the star chart" "$(picks scripts/ship/star_chart.gd)" "chart contract doors first_contract lift movement:v2,v2_routes payout rooms save shop travel v2 v2_job"
 same "the console's screen" "$(picks scripts/ship/console_screen.gd)" "chart contract emergency emergency_v2 rooms travel v2_job"
 same "the chart's projection" "$(picks scripts/ship/chart_projection.gdshader)" "chart contract emergency emergency_v2 rooms travel v2_job"
 same "the engines" "$(picks scripts/ship/engine_view.gd)" "cosmetics doors emergency emergency_v2 engine engine_v2 movement:v2,v2_routes,${SHIP#movement:} rooms save shop travel upgrades v2 v2_job"
@@ -83,9 +83,9 @@ for file in project.godot scripts/main.gd scripts/network/crew_id.gd scripts/sys
 	scripts/ship/something_new.gd something_new.txt tools/new_test.sh; do
 	same "$file" "$(picks "$file")" "$EVERYTHING"
 done
-same "the Jerry-Rig v2's rails" "$(picks scripts/ship/v2/v2_rails.gd)" "doors emergency_v2 engine_v2 gravity movement:v2,v2_routes push rooms v2 v2_job"
-same "a room of the Jerry-Rig v2" "$(picks scenes/ship/v2/hold.tscn)" "doors emergency_v2 engine_v2 gravity movement:v2,v2_routes push rooms v2 v2_job"
-same "the Jerry-Rig v2's measurements" "$(picks assets/ship/jerry_rig_v2.json)" "doors emergency_v2 engine_v2 gravity movement:v2,v2_routes push rooms v2 v2_job"
+same "the Jerry-Rig v2's rails" "$(picks scripts/ship/v2/v2_rails.gd)" "doors emergency_v2 engine_v2 gravity lift movement:v2,v2_routes push rooms v2 v2_job"
+same "a room of the Jerry-Rig v2" "$(picks scenes/ship/v2/hold.tscn)" "doors emergency_v2 engine_v2 gravity lift movement:v2,v2_routes push rooms v2 v2_job"
+same "the Jerry-Rig v2's measurements" "$(picks assets/ship/jerry_rig_v2.json)" "doors emergency_v2 engine_v2 gravity lift movement:v2,v2_routes push rooms v2 v2_job"
 same "several rows, and docs" "$(picks docs/PLAN.md assets/cosmetics/pilot_mug.tres scripts/ship/turn_key.gd)" "chart controls cosmetics first_contract rinse rinse_v2 rooms"
 same "parts of movement from two rows" "$(picks scripts/ship/artillery_room.gd scripts/ship/control_panel.gd)" "controls cosmetics $SHIP,test_room rooms smoke"
 same "all of movement after some" "$(picks scripts/ship/artillery_room.gd scripts/ship/grip_rail.gd | tr ' ' '\n' | grep movement)" "movement"
