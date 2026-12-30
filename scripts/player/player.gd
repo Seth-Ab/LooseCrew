@@ -2166,6 +2166,7 @@ func _bot_steps() -> Array:
 				[15.2, func() -> void: _bot_upgrade("fit", "call_box")],
 				[15.4, func() -> void: _bot_upgrade("remove", "fuel_cell_2")],
 				[15.6, func() -> void: _bot_upgrade("remove", "battery")],
+				[16.0, func() -> void: EngineSystem.find(get_tree()).host_fit_thruster("standard")],
 				[20.0, func() -> void: get_tree().quit()],
 			]
 		# Also for tools/contract_test.sh, with recycler, goats, beacon and seeds on
