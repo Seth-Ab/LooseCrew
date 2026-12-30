@@ -608,14 +608,16 @@ A platform 3.2 × 3.2 m in the aft half of the hold, the layout's `lift`, that g
 
 The outside is built in code by `scripts/ship/v2/v2_hull.gd`, in `scenes/ship/jerry_rig_v2_exterior.tscn`, from the layout's `hull` stations, its nose and the rooms' windows. After [`v2hero.jpg`](./design/jerry-rig-v2/img/v2hero.jpg) and the other outside pictures:
 
-- **A closed skin in big plates,** with riveted frames round it, round the rooms and in none of them. At the engine room's two stern corners it stands a little past the layout's shape, because the floor there does.
-- **The nose** has the same flat panes as inside, so the pilots' pit shows through, with a heavy frame and a hood where the hull goes on.
-- **A pod on each side** round the gun's blister, with a bare ring shut by a plate until there's a gun. The dish's mount on the fore hump is bare too (#47).
-- **Four cowls** round the nozzles at the drive bays. They burn as the engines do, like today's ship's.
-- **The airlock's round door** is on the port side, lit windows are where the cabins and the mess have theirs, and the name is painted low on both sides.
-- **The belly doors** under the hold are two leaves. [The cargo lift](#the-cargo-lift) opens them with `show_open(0..1)`, which draws them and moves what's solid with them. A skirt past each end keeps anything from getting by.
-- **The paint is data.** Bone and oxide is `BONE_AND_OXIDE`, a color for each part, and `repaint()` takes others. The worn paint's shader is today's ship's.
-- **Paint is for sale** in the shop, to a ship that has a `HullPaint` (only this one). Each paint is a `ShopItem` of kind `paint` in `assets/shop/`. A bought paint stays the crew's, and going back to one is free wherever the ship is parked. Rails, the orange rings and the marks keep their color in every paint.
+- **Separate 3D armor plates over a closed skin,** following `skin_x()` and `_skin_y()` in staggered rows 1 to 2.5 m long across the sides, roof, bow chin and belly. Plates have varied heights (1.5 to 3.8 cm), varied seam widths, subtle tone variation, deliberate gray repair clusters and a few teal plates, and are trimmed tightly round the windows, ribs, gun pods, airlock, humps, roof radiators and belly doors. The skin underneath stays sealed and is what collides; plates and fittings don't collide. Its shader (`v2_hull_paint.gdshader`) adds edge wear, metallic chips along plate borders, rust streaks down from seams and vents, stern exhaust soot, the two slanted bow stripes and the painted name.
+- **Fittings and roof work:** four heavy stepped frames with double rows of rivets round the hull, louvred roof radiator bays with hazard borders, rows of slatted vents, bolted hatches with recessed handles, pairs of small round ports, yellow roof rails, side grab bars, navigation lamps, twin manoeuvring thruster pods, dark rounded-end side housings with louvres, smooth three-pipe runs in clamp brackets above the name, and twin landing skids with a ventral keel spine under the belly.
+- **The nose** has clear, low-haze flat panes with thin cylindrical struts, a curved red visor hood with a trim lip, a prow lamp cluster at the tip and pairs of round chin headlamps so the bridge interior shows through cleanly.
+- **Gun pods and blisters:** smooth 32-sided teardrop pods round the gun rooms' blisters, each with a bolted accent ring, a domed glass blister behind a metal cage and twin ribbed barrels sticking out (kept strictly outside the gun rooms' own glass).
+- **Dish, antennas and fins:** a tilted 32-sided parabolic dish with a three-leg tripod and feed horn on the fore hump, twin cross-piece aerial masts with red beacons on the aft hump, and swept stern fins with longitudinal ribs, an accent leading/tip edge and port-red / starboard-green tip lamps.
+- **Nozzles and plumes (`v2_stern_nozzle.gd`):** four 36-sided smooth cowls round 36-sided metallic exhaust bells with 24 external cooling ribs, reinforcing hoops and a dark soot-stained throat that glows warm orange-to-white inside when running, with long soft orange exhaust plumes and a white-hot inner core. Empty bays show shuttered caps. Each nozzle syncs with `EngineView`'s state on load and on every change.
+- **The airlock's round door** is on the port side, heavy bevelled eight-sided windows with cross bars and warm/cool interior light are placed dynamically from the rooms' `windows`, and `JERRY-RIG` is painted across the lower side plates.
+- **The belly doors** under the hold are two leaves in a striped, hinged hatch surround. [The cargo lift](#the-cargo-lift) opens them with `show_open(0..1)`, which draws them and moves what's solid with them. A skirt past each end keeps anything from getting by.
+- **The paint is data.** Bone and oxide is `BONE_AND_OXIDE`, a color for each part, and `repaint()` takes others. Yellow is kept strictly to the roof rails, the airlock ring and hazard strips.
+- **Paint is for sale** in the shop, to a ship that has a `HullPaint` (only this one). Each paint is a `ShopItem` of kind `paint` in `assets/shop/`. A bought paint stays the crew's, and going back to one is free wherever the ship is parked. Rails, the airlock ring and hazard marks keep their color in every paint.
 
 | Paint | Price | Sold at |
 |---|---|---|
@@ -627,7 +629,9 @@ The outside is built in code by `scripts/ship/v2/v2_hull.gd`, in `scenes/ship/je
 | Night haul | 300 cr | yard |
 
 Slate has tarnished brass where the concept picture has yellow, because yellow is for rails. `tools/ship_shots.sh --world=jerry_rig_v2 --views=out-hero --paint=ID` shows one.
-- **It's only outside:** its own sun and fill light the exterior's visual layer, the rooms' lamps don't reach it, and the haze inside doesn't either. `ExteriorView` frames it for the menu.
+- **Light, space and outside culling:** a warm shadow-casting sun from bow-port-above and a weak cool rim fill light only visual layer 2 (`EXTERIOR_LAYER`), where a procedural starfield, a dark banded gas giant and a few small bow asteroids sit so they never show from inside. While the camera is outside the ship, `v2_hull.gd` hides enclosed interior rooms (keeping the bridge visible through the glass nose) and the cargo lift's below-hull bay and guide posts while the belly doors are shut. `ExteriorView` frames the hero angle for the menu.
+
+**How long a view takes to draw,** at 1600×900 with all four engines fitted (`tools/ship_shots.sh --world=jerry_rig_v2 --stage=fitted --perf --views=out-hero,out-stern`, Windows PC RTX 3060, at most 3 ms): `out-hero` 1.14 ms, `out-stern` 1.08 ms (~0.38 s hull build time at startup).
 
 `tools/v2_test_rooms.gd -- --hull` checks that it's in no room, that every line from outside to a place in a room meets it, and that the doors open and shut.
 
