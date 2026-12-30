@@ -3002,6 +3002,14 @@ func _bot_teleport(at: Vector3) -> void:
 	velocity = Vector3.ZERO
 
 
+## Where the eyes are with the body where it is now. The camera itself may still be drawn a
+## few cm off, on its way from the tick before (_smooth_view()), and an aim worked out from
+## there ends up beside a small target.
+func _bot_eyes() -> Vector3:
+	_head.position = _head_rest
+	return _camera.global_position
+
+
 ## Puts the feet at `at`, looking level along `yaw`.
 func _bot_aim(at: Vector3, yaw: float) -> void:
 	_bot_teleport(at)
@@ -3012,7 +3020,7 @@ func _bot_aim(at: Vector3, yaw: float) -> void:
 func _bot_look_from(at: Vector3, target: Node3D) -> void:
 	_bot_teleport(at)
 	reset_look(0.0, 0.0)
-	var to := target.global_position - _camera.global_position
+	var to := target.global_position - _bot_eyes()
 	reset_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
 
 
@@ -3023,7 +3031,7 @@ func _bot_look_at_spot(at: Vector3, spot: Vector3) -> void:
 
 ## Turns to look at a crewmate's chest, without moving.
 func _bot_face(mate: Player) -> void:
-	var to := mate.global_position + Vector3.UP * CrewGrab.CHEST - _camera.global_position
+	var to := mate.global_position + Vector3.UP * CrewGrab.CHEST - _bot_eyes()
 	reset_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
 
 
@@ -3043,7 +3051,7 @@ func _bot_grip_floor(at: Vector3) -> void:
 ## Puts the eyes `offset` from `item`, looking at it, and holds Grip if `grip`.
 func _bot_reach_for(item: Item, offset: Vector3, grip := true) -> void:
 	reset_look(atan2(offset.x, offset.z), 0.0)
-	var eyes := _camera.global_position - global_position
+	var eyes := _bot_eyes() - global_position
 	_bot_teleport(item.global_position + offset - eyes)
 	_bot_grip = grip
 

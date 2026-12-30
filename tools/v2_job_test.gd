@@ -525,9 +525,24 @@ func _until(true_when: Callable, what: String) -> void:
 			if is_instance_valid(_player):
 				var aimed: Node = _player.interact_target()
 				print("  at %s, where the host has it: %s, aiming at %s: %s" % [_player.global_position.snappedf(0.01), _player._bot_arrived(), aimed.name if aimed else &"nothing", _player.hud_state().hint])
+				_print_view()
 			_finish()
 			await create_timer(60.0).timeout  # quit() comes first.
 		await process_frame
+
+
+## Where the view points, what its ray hits and what's in hand, for an aim that failed.
+func _print_view() -> void:
+	var camera: Camera3D = _player._camera
+	var from := camera.global_position
+	var ahead := -camera.global_basis.z
+	var hit: Dictionary = _player._ray(from, from + ahead * REACH, 1 | 2 | 4)
+	var held: Node = _player.held_item()
+	print("  the eyes at %s (%s over the feet) look along %s, pitch %.1f, yaw %.1f, and hit %s; in hand: %s" % [
+		from.snappedf(0.001), (from - _player.global_position).snappedf(0.001), ahead.snappedf(0.001),
+		rad_to_deg(asin(ahead.y)), rad_to_deg(atan2(-ahead.x, -ahead.z)),
+		"%s at %s, %.2f m away" % [_world.get_path_to(hit.collider), hit.position.snappedf(0.001), from.distance_to(hit.position)] if hit else "nothing",
+		held.name if held else &"nothing"])
 
 
 func _seconds(s: float) -> void:
