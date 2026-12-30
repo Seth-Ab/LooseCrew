@@ -126,9 +126,9 @@ func _phase_doorway() -> void:
 		_doors.host_set(_doors.doors.find(door), true)
 	await _until(func() -> bool: return door.openness == 1.0, "cabin 1 door open")
 	if _role == "host":
-		_player._bot_aim(Vector3(-4.5, CREW, -2.0), PI / 2.0)
+		_player._bot_aim(Vector3(-4.5, CREW, -1.665), PI / 2.0)
 	elif _role == "client":
-		_player._bot_aim(Vector3(-6.8, CREW, -2.0), -PI / 2.0)
+		_player._bot_aim(Vector3(-6.8, CREW, -1.665), -PI / 2.0)
 	await _sync("p3")
 	var bumps := _bumps()
 	if _role in ["host", "client"]:

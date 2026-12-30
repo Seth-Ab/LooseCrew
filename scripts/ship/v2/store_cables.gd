@@ -1,67 +1,54 @@
 extends "res://scripts/ship/v2/store_base.gd"
-## Cable store (crew deck, port aft, off crew_aft): drums and spools of cable in many sizes on
+## Cable store (main deck, port aft, off the aft passage): drums and spools of cable in many sizes on
 ## a 4-tier aft rack, giant floor drums beneath an eye-level wired patch panel on the outer
 ## back wall, multi-colored cable looms hanging from heavy iron J-hooks along the fore wall
 ## above a slim spool-and-tester ledge, and thick vertical cable ladders climbing the leaning
-## outer hull wall into ceiling cable trays.
-
-const STAR_SLOPE := 0.45
-
+## outer wall into ceiling cable trays.
 
 func _setup_solids() -> void:
 	# Slim fore-wall spool & cable-tester ledge (height 1.04 encloses tabletop tester & bobbins cleanly!).
-	_add_solid("ForeLedge", Vector3(2.20, 1.04, 0.26), Vector3(-7.78, 4.02, 10.83))
-	# Matching 45-degree ceiling slope above the starboard doorway (y = 6.55..7.0, clear of door sign).
-	_add_slope_solid("SlopeStarboard", "starboard", -5.80, 10.70, 12.60, 7.0, STAR_SLOPE)
+	_add_solid("ForeLedge", Vector3(1.70, 1.04, 0.26), Vector3(-7.53, 0.52, 10.83))
 
 
 func _dress() -> void:
 	var area := inner()
 	var low := V2Layout.floor_y(room)
 	var top := V2Layout.top_y(room)
-	var bend := V2Layout.leans_from(room)
 	var kit := WornKit.new(361)
 	kit.handles = false
 	kit.wear = 0.68
 	kit.rust = 0.30
 	kit.grime = 0.72
 
-	# Leaning outer port hull wall (3.5..6.1 upright, 6.1..7.0 leaning 0.9 m inward).
-	_dress_crew_outer_wall(kit, area, low, bend, top, DEFAULT_PAINT, "putty")
-	# Vertical cable ladder climbing from above OuterShelf up the leaning port wall!
-	_cable_ladder(kit, area, bend, top)
-	# Starboard doorway wall (flat beside doorway & grab rail at z = 10.90), plus high ceiling slope.
-	_dress_door_wall(kit, "starboard", area.position.y, area.end.y, low, top - STAR_SLOPE,
+	# The outer port wall, upright, with a vertical cable ladder up it from the rack to the ceiling.
+	V2Panels.bay(kit, flat_wall("port", area.position.x, area.position.y, area.end.y, low, top), "steel", DEFAULT_PAINT)
+	_cable_ladder(kit, area, top)
+	# Starboard doorway wall (flat beside doorway & grab rail at z = 10.90).
+	_dress_door_wall(kit, "starboard", area.position.y, area.end.y, low, top,
 		[Vector2(10.70, 11.16), Vector2(12.14, 12.60)], "steel", DEFAULT_PAINT)
-	StoreParts.slope_bay(kit, flat_wall("starboard", area.end.x, area.position.y, area.end.y, low, top),
-		STAR_SLOPE, "putty", "vent", 83)
 	# Fore wall: hanging cable looms on heavy hooks above ForeLedge (flat_plates runs flush to starboard corner!).
-	var fore_lower := flat_wall("fore", area.position.y, area.position.x, area.end.x, low, bend)
-	backing(kit, _strip_x(fore_lower, 0.0, 0.06))
-	V2Panels.bay(kit, _strip_x(fore_lower, 0.06, 2.75), "steel", DEFAULT_PAINT)
-	flat_plates(kit, _strip_x(fore_lower, 2.75, fore_lower.length), ["putty", "ash"], 0.6)  # Clear near starboard rail!
-	_dress_crew_end_wall_upper(kit, "fore", area, bend, top, "ash")
-	_hanging_looms_wall(kit, fore_lower)
-	# Aft wall behind SideShelf (inset 6 cm from corners) + upper trapezoidal slice.
-	_dress_plain_wall(kit, "aft", area.position.x, area.end.x, low, bend, 0.0, 2,
+	var fore := flat_wall("fore", area.position.y, area.position.x, area.end.x, low, top)
+	backing(kit, _strip_x(fore, 0.0, 0.06))
+	V2Panels.bay(kit, _strip_x(fore, 0.06, 2.75), "steel", DEFAULT_PAINT)
+	flat_plates(kit, _strip_x(fore, 2.75, fore.length), ["putty", "ash"], 0.6)  # Clear near starboard rail!
+	_hanging_looms_wall(kit, fore)
+	# Aft wall behind SideShelf (inset 6 cm from corners).
+	_dress_plain_wall(kit, "aft", area.position.x, area.end.x, low, top, 0.0, 2,
 		["ribbed", "steel"], [], DEFAULT_PAINT, 89, [], 0.06)
-	_dress_crew_end_wall_upper(kit, "aft", area, bend, top, "ash")
 	# Vertical bulkhead corner post sealing the aft-starboard corner seam cleanly.
-	_corner_post(kit, area.end.x, -1.0, area.end.y, -1.0, low, top - STAR_SLOPE - 0.006)
+	_corner_post(kit, area.end.x, -1.0, area.end.y, -1.0, low, top - 0.006)
 
-	# Flat 24 mm ceiling sheets between leaning port wall and starboard slope.
-	var lean := top - bend
-	var ceil_rect := Rect2(area.position.x + lean, area.position.y, area.size.x - lean - STAR_SLOPE, area.size.y)
-	_flat_ceiling(kit, ceil_rect, top, CEILING_TINTS, Vector2(1.2, 1.0))
-	for x_beam: float in [-8.20, -6.75]:
+	# Flat 24 mm ceiling sheets.
+	_flat_ceiling(kit, area, top, CEILING_TINTS, Vector2(1.2, 1.0))
+	for x_beam: float in [-7.9, -6.6]:
 		_ceiling_beam(kit, Vector3(x_beam, top, area.position.y + 0.02), Vector3(x_beam, top, area.end.y - 0.02), 0.075, 0.14)
-	# Overhead cable trunk running across the ceiling from the leaning port ladder to the starboard wall!
-	StoreParts.ceiling_pipes(kit, Vector3(area.position.x + lean + 0.02, top - 0.052, 11.42),
-		Vector3(area.end.x - STAR_SLOPE - 0.02, top - 0.052, 11.42), Vector3.BACK, ["wire_blue", "wire_red", "rubber", "wire_brown"], 0.028)
+	# Overhead cable trunk running across the ceiling from the port ladder to the doorway wall.
+	StoreParts.ceiling_pipes(kit, Vector3(area.position.x + 0.02, top - 0.052, 11.42),
+		Vector3(area.end.x - 0.02, top - 0.052, 11.42), Vector3.BACK, ["wire_blue", "wire_red", "rubber", "wire_brown"], 0.028)
 	var lamp: Light3D = get_node("Light")
 	StoreParts.ceiling_lamp(kit, Vector3(lamp.position.x + 0.15, top, lamp.position.z + 0.15), 0.95, "amber", true, true)
 	kit.deck(area, low, 0.85)
-	_dress_doorways(kit, top - STAR_SLOPE)
+	_dress_doorways(kit, top - low)
 	_dress_sills(kit)
 	_add_still(kit, "Dressing")
 
@@ -86,19 +73,16 @@ func _strip_x(on: ShipKit.Wall, x0: float, x1: float) -> ShipKit.Wall:
 	return out
 
 
-## Vertical cable ladder climbing from above OuterShelf up the leaning hull wall to the ceiling.
-func _cable_ladder(kit: WornKit, area: Rect2, bend: float, top: float) -> void:
+## Vertical cable ladder from above OuterShelf up the port wall to the ceiling.
+func _cable_ladder(kit: WornKit, area: Rect2, top: float) -> void:
 	var px := area.position.x
-	var lean := top - bend
 	var z_mid := 11.42
 	var rail_tints: Array[String] = ["wire_red", "wire_blue", "rubber", "wire_brown", "petrol"]
 	for sz: float in [-0.26, 0.26]:
-		kit.tube("gun", 0.018, [Vector3(px + 0.05, 5.45, z_mid + sz), Vector3(px + 0.05, bend, z_mid + sz),
-			Vector3(px + lean + 0.05, top - 0.04, z_mid + sz)], Transform3D.IDENTITY, false, 0.55, 0.0, 6)
+		kit.tube("gun", 0.018, [Vector3(px + 0.05, 1.95, z_mid + sz), Vector3(px + 0.05, top - 0.02, z_mid + sz)], Transform3D.IDENTITY, false, 0.55, 0.0, 6)
 	for i in rail_tints.size():
 		var z := lerpf(z_mid - 0.18, z_mid + 0.18, float(i) / (rail_tints.size() - 1))
-		kit.tube(rail_tints[i], 0.018, [Vector3(px + 0.07, 5.42, z), Vector3(px + 0.07, bend, z),
-			Vector3(px + lean + 0.07, top - 0.06, z)], Transform3D.IDENTITY, false, 0.65, 0.0, 6)
+		kit.tube(rail_tints[i], 0.018, [Vector3(px + 0.07, 1.92, z), Vector3(px + 0.07, top - 0.04, z)], Transform3D.IDENTITY, false, 0.65, 0.0, 6)
 
 
 ## Hanging multi-wire cable looms draped naturally from heavy iron J-hooks on the fore wall (<= 0.10 m off wall).
@@ -194,7 +178,7 @@ func _dress_fore_ledge(kit: WornKit, block: GrayBlock) -> void:
 		var p: Transform3D = cell.place
 		if cell.level == 0:
 			for k in 4:
-				var dx := lerpf(-0.38, 0.38, float(k) / 3.0)
+				var dx := lerpf(-0.3, 0.3, float(k) / 3.0)
 				StoreParts.cable_drum(kit, p * ShipKit.at(dx, 0, 0.0), 0.11, 0.15,
 					["wire_red", "wire_blue", "rubber", "wire_brown"][(k + cell.bay) % 4], "gun", true)
 		elif cell.level == 1:

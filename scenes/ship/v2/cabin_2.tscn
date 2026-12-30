@@ -13,30 +13,30 @@ shader = ExtResource("4_sky")
 [node name="Cabin2" type="Node3D"]
 script = ExtResource("1_room")
 room = "cabin_2"
-windows = Array[Dictionary]([{"x": -10.05, "z": 1.85, "width": 1.4, "sill": 1.05, "top": 1.85}])
+windows = Array[Dictionary]([{"x": -10.35, "z": 2.945, "width": 1.4, "sill": 1.05, "top": 1.85}])
 
 [node name="Bunk" type="StaticBody3D" parent="."]
-position = Vector3(-9.45, 3.75, 1.85)
+position = Vector3(-9.75, 3.75, 2.945)
 script = ExtResource("2_block")
 size = Vector3(0.9, 0.5, 2)
 tint = "bone"
 
 [node name="Locker" type="StaticBody3D" parent="."]
-position = Vector3(-6.1, 4.5, 1.85)
+position = Vector3(-6.1, 4.5, 3.605)
 script = ExtResource("2_block")
 size = Vector3(0.6, 2, 0.6)
 tint = "tug"
 
 [node name="Light" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(-7.9, 6.4, 1.85)
-light_color = Color(1, 0.82, 0.62, 1)
-light_energy = 1.1
+position = Vector3(-8.05, 6.4, 2.945)
+light_color = Color(1, 0.85, 0.66, 1)
+light_energy = 1.45
 shadow_enabled = true
 distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 5.2
+omni_range = 6.0
 omni_attenuation = 0.5
 
 [node name="SideWindow" type="MeshInstance3D" parent="."]
@@ -45,9 +45,9 @@ material_override = SubResource("Mat_port")
 script = ExtResource("3_window")
 
 [node name="BunkLamp" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(-9.25, 5.55, 1.85)
+position = Vector3(-9.55, 5.55, 2.945)
 light_color = Color(1, 0.55, 0.25, 1)
-light_energy = 0.45
+light_energy = 0.55
 shadow_enabled = false
 distance_fade_enabled = true
 distance_fade_begin = 30.0
@@ -55,20 +55,30 @@ distance_fade_length = 4.0
 omni_range = 2.0
 
 [node name="PropLamp" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(-8.2, 5.25, 3.6)
+position = Vector3(-8.3, 5.48, 4.93)
 light_color = Color(1, 0.55, 0.25, 1)
-light_energy = 0.5
+light_energy = 0.6
 shadow_enabled = false
 distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_length = 4.0
 omni_range = 2.2
 
+[node name="SeatLamp" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(-9.85, 5.35, 0.695)
+light_color = Color(1, 0.74, 0.42, 1)
+light_energy = 0.55
+shadow_enabled = false
+distance_fade_enabled = true
+distance_fade_begin = 30.0
+distance_fade_length = 4.0
+omni_range = 2.4
+
 [node name="DecorWall" type="Marker3D" parent="."]
-position = Vector3(-8.1, 5.15, -0.9)
+position = Vector3(-8.05, 5.15, -0.17)
 
 [node name="AlarmLight" type="OmniLight3D" parent="."]
-position = Vector3(-7.9, 6.72, 2.55)
+position = Vector3(-8, 6.72, 2.245)
 light_color = Color(1, 0.1, 0.05, 1)
 shadow_enabled = false
 omni_range = 4.0
