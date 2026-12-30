@@ -23,6 +23,9 @@ extends Node
 
 const PATH := "user://saves/crew.save"
 const VERSION := 1
+## Worlds that never touch the crew's own save, only one that --save names: the new ship,
+## until it replaces the current one (#231).
+const UNSAVED_WORLDS: Array[String] = ["res://scenes/ship/jerry_rig_v2.tscn"]
 const NEW := ".new"
 const MAX_BYTES := 4194304
 ## Why a save can't be resumed, for the menu: two lines at most. %s is the file's name.
@@ -38,6 +41,10 @@ const SPARE_MARKER := "World/ItemSpawns/Cartridge2"
 const COLUMN := Vector3(0, 0, 0.45)
 const LAYER := Vector3(0, 0.45, 0)
 const LAYERS := 3
+
+## Whether this computer has a crew's own save, which no headless run may touch. Only
+## tools/v2_job_test.gd sets it, with a user folder of its own.
+static var has_own_save := DisplayServer.get_name() != "headless"
 
 ## Host only: whether this session is saved.
 var active := false
@@ -92,8 +99,10 @@ func open() -> String:
 	return ""
 
 
-static func _path_to_use() -> String:
-	var path := PATH if DisplayServer.get_name() != "headless" else ""
+func _path_to_use() -> String:
+	var world := get_node_or_null("../World")
+	var unsaved := world != null and world.scene_file_path in UNSAVED_WORLDS
+	var path := PATH if has_own_save and not unsaved else ""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--save="):
 			path = arg.trim_prefix("--save=")
@@ -353,7 +362,7 @@ func _item_for(one: Dictionary, known: Dictionary) -> Item:
 func _spare_spot(number: int) -> Transform3D:
 	var first: Marker3D = get_parent().get_node(SPARE_MARKER)
 	var at := first.global_transform
-	at.origin += COLUMN * (number % 2) + LAYER * (number / 2 % LAYERS)
+	at.origin += at.basis * (COLUMN * (number % 2) + LAYER * (number / 2 % LAYERS))
 	return at
 
 

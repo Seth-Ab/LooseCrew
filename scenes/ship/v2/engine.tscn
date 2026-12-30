@@ -2,6 +2,11 @@
 
 [ext_resource type="Script" path="res://scripts/ship/v2/v2_room.gd" id="1_room"]
 [ext_resource type="Script" path="res://scripts/ship/v2/gray_block.gd" id="2_block"]
+[ext_resource type="Script" path="res://scripts/ship/engine_view.gd" id="3_view"]
+[ext_resource type="PackedScene" path="res://scenes/ship/engine_bay.tscn" id="4_bay"]
+[ext_resource type="Script" path="res://scripts/ship/alarm_light.gd" id="5_alarm"]
+[ext_resource type="PackedScene" path="res://scenes/ship/gas_tank.tscn" id="6_tank"]
+[ext_resource type="PackedScene" path="res://scenes/ship/hose_rack.tscn" id="7_rack"]
 
 [node name="Engine" type="Node3D"]
 script = ExtResource("1_room")
@@ -13,44 +18,101 @@ script = ExtResource("2_block")
 shape = "cylinder"
 size = Vector3(2.8, 7.8, 2.8)
 tint = "plum"
+drawn = false
+
+[node name="GasColumnTop" type="StaticBody3D" parent="."]
+position = Vector3(0, 5.15, 17.6)
+script = ExtResource("2_block")
+shape = "cylinder"
+size = Vector3(2.8, 5.3, 2.8)
+tint = "plum"
+solid = false
 
 [node name="DriveBayLowerPort" type="StaticBody3D" parent="."]
-position = Vector3(-3.4, 1.9, 23.95)
+position = Vector3(-3.4, 1.9, 24.1)
 rotation_degrees = Vector3(90, 0, 0)
 script = ExtResource("2_block")
 shape = "cylinder"
-size = Vector3(2.6, 0.5, 2.6)
+size = Vector3(2.2, 0.2, 2.2)
 tint = "alloy"
+drawn = false
 
 [node name="DriveBayUpperPort" type="StaticBody3D" parent="."]
-position = Vector3(-3.4, 5.9, 23.95)
+position = Vector3(-3.4, 5.9, 24.1)
 rotation_degrees = Vector3(90, 0, 0)
 script = ExtResource("2_block")
 shape = "cylinder"
-size = Vector3(2.6, 0.5, 2.6)
+size = Vector3(2.2, 0.2, 2.2)
 tint = "alloy"
+drawn = false
 
 [node name="DriveBayLowerStarboard" type="StaticBody3D" parent="."]
-position = Vector3(3.4, 1.9, 23.95)
+position = Vector3(3.4, 1.9, 24.1)
 rotation_degrees = Vector3(90, 0, 0)
 script = ExtResource("2_block")
 shape = "cylinder"
-size = Vector3(2.6, 0.5, 2.6)
+size = Vector3(2.2, 0.2, 2.2)
 tint = "alloy"
+drawn = false
 
 [node name="DriveBayUpperStarboard" type="StaticBody3D" parent="."]
-position = Vector3(3.4, 5.9, 23.95)
+position = Vector3(3.4, 5.9, 24.1)
 rotation_degrees = Vector3(90, 0, 0)
 script = ExtResource("2_block")
 shape = "cylinder"
-size = Vector3(2.6, 0.5, 2.6)
+size = Vector3(2.2, 0.2, 2.2)
 tint = "alloy"
+drawn = false
 
-[node name="Recycler" type="StaticBody3D" parent="."]
-position = Vector3(6, 1, 17)
+[node name="PortMountPort" type="StaticBody3D" parent="."]
+position = Vector3(-1.95, 1.35, 24.08)
 script = ExtResource("2_block")
-size = Vector3(1.4, 2, 1.2)
-tint = "tug"
+size = Vector3(0.5, 0.44, 0.24)
+tint = "steel"
+
+[node name="PortMountStarboard" type="StaticBody3D" parent="."]
+position = Vector3(1.95, 1.35, 24.08)
+script = ExtResource("2_block")
+size = Vector3(0.5, 0.44, 0.24)
+tint = "steel"
+
+[node name="Engines" type="Node3D" parent="."]
+script = ExtResource("3_view")
+
+[node name="Bay1" parent="Engines" instance=ExtResource("4_bay")]
+position = Vector3(-3.4, 1.9, 24.2)
+number = 1
+port = Vector3(0, -0.5, -2.23)
+
+[node name="Bay2" parent="Engines" instance=ExtResource("4_bay")]
+position = Vector3(3.4, 1.9, 24.2)
+number = 2
+port = Vector3(0, -0.5, -2.23)
+
+[node name="Bay3" parent="Engines" instance=ExtResource("4_bay")]
+position = Vector3(-3.4, 5.9, 24.2)
+number = 3
+port = Vector3(1.45, -4.55, -0.43)
+
+[node name="Bay4" parent="Engines" instance=ExtResource("4_bay")]
+position = Vector3(3.4, 5.9, 24.2)
+number = 4
+port = Vector3(-1.45, -4.55, -0.43)
+
+[node name="Tank1" parent="Engines" instance=ExtResource("6_tank")]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 16.855)
+number = 1
+
+[node name="Tank2" parent="Engines" instance=ExtResource("6_tank")]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, -0.645, 0, 17.972)
+number = 2
+
+[node name="Tank3" parent="Engines" instance=ExtResource("6_tank")]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0.645, 0, 17.972)
+number = 3
+
+[node name="HoseRack" parent="Engines" instance=ExtResource("7_rack")]
+position = Vector3(0, 0, 20.6)
 
 [node name="Terminal" type="StaticBody3D" parent="."]
 position = Vector3(-1.9, 0.75, 13.1)
@@ -99,3 +161,12 @@ distance_fade_shadow = 14.0
 distance_fade_length = 4.0
 omni_range = 6.8
 omni_attenuation = 0.5
+
+[node name="AlarmLight" type="OmniLight3D" parent="."]
+position = Vector3(0, 5.6, 21.6)
+light_color = Color(1, 0.1, 0.05, 1)
+shadow_enabled = true
+omni_range = 12.0
+omni_attenuation = 1.0
+script = ExtResource("5_alarm")
+strength = 1.8

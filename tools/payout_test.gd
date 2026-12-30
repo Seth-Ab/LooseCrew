@@ -10,6 +10,9 @@ const LIMIT_S := 40.0
 const AT_DESK := Vector3(0.4, 0.05, -11.75)
 const AT_LEVER := Vector3(-0.4, 0.05, -11.75)
 const AT_TERMINAL := Vector3(3.2, 0.05, -10.4)
+## For a second player there: two in the same spot push each other away (PlayerPush).
+const BESIDE_DESK := Vector3(1.2, 0.05, -11.75)
+const BESIDE_TERMINAL := Vector3(3.2, 0.05, -9.6)
 ## Trips go this many times faster: 6 and 15 parsecs in 6 and 16 minutes are 6 and 16 s.
 const TRAVEL_SCALE := 60.0
 const PARKED := 0
@@ -210,7 +213,7 @@ func _client() -> void:
 ## Takes the docket off the desk and leaves the game with it.
 func _leaver() -> void:
 	await _until(func() -> bool: return _ship.phase == DOCKED and _docket() != null, "the ship docked, and the docket")
-	await _aim_docket(AT_DESK)
+	await _aim_docket(BESIDE_DESK)
 	await _tap()
 	await _holds()
 	await _seconds(0.3)
@@ -226,10 +229,10 @@ func _late() -> void:
 	await _until(func() -> bool: return _docket() != null and _docket().net_state == 2 and _docket().net_socket == "DocketSlot" \
 		and _player._bot_told("lost it"), "the docket in the slot")
 	await _shows("ALARM")
-	await _aim_docket(AT_TERMINAL)
+	await _aim_docket(BESIDE_TERMINAL)
 	await _tap()
 	await _holds()
-	await _aim(AT_TERMINAL, _terminal)
+	await _aim(BESIDE_TERMINAL, _terminal)
 	_check(_player.hud_state().hint == "Contract terminal: no contracts during an alarm", "in an alarm it says: %s" % _player.hud_state().hint)
 	_docket()._rpc_insert.rpc_id(1, "DocketSlot")  # Anyway.
 	await _seconds(0.6)

@@ -10,7 +10,7 @@
 #
 # --stage=fitted fits what exists so far: the engines and every upgrade.
 # --world=jerry_rig_v2 is the new ship: its finished rooms, "pass" and "term" from the
-# concept pictures' viewpoints, and a few of the plain ones. --crew=moss puts a crewmate
+# concept pictures' viewpoints, each working system in its place, and a few of the plain ones. --crew=moss puts a crewmate
 # of that species in each of its pictures.
 # Images go to DIR, or a new temporary directory. --perf saves none: it measures the
 # time to draw the engine room, the corridor and the menu's view (or --views) once at

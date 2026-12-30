@@ -72,6 +72,18 @@ const V2 := {
 	"door-plain": [Vector3(-1.1, 1.6, -15.7), Vector3(0.1, 1.15, -13.9), 68.0, Vector3(1.5, 0, -15), 90.0],
 	"fore": [Vector3(-4.65, 1.6, -15.2), Vector3(3, 1.4, -15), 68.0, Vector3(0, 0, -15), 0.0],
 	"engine": [Vector3(-5.2, 1.6, 13.6), Vector3(1.5, 2.6, 21), 68.0, Vector3(-3, 0, 17), 0.0],
+	# Each ship system in its place.
+	"bridge": [Vector3(0, 5.2, -17.2), Vector3(0, 4.7, -22.3), 68.0, Vector3(-2, 3.5, -19), 0.0],
+	"desk": [Vector3(0, 5.1, -21.45), Vector3(0, 4.7, -22.6), 75.0, Vector3(2, 3.5, -19), 0.0],
+	"wing-port": [Vector3(-1.67, 5.1, -21.26), Vector3(-2.35, 4.7, -22.05), 75.0, Vector3(2, 3.5, -19), 0.0],
+	"book": [Vector3(-3.3, 5.1, -18.6), Vector3(-5.0, 4.9, -19.24), 60.0, Vector3(2, 3.5, -19), 0.0],
+	"contracts": [Vector3(3.6, 5.1, -16.9), Vector3(5.8, 4.8, -17.3), 68.0, Vector3(2, 3.5, -19), 0.0],
+	"workshop": [Vector3(0, 1.6, -11.4), Vector3(0, 1.2, -13.6), 80.0, Vector3(1.5, 0, -12.4), 0.0],
+	"rinse": [Vector3(-1.9, 1.6, -9.3), Vector3(-2.6, 1.1, -7.1), 68.0, Vector3(0, 0, -8), 0.0],
+	"engines": [Vector3(0, 2.2, 19.3), Vector3(0, 2.2, 24), 90.0, Vector3(1.6, 0, 22.4), 0.0],
+	"tanks": [Vector3(-2.6, 1.6, 14.0), Vector3(0, 1.5, 17.6), 68.0, Vector3(2.4, 0, 16), 0.0],
+	"recycler": [Vector3(3.2, 1.6, 15.6), Vector3(5.9, 1.2, 17.0), 68.0, Vector3(4, 0, 18.4), 0.0],
+	"air": [Vector3(-6.1, 1.6, 6.0), Vector3(-8.7, 1.0, 4.3), 75.0, Vector3(-7, 0, 5), 0.0],
 	"mess": [Vector3(0, 5.1, -9.8), Vector3(-1.2, 4.7, -15), 68.0, Vector3(-1, 3.5, -13), 0.0],
 }
 ## Name: [degrees round the ship from the stern, degrees up, distance, what it looks at].
@@ -144,10 +156,7 @@ func _process(delta: float) -> bool:
 		if _v2:
 			_set_up_v2()
 		if _alarm:
-			if _v2:
-				_add_failed_system()
-			else:
-				get_first_node_in_group("ship_systems").host_fail()
+			get_first_node_in_group("ship_systems").host_fail()
 			_wait = 90
 	for layer: CanvasLayer in root.find_children("*", "CanvasLayer", true, false):
 		layer.process_mode = Node.PROCESS_MODE_DISABLED  # The HUD shows itself each frame.
@@ -169,17 +178,6 @@ func _process(delta: float) -> bool:
 		return true
 	_look(_views[_next])
 	return false
-
-
-## The new ship has no systems yet, so for its red light one that's down is put aboard.
-func _add_failed_system() -> void:
-	var script := GDScript.new()
-	script.source_code = "extends Node\nvar system_name := \"Test\"\nvar compartment := \"\"\nvar fault := \"\"\nfunc is_failed() -> bool:\n\treturn true\n"
-	script.reload()
-	var system := Node.new()
-	system.set_script(script)
-	system.add_to_group("ship_systems")
-	root.get_node("Main/World").add_child(system)
 
 
 func _set_up_v2() -> void:

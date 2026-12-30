@@ -8,8 +8,8 @@
 #            that closes by itself leaves it closed, and E opens it, from both sides, also with
 #            a tank in hand, while holding a rail and while towing a crewmate. It waits for
 #            whoever opened it from as far away as E reaches, and closes behind them, on every
-#            peer. The other doors stay as they were left. No door closes on a player, a crate, a
-#            hose or the hook's line in it, and closed ones stop a player and a thrown crate. A
+#            peer. The other doors stay as they were left. No door closes on a player, a tank, a
+#            hose or the hook's line in it, and closed ones stop a player and a thrown tank. A
 #            hand on a door that opens doesn't stay in the air. A late joiner has the same doors
 #            open from the start.
 #

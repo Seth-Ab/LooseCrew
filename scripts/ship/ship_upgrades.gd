@@ -73,7 +73,7 @@ func describe_shown() -> String:
 	var engines := get_tree().get_first_node_in_group("engine_view") as EngineView
 	var stabilizer := get_tree().get_first_node_in_group("gravity_stabilizers") as GravityStabilizerView
 	return "%s cells %d stabilizer %s" % [",".join(shown) if shown else "none", engines.state.cells,
-		"mk2" if stabilizer.is_mk2() else "mk1"]
+		"none" if stabilizer == null else "mk2" if stabilizer.is_mk2() else "mk1"]
 
 
 # --- Host --------------------------------------------------------------------------

@@ -3,7 +3,8 @@ extends Node3D
 ## The Jerry-Rig v2's grab rails (docs/SHIP_V2.md, Rails). The ladders are in the scene, and
 ## this builds the rest beside them, as children with a name of their own. Where they go comes
 ## from the layout and the rooms' own walls and furniture, so a moved wall, doorway or crate
-## moves them too, and none crosses a doorway or something that stands at a wall.
+## moves them too, and none crosses a doorway or something that stands at a wall, be it the
+## room's own or one of the ship's systems.
 ##
 ## It needs the rooms built, so `Rails` comes after `Rooms` in the ship's scene.
 
@@ -24,6 +25,14 @@ const RAILING_CATCH := 0.05
 const BESIDE_DOOR := 0.25
 const FROM_CORNER := 0.1
 const FROM_FURNITURE := 0.1
+## The rail at the edge of each wing of the pilot's desk, from the middle of the console, on
+## its port side. As in the current ship.
+const DESK_RAIL := Vector3(-2.049, 0.95, 0.808)
+const DESK_RAIL_TURN := Vector3(0, 40, 90)
+const DESK_RAIL_LENGTH := 1.44
+## The rail on the hose rack's bar, over its middle. The rack stands away from every wall.
+const RACK_RAIL := Vector3(0, 1.095, 0)
+const RACK_RAIL_LENGTH := 1.9
 ## How much of the wall in front of a rail furniture may not stand in.
 const HAND_ROOM := 0.3
 const SHORTEST := 0.6
@@ -86,6 +95,8 @@ func _ready() -> void:
 			_both_sides(id, to)
 	_hold()
 	_gas_column()
+	_desk()
+	_hose_rack()
 	for name: String in V2Layout.data.ladders:
 		_ladder_catch(name)
 
@@ -203,6 +214,13 @@ func _free(id: String, wall: int, stretch: Vector2, heights: Vector2) -> Array[V
 			var half: Vector3 = block.size / 2.0 if block.shape == "box" else \
 				Vector3(block.size.x, block.size.y if block.shape == "cylinder" else block.size.x, block.size.x) / 2.0
 			_take(taken, room, wall, block.transform * AABB(-half, half * 2.0), block.transform, half, heights)
+	for system in get_parent().get_children():
+		if system is CollisionObject3D and V2Layout.room_of(system.position) == id:
+			for part in system.get_children():
+				if part is CollisionShape3D and part.shape is BoxShape3D:
+					var place: Transform3D = system.transform * part.transform
+					var half: Vector3 = part.shape.size / 2.0
+					_take(taken, room, wall, place * AABB(-half, half * 2.0), place, half, heights)
 	for rail in _ladders:
 		if not Geometry2D.is_point_in_polygon(Vector2(rail.position.x, rail.position.z), V2Layout.outline(id)):
 			continue
@@ -223,7 +241,7 @@ func _free(id: String, wall: int, stretch: Vector2, heights: Vector2) -> Array[V
 
 ## Adds the part of the wall that something in the room, as big as `half`, stands at, if it does.
 func _take(taken: Array[Vector2], room: V2Room, wall: int, around: AABB, place: Transform3D, half: Vector3, heights: Vector2) -> void:
-	if around.position.y > heights.y or around.end.y < heights.x:
+	if around.position.y > heights.y or around.end.y < heights.x - FROM_FURNITURE:
 		return
 	var low := Vector2(INF, INF)
 	var high := -low
@@ -319,6 +337,23 @@ func _gas_column() -> void:
 		ring.position = Vector3(column.position.x, heights[title], column.position.z)
 		ring.ring_radius = column.size.x / 2.0 + OFF_WALL
 		add_child(ring)
+
+
+## Along the edge of the desk's wings, for whoever works there without gravity.
+func _desk() -> void:
+	var console: Node3D = get_node("../BridgeConsole")
+	for side: float in [1.0, -1.0]:
+		var rail: GripRail = RAIL.instantiate()
+		rail.name = "DeskRail%s" % ("Port" if side > 0.0 else "Starboard")
+		rail.length = DESK_RAIL_LENGTH
+		rail.position = console.position + DESK_RAIL * Vector3(side, 1, 1)
+		rail.rotation_degrees = DESK_RAIL_TURN * Vector3(1, side, 1)
+		add_child(rail)
+
+
+func _hose_rack() -> void:
+	var middle := (_rooms.engine.get_node("Engines/HoseRack") as Node3D).position + RACK_RAIL
+	_rail("HoseRack", middle + Vector3.LEFT * RACK_RAIL_LENGTH / 2.0, middle + Vector3.RIGHT * RACK_RAIL_LENGTH / 2.0)
 
 
 ## Something for hands only, between a ladder's uprights. Without gravity a hand that reaches

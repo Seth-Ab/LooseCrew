@@ -547,14 +547,14 @@ func _solids_in(shape: Shape3D, at: Vector3) -> Array[Dictionary]:
 
 
 ## The red light comes on with any system in the `ship_systems` group that's down, and the
-## rest goes dim. There are none aboard yet, so this puts one there.
+## rest goes dim. This puts one aboard that has nothing to repair.
 func _check_alarm() -> void:
 	var lamps := _ship.get_node("Rooms").find_children("*", "Light3D").filter(func(light: Node) -> bool: return light.is_in_group("room_lights"))
 	var red := _ship.get_node("Rooms").find_children("*", "Light3D").filter(func(light: Node) -> bool: return "shown" in light)
 	var before := lamps.map(func(light: Light3D) -> float: return light.light_energy)
 	_check(red.size() >= 4 and red.all(func(light: Light3D) -> bool: return not light.visible), "%d alarm lights, or one is on with nothing wrong" % red.size())
 	var script := GDScript.new()
-	script.source_code = "extends Node\nfunc is_failed() -> bool:\n\treturn true\n"
+	script.source_code = "extends Node\nvar system_name := \"Test\"\nvar compartment := \"\"\nvar fault := \"\"\nfunc is_failed() -> bool:\n\treturn true\n"
 	script.reload()
 	var system := Node.new()
 	system.set_script(script)
@@ -586,14 +586,20 @@ func _check_starts() -> void:
 			_check(points[other].global_position.distance_to(at) > 1.0, "%s and %s are too close" % [points[i].name, points[other].name])
 
 
-## Items land on something in their room, and nothing they'd go through is there. Crates have
-## a socket each with the same name, so nothing that goes in one may be aboard with several.
+## Items land on something in their room, and nothing they'd go through is there, or start in a
+## socket that's aboard and takes them. Every crate has a socket with the same name, so none may
+## be aboard but the one a contract brings.
 func _check_items() -> void:
 	var kinds := {}
 	for marker: Node3D in _ship.get_node("ItemSpawns").get_children():
 		var kind := marker.name.rstrip("0123456789")
 		kinds[kind] = kinds.get(kind, 0) + 1
 		_check(_layout.holds(marker.global_position), "%s isn't in the ship" % marker.name)
+		if marker.has_meta("socket"):
+			var sockets := _ship.find_children(marker.get_meta("socket"), "ItemSocket", true, false)
+			if _check(sockets.size() == 1, "%d sockets for %s" % [sockets.size(), marker.name]):
+				_check(sockets[0].global_position.distance_to(marker.global_position) < 0.5, "%s isn't at its socket" % marker.name)
+			continue
 		_check(_reach(marker.global_position, Vector3.DOWN) < 0.6, "%s has far to fall" % marker.name)
 		var room := PhysicsShapeQueryParameters3D.new()
 		room.shape = SphereShape3D.new()
@@ -601,7 +607,7 @@ func _check_items() -> void:
 		room.transform.origin = marker.global_position
 		room.collision_mask = 1
 		_check(_space.intersect_shape(room, 1).is_empty(), "%s starts inside something" % marker.name)
-	_check(kinds.has_all(["Tank", "Crate", "GrapplingHook"]) and (kinds.Crate == 1 or not kinds.has("Cartridge")), "the wrong items: %s" % kinds)
+	_check(kinds == {"Tank": 3, "GrapplingHook": 1, "AirTank": 6, "Cartridge": 2, "FuelHose": 4, "CodeBook": 1}, "the wrong items: %s" % kinds)
 
 
 ## Looks in every direction from all over the ship, close to each corner too. A ray may never
@@ -720,7 +726,7 @@ func _is_in_rooms(at: Vector3) -> bool:
 func _furniture_rids() -> Array[RID]:
 	var out: Array[RID] = []
 	for body: CollisionObject3D in _ship.find_children("*", "StaticBody3D", true, false):
-		if body.name != "Solids":
+		if body.name != "Solids" or body.get_parent().name != "Shell":
 			out.append(body.get_rid())
 	return out
 
