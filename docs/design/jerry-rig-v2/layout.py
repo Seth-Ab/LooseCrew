@@ -35,7 +35,7 @@ ROOMS = {
     "tools": ("main", "Tools", [(5.65, -13.9), (6.9, -13.9), (8.1, -10.4), (5.65, -10.4)], "Mirror of the parts store."),
     "shells_port": ("main", "Port shells", [(-5.65, -10.4), (-8.1, -10.4), (-8.6, -8.25), (-5.65, -8.25)], "Opens into the gun room only."),
     "shells_starboard": ("main", "Stbd shells", [(5.65, -10.4), (8.1, -10.4), (8.6, -8.25), (5.65, -8.25)], "Mirror."),
-    "gun_port": ("main", "Port gun", box(-9.1, -5.65, -8.25, 0.05), "The gunner sits in the blister, see below."),
+    "gun_port": ("main", "Port gun", box(-9.1, -5.65, -8.25, 0.05), "A ball turret in the outer wall, see below."),
     "gun_starboard": ("main", "Stbd gun", box(5.65, 9.1, -8.25, 0.05), "Mirror."),
     "breakers_port": ("main", "Breakers", box(-9.1, -5.65, 0.05, 2.75), ""),
     "computer": ("main", "Computer", box(5.65, 9.1, 0.05, 2.75), ""),

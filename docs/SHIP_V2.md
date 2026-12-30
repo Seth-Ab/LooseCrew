@@ -105,7 +105,7 @@ On a second walk alone, on the bigger ship (2026-12-29), the size was right. One
 | Tools (`tools`) | (5.65, -13.9) · (6.9, -13.9) · (8.1, -10.4) · (5.65, -10.4) | 2.15 × 3.20 at most | Mirror of the parts store. |
 | Port shells (`shells_port`) | (-5.65, -10.4) · (-8.1, -10.4) · (-8.6, -8.25) · (-5.65, -8.25) | 2.65 × 1.85 at most | Opens into the gun room only. |
 | Stbd shells (`shells_starboard`) | (5.65, -10.4) · (8.1, -10.4) · (8.6, -8.25) · (5.65, -8.25) | 2.65 × 1.85 at most | Mirror. |
-| Port gun (`gun_port`) | x -9.1 to -5.65, z -8.25 to 0.05 | 3.15 × 8.00 | The gunner sits in the blister, see below. |
+| Port gun (`gun_port`) | x -9.1 to -5.65, z -8.25 to 0.05 | 3.15 × 8.00 | A ball turret in the outer wall, see below. |
 | Stbd gun (`gun_starboard`) | x 5.65 to 9.1, z -8.25 to 0.05 | 3.15 × 8.00 | Mirror. |
 | Breakers (`breakers_port`) | x -9.1 to -5.65, z 0.05 to 2.75 | 3.15 × 2.40 |  |
 | Computer (`computer`) | x 5.65 to 9.1, z 0.05 to 2.75 | 3.15 × 2.40 |  |
@@ -239,7 +239,18 @@ Start points, in the mess: (-0.7, -13.9), (0.7, -13.9), (-0.7, -12.7), (0.7, -12
 
 ## Gun blisters
 
-Each gun room has a round opening 3.2 m across in its outer wall, at z −3.8 and y 1.55. The gunner's seat turns in it, and the blister reaches out to 11.25 m from the middle of the ship. Inside it are [the gun and its glass](#the-gun-rooms). The hull goes round it (4I).
+Each gun room has a round opening 3.2 m across in its outer wall, at z −3.8 and y 1.55, and in front of it the hull's gun pod is open (a 3 m well with a bolted oxide ring round its mouth). A [ball turret](#the-ball-turrets) rides out through it.
+
+## The ball turrets
+
+[`ball_turret.gd`](../scripts/ship/v2/ball_turret.gd). A caged glass ball, 2.2 m across, with a padded seat and two grips in it and a barrel outside the glass at each side.
+
+- **At rest** it's drawn in: its open back sits in an iris behind the opening's ring, with the seat in sight from the room, and the barrels point out past the skin. A solid plug stays in the opening at all times, so nothing can get into the well or be shut outside. E at it gets in.
+- **Riding out** takes 1.5 s: the ball runs 3.25 m out on two rails until all of it is clear of the hull, the iris closes behind it, steam hisses from the ring and a lamp blinks. Holding E points the guns straight, brings it back and puts the gunner where they got in.
+- **Aiming:** the mouse turns ball and guns, 70° to each side and 65° up and down, at 70° a second, with a sight on the glass. The gunner's eyes are at the ball's middle, so the view only turns. No shot can reach the own ship.
+- **Firing:** LMB fires the barrels by turns: tracers that end on whatever is solid or after 300 m, flashes, recoil and cases. The belts from the ammunition boxes run to the breeches. There is no damage, ammunition or targets yet (M5).
+- **One gunner a turret.** Who gets in keeps what they held, which shows on an ammunition box meanwhile, and can't be grabbed. A blackout or leaving the game brings it in empty, and it also comes back when the air runs out.
+- Port and starboard are the same turret, turned round.
 
 ## Where things go
 
@@ -509,13 +520,12 @@ The engine room and the observation deck (`engine_room_v2.gd`, `observation_v2.g
 
 ## The gun rooms
 
-Finished after [`gun.jpg`](./design/jerry-rig-v2/img/gun.jpg): [`gun_room.gd`](../scripts/ship/v2/gun_room.gd) dresses both, starboard as port's mirror image. The guns do nothing until M5 and look it.
+Finished after [`gun.jpg`](./design/jerry-rig-v2/img/gun.jpg): [`gun_room.gd`](../scripts/ship/v2/gun_room.gd) dresses both, starboard as port's mirror image.
 
-- **The blister** has a thick, bolted oxide ring round it, a dark sleeve, and struts and a wheel across the glass. Behind them are the stars of the side windows ([`gun_window.gd`](../scripts/ship/v2/gun_window.gd)). A red lamp is on each side.
-- **The gun:** a seat on a spring on a turntable, its back taped and tagged NO AMMO ORDER, NO SHOOTING, its grips chained and padlocked. A breech marked SAFE at each side, a barrel toward the glass, a sight with nothing lit, and a belt up from each olive box marked LIVE.
-- **Shells** stand in four tiers of racks at both ends of the outer wall and on the aft wall. On the inner wall are the tally (SHOTS FIRED 0000) and ear covers on hooks.
+- **The opening** has a thick, bolted oxide ring round it, with a red lamp on each side and a grated plate on the floor in front. The [ball turret](#the-ball-turrets) sits in it, and its feed ports and beacon are on the ring.
+- **Shells** stand in four tiers of racks at both ends of the outer wall and on the aft wall, and an olive box marked LIVE at each side of the turret feeds a belt into the ring. On the inner wall are the tally (SHOTS FIRED 0000) and ear covers on hooks.
 - **Shape:** the rooms are eight-sided (slopes of 0.55 m in the layout), with two heavy frames that make the gun's end a bay of its own. The floor is level. The hoist's rail runs on the ceiling from the locker's door.
-- **What's solid:** the racks, breeches, barrels, sight and ammo boxes each have a block in the scene, so none of them can be walked or drifted through. The way from the passage to the seat is 2.2 m wide between the boxes.
+- **What's solid:** the racks, ammo boxes and belts each have a block in the scene. The way from the passage to the turret is 2.2 m wide between the boxes.
 
 ### The shell lockers
 
@@ -624,7 +634,7 @@ The outside is built in code by `scripts/ship/v2/v2_hull.gd`, in `scenes/ship/je
 - **Separate 3D armor plates over a closed skin,** following `skin_x()` and `_skin_y()` in staggered rows 1 to 2.5 m long across the sides, roof, bow chin and belly. Plates have varied heights (1.5 to 3.8 cm), varied seam widths, subtle tone variation, deliberate gray repair clusters and a few teal plates, and are trimmed tightly round the windows, ribs, gun pods, airlock, humps, roof radiators and belly doors. The skin underneath stays sealed and is what collides; plates and fittings don't collide. Its shader (`v2_hull_paint.gdshader`) adds edge wear, metallic chips along plate borders, rust streaks down from seams and vents, stern exhaust soot, the two slanted bow stripes and the painted name.
 - **Fittings and roof work:** four heavy stepped frames with double rows of rivets round the hull, louvred roof radiator bays with hazard borders, rows of slatted vents, bolted hatches with recessed handles, pairs of small round ports, yellow roof rails, side grab bars, navigation lamps, twin manoeuvring thruster pods, dark rounded-end side housings with louvres, smooth three-pipe runs in clamp brackets above the name, and twin landing skids with a ventral keel spine under the belly.
 - **The nose** has clear, low-haze flat panes with thin cylindrical struts, a curved red visor hood with a trim lip, a prow lamp cluster at the tip and pairs of round chin headlamps so the bridge interior shows through cleanly.
-- **Gun pods and blisters:** smooth 32-sided teardrop pods round the gun rooms' blisters, each with a bolted accent ring, a domed glass blister behind a metal cage and twin ribbed barrels sticking out (kept strictly outside the gun rooms' own glass).
+- **Gun pods:** smooth 32-sided teardrop pods on both sides, each open round a bolted accent ring, with a dark well behind it that [the ball turret](#the-ball-turrets) rides out of.
 - **Dish, antennas and fins:** a tilted 32-sided parabolic dish with a three-leg tripod and feed horn on the fore hump, twin cross-piece aerial masts with red beacons on the aft hump, and swept stern fins with longitudinal ribs, an accent leading/tip edge and port-red / starboard-green tip lamps.
 - **Nozzles and plumes (`v2_stern_nozzle.gd`):** four 36-sided smooth cowls round 36-sided metallic exhaust bells with 24 external cooling ribs, reinforcing hoops and a dark soot-stained throat that glows in the drive's own color when running, with long soft exhaust plumes, redder at the edge and nearly white inside. Empty bays show shuttered caps. Each nozzle syncs with `EngineView`'s state on load and on every change.
 - **The airlock's round door** is on the port side, heavy bevelled eight-sided windows with cross bars and warm/cool interior light are placed dynamically from the rooms' `windows`, and `JERRY-RIG` is painted across the lower side plates.
