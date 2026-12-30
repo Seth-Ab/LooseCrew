@@ -6,8 +6,8 @@ extends RefCounted
 ##
 ## With gravity on, the push is a horizontal velocity well below walking speed, so two
 ## players can always squeeze past each other in narrow passages and doorways and nobody
-## can hold a door shut. It stops short of drop-offs (ladder holes, railing gaps, the
-## pit) so nobody is pushed into one. With gravity off, it is a softer 3D nudge that
+## can hold a door shut. It stops short of drop-offs (ladder holes, railing
+## gaps) so nobody is pushed into one. With gravity off, it is a softer 3D nudge that
 ## drifts overlapping players apart without breaking grips or holds.
 ##
 ## Exempt players stay put (only the other moves): anyone gripping, mantling, blacked
@@ -24,7 +24,7 @@ const GROUND_SPEED := 1.6
 const ZERO_G_SPEED := 0.45
 const ZERO_G_ACCEL := 1.5
 ## How far ahead to check for flat floor before pushing with gravity on, and how much
-## drop or slope stops the push (keeps players out of ladder holes and the pit).
+## drop or slope stops the push (keeps players out of ladder holes and railing gaps).
 const EDGE_PROBE := 0.45
 const EDGE_DROP := 0.15
 const FLAT_NORMAL := 0.95

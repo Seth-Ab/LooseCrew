@@ -31,7 +31,7 @@ ROOMS = {
     "starboard": ("main", "Starboard passage", box(3.65, 5.65, -13.9, 10.55), "Part of the loop."),
     "aft": ("main", "Aft passage", box(-5.65, 5.65, 10.55, 12.75), "Part of the loop."),
     "workshop": ("main", "Workshop", box(-3.65, 3.65, -13.9, -6.85), "Bench in the middle, spares on the fore wall, rinse pump aft to port."),
-    "hold": ("main", "Hold", box(-3.65, 3.65, -6.85, 10.55), "Two decks tall. Cargo in the fore half, the pit in the aft half."),
+    "hold": ("main", "Hold", box(-3.65, 3.65, -6.85, 10.55), "Two decks tall. Cargo in the fore half, the cargo lift's place in the aft half."),
     "parts": ("main", "Parts store", [(-5.65, -13.9), (-6.9, -13.9), (-8.1, -10.4), (-5.65, -10.4)], "Narrow at its fore end, where the hull closes in."),
     "tools": ("main", "Tool store", [(5.65, -13.9), (6.9, -13.9), (8.1, -10.4), (5.65, -10.4)], "Mirror of the parts store."),
     "shells_port": ("main", "Shell locker, port", [(-5.65, -10.4), (-8.1, -10.4), (-8.6, -8.25), (-5.65, -8.25)], "Opens into the gun room only."),
@@ -98,11 +98,11 @@ LADDERS = {
     "hold": ("hold", "crew_aft", 3.1, 10.35, None),
     "stern": ("engine", "observation", -6.65, 13.6, (-6.8, -5.6, 13.0, 14.2)),
 }
-# ramp: how far the slope at its fore and aft end reaches in, so that people walk out of it.
 # How much deck there must be behind an opening, before the next edge. With less, people who
 # hold the ladder a bit off its middle don't get off it: tried with the stern one (#208).
 LADDER_OFF = 0.95
-PIT = dict(room="hold", x0=-1.6, x1=1.6, z0=5.8, z1=9.0, bottom=-0.8, ramp=1.0, core=(0, 0.6, 7.4), core_radius=1.1)
+# Where the cargo lift goes (#233). Until then it's a place on the floor, flush with it.
+LIFT = dict(room="hold", x0=-1.6, x1=1.6, z0=5.8, z1=9.0)
 BLISTER = dict(rooms=("gun_port", "gun_starboard"), z=-3.8, y=1.55, opening=3.2, reaches_x=11.25)
 # Along every open edge of the crew deck, but for the gap at the hold's ladder. The guards
 # are the same railing beside the openings in the floor, on the side people walk past. The
@@ -210,7 +210,7 @@ def check():
             for a, b, dx, dz, w, h in DOORS:  # no doorway opens onto a hole in the floor
                 if ROOMS[a][0] == "crew" and hole[0] - .5 < dx < hole[1] + .5 and hole[2] - .5 < dz < hole[3] + .5: bad.append(f"the doorway {a} to {b} opens onto the ladder {n}")
     for a, b, x, z, w, h in DOORS:
-        if PIT["x0"] - 1 < x < PIT["x1"] + 1 and PIT["z0"] - 1 < z < PIT["z1"] + 1 and "hold" in (a, b): bad.append(f"the doorway {a} to {b} is within 1 m of the pit")
+        if LIFT["x0"] - 1 < x < LIFT["x1"] + 1 and LIFT["z0"] - 1 < z < LIFT["z1"] + 1 and LIFT["room"] in (a, b): bad.append(f"the doorway {a} to {b} is within 1 m of the lift")
     for n, (deck, title, o, _) in ROOMS.items():  # nothing reaches out of the hull
         z0, z1 = min(p[1] for p in o), max(p[1] for p in o); top = TALL.get(n, CEIL[deck])
         for i in range(21):
@@ -223,8 +223,7 @@ def check():
                 if w - inset > hull_half(z, y) + .005: bad.append(f"{n} reaches {w - inset - hull_half(z, y):.2f} out of the hull at z {z:.1f}, y {y:.1f}"); break
             else: continue
             break
-    if PIT["ramp"] <= -PIT["bottom"]: bad.append("the pit's ramps are too steep to walk up")
-    if PIT["bottom"] < -.95: bad.append("the pit goes through the bottom of the hull")
+    if not all(inside((x, z), ROOMS[LIFT["room"]][2]) for x in (LIFT["x0"], LIFT["x1"]) for z in (LIFT["z0"], LIFT["z1"])): bad.append("the lift isn't in its room")
     for k, (x, z) in {**{f"terminal {k}": v for k, v in TERMINALS.items()}, **{f"start {i + 1}": s for i, s in enumerate(STARTS)}}.items():
         deck = "crew" if k.startswith("start") or k.split(" ", 1)[1] in ("bridge", "landing", "crew_aft") else "main"
         if not any(ROOMS[n][0] == deck and inside((x, z), ROOMS[n][2]) for n in names): bad.append(f"{k} isn't in a room")
@@ -267,7 +266,7 @@ def svg():
             o.append(f'<polyline points="{P(*p[0])} {P(*p[1])}" stroke="{"#e07a1f" if h < 3 else "#e8eef0"}" stroke-width="{WALL * k + 1:g}"/>')
         for n, (a, b, x, z, hole) in LADDERS.items():
             q = hole or (x - .5, x + .5, z - .3, z + .2); o.append(f'<polygon points="{" ".join(P(*p) for p in box(*q))}" fill="#ffd75e" stroke="#7a5a00"/>')
-        if deck == "main": o.append(f'<polygon points="{" ".join(P(*p) for p in box(PIT["x0"], PIT["x1"], PIT["z0"], PIT["z1"]))}" fill="#cfc4ff" stroke="#d79a12" stroke-width="3"/>')
+        if deck == "main": o.append(f'<polygon points="{" ".join(P(*p) for p in box(LIFT["x0"], LIFT["x1"], LIFT["z0"], LIFT["z1"]))}" fill="#cfc4ff" stroke="#d79a12" stroke-width="3"/>')
         else: o += [f'<circle cx="{P(x, z).split(",")[0]}" cy="{P(x, z).split(",")[1]}" r="5" fill="#2f8f6a"/>' for x, z in STARTS]
         for n, (x, z) in TERMINALS.items():
             if ("crew" if n in ("bridge", "landing", "crew_aft") else "main") == deck: cx, cy = map(float, P(x, z).split(",")); o.append(f'<rect x="{cx - 5:g}" y="{cy - 5:g}" width="10" height="10" fill="#3f7fb8"/>')
@@ -285,7 +284,7 @@ def main():
     for b in bad: print("WRONG:", b)
     data = dict(lean=dict(crew_deck_above=LEAN_ABOVE, engine_room_below=LEAN_BELOW), units="meters, x port negative, z bow negative, y up; outlines run along the middle of 0.3 m walls", floors=FLOOR, ceilings=CEIL, tall=TALL,
         rooms={n: dict(deck=d, title=t, outline=o) for n, (d, t, o, _) in ROOMS.items()}, doors=[dict(zip(("from", "to", "x", "z", "width", "height", "closes"), (*d, closes(d)))) for d in DOORS],
-        ladders={n: dict(zip(("from", "to", "x", "z", "opening"), l)) for n, l in LADDERS.items()}, pit=PIT, blister=BLISTER, railing=RAILING,
+        ladders={n: dict(zip(("from", "to", "x", "z", "opening"), l)) for n, l in LADDERS.items()}, lift=LIFT, blister=BLISTER, railing=RAILING,
         bridge_ceiling=dict(slopes_from_z=BRIDGE_SLOPE[0], fore_z=BRIDGE_SLOPE[1], fore_y=BRIDGE_SLOPE[2]),
         terminals=[dict(room=k.strip(), x=x, z=z) for k, (x, z) in TERMINALS.items()], starts=STARTS, hull=HULL)
     doc = os.path.join(HERE, "..", "..", "SHIP_V2.md"); text = open(doc, encoding="utf-8").read(); a, b = "<!-- layout:start -->", "<!-- layout:end -->"

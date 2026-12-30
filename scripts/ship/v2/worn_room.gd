@@ -18,6 +18,21 @@ const DOOR_SIDE := 0.25
 ## The look of a rail is this thick, just over the rail's own.
 const RAIL_LOOK := GripRail.RADIUS + 0.005
 const BRACKETS := 1.6
+## Rails that hang lower than this under the ceiling have no hangers.
+const HANGERS := 1.0
+## What a slope or pipes take off the corner under a ceiling.
+const SLOPE := 0.26
+## A lamp's tray in the ceiling, across and along it, and its tube.
+const TRAY := Vector2(0.3, 1.4)
+const TRAY_DEEP := 0.06
+const CEILING_PLATES := Vector2(0.6, 1.5)
+const TUBE := 1.1
+## Three pipes in the corner under a ceiling: off the wall and under the ceiling.
+const PIPES: Array[Vector2] = [Vector2(0.065, 0.19), Vector2(0.065, 0.075), Vector2(0.185, 0.07)]
+const PIPE_TINTS: Array[String] = ["petrol", "oxide", "putty"]
+const PIPE := 0.05
+## A frame's wide band and the narrow one on it: along the wall, and off it.
+const BANDS: Array[Vector2] = [Vector2(0.28, 0.05), Vector2(0.18, 0.08)]
 
 ## What the signs here say, for tests: {"text", "at"}.
 var signs: Array[Dictionary] = []
@@ -87,6 +102,171 @@ static func flat_plates(kit: WornKit, on: ShipKit.Wall, tints: Array[String], si
 ## The dark behind and between plates.
 static func backing(kit: WornKit, on: ShipKit.Wall) -> void:
 	kit.plate("soot", Vector2(on.length, on.height), on.at(on.length / 2.0, on.height / 2.0, -0.01), 0.008, 0.8)
+
+
+## What's left of a stretch of wall beside some others.
+static func between(fore: float, aft: float, taken: Array[Vector2]) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var from := fore
+	taken.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	for one in taken:
+		if one.x >= aft or one.y <= from:
+			continue
+		if one.x > from + 0.02:
+			out.append(Vector2(from, one.x))
+		from = one.y
+	if aft > from + 0.02:
+		out.append(Vector2(from, aft))
+	return out
+
+
+## The room inside its walls, for one with four of them.
+func inner() -> Rect2:
+	var out := Rect2(V2Layout.outline(room)[0], Vector2.ZERO)
+	for point in V2Layout.outline(room):
+		out = out.expand(point)
+	return out.grow(-V2Layout.HALF_WALL)
+
+
+## Where its walls are, for flat_wall().
+func wall_at(side: String) -> float:
+	var area := inner()
+	return {"port": area.position.x, "starboard": area.end.x, "fore": area.position.y, "aft": area.end.y}[side]
+
+
+## The framed doorways in one wall, as where their columns start and end along it.
+func door_spans(side: String) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var on_side := side in ["port", "starboard"]
+	for door in V2Layout.doorways(room):
+		var off: float = absf((door.at.x if on_side else door.at.y) - wall_at(side))
+		if not door.open and off < V2Layout.HALF_WALL + 0.02:
+			var middle: float = door.at.y if on_side else door.at.x
+			out.append(Vector2(middle - door.width / 2.0 - DOOR_SIDE, middle + door.width / 2.0 + DOOR_SIDE))
+	return out
+
+
+## The slope in the corner between a wall and the ceiling, SLOPE off each, as a wall of its own.
+static func slope_wall(on: ShipKit.Wall) -> ShipKit.Wall:
+	var out := ShipKit.Wall.new()
+	var x := on.frame.basis.x
+	var up := on.frame.basis.y
+	var into := on.frame.basis.z
+	out.frame = Transform3D(Basis(x, (up + into).normalized(), (into - up).normalized()), on.at(0, on.height - SLOPE).origin)
+	out.length = on.length
+	out.height = SLOPE * sqrt(2.0)
+	return out
+
+
+## Three pipes in front of the dark, in the corner between a wall and the ceiling.
+static func pipes(kit: WornKit, on: ShipKit.Wall) -> void:
+	backing(kit, _strip(on, on.height - SLOPE, on.height))
+	for i in PIPES.size():
+		var y := on.height - PIPES[i].y
+		kit.duct([on.at(0, y, PIPES[i].x).origin, on.at(on.length, y, PIPES[i].x).origin], PIPE, PIPE_TINTS[i])
+
+
+## The part of a wall between two heights on it.
+static func _strip(on: ShipKit.Wall, low: float, high: float) -> ShipKit.Wall:
+	var out := ShipKit.Wall.new()
+	out.frame = on.at(0, low)
+	out.length = on.length
+	out.height = high - low
+	return out
+
+
+## A shallow frame up a wall as high as the room, round the corner under the ceiling and
+## `reach` out along that. Nobody bumps into it.
+static func frame(kit: WornKit, on: ShipKit.Wall, x: float, reach: float) -> void:
+	var into := on.frame.basis.z
+	var place := Transform3D(Basis(into, Vector3.UP, into.cross(Vector3.UP)), on.at(x, 0).origin)
+	var top := on.height
+	for band in BANDS:
+		var deep := band.y
+		var cut := SLOPE + deep * (sqrt(2.0) - 1.0)
+		kit.prism("gun", [Vector2.ZERO, Vector2(deep, 0), Vector2(deep, top - cut), Vector2(0, top - cut)], band.x, place)
+		kit.prism("gun", [Vector2(0, top - cut), Vector2(deep, top - cut), Vector2(cut, top - deep), Vector2(cut, top), Vector2(0, top)], band.x, place)
+		kit.prism("gun", [Vector2(cut, top - deep), Vector2(reach, top - deep), Vector2(reach, top), Vector2(cut, top)], band.x, place)
+	for i in 5:
+		for side: float in [-1.0, 1.0]:
+			kit.bolt(on.at(x + side * 0.115, 0.3 + i * (top - 0.8) / 4.0, BANDS[0].y), 0.012)
+	kit.plate("gun", Vector2(reach, BANDS[0].x), place * ShipKit.at(reach / 2.0, 0, 0, Vector3(-PI / 2.0, 0, 0)), 0.012)
+
+
+## Plates over a ceiling, but for the trays of its lamps, which are centered on `trays` (x, z).
+## They run along the ship, or `across` it. Few vents and wires: it's far off and costs the same.
+static func ceiling(kit: WornKit, area: Rect2, y: float, trays: Array[Vector2], mix: Dictionary, across := false) -> void:
+	var half := (Vector2(TRAY.y, TRAY.x) if across else TRAY) / 2.0
+	var rows: Array[Vector2] = []
+	for tray in trays:
+		var row := Vector2(tray.y - half.y, tray.y + half.y)
+		if row not in rows:
+			rows.append(row)
+	for free in between(area.position.y, area.end.y, rows.duplicate()):
+		kit.plates(ceiling_wall(Rect2(area.position.x, free.x, area.size.x, free.y - free.x), y), 0.1, mix, Rect2(), CEILING_PLATES)
+	for row in rows:
+		var taken: Array[Vector2] = []
+		for tray in trays:
+			if is_equal_approx(tray.y - half.y, row.x):
+				taken.append(Vector2(tray.x - half.x, tray.x + half.x))
+		for free in between(area.position.x, area.end.x, taken):
+			kit.plates(ceiling_wall(Rect2(free.x, row.x, free.y - free.x, row.y - row.x), y), 0.0, mix)
+
+
+## A tube lamp in a tray over the ceiling, whose face is at `at`. A lit one needs a light in the
+## room's scene.
+static func lamp_tray(kit: WornKit, at: Vector3, lit: bool, across := false) -> void:
+	var place := ShipKit.at(at.x, at.y, at.z, Vector3(0, PI / 2.0 if across else 0.0, 0))
+	var size := Vector2(TRAY.y, TRAY.x) if across else TRAY
+	backing(kit, ceiling_wall(Rect2(Vector2(at.x, at.z) - size / 2.0, size), at.y + TRAY_DEEP))
+	for side: float in [-1.0, 1.0]:
+		kit.block("gun", Vector3(0.012, TRAY_DEEP + 0.03, TRAY.y), place * ShipKit.at(side * (TRAY.x / 2.0 - 0.006), TRAY_DEEP / 2.0 - 0.015, 0))
+		kit.block("gun", Vector3(TRAY.x, TRAY_DEEP + 0.03, 0.012), place * ShipKit.at(0, TRAY_DEEP / 2.0 - 0.015, side * (TRAY.y / 2.0 - 0.006)))
+	kit.tube_lamp(place * ShipKit.at(0, TRAY_DEEP, 0, Vector3(PI / 2.0, PI / 2.0, 0)), TUBE, "amber", lit)
+
+
+## A grating with the dark under it, or what's outside shows between its frames.
+static func grated(kit: WornKit, area: Rect2, y: float) -> void:
+	kit.grating(area, y)
+	kit.plate("soot", area.size, ShipKit.at(area.get_center().x, y - 0.05, area.get_center().y, Vector3(-PI / 2.0, 0, 0)), 0.01, 0.8)
+
+
+## Flat deck plates, for what's written on them.
+static func flat_deck(kit: WornKit, area: Rect2, y: float, count := 1) -> void:
+	var size := Vector2(area.size.x, area.size.y / count)
+	for i in count:
+		var place := ShipKit.at(area.get_center().x, y - 0.03, area.position.y + (i + 0.5) * size.y, Vector3(-PI / 2.0, 0, 0))
+		kit.plate("deck", size - Vector2.ONE * WornKit.GAP, place, 0.03, 0.5)
+		kit.bolts(place * ShipKit.at(0, 0, 0.03), size, 0.08, 0.014)
+	kit.plate("soot", area.size, ShipKit.at(area.get_center().x, y - 0.05, area.get_center().y, Vector3(-PI / 2.0, 0, 0)), 0.01, 0.8)
+
+
+## Round the end of a wall beside an edge over the hold. `at` is its corner (x, z), and `way`
+## where the rest of it is from there. A rail that `ends_in` it has room for a hand all the way.
+func _end_post(kit: WornKit, at: Vector2, way: Vector2, ends_in: bool) -> void:
+	const SKIN := 0.012
+	const HAND := 0.09
+	const CLEAR := 0.0003
+	var skin := -SKIN if ends_in else CLEAR
+	var low := V2Layout.floor_y(room)
+	var high := V2Layout.top_y(room)
+	var rail: float = low + V2Layout.data.railing.height + V2Rails.ON_RAILING
+	var far := at + way * (V2Layout.HALF_WALL + SKIN)
+	for part: Array in [[low, rail - HAND, skin], [rail - HAND, rail + HAND, HAND if ends_in else skin], [rail + HAND, high, skin]]:
+		var from := at + Vector2(way.x * part[2], way.y * CLEAR)
+		var size := (far - from).abs()
+		var middle := (far + from) / 2.0
+		kit.block("gun", Vector3(size.x, part[1] - part[0], size.y), ShipKit.at(middle.x, (part[0] + part[1]) / 2.0, middle.y))
+
+
+## A lamp that's dark until the alarm light it belongs to comes on, which shows and hides it.
+func _alarm_lenses() -> void:
+	for light: Light3D in find_children("AlarmLight*", "Light3D", false):
+		var kit := WornKit.new(5)
+		kit.bulkhead_lamp(ShipKit.at(0, V2Layout.top_y(room) + 0.05 - light.position.y, 0, Vector3(PI / 2.0, 0, 0)), "failed", true, 0.06)
+		var lens := kit.build("Lens")
+		lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		light.add_child(lens)
 
 
 ## Under a deck's edges, where it meets the walls: dark, or the next room shows through.
@@ -160,7 +340,8 @@ func _floor_name(kit: WornKit, text: String, at: Vector3, into: Vector3) -> void
 
 # --- Rails ---------------------------------------------------------------------------------------
 
-## The worn look round the part of every rail that's in this room, with brackets to the wall.
+## The worn look round the part of every rail that's in this room, with brackets to the wall. A
+## railing has the one on top of it already (V2Room).
 func _dress_rails() -> void:
 	var rails := get_node_or_null("../../Rails")
 	if rails == null:
@@ -168,7 +349,7 @@ func _dress_rails() -> void:
 	var kit := WornKit.new(room.hash() % 1000)
 	var outline := Geometry2D.offset_polygon(V2Layout.outline(room), 0.01)[0]
 	for rail: GripRail in rails.get_children():
-		if not rail.visible or rail.ring_radius > 0.0:
+		if not rail.visible or rail.ring_radius > 0.0 or rail.name.contains("Railing"):
 			continue
 		var half := rail.axis() * rail.length / 2.0
 		var ends := PackedVector2Array([_flat(rail.position - half), _flat(rail.position + half)])
@@ -201,26 +382,31 @@ func _dress_rails() -> void:
 	add_child(kit.build("Rails"))
 
 
-## From the rail to the nearest wall or the ceiling, thin enough for a hand to slide past.
+## From the rail to the nearest wall, or up to the ceiling, thin enough for a hand to slide past.
 func _brackets(kit: WornKit, from: Vector3, to: Vector3) -> void:
 	const NEAR := 0.4
 	var middle := (from + to) / 2.0
 	var way := Vector3.ZERO
 	var off := NEAR
+	var top := INF
 	for wall in wall_count():
 		var out := to_wall(wall, _flat(middle), middle.y)
 		if out.x > 0.0 and out.x < wall_length(wall) and out.y < off:
 			off = out.y
 			way = -Vector3(wall_faces(wall).x, 0, wall_faces(wall).y)
-	if V2Layout.top_y(room) - middle.y < off:
-		off = V2Layout.top_y(room) - middle.y
+			top = _wall_top(wall)
+	var under := V2Layout.top_y(room) - middle.y
+	if under < off or way == Vector3.ZERO and under < HANGERS and absf(from.y - to.y) < 0.01:
+		off = under
 		way = Vector3.UP
+		top = INF
 	if way == Vector3.ZERO:
 		return
 	var count := maxi(1, roundi(from.distance_to(to) / BRACKETS))
 	for i in count + 1:
 		var at := from.lerp(to, lerpf(0.06, from.distance_to(to) - 0.06, float(i) / count) / from.distance_to(to))
-		kit.tube("iron", 0.012, [at, at + way * off], Transform3D.IDENTITY, false, 0.42, 0.45, 6)
+		if at.y < top:
+			kit.tube("iron", 0.012, [at, at + way * off], Transform3D.IDENTITY, false, 0.42, 0.45, 6)
 
 
 static func _flat(at: Vector3) -> Vector2:

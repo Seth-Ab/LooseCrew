@@ -12,8 +12,8 @@ const BENCH_WALL_MIX := {"petrol": 4, "putty": 5, "ash": 3}
 const CEILING_MIX := {"gun": 4, "ash": 3, "putty": 1}
 const LAMPS: Array[Vector2] = [Vector2(0.45, -19.85), Vector2(0.45, -17.45)]
 const LAMP_LONG := 1.25
-const TRAY := Vector2(1.5, 0.32)
-const PIPES: Array[String] = ["oxide", "petrol", "putty"]
+const LAMP_TRAY := Vector2(1.5, 0.32)
+const PIPE_COLORS: Array[String] = ["oxide", "petrol", "putty"]
 
 
 func _dress() -> void:
@@ -136,8 +136,8 @@ func _dress_ceiling(kit: WornKit, top: float) -> void:
 	var bands: Array[Vector2] = []
 	var z_cursor: float = b.fore_z
 	for lamp in LAMPS:
-		var z0 := lamp.y - TRAY.y / 2.0
-		var z1 := lamp.y + TRAY.y / 2.0
+		var z0 := lamp.y - LAMP_TRAY.y / 2.0
+		var z1 := lamp.y + LAMP_TRAY.y / 2.0
 		if z0 > z_cursor + 0.02:
 			bands.append(Vector2(z_cursor, z0))
 		_lamp_band(kit, lamp, b.port_x, b.star_x, b.cut_x, b.cut_z, top)
@@ -158,19 +158,19 @@ func _dress_ceiling(kit: WornKit, top: float) -> void:
 
 func _lamp_band(kit: WornKit, lamp: Vector2, port_x: float, star_x: float, cut_x: float, cut_z: float, top: float) -> void:
 	const DEEP := 0.055
-	var z0 := lamp.y - TRAY.y / 2.0
-	var z1 := lamp.y + TRAY.y / 2.0
-	var x0 := lamp.x - TRAY.x / 2.0
-	var x1 := lamp.x + TRAY.x / 2.0
+	var z0 := lamp.y - LAMP_TRAY.y / 2.0
+	var z1 := lamp.y + LAMP_TRAY.y / 2.0
+	var x0 := lamp.x - LAMP_TRAY.x / 2.0
+	var x1 := lamp.x + LAMP_TRAY.x / 2.0
 	var right_end := cut_x if z1 <= cut_z + 0.001 else star_x
 	if x0 > port_x + 0.02:
-		kit.plates(ceiling_wall(Rect2(port_x, z0, x0 - port_x, TRAY.y), top), 0.0, CEILING_MIX)
+		kit.plates(ceiling_wall(Rect2(port_x, z0, x0 - port_x, LAMP_TRAY.y), top), 0.0, CEILING_MIX)
 	if right_end > x1 + 0.02:
-		kit.plates(ceiling_wall(Rect2(x1, z0, right_end - x1, TRAY.y), top), 0.0, CEILING_MIX)
-	backing(kit, ceiling_wall(Rect2(x0, z0, TRAY.x, TRAY.y), top + DEEP))
+		kit.plates(ceiling_wall(Rect2(x1, z0, right_end - x1, LAMP_TRAY.y), top), 0.0, CEILING_MIX)
+	backing(kit, ceiling_wall(Rect2(x0, z0, LAMP_TRAY.x, LAMP_TRAY.y), top + DEEP))
 	for side: float in [-1.0, 1.0]:
-		kit.block("gun", Vector3(TRAY.x, DEEP + 0.025, 0.014), ShipKit.at(lamp.x, top + DEEP / 2.0 - 0.012, lamp.y + side * (TRAY.y / 2.0 - 0.007)))
-		kit.block("gun", Vector3(0.014, DEEP + 0.025, TRAY.y), ShipKit.at(lamp.x + side * (TRAY.x / 2.0 - 0.007), top + DEEP / 2.0 - 0.012, lamp.y))
+		kit.block("gun", Vector3(LAMP_TRAY.x, DEEP + 0.025, 0.014), ShipKit.at(lamp.x, top + DEEP / 2.0 - 0.012, lamp.y + side * (LAMP_TRAY.y / 2.0 - 0.007)))
+		kit.block("gun", Vector3(0.014, DEEP + 0.025, LAMP_TRAY.y), ShipKit.at(lamp.x + side * (LAMP_TRAY.x / 2.0 - 0.007), top + DEEP / 2.0 - 0.012, lamp.y))
 	kit.tube_lamp(ShipKit.at(lamp.x, top + DEEP, lamp.y, Vector3(PI / 2.0, 0, 0)), LAMP_LONG, "amber", true)
 
 
@@ -245,10 +245,10 @@ func _dress_overhead(kit: WornKit, top: float) -> void:
 	var b := _room_box(_inner_corners())
 	# Three pipes along the upper port corner (over the bench and airlock door).
 	var offsets: Array[Vector2] = [Vector2(0.055, 0.17), Vector2(0.055, 0.065), Vector2(0.165, 0.06)]
-	for i in PIPES.size():
+	for i in PIPE_COLORS.size():
 		var x: float = b.port_x + offsets[i].x
 		var y := top - offsets[i].y
-		kit.duct([Vector3(x, y, b.fore_z + 0.03), Vector3(x, y, b.aft_z - 0.03)], 0.042, PIPES[i])
+		kit.duct([Vector3(x, y, b.fore_z + 0.03), Vector3(x, y, b.aft_z - 0.03)], 0.042, PIPE_COLORS[i])
 	# Cable loom running along the upper fore wall into the port pipes.
 	kit.loom(Vector3(b.port_x + 0.08, top - 0.08, b.fore_z + 0.06), Vector3(b.cut_x - 0.08, top - 0.08, b.fore_z + 0.06), 7, 0.025, 0.08)
 

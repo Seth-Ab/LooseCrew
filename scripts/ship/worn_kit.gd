@@ -661,13 +661,13 @@ func _floor_wall(area: Rect2, y: float) -> ShipKit.Wall:
 
 ## The look of something to hold, through `points`: yellow, with an iron knob on each end. Put it
 ## round a GripRail, which is what hands and bodies meet, and which has caps of its own.
-func grab_rail(points: PackedVector3Array, radius := 0.024, knobs := true) -> void:
+func grab_rail(points: PackedVector3Array, radius := 0.024, knobs := true, place := Transform3D.IDENTITY) -> void:
 	var worn_by := wear
 	wear *= 0.5  # It has to stay yellow.
-	tube("grip", radius, points, Transform3D.IDENTITY, false, 0.7, 0.0, 12)
+	tube("grip", radius, points, place, false, 0.7, 0.0, 12)
 	wear = worn_by
 	for end in [points[0], points[-1]] if knobs else []:
-		_ball("iron", radius * 1.7, end)
+		_ball("iron", radius * 1.7, place * end)
 
 
 ## A railing from one point on the floor to another, with a rail to hold on top. It collides.
