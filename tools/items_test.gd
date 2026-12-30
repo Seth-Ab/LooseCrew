@@ -1,0 +1,203 @@
+extends SceneTree
+## Checks what every item looks like, and the preview scene. Run by items_test.sh. It doesn't
+## use class names as types, because a -s script compiles before the autoloads exist.
+
+const SLACK := 0.03
+## Parts that may stick out further than that.
+const MAY_STICK_OUT: Array[String] = ["Valve", "Handle", "Port"]
+## Items whose band runs round another way than up: from its end, a ring is never in sight.
+const LYING := {"GrapplingHook": Vector3.BACK, "FuelHose": Vector3.BACK}
+const SIDES := 16
+## How many of the band's triangles must be in sight from each side, of those that face it.
+const IN_SIGHT := 0.5
+const PREVIEW := "res://scenes/items/item_preview.tscn"
+
+var _failures := 0
+var _kit: GDScript
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_kit = load("res://scripts/ship/worn_kit.gd")
+	var scenes: Dictionary = load("res://scripts/main.gd").ITEM_SCENES
+	for kind: String in scenes:
+		var item := _made(scenes[kind])
+		var problems := _problems(item, LYING.get(kind, Vector3.UP))
+		_check(problems.is_empty(), "%s: %s" % [kind, ", ".join(problems)])
+		print("  %s: %d parts" % [kind, _meshes(item).size()])
+		item.free()
+	_check_tanks(scenes)
+	_check_catches(scenes["Tank"])
+	await _check_preview(scenes)
+	if _failures == 0:
+		print("PASS: %d items build, fit their collision shape and show their band from every side, the tanks can be told apart, the gauge follows the air, bad ones are caught, the preview shows them all" % scenes.size())
+	quit(1 if _failures else 0)
+
+
+func _check(ok: bool, what: String) -> void:
+	if not ok:
+		_failures += 1
+		print("FAIL: " + what)
+
+
+func _made(scene: PackedScene) -> Node3D:
+	var item: Node3D = scene.instantiate()
+	root.add_child(item)
+	item.set_process(false)
+	item.freeze = true
+	item._process(0.0)  # The hose puts its band in place here.
+	return item
+
+
+## Everything drawn on the item, but not what floats free of it (labels, lines).
+func _meshes(item: Node3D) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for mesh: MeshInstance3D in item.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh and mesh.is_visible_in_tree() and not mesh.top_level:
+			out.append(mesh)
+	return out
+
+
+func _faces(item: Node3D, mesh: MeshInstance3D) -> PackedVector3Array:
+	return (item.global_transform.affine_inverse() * mesh.global_transform) * mesh.mesh.get_faces()
+
+
+func _problems(item: Node3D, round_: Vector3) -> PackedStringArray:
+	var out := PackedStringArray()
+	var shape: CollisionShape3D = item.get_node("CollisionShape3D")
+	var solid: AABB = shape.transform * shape.shape.get_debug_mesh().get_aabb()
+	var drawn := AABB()
+	var hiding: Array[TriangleMesh] = []
+	for mesh in _meshes(item):
+		var faces := _faces(item, mesh)
+		if mesh.name != "Band":
+			var solid_mesh := TriangleMesh.new()
+			solid_mesh.create_from_faces(faces)
+			hiding.append(solid_mesh)
+		var furthest := 0.0
+		for point in faces:
+			drawn = AABB(point, Vector3.ZERO) if drawn == AABB() else drawn.expand(point)
+			furthest = maxf(furthest, _outside(shape.shape, shape.transform.affine_inverse() * point))
+		if furthest > SLACK + 0.0001 and not String(mesh.name) in MAY_STICK_OUT:
+			out.append("%s sticks out %.1f cm" % [mesh.name, furthest * 100.0])
+		if _has_tint(mesh, "door") or _has_tint(mesh, "grip"):
+			out.append("%s has a color that means something else" % mesh.name)
+	if not drawn.grow(SLACK + 0.0001).encloses(solid):
+		out.append("its looks %s don't fill its shape %s" % [drawn, solid])
+	var band := _faces(item, item.get_node("Band"))
+	for i in SIDES:
+		var way := (Vector3.BACK if round_ == Vector3.UP else Vector3.UP).rotated(round_, TAU * i / SIDES)
+		var share := _in_sight(band, hiding, way)
+		if share < IN_SIGHT:
+			out.append("only %d%% of its band shows from %d degrees" % [roundi(share * 100.0), roundi(360.0 * i / SIDES)])
+			break
+	return out
+
+
+## How far a point is outside a shape.
+func _outside(shape: Shape3D, point: Vector3) -> float:
+	if shape is CylinderShape3D:
+		return Vector2(maxf(Vector2(point.x, point.z).length() - shape.radius, 0.0), maxf(absf(point.y) - shape.height / 2.0, 0.0)).length()
+	return (point.abs() - (shape as BoxShape3D).size / 2.0).max(Vector3.ZERO).length()
+
+
+## How much of what the band turns towards `way` nothing else hides from there, by area.
+func _in_sight(band: PackedVector3Array, hiding: Array[TriangleMesh], way: Vector3) -> float:
+	var all := 0.0
+	var seen := 0.0
+	for i in range(0, band.size(), 3):
+		var across := (band[i + 2] - band[i]).cross(band[i + 1] - band[i]) / 2.0
+		var area := across.dot(way)
+		if area < 1e-7:
+			continue
+		var middle := (band[i] + band[i + 1] + band[i + 2]) / 3.0
+		all += area
+		var hidden := false
+		for mesh in hiding:
+			var hit := mesh.intersect_ray(middle + way * 2.0, -way)
+			hidden = hidden or not hit.is_empty() and (hit.position as Vector3).dot(way) > middle.dot(way) + 0.0001
+		if not hidden:
+			seen += area
+	return seen / all if all > 0.0 else 0.0
+
+
+## Whether some of a WornKit mesh has this color.
+func _has_tint(mesh: MeshInstance3D, tint: String) -> bool:
+	if not mesh.mesh is ArrayMesh:
+		return false
+	var wanted: String = _kit.color(tint).to_html(false)
+	for surface in mesh.mesh.get_surface_count():
+		var colors: Variant = mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_COLOR]
+		if colors:
+			for color: Color in colors:
+				if Color(color, 1.0).to_html(false) == wanted:
+					return true
+	return false
+
+
+func _check_tanks(scenes: Dictionary) -> void:
+	var air := _made(scenes["AirTank"])
+	var plain := _made(scenes["Tank"])
+	for tank in [air, plain]:
+		for part: String in ["Looks", "Valve", "Band"]:
+			_check(tank._parts.has(tank.get_node(part)), "%s's %s isn't drawn between ticks" % [tank.name, part])
+	_check(_has_tint(air.get_node("Looks"), "air"), "the air tank isn't blue")
+	_check(not _has_tint(plain.get_node("Looks"), "air"), "the plain tank is blue")
+	_check(plain.find_children("Needle", "", true, false).is_empty(), "the plain tank has a gauge")
+	var needle: Node3D = air.get_node("Looks/Needle")
+	var turns: Array[float] = []
+	for level: float in [1.0, 0.5, 0.0]:
+		air.air = level
+		air._update_visuals()
+		turns.append(needle.rotation.z)
+		_check(absf(angle_difference(needle.rotation.z, _kit.dial_turn(level))) < 0.001, "the needle isn't at %d%%" % roundi(level * 100))
+	_check(turns[0] != turns[1] and turns[1] != turns[2], "the needle doesn't move")
+	air.free()
+	plain.free()
+
+
+## A good tank has no problems (above), and spoiling it gives the one expected.
+func _check_catches(scene: PackedScene) -> void:
+	var spoil := {
+		"sticks out": func(item: Node3D) -> void: item.add_child(_ball(0.02, Vector3(0.18, 0, 0))),
+		"don't fill": func(item: Node3D) -> void: item.get_node("Looks").scale = Vector3.ONE * 0.5,
+		"of its band shows": func(item: Node3D) -> void: item.get_node("Band").scale = Vector3(0.9, 1, 0.9),
+		"means something": func(item: Node3D) -> void:
+			var kit: RefCounted = _kit.new(1)
+			kit.block("grip", Vector3.ONE * 0.05, Transform3D.IDENTITY)
+			item.add_child(kit.build("Bad")),
+	}
+	for wanted: String in spoil:
+		var item := _made(scene)
+		spoil[wanted].call(item)
+		var found := _problems(item, Vector3.UP)
+		_check(found.size() == 1 and found[0].contains(wanted), "a tank whose looks should fail with '%s' gives: %s" % [wanted, ", ".join(found)])
+		item.free()
+
+
+func _ball(radius: float, at: Vector3) -> MeshInstance3D:
+	var out := MeshInstance3D.new()
+	out.name = "Bad"
+	out.mesh = SphereMesh.new()
+	out.mesh.radius = radius
+	out.mesh.height = radius * 2.0
+	out.position = at
+	return out
+
+
+func _check_preview(scenes: Dictionary) -> void:
+	var preview: Node3D = load(PREVIEW).instantiate()
+	root.add_child(preview)
+	_check(preview.VIEWS.keys() == scenes.keys(), "the preview doesn't have every item")
+	for kind: String in preview.VIEWS:
+		preview.show_view(kind)
+		await process_frame
+		var states: Array = preview.shown.keys()
+		var wearable: bool = preview.shown.values()[0].wearable
+		_check(states.size() == (4 if wearable else 3), "the preview shows %s in %d states" % [kind, states.size()])
+		for state: int in states:
+			_check(preview.shown[state].net_state == state and preview.shown[state].is_visible_in_tree(), "the preview doesn't show %s in state %d" % [kind, state])
+	preview.free()

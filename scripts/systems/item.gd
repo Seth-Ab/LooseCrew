@@ -98,6 +98,7 @@ var _band_material := StandardMaterial3D.new()
 
 
 func _ready() -> void:
+	dress()  # First: the parts to draw smoothly are collected below.
 	add_to_group("items")
 	_band_material.emission_enabled = true
 	_band_material.emission_energy_multiplier = 1.5
@@ -121,6 +122,16 @@ func _ready() -> void:
 	_seed_velocity = net_velocity
 	_seed_ms = Time.get_ticks_msec()
 	_update_freeze()
+
+
+## Adds the item's looks: a mesh built with WornKit, "Looks", with what may stick out of the
+## collision shape in others that tools/items_test.gd knows by name ("Valve"). Subclasses
+## override it. It runs before anything else in _ready(), and previews call it on an item
+## that's never in the tree, so it may only use the item's own exported values and name. What
+## changes later goes in _update_visuals(). The Band stays in the scene, in sight from every
+## side.
+func dress() -> void:
+	pass
 
 
 # --- Effective (possibly predicted) state ---------------------------------
@@ -564,6 +575,12 @@ func _place_loose_client(delta: float) -> void:
 	_vis_rotation = _vis_rotation.slerp(rot, blend)
 
 
+## The band's color says what state the item is in.
+func show_band(color: Color) -> void:
+	_band_material.albedo_color = color
+	_band_material.emission = color
+
+
 func _update_visuals() -> void:
 	var color: Color
 	var text: String
@@ -582,8 +599,7 @@ func _update_visuals() -> void:
 	var extra := detail()
 	if extra != "":
 		text += "\n" + extra.to_upper()
-	_band_material.albedo_color = color
-	_band_material.emission = color
+	show_band(color)
 	_label.text = text
 	_label.modulate = color
 	_label.global_position = _vis_position + Vector3.UP * 0.5

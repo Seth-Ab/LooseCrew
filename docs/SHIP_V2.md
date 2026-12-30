@@ -309,6 +309,16 @@ Every room of the new ship is dressed with the parts in [`worn_kit.gd`](../scrip
 
 The preview's passage is 2.5 m wide and 2.7 m high, like the picture's. The ship's side passages are 1.7 m wide and 3 m high, so ribs as deep as the picture's (20 cm) would leave 1.3 m between them. The port passage has shallower ones.
 
+## The items
+
+What players carry is built with the same kit, in the item's own script (`dress()` in [`item.gd`](../scripts/systems/item.gd)). Run `godot --path . scenes/items/item_preview.tscn` to see every item loose, secured, in a hand and on a back. So far the two tanks are done ([`tank_looks.gd`](../scripts/systems/tank_looks.gd)), after [`cast.jpg`](./design/jerry-rig-v2/img/cast.jpg) and [`store.jpg`](./design/jerry-rig-v2/img/store.jpg):
+
+- **Air tank:** a blue bottle with a domed shoulder, two rubber straps, a brass valve and `O2` on three sides. A gauge on its front follows its air. The blue is `air` in `WornKit.COLORS` and means a tank to breathe from. The bottles that are only scenery are petrol and navy, and have no band.
+- **Plain tank:** olive and blunt, with rolled ribs instead of straps, a guard round its valve, and `TANK` on it. No gauge.
+- **The band** shows the item's state, as [on the first ship](./SHIP.md#colors). It glows, so it's also what tells a tank from scenery in red light. It sits between two dark rims, like a lamp let into the tank, at the same height on both.
+- **The front** faces whoever holds it, and on a back it faces away, so a crewmate can read the gauge. In the air store the tanks face the room.
+- **Only looks:** they stay within 3 cm of what collides, but for valves, handles and ports. The round foot of an air tank sinks into the rubber of its rack.
+
 ## The port passage
 
 The port passage on the main deck, its breaker closet and its maintenance terminal are the first piece at final quality (3C, #212). They show how [`pass.jpg`](./design/jerry-rig-v2/img/pass.jpg) and [`term.jpg`](./design/jerry-rig-v2/img/term.jpg) turn out in a passage 1.7 m wide, and stage 4 follows them.
