@@ -40,6 +40,9 @@ const FONT_SIZE := 40
 const NEARER := 0.93
 const PRISM_SIDES := 4
 
+## Others that show the same map somewhere else: StarChart tells every one in this group.
+const COPIES := &"chart_projections"
+
 var palette: Dictionary = TubeScreen.PALETTES.green
 ## The line the wheels swing, on the plane, from the foot of the course's last place. Both
 ## ends are the same while there is none.

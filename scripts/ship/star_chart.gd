@@ -214,6 +214,7 @@ func _process(_delta: float) -> void:
 		_shown = now
 		screen.show_state(now)
 		projection.show_state(now)
+		get_tree().call_group(ChartProjection.COPIES, &"show_state", now)
 		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 

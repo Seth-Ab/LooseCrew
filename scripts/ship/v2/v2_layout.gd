@@ -89,6 +89,8 @@ static func tall_at(at: Vector2) -> String:
 ## the upper half belongs to the crew deck.
 static func room_of(at: Vector3) -> String:
 	var flat := Vector2(at.x, at.z)
+	if at.y > data.nose.pit - 0.25 and in_pit(flat):
+		return data.nose.room
 	if at.y < data.floors.crew - 0.25:
 		return room_at("main", flat) if at.y > -0.25 else ""
 	var up := room_at("crew", flat)
@@ -122,19 +124,51 @@ static func door_place(door: Dictionary) -> Transform3D:
 	return Transform3D.IDENTITY
 
 
-## The height of a room's ceiling at z. Only the bridge's isn't level.
+## The height of a room's ceiling at z, in its middle. Only the bridge's isn't level.
 static func ceiling_y(room: String, z: float) -> float:
-	if room != "bridge":
+	var rings: Array = data.nose.rings
+	if room != data.nose.room or z >= data.nose.z:
 		return top_y(room)
-	var slope: Dictionary = data.bridge_ceiling
-	return lerpf(slope.fore_y, top_y(room), clampf(inverse_lerp(slope.fore_z, slope.slopes_from_z, z), 0.0, 1.0))
+	for i in rings.size() - 1:
+		if z >= rings[i + 1].z:
+			return lerpf(rings[i].points[-1][1], rings[i + 1].points[-1][1], inverse_lerp(rings[i].z, rings[i + 1].z, z))
+	return rings[-1].points[-1][1]
+
+
+## Whether a place on the crew deck's plan is in the pilots' pit, under the glass nose.
+static func in_pit(at: Vector2) -> bool:
+	return at.y < data.nose.z and Geometry2D.is_point_in_polygon(at, outline(data.nose.room))
+
+
+## Whether a place is on one of the engine room's catwalks, seen from above, or on the deck's edge beside one.
+static func on_catwalk(at: Vector2) -> bool:
+	return data.catwalks.floors.any(func(corners: Array) -> bool:
+		var flat := PackedVector2Array()
+		for corner: Array in corners:
+			flat.append(Vector2(corner[0], corner[1]))
+		return Geometry2D.offset_polygon(flat, HALF_WALL).any(func(whole: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(at, whole)))
+
+
+## The height of a room's floor at a place in it. Only the bridge's isn't level.
+static func floor_at(room: String, at: Vector2) -> float:
+	if room != data.nose.room or at.y >= data.nose.z:
+		return floor_y(room)
+	var steps: Dictionary = data.nose.steps
+	if at.x > steps.x0 and at.x < steps.x1 and at.y > steps.z:
+		return lerpf(data.nose.pit, floor_y(room), inverse_lerp(steps.z, data.nose.z, at.y))
+	return data.nose.pit
+
+
+## The height from which a room's outer walls lean in.
+static func leans_from(room: String) -> float:
+	return data.lean.above.get(room, data.lean.crew_deck_above)
 
 
 ## How far a wall against the outside leans in at a height, where the hull is round.
 static func lean(room: String, y: float) -> float:
 	if deck(room) == "crew" or room == "engine":
-		if y > data.lean.crew_deck_above:
-			return minf(y, top_y(room)) - data.lean.crew_deck_above
+		if y > leans_from(room):
+			return minf(y, top_y(room)) - leans_from(room)
 	if room == "engine" and y < data.lean.engine_room_below:
 		return data.lean.engine_room_below - maxf(y, 0.0)
 	return 0.0
@@ -149,4 +183,6 @@ static func holds(feet: Vector3) -> bool:
 	var tall := tall_at(at)
 	if tall != "":
 		return feet.y <= top_y(tall)
+	if in_pit(at):
+		return feet.y > data.nose.pit - 0.05 and feet.y <= data.ceilings.crew
 	return feet.y <= data.ceilings.crew and room_at("main" if feet.y < data.floors.crew - 0.25 else "crew", at) != ""

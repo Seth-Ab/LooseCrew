@@ -121,6 +121,20 @@ static func piece(kit: WornKit, tint: String, corners: PackedVector3Array, out: 
 			kit.prism(tint, shape, deep, place * ShipKit.at(0, 0, deep / 2.0))
 
 
+## A bent or closed line moved sideways by `off`, its corners still sharp: `to` is a place on that side.
+static func beside(line: PackedVector2Array, off: float, to: Vector2, closed := false) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var count := line.size()
+	var side := func(i: int) -> Vector2:
+		var way := line[posmod(i, count)].direction_to(line[posmod(i + 1, count)]).orthogonal()
+		return way if way.dot(to - line[posmod(i, count)]) > 0.0 else -way
+	for i in count:
+		var before: Vector2 = side.call(i - 1 if closed or i > 0 else i)
+		var after: Vector2 = side.call(i if closed or i < count - 1 else i - 1)
+		out.append(line[i] + (before + after) * off / (1.0 + before.dot(after)))
+	return out
+
+
 ## The dark behind and between plates.
 static func backing(kit: WornKit, on: ShipKit.Wall) -> void:
 	kit.plate("soot", Vector2(on.length, on.height), on.at(on.length / 2.0, on.height / 2.0, -0.01), 0.008, 0.8)
@@ -311,6 +325,8 @@ func _dress_under(kit: WornKit) -> void:
 	var low := V2Layout.floor_y(room) - DEEP
 	var high := DEEP - DROP
 	for wall in wall_count():
+		if _is_nose(wall):
+			continue
 		var faces := wall_faces(wall)
 		var out := Vector3(faces.x, 0, faces.y)
 		var length := wall_length(wall)

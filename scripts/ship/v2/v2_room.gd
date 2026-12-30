@@ -74,6 +74,10 @@ func _ready() -> void:
 			_railing(Vector2(guard.x, guard.z0), Vector2(guard.x, guard.z1))
 	if room in V2Layout.data.blister.rooms:
 		_blister()
+	if room == V2Layout.data.nose.room:
+		_nose()
+	if room == V2Layout.data.catwalks.room:
+		_catwalks()
 	var shell: GeometryInstance3D = _kit.build("Shell")
 	if is_dressed():  # It still keeps the light of other rooms out.
 		shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
@@ -243,9 +247,13 @@ func _leans(wall: int) -> bool:
 ## Where the faces of two walls meet, at the start of `wall`. Next to an opening, a wall
 ## goes on to its line.
 func _corner(wall: int, y: float, back: bool) -> Vector2:
+	var before := posmod(wall - 1, _outline.size())
+	if _is_nose(wall) != _is_nose(before):  # It ends at the frame, however far it leans in.
+		var on := before if _is_nose(wall) else wall
+		var at := _start(on) + _in(on) * _depth(on, y, back)
+		return at + _along(on) * (V2Layout.data.nose.z - at.y) / _along(on).y
 	var count := _outline.size()
 	var next := posmod(wall, count)
-	var before := posmod(wall - 1, count)
 	var a := _in(before)
 	var b := _in(next)
 	var a_depth := _depth(before, y, back) if _parts[before][-1][2] == "wall" else 0.0
@@ -259,6 +267,8 @@ func _corner(wall: int, y: float, back: bool) -> Vector2:
 # --- Walls -------------------------------------------------------------------------------
 
 func _wall(wall: int) -> void:
+	if _is_nose(wall):
+		return
 	var length := _length(wall)
 	var bottom := _floor - SLAB
 	var top := _wall_top(wall)
@@ -268,10 +278,6 @@ func _wall(wall: int) -> void:
 		cuts.append(part[1])
 	for hole in holes:
 		cuts.append_array([hole.from, hole.to])
-	if room == "bridge":  # Where its ceiling starts to come down.
-		var to_slope: float = V2Layout.data.bridge_ceiling.slopes_from_z - _start(wall).y
-		if absf(_along(wall).y) > 0.1 and to_slope / _along(wall).y > 0.0 and to_slope / _along(wall).y < length:
-			cuts.append(to_slope / _along(wall).y)
 	cuts.sort()
 	for i in cuts.size() - 1:
 		var from := cuts[i]
@@ -334,7 +340,7 @@ func _is_on(wall: int, at: Vector2) -> bool:
 func _wall_piece(wall: int, from: float, to: float, low: float, high: float) -> void:
 	var levels: Array[float] = [low, high]
 	if _leans(wall) or _leans(posmod(wall - 1, _outline.size())) or _leans(posmod(wall + 1, _outline.size())):
-		for bend: float in [0.0, V2Layout.data.lean.engine_room_below, V2Layout.data.lean.crew_deck_above, V2Layout.top_y(room)]:
+		for bend: float in [0.0, V2Layout.data.lean.engine_room_below, V2Layout.leans_from(room), V2Layout.top_y(room)]:
 			if bend > low + 0.001 and bend < high - 0.001:
 				levels.append(bend)
 	levels.sort()
@@ -367,6 +373,148 @@ func _pane(wall: int, hole: Dictionary) -> void:
 			var at := _beside(wall, corner[0], corner[1])
 			rings[i].append(Vector3(at.x, hole.top if i else hole.bottom, at.y))
 	_prism("glass", rings[0], rings[1], ShipKit.GLASS)
+
+
+# --- The bridge's nose ---------------------------------------------------------------------------
+
+const GLASS_THICK := 0.12
+const STRUT := 0.1
+const PORTAL := 0.345
+
+
+## Whether a wall is part of the glass nose, which has walls of its own.
+func _is_nose(wall: int) -> bool:
+	return room == V2Layout.data.nose.room and _start(wall).y < V2Layout.data.nose.z + 0.01 and _start(wall + 1).y < V2Layout.data.nose.z + 0.01
+
+
+## A point of a ring of the nose, from the sill up, to starboard (1) or to port (-1).
+static func nose_at(ring: int, point: int, side: float) -> Vector3:
+	var data: Dictionary = V2Layout.data.nose.rings[ring]
+	return Vector3(side * data.points[point][0], data.points[point][1], data.z)
+
+
+## The flat panes of the nose from the inside, each with its corners in order and the way into the room.
+static func nose_panes() -> Array:
+	var out := []
+	for ring: int in [0, 1]:
+		for side: float in [-1.0, 1.0]:
+			for i: int in [0, 1]:
+				var a := nose_at(ring, i, side)
+				var b := nose_at(ring + 1, i, side)
+				var c := nose_at(ring + 1, i + 1, side)
+				var d := nose_at(ring, i + 1, side)
+				out.append(PackedVector3Array([a, b, c]))
+				out.append(PackedVector3Array([a, c, d]))
+		out.append(PackedVector3Array([nose_at(ring, 2, -1), nose_at(ring, 2, 1), nose_at(ring + 1, 2, 1), nose_at(ring + 1, 2, -1)]))
+	out.append(PackedVector3Array([nose_at(2, 0, -1), nose_at(2, 0, 1), nose_at(2, 1, 1), nose_at(2, 2, 1), nose_at(2, 2, -1), nose_at(2, 1, -1)]))
+	var middle := Vector3(0, 4.6, V2Layout.data.nose.rings[1].z + 0.6)
+	return out.map(func(corners: PackedVector3Array) -> Array:
+		var into := (corners[1] - corners[0]).cross(corners[2] - corners[0]).normalized()
+		return [corners, into if into.dot(middle - corners[0]) > 0.0 else -into])
+
+
+## Where struts run: along every edge between panes that don't lie in one plane, as pairs of points.
+static func nose_edges() -> Array:
+	var out := []
+	for side: float in [-1.0, 1.0]:
+		for ring: int in [0, 1]:
+			for i: int in [0, 1, 2]:
+				out.append([nose_at(ring, i, side), nose_at(ring + 1, i, side)])
+			for i: int in [0, 1]:
+				out.append([nose_at(ring + 1, i, side), nose_at(ring + 1, i + 1, side)])
+		out.append([nose_at(0, 1, side), nose_at(1, 2, side)])
+	for ring: int in [1, 2]:
+		out.append([nose_at(ring, 2, -1), nose_at(ring, 2, 1)])
+	out.append([nose_at(2, 0, -1), nose_at(2, 0, 1)])
+	return out
+
+
+## The heavy frame between the room and its nose, from the pit's floor up and over.
+static func portal() -> PackedVector3Array:
+	var pit := Vector3(1, 0, 1)
+	var up := Vector3.UP * float(V2Layout.data.nose.pit)
+	return PackedVector3Array([nose_at(0, 0, -1) * pit + up, nose_at(0, 1, -1), nose_at(0, 2, -1), nose_at(0, 2, 1), nose_at(0, 1, 1), nose_at(0, 0, 1) * pit + up])
+
+
+## Floor, steps, the panels under the sill, and the glass.
+func _nose() -> void:
+	var data: Dictionary = V2Layout.data.nose
+	var pit: float = data.pit
+	var low := pit - SLAB
+	for ring: int in [0, 1]:
+		var rings: Array[PackedVector3Array] = []
+		for y: float in [low, pit]:
+			var corners := PackedVector3Array()
+			for at: Vector3 in [nose_at(ring, 0, -1), nose_at(ring, 0, 1), nose_at(ring + 1, 0, 1), nose_at(ring + 1, 0, -1)]:
+				corners.append(Vector3(at.x + signf(at.x) * V2Layout.HALF_WALL, y, at.z - (V2Layout.HALF_WALL if at.z < data.rings[2].z + 0.1 else 0.0)))
+			rings.append(corners)
+		_prism("floor", rings[0], rings[1])
+		for side: float in [-1.0, 1.0]:
+			_nose_wall(nose_at(ring, 0, side), nose_at(ring + 1, 0, side), low)
+	_nose_wall(nose_at(2, 0, -1), nose_at(2, 0, 1), low)
+	var edge := absf(nose_at(0, 0, 1).x) + V2Layout.HALF_WALL
+	_box("wall", Vector3(-edge, low, data.z), Vector3(edge, _floor - SLAB, data.z + 0.06))
+	var steps: Dictionary = data.steps  # Solid as a ramp under the steps' edges.
+	_prism("floor", PackedVector3Array([Vector3(steps.x0, pit, data.z), Vector3(steps.x1, pit, data.z), Vector3(steps.x1, pit, steps.z), Vector3(steps.x0, pit, steps.z)]),
+		PackedVector3Array([Vector3(steps.x0, _floor, data.z), Vector3(steps.x1, _floor, data.z), Vector3(steps.x1, pit, steps.z), Vector3(steps.x0, pit, steps.z)]))
+	for pane: Array in nose_panes():
+		var outer := PackedVector3Array()
+		for corner: Vector3 in pane[0]:
+			outer.append(corner - pane[1] * GLASS_THICK)
+		_prism("glass", pane[0], outer, ShipKit.GLASS)
+	for edge_of: Array in nose_edges():
+		_nose_bar(edge_of[0], edge_of[1], STRUT)
+	var over := portal()
+	for i in over.size() - 1:
+		_nose_bar(over[i], over[i + 1], PORTAL)
+
+
+## A panel from the pit's floor to the sill.
+func _nose_wall(a: Vector3, b: Vector3, low: float) -> void:
+	var out := (b - a).cross(Vector3.UP).normalized()
+	if out.dot(Vector3(0, a.y, V2Layout.data.nose.rings[1].z + 0.6) - a) > 0.0:
+		out = -out
+	var rings: Array[PackedVector3Array] = []
+	for y: float in [low, a.y]:
+		var ring := PackedVector3Array()
+		for at: Vector3 in [a, b, b + out * V2Layout.HALF_WALL, a + out * V2Layout.HALF_WALL]:
+			ring.append(Vector3(at.x, y, at.z))
+		rings.append(ring)
+	_prism("wall", rings[0], rings[1])
+
+
+## A solid square bar from one point to another, as long as it takes to close the corner there.
+func _nose_bar(a: Vector3, b: Vector3, thick: float) -> void:
+	var y := a.direction_to(b)
+	var x := y.cross(Vector3.BACK if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
+	var place := Transform3D(Basis(x, y, x.cross(y)), (a + b) / 2.0)
+	var size := Vector3(thick, a.distance_to(b) + thick * 0.4, thick)
+	_kit.block("frame", size, place, 0.005)
+	_kit.solid(size, place)
+
+
+# --- Catwalks ---------------------------------------------------------------------------------------
+
+func _catwalks() -> void:
+	var data: Dictionary = V2Layout.data.catwalks
+	for corners: Array in data.floors:
+		var rings: Array[PackedVector3Array] = []
+		for y: float in [_floor - data.thick, _floor]:
+			var ring := PackedVector3Array()
+			for at: Array in corners:
+				ring.append(Vector3(at[0], y, at[1]))
+			rings.append(ring)
+		_prism("floor", rings[0], rings[1])
+	var ends: Array[Vector2] = []
+	for line: Array in data.railings:
+		var a := Vector2(line[0][0], line[0][1])
+		var b := Vector2(line[1][0], line[1][1])
+		if ends.has(b) and not ends.has(a):  # One post where two meet.
+			var turned := a
+			a = b
+			b = turned
+		_railing(a, b, not ends.has(a))
+		ends.append_array([a, b])
 
 
 # --- Slopes -----------------------------------------------------------------------------------
@@ -408,6 +556,8 @@ func _open_edge(wall: int, from: float, to: float) -> void:
 	var middle := (from + to) / 2.0
 	if V2Layout.tall_at(_beside(wall, middle, 0.05)) != "":
 		_box("floor", Vector3(minf(a.x, b.x), _floor - 2.0 * SLAB, a.y), Vector3(maxf(a.x, b.x), _floor, a.y + 0.1))
+	if room == V2Layout.data.catwalks.room:
+		return  # Its railings go round the catwalks, which start here.
 	var gap: Dictionary = V2Layout.data.railing.gap
 	if absf(a.y - gap.z) < 0.01 and absf(b.y - gap.z) < 0.01:
 		var left := minf(a.x, b.x)
@@ -430,8 +580,9 @@ func _looks_into_dressed() -> bool:
 	return false
 
 
-## Bars between posts, with room for a hand, a line or a small thing between them.
-func _railing(a: Vector2, b: Vector2) -> void:
+## Bars between posts, with room for a hand, a line or a small thing between them. Not `first` where
+## the last one's post already stands at `a`.
+func _railing(a: Vector2, b: Vector2, first := true) -> void:
 	var height: float = V2Layout.data.railing.height
 	var length := a.distance_to(b)
 	var middle := (a + b) / 2.0
@@ -448,7 +599,7 @@ func _railing(a: Vector2, b: Vector2) -> void:
 	for i in posts + 1:
 		var along := clampf(length * i / posts, 0.04, length - 0.04) - length / 2.0
 		_bar(Vector3(0.08, height, 0.08), place.call(along, height / 2.0))
-		if _worn_railings:
+		if _worn_railings and (first or i > 0):
 			_worn_railings.block("gun", Vector3(0.05, height - 0.04 - lift, 0.05), place.call(along, (height - 0.04 + lift) / 2.0))
 			var foot_along := clampf(along, -length / 2.0 + 0.09, length / 2.0 - 0.09)
 			_worn_railings.block("gun", Vector3(0.08, 0.014, 0.08), place.call(foot_along, 0.007))
@@ -515,8 +666,8 @@ func _slab(tint: String, holes: Array[Rect2], low: Callable, high: Callable) -> 
 		cuts.append(point.y)
 	for hole in holes:
 		cuts.append_array([hole.position.y, hole.end.y])
-	if room == "bridge":
-		cuts.append(V2Layout.data.bridge_ceiling.slopes_from_z)
+	if room == V2Layout.data.nose.room:  # The pit and the glass over it are built by themselves.
+		cuts.assign(cuts.filter(func(z: float) -> bool: return z > V2Layout.data.nose.z - 0.001))
 	cuts.sort()
 	for i in cuts.size() - 1:
 		var fore := cuts[i]

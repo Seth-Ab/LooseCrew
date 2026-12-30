@@ -109,11 +109,16 @@ func _by(what: Node3D, right: float, off: float, floor_y: float) -> Vector3:
 
 
 func _at_desk(right: float) -> Vector3:
-	return _by(_world.get_node("BridgeConsole"), right, 0.85, 3.5)
+	return _by(_world.get_node("BridgeConsole"), right, 0.85, _pit())
 
 
 func _at_wing() -> Vector3:
-	return _by(_world.get_node("BridgeConsole"), -1.67, 1.04, 3.5)
+	return _by(_world.get_node("BridgeConsole"), -1.67, 1.04, _pit())
+
+
+## The floor by the pilots' desk.
+func _pit() -> float:
+	return load("res://scripts/ship/v2/v2_layout.gd").data.nose.pit
 
 
 func _at_terminal() -> Vector3:
@@ -339,7 +344,8 @@ func _place_for(thing: Node3D, on_foot: bool, rails: Array) -> Vector3:
 	for ring: float in [1.1, 0.8, 1.4, 1.6]:
 		for turn in 24:
 			for up: float in ([0.02] if on_foot else [0.4, 0.02, 0.8, -0.2]):
-				var feet := Vector3(target.x, floor_y + up, target.z) + Vector3(ring, 0, 0).rotated(Vector3.UP, turn * TAU / 24.0)
+				var feet := Vector3(target.x, 0.0, target.z) + Vector3(ring, 0, 0).rotated(Vector3.UP, turn * TAU / 24.0)
+				feet.y = up + (layout.floor_at(room, Vector2(feet.x, feet.z)) if room == "bridge" else floor_y)
 				var eyes := feet + Vector3.UP * EYES
 				if eyes.distance_to(target) > REACH or not layout.holds(feet + Vector3.UP * 0.1) or not _fits(space, feet):
 					continue

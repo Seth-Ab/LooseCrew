@@ -2129,7 +2129,7 @@ func _from_layout(world: Dictionary) -> Dictionary:
 ## Ways from the bridge to the engine room, as places for the eyes. At each there must be a
 ## rail in reach. {"over": place} between two is where to aim the push, when the way isn't straight.
 func _v2_routes() -> Dictionary:
-	var start: Array = [Vector3(-3.7, 5.1, -19.6), Vector3(0, CREW_EYES, -16.9), Vector3(0, CREW_EYES, -15.2), Vector3(0, CREW_EYES, -10.3)]
+	var start: Array = [Vector3(0, 5.3, -22.0), Vector3(0, CREW_EYES, -16.9), Vector3(0, CREW_EYES, -15.2), Vector3(0, CREW_EYES, -10.3)]
 	var to_crew: Array = start + [Vector3(-2.7, CREW_EYES, -10.1), Vector3(-2.9, CREW_EYES, -7.5)]
 	var crew := to_crew + [Vector3(-4.65, CREW_EYES, -6.1), Vector3(-4.65, CREW_EYES, 10.1), Vector3(-3.9, CREW_EYES, 11.8),
 		Vector3(-3.8, CREW_EYES, 14.2), {"over": Vector3(-3.0, 6.7, _aft_edge("observation"))}, Vector3(-2.3, 5.6, 18.0)]

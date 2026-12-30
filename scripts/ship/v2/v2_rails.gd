@@ -30,6 +30,8 @@ const FROM_FURNITURE := 0.1
 const DESK_RAIL := Vector3(-2.049, 0.95, 0.808)
 const DESK_RAIL_TURN := Vector3(0, 40, 90)
 const DESK_RAIL_LENGTH := 1.44
+## Half the length of the rail over the pilots, and how far under and fore of the frame's top it is.
+const OVERHEAD := Vector3(1.75, 0.42, 0.3)
 ## The rail on the hose rack's bar, over its middle. The rack stands away from every wall.
 const RACK_RAIL := Vector3(0, 1.095, 0)
 const RACK_RAIL_LENGTH := 1.9
@@ -99,6 +101,7 @@ func _ready() -> void:
 	_suit()
 	_gas_column()
 	_desk()
+	_nose()
 	_hose_rack()
 	for name: String in V2Layout.data.ladders:
 		_ladder_catch(name)
@@ -165,7 +168,7 @@ func _long_wall(id: String, side: String) -> void:
 	var room: V2Room = _rooms[id]
 	var number := 0
 	for wall in room.wall_count():
-		if room.wall_faces(wall).dot(SIDES[side]) < -0.7:
+		if room.wall_faces(wall).dot(SIDES[side]) < -0.7 and not room._is_nose(wall):
 			number = _wall_rail(id, wall, 0.0, room.wall_length(wall), _title(id) + _title(side), number)
 
 
@@ -174,10 +177,10 @@ func _long_wall(id: String, side: String) -> void:
 func _wall_rail(id: String, wall: int, from: float, to: float, title: String, number := 0) -> int:
 	var room: V2Room = _rooms[id]
 	var y := V2Layout.floor_y(id) + HEIGHT
-	if from < 0.001 and not _goes_on(room, wall, -1):
-		from = _clear_of_corner(room, wall, -1, y)
-	if to > room.wall_length(wall) - 0.001 and not _goes_on(room, wall, 1):
-		to = _clear_of_corner(room, wall, 1, y)
+	if from < 0.001:
+		from = _clear_of_corner(room, wall, -1, y, OFF_WALL if _goes_on(room, wall, -1) else FROM_CORNER)
+	if to > room.wall_length(wall) - 0.001:
+		to = _clear_of_corner(room, wall, 1, y, OFF_WALL if _goes_on(room, wall, 1) else FROM_CORNER)
 	for piece in _free(id, wall, Vector2(from, to), Vector2(y, y)):
 		if piece.y - piece.x >= SHORTEST:
 			number += 1
@@ -192,12 +195,12 @@ func _goes_on(room: V2Room, wall: int, step: int) -> bool:
 
 ## How far along a wall a rail on it may go before it comes too close to the next wall
 ## (`step` 1) or the one before (-1).
-func _clear_of_corner(room: V2Room, wall: int, step: int, y: float) -> float:
+func _clear_of_corner(room: V2Room, wall: int, step: int, y: float, room_for: float) -> float:
 	var other := posmod(wall + step, room.wall_count())
 	var along := room.wall_length(wall) if step > 0 else 0.0
 	for i in 200:
 		var at := room.from_wall(wall, along, OFF_WALL, y)
-		if room.to_wall(other, Vector2(at.x, at.z), y).y > FROM_CORNER - 0.001:
+		if room.to_wall(other, Vector2(at.x, at.z), y).y > room_for - 0.001:
 			break
 		along -= step * 0.01
 	return along
@@ -230,6 +233,11 @@ func _free(id: String, wall: int, stretch: Vector2, heights: Vector2) -> Array[V
 		var half := Vector3(FROM_FURNITURE, rail.length / 2.0 + 0.5, FROM_FURNITURE)
 		var upright := Transform3D(Basis.IDENTITY, rail.position)
 		_take(taken, room, wall, upright * AABB(-half, half * 2.0), upright, half, heights)
+	if id == V2Layout.data.nose.room:  # The frame the glass nose starts from.
+		for side: float in [-1.0, 1.0]:
+			var post := Transform3D(Basis.IDENTITY, V2Room.nose_at(0, 0, side))
+			var half := Vector3(V2Room.PORTAL, 4.0, V2Room.PORTAL) / 2.0
+			_take(taken, room, wall, post * AABB(-half, half * 2.0), post, half, heights)
 	taken.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 	var out: Array[Vector2] = []
 	var from := stretch.x
@@ -363,6 +371,12 @@ func _desk() -> void:
 		rail.position = console.position + DESK_RAIL * Vector3(side, 1, 1)
 		rail.rotation_degrees = DESK_RAIL_TURN * Vector3(1, side, 1)
 		add_child(rail)
+
+
+## One over the pilots, behind the glass, for whoever comes in from the room without gravity.
+func _nose() -> void:
+	var at := V2Room.nose_at(0, 2, 1.0) + Vector3(0, -OVERHEAD.y, -OVERHEAD.z)
+	_rail("BridgeOverhead", Vector3(-OVERHEAD.x, at.y, at.z), Vector3(OVERHEAD.x, at.y, at.z))
 
 
 func _hose_rack() -> void:
