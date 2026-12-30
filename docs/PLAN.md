@@ -343,6 +343,7 @@ The work has six stages. A ticket is filed when its stage is about to start, and
 - [x] 3C: Finish one passage, with a breaker closet and a terminal as looks only ([the port passage](./SHIP_V2.md#the-port-passage), #212). Its speed is measured on a Windows PC and on a Mac.
 - [x] 3D: The new body with one head, Moss. Working hands stay exactly on their target ([how it works](./CHARACTER_TECH.md#the-species-body), #211). Only `--look=species:moss` shows it until 6B.
 - [x] 3E: How that body holds on, slides along rails and climbs: one arm reaches, grabs and pulls ([how it works](./CHARACTER_TECH.md#holding-on-and-moving-along), #238). Still to be watched in play.
+- [x] 3F: Crewmates who bump into each other show it: they brace, rock away, and turn their shoulders to squeeze past ([how it works](./CHARACTER_TECH.md#bumping-into-each-other), #239). Only looks, and still to be watched in play.
 
 **Playtest 2,** a short one: does it look like the pictures, and does it run well on both computers? Host with `godot --path . -- --host --world=jerry_rig_v2 --look=species:moss` and join with `godot --path . -- --join=ADDRESS --world=jerry_rig_v2 --look=species:moss`. The passage is on the port side of the main deck, from the bow to the engine room.
 
@@ -359,6 +360,7 @@ What to look at, then and next time:
 - Beside `pass.jpg` and `term.jpg` in `docs/design/jerry-rig-v2/img/`: is this the ship from the pictures? Is it too dark, too brown or too dirty anywhere? Is the haze right, also in the rooms that are still gray?
 - Does the passage still feel wide enough, for two people passing each other too? Does anyone notice a shoulder, a hand or an item sinking into a rib, a slope or a pipe?
 - With gravity off, from across the hold: can you tell who is holding on, to what, and which way they're going? Does reach, grab and pull look right, on rails, rings and ladders?
+- Walk and fly into each other, fast and slowly, head-on and shoulder to shoulder. Does it feel like touching someone, and is it funny rather than annoying? Is it calm when you stand close?
 - With gravity off (a switch on the hold's wall), is every rail and the ladder easy to see and to catch?
 - Does anyone try to use the terminal or the breakers, and do they see why they can't?
 - Can people read the names over the doors? Do they see that every door is opened with E, and that the gray ones close by themselves? Is opening each one by hand right on a long walk, with full hands and without gravity, and does a door ever close too soon or stay open too long?
@@ -407,7 +409,7 @@ What to look at, then and next time:
 - **Stages 1 to 3 run beside what's left of M3,** which is menus, saves and voice and barely touches the ship. M3's own playtest stays on the current ship.
 - **No room or feature of the current ship is dropped.**
 - **Two loops:** each deck has a passage all the way round the hold, so there are always two ways to a problem.
-- **Overlapping players drift gently apart** (#219, decided after playtest 2): players still collide only with the ship so narrow passages and doorways never jam, and each peer gently pushes its own player away from overlapping crewmates (`PlayerPush`), well below walking speed with gravity on (stopping short of ladder holes and the pit) and softer still in zero-g, leaving gripping, mantling, blacked-out, terminal/control users and `CrewGrab` pairs undisturbed.
+- **Overlapping players drift gently apart** (#219, decided after playtest 2): players still collide only with the ship so narrow passages and doorways never jam, and each peer gently pushes its own player away from overlapping crewmates (`PlayerPush`), well below walking speed with gravity on (stopping short of ladder holes and the pit) and softer still in zero-g, leaving gripping, mantling, blacked-out, terminal/control users and `CrewGrab` pairs undisturbed. Their bodies show the bump (#239), which changes nothing about how anyone moves.
 - **The hull's shape, the layout and the look are settled.** The size was too, until playtest 1 asked for a bigger ship (#205). Exact measurements may change in the gray box, and `docs/design/jerry-rig-v2/layout.py` checks that they still fit together.
 
 **What the open tickets do:**

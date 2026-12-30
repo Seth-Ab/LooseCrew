@@ -124,6 +124,8 @@ var steps := {}
 var grip_pose := {}
 ## How far a figure's body swings about its eyes, as an axis times an angle in its own space.
 var swing_goal := Vector3.ZERO
+## A figure's reaction to touching crewmates, or null: see CrewBump.
+var bump: CrewBump
 ## Which way the head looks in the world, or null to take it from the pose.
 var look_basis: Variant = null
 ## Walking: how far through a two-step stride, in radians, and how big a step.

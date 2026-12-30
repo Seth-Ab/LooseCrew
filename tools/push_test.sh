@@ -6,7 +6,9 @@
 #   - a pushed player stays out of walls, off a ladder's hole and on the deck at a railing's gap,
 #     and is pushed level over the edge of the cargo lift's place;
 #   - with gravity off, a gripping player stays put while the other drifts softly away, two
-#     drifting players part softly, and a pair holding each other (CrewGrab) isn't pushed.
+#     drifting players part softly, and a pair holding each other (CrewGrab) isn't pushed;
+#   - all three are Mosses, and each peer shows one bump (CrewBump) on each body it draws when
+#     host and client walk into each other, and none when they're only pushed apart.
 #
 # Pass --latency=MS to run with simulated delay. Uses PORT.
 set -euo pipefail
@@ -28,7 +30,7 @@ fail() {
 }
 run() {  # run ROLE NUMBER: one peer of the session
 	ROLE="$1" "$GODOT" --headless --path . -s res://tools/push_test.gd -- --world=jerry_rig_v2 \
-		--look="number:$2" --settings= --save= ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} \
+		--look="number:$2,species:moss" --settings= --save= ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} \
 		>"$LOG_DIR/$1.log" 2>&1 &
 	NAMES+=("$1")
 	PIDS+=($!)
@@ -69,5 +71,5 @@ if grep -E "SCRIPT ERROR|ERROR:" "$LOG_DIR"/*.log; then
 fi
 echo "PASS: overlapping players part calmly on host, client and third peer, squeeze past in"
 echo "      passages and doorways, stay out of walls, ladder holes and a railing's gap, and leave"
-echo "      gripping players and CrewGrab pairs alone"
+echo "      gripping players and CrewGrab pairs alone. Who walks into someone bumps once on every peer"
 rm -rf "$LOG_DIR"
