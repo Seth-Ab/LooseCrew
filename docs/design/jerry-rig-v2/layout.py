@@ -41,7 +41,8 @@ ROOMS = {
     "breakers_starboard": ("main", "Breakers, starboard", box(5.65, 9.1, 0.05, 2.75), ""),
     "air": ("main", "Air store", box(-9.1, -5.65, 2.75, 6.65), "Air tanks."),
     "filters": ("main", "Filter store", box(-9.1, -5.65, 6.65, 10.55), "Recycler cartridges."),
-    "gas": ("main", "Gas hose store", box(5.65, 9.1, 2.75, 10.55), "Hoses and spare gas cells."),
+    "gas": ("main", "Gas hose store", box(5.65, 9.1, 2.75, 6.2), "Hoses and spare gas cells."),
+    "stabilizer": ("main", "Gravity stabilizer", box(5.65, 9.1, 6.2, 10.55), "Spinning rings on a mount, clear of the way fore, aft and to port."),
     "engine": ("main", "Engine room", both([(12.75, 6.95), (20.2, 6.95), (24.35, 5.75)]), "Two decks tall. Gas column at z 17.6, four drive bays in the stern wall, catwalks round the column and along the sides. Its aft corners are cut off."),
     "bridge": ("crew", "Bridge", both([(-25.75, 2.45), (-23.6, 3.95), (-21.1, 4.75), (-20.0, 4.85), (-17.9, 5.75), (-16.1, 6.55)]), "Fore of z -21.1 are the pilots' pit and the glass nose over it, see below."),
     "mess": ("crew", "Mess and rec hall", both([(-16.1, 6.55), (-13.8, 7.8), (-11.6, 8.8), (-9.25, 9.5)]), "Table and galley to port, couches and arcade machines to starboard."),
@@ -73,6 +74,7 @@ DOORS = [
     ("gun_port", "shells_port", -7.0, -8.25, 1.1, 2.2), ("gun_starboard", "shells_starboard", 7.0, -8.25, 1.1, 2.2),
     ("port", "breakers_port", -5.65, 1.4, 1.0, 2.2), ("starboard", "breakers_starboard", 5.65, 1.4, 1.0, 2.2),
     ("port", "air", -5.65, 4.7, 1.1, 2.2), ("port", "filters", -5.65, 8.6, 1.1, 2.2), ("starboard", "gas", 5.65, 4.9, 1.4, 2.2),
+    ("starboard", "stabilizer", 5.65, 8.9, 1.4, 2.2),
     ("aft", "engine", -3.6, 12.75, 1.4, 2.2), ("aft", "engine", 0, 12.75, 1.8, 2.2), ("aft", "engine", 3.6, 12.75, 1.4, 2.2),
     ("bridge", "mess", 0, -16.1, 1.6, 2.2), ("mess", "landing", -2.7, -9.25, 1.5, 2.2), ("mess", "landing", 2.7, -9.25, 1.5, 2.2),
     ("mess", "pantry", -7.2, -9.25, 1.0, 2.2), ("landing", "wash", 5.65, -8.05, 1.0, 2.2),
@@ -86,7 +88,7 @@ DOORS = [
 # Every doorway with a frame has a door, and every door is opened by hand. Those into a cabin, a
 # store or a closet are closed by hand too, and stay as they were left. All others, on the way
 # through the ship and into the rooms everybody uses, close by themselves.
-BY_HAND = {"breakers_bow", "parts", "tools", "shells_port", "shells_starboard", "breakers_port", "breakers_starboard", "air", "filters", "gas",
+BY_HAND = {"breakers_bow", "parts", "tools", "shells_port", "shells_starboard", "breakers_port", "breakers_starboard", "air", "filters", "gas", "stabilizer",
     "pantry", "wash", "cabin_1", "cabin_2", "cabin_3", "cabin_4", "cabin_5", "cabin_6", "cables", "breakers_crew"}
 CLOSES = {"never": "No door", "itself": "By itself", "hand": "By hand"}
 def closes(door): return "never" if door[5] >= CEIL["main"] else "hand" if BY_HAND & {door[0], door[1]} else "itself"
@@ -124,6 +126,7 @@ SLOPES = [
     ("gun_starboard", "starboard", -8.1, -5.75, 0.55, 1, 0), ("gun_starboard", "starboard", -1.85, -0.1, 0.55, 0, 1),
     ("shells_port", "fore", -7.9, -5.8, 0.55, 0, 1), ("shells_port", "aft", -8.35, -5.8, 0.55, 0, 1), ("shells_port", "starboard", -10.25, -8.4, 0.55, 1, 1),
     ("shells_starboard", "fore", 5.8, 7.9, 0.55, 1, 0), ("shells_starboard", "aft", 5.8, 8.35, 0.55, 1, 0), ("shells_starboard", "port", -10.25, -8.4, 0.55, 1, 1),
+    ("stabilizer", "fore", 5.8, 8.95, 0.55, 1, 1), ("stabilizer", "aft", 5.8, 8.95, 0.55, 1, 1), ("stabilizer", "port", 6.35, 10.4, 0.55, 1, 1), ("stabilizer", "starboard", 6.35, 10.4, 0.55, 1, 1),
 ]
 TERMINALS = {
     "suit": (-1.7, -16.45), "fore": (-3.6, -15.75), "port": (-5.35, -6.6), "starboard": (5.35, 7.6), "aft": (1.9, 12.4),

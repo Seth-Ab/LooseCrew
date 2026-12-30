@@ -1,6 +1,6 @@
 # Jerry-Rig v2: the layout
 
-Status: chosen on 2026-12-29. Both decks stand in the game as a second ship, `godot --path . -- --host --world=jerry_rig_v2`: every room is finished and it has [its hull](#the-hull), but no gravity stabilizer yet. [Every working system](#the-working-systems) of today's ship is aboard, so a whole job can be flown, but the ship isn't saved yet. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The ship in the game today is in [SHIP.md](./SHIP.md).
+Status: chosen on 2026-12-29. Both decks stand in the game as a second ship, `godot --path . -- --host --world=jerry_rig_v2`: every room is finished and it has [its hull](#the-hull). [Every working system](#the-working-systems) of today's ship is aboard, so a whole job can be flown, but the ship isn't saved yet. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The ship in the game today is in [SHIP.md](./SHIP.md).
 
 The pictures are on the [Jerry-Rig v2 page](https://claude.ai/artifact/Ehf7UJHF5HQpbgxG69Xkkp), with a pinned copy in [design/jerry-rig-v2/](./design/jerry-rig-v2/README.md). **Where a picture and this page differ, this page wins:** the pictures were made first, and [some of their rooms didn't fit](#where-this-differs-from-the-pictures).
 
@@ -99,7 +99,8 @@ On a second walk alone, on the bigger ship (2026-12-29), the size was right. One
 | Breakers, starboard (`breakers_starboard`) | x 5.65 to 9.1, z 0.05 to 2.75 | 3.15 × 2.40 |  |
 | Air store (`air`) | x -9.1 to -5.65, z 2.75 to 6.65 | 3.15 × 3.60 | Air tanks. |
 | Filter store (`filters`) | x -9.1 to -5.65, z 6.65 to 10.55 | 3.15 × 3.60 | Recycler cartridges. |
-| Gas hose store (`gas`) | x 5.65 to 9.1, z 2.75 to 10.55 | 3.15 × 7.50 | Hoses and spare gas cells. |
+| Gas hose store (`gas`) | x 5.65 to 9.1, z 2.75 to 6.2 | 3.15 × 3.15 | Hoses and spare gas cells. |
+| Gravity stabilizer (`stabilizer`) | x 5.65 to 9.1, z 6.2 to 10.55 | 3.15 × 4.05 | Spinning rings on a mount, clear of the way fore, aft and to port. |
 | Engine room (`engine`) | (-6.95, 12.75) · (-6.95, 20.2) · (-5.75, 24.35) · (5.75, 24.35) · (6.95, 20.2) · (6.95, 12.75) | 13.60 × 11.30 at most | Two decks tall. Gas column at z 17.6, four drive bays in the stern wall, catwalks round the column and along the sides. Its aft corners are cut off. |
 
 ### Crew deck
@@ -154,6 +155,7 @@ The middle of the opening on the wall's line, and its clear size. The 3 m high o
 | Port passage and air store | -5.65 | 4.7 | 1.1 | 2.2 | By hand |
 | Port passage and filter store | -5.65 | 8.6 | 1.1 | 2.2 | By hand |
 | Starboard passage and gas hose store | 5.65 | 4.9 | 1.4 | 2.2 | By hand |
+| Starboard passage and gravity stabilizer | 5.65 | 8.9 | 1.4 | 2.2 | By hand |
 | Aft passage and engine room | -3.6 | 12.75 | 1.4 | 2.2 | By itself |
 | Aft passage and engine room | 0 | 12.75 | 1.8 | 2.2 | By itself |
 | Aft passage and engine room | 3.6 | 12.75 | 1.4 | 2.2 | By itself |
@@ -217,7 +219,7 @@ Start points, in the mess: (-0.7, -13.9), (0.7, -13.9), (-0.7, -12.7), (0.7, -12
 ## Openings between the decks
 
 - **The hold** is open to the galleries, the landing and the aft passage above it, over its whole length. A railing 1 m high goes all the way round at the edge of the crew deck, with one gap for the hold's ladder, x 1.8 to 3.65 at z 10.55. The ladder is at x 3.1, and the gap is wider than it, because its uprights fill the middle: people get on from beside it.
-- **The cargo lift's place** is in the hold's aft half: x −1.6 to 1.6, z 5.8 to 9, flush with the floor. The lift itself is #233, and the gravity stabilizer gets a room of its own (#232).
+- **The cargo lift's place** is in the hold's aft half: x −1.6 to 1.6, z 5.8 to 9, flush with the floor. The lift itself is #233.
 - **The engine room** is open to the observation deck, which ends at z 15.15. [Why there](#a-smaller-observation-deck). In the middle, catwalks go on from it, level with it: an eight-sided ring round the gas column and a platform along each side wall. Railings go along every edge.
 - **The openings for the fore and stern ladders** have the same railing on their inboard side, the one people walk past. The other sides stay open to get on and off.
 - **Getting off the fore and stern ladders:** the wall goes on above them, so at the top people turn away from it and climb onto the deck beside the opening.
@@ -260,7 +262,7 @@ Aboard since #220, in the looks they have on today's ship. Both ships use the sa
 | Rinse pump | The workshop's counter |
 | Cargo | Beside the lane in the hold, at (1.9, −2.6) |
 
-Whoever blacks out wakes in the mess, where the start points are. Upgrades have no places aboard yet: the shop sells none but fuel cells and thrusters, and both of those show. The gravity stabilizer gets a room of its own (#232), and gravity works without it.
+Whoever blacks out wakes in the mess, where the start points are. Upgrades have no places aboard yet: the shop sells none but fuel cells and thrusters, and both of those show. The gravity stabilizer's room has a marked place for its later controls (#45).
 
 **Nothing aboard is saved until this ship becomes the default (4J).** Hosting here neither reads nor changes the crew's save. `--save=PATH` still keeps the ship in a file of your choice, for tests.
 
@@ -271,7 +273,7 @@ Built by [`v2_rails.gd`](../scripts/ship/v2/v2_rails.gd) from the layout and the
 - **Passages and galleries:** one along the inner wall or on top of the railing, broken at each doorway, and one overhead round the whole loop, 2.75 m over the floor on both decks. On the main deck that's 0.25 m under the ceiling, on the crew deck 0.75 m. Above the galleries it runs over the middle of the walkway. On the landing it runs between the railing at the fore ladder's opening and the one along the hold, so that someone hanging from it gets past both with their feet.
 - **Hold:** an upright from floor to ceiling in each corner but the one with the ladder, which does the same up to the crew deck. A rail over the ladder would be in the way of whoever comes up it without gravity. And two along the ceiling at x ±3.1. From anywhere in the hold there's something to reach with a push or a thruster pulse. The grappling hook's 15 m line is shorter than the hold now: from the workshop's doorway it gets to the galleries' railings beside the cargo lift's place, not to the far wall.
 - **Bridge, mess, workshop and engine room:** one along each long wall. On the bridge also one overhead across the pit, under the switch panel, and those of the desk. In the engine room also two rings round the gas column, one at the height of each deck: 1 m over the floor, and 1.5 m over the observation deck. Hold A or D to go round it.
-- **Cabins, stores, closets and gun rooms:** one upright beside the doorway.
+- **Cabins, stores, closets and gun rooms:** one upright beside the doorway. So has the stabilizer room, with a rail along its fore and aft walls too.
 - **Four doorways on the way through the ship** have an upright on both sides, because nothing else is near enough to hold: from the bridge to the mess, from the hold to the workshop and to the aft passage, and the middle one from the engine room.
 - **Ladders:** a hand that reaches between the rungs without gravity holds the ladder, not the wall behind it.
 
@@ -500,9 +502,21 @@ Seven store rooms — five on the main deck (`parts`, `tools`, `air`, `filters`,
 - **Tools** (`store_tools.gd`): a bench with a vise and a grinder, a tool board, a drill press and a rack of prybars.
 - **Air** (`store_air.gd`): the four working air tanks on their shelf (top y 0.9), under plates `AIR 01` to `04`. Reserve bottles behind bars, and a filling station with four gauges.
 - **Filters** (`store_filters.gd`): clean cartridges on the outer wall, glowing softly, and a crooked pile of spent ones: `SPENT - DO NOT BREATHE`, `RINSE ME :(`.
-- **Gas hoses** (`store_gas.gd`): three spare fuel cells in a locked cage, hose drums and a windlass. The gravity stabilizer's room comes out of this one (#232).
+- **Gas hoses** (`store_gas.gd`): three spare fuel cells in a locked cage, hose drums and a windlass. It gave the aft half of its length to [the stabilizer room](#the-stabilizer-room).
 - **Pantry** (`store_pantry.gd`): sacks, jars and ration boxes, nets of odd fruit and a cold box. Warmer and cleaner than the others.
 - **Cables** (`store_cables.gd`): drums on an axle, six heavy looms on hooks and a patch panel.
+
+## The stabilizer room
+
+`stabilizer` (x 5.65 to 9.1, z 6.2 to 10.55) is the aft half of what was the gas hose store, with its own door off the starboard passage, opened and closed by hand. When gravity fails someone has to get to the machine, and a room with a door on the loop is a clear place to go to from either way round. It's [`stabilizer_room.gd`](../scripts/ship/v2/stabilizer_room.gd), and it follows the rings in [`v2_hold.jpg`](./design/jerry-rig-v2/img/v2_hold.jpg).
+
+- **The shape** is eight-sided, with slopes along all four walls under the ceiling and two heavy frames across.
+- **The machine** ([`gravity_stabilizer_v2.gd`](../scripts/ship/v2/gravity_stabilizer_v2.gd)) is 2 m across: three nested rings round a glowing core in a cage, inside an eight-sided frame with beads of light, on a stepped plinth and hung from a mount in the ceiling. Thick cables run along the floor and pipes overhead into boxes on the walls. It's a new look of `GravityStabilizer`, so it spins, slows, jerks, wobbles and flickers as today's does, and decides nothing. Three gauges with lamps toward the door show grease, alignment and coil, and the better model adds two canisters.
+- **The way round** is over 1 m wide on the door's side and fore and aft. The machine stands close to the outer wall, and one solid cylinder from floor to ceiling keeps anyone drifting out of the rings.
+- **The later controls** (grease pump, hand wheel and coil, #45) have a marked plate with three capped flanges on the fore wall, over the rail. Nothing on it works yet.
+- **In an alarm** the warm lamps dim and a red one comes on. The core goes on glowing while the machine runs.
+
+Pictures: `tools/ship_shots.sh --world=jerry_rig_v2 --views=stabilizer,stabilizer-fore,store-gas`, each about 2 ms a view at 1600×900 on the Windows PC.
 
 ## The other passages
 
@@ -569,7 +583,7 @@ The pictures were drawn by eye. Measured against each other and the hull, some t
 | The hull's nose | Fore of z −21.1, everything over y 3.75 is glass in flat panes instead of a band of windows, over a low chin, with a heavy frame where the hull goes on. See [The hull](#the-hull) | The bridge's bigger windows and lower pit (owner, 2026-12-30) |
 | Suit room and airlock | One room across the bow, as wide as two in the picture | The airlock on its own was cramped, and suiting up and bringing things in belong together (owner, 2026-12-29) |
 | Parts and tool stores, shell lockers | Outer walls follow the hull | They reached out of it |
-| Pit | None: a cargo lift's place instead, flush with the floor | The owner wants a big way in for cargo there (2026-12-29), and the stabilizer gets a room of its own |
+| Pit | None: a cargo lift's place instead, flush with the floor, and the stabilizer has [a room of its own](#the-stabilizer-room) | The owner wants a big way in for cargo there (2026-12-29) |
 | Hold's crane | A bridge on two runways along the hold instead of one beam across, sand and red instead of yellow, with its hook drawn up | One beam across couldn't reach anything, and one along the hold could only go back and forth (owner, 2026-12-29). Yellow is for what people can hold, and a hook hanging down is in the way of whoever drifts across |
 | Hold's ladder | In the aft starboard corner instead of halfway along the side | It goes up to the gap in the railing there |
 | Hold's doors | One on each side instead of two | The layout has one, 2.6 m wide |

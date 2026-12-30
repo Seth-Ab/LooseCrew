@@ -4,7 +4,7 @@ extends WornRoom
 ## and oxide accents, a crew notice board, and a halfway repair spot with an open junction
 ## panel and a bucket under a leaky pipe.
 
-const RIBS: Array[float] = [-13.72, -12.32, -9.15, -7.20, -5.45, -2.75, -0.05, 3.65, 6.35, 8.40, 10.38]
+const RIBS: Array[float] = [-13.72, -12.32, -9.15, -7.20, -5.45, -2.75, -0.05, 3.65, 6.35, 10.38]
 const RIB_BANDS: Array[Vector2] = [Vector2(0.32, 0.05), Vector2(0.2, 0.08)]
 const RAIL_BAND := Vector2(0.86, 1.14)
 const TERMINAL := Vector2(7.25, 7.95)

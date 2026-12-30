@@ -1,18 +1,25 @@
 #!/usr/bin/env bash
-# Headless check that the gravity stabilizer aboard the Jerry-Rig follows gravity
-# on every peer:
+# Headless check that the gravity stabilizer follows gravity on every peer, aboard
+# the Jerry-Rig and then aboard the Jerry-Rig v2 (or only in --world=NAME):
 #   host (--bot-gravity)  turns gravity off at 5 s and on at 16 s, quits at 22 s
 #   client                joins at the start
-#   late                  joins at 8 s, while gravity is off
+#   late                  joins at 6 s, while gravity is off
 # On each of them the machine must stand still by the time gravity comes back, and
 # be up to speed again at the end. Before gravity goes off, it must be spinning on
 # the host and the client. Pass --latency=MS to run it with simulated delay.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+if [[ " $* " != *" --world="* ]]; then
+	for world in jerry_rig jerry_rig_v2; do
+		echo "== $world"
+		bash tools/gravity_test.sh --world="$world" "$@"
+	done
+	exit
+fi
 GODOT="${GODOT:-godot}"
 PORT="${PORT:-24605}"
 LOG_DIR="$(mktemp -d)"
-LATE_JOIN_AT=8
+LATE_JOIN_AT=6
 WATCHDOG_S=45
 
 EXTRA_ARGS=("$@")

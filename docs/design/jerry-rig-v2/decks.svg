@@ -128,7 +128,8 @@
 <polygon points="665.9,781.1 665.9,698.3 730.7,698.3 730.7,781.1" fill="#fff" stroke="#3b3e40" stroke-width="7.2" stroke-linejoin="miter"/>
 <polygon points="730.7,1135.1 730.7,1052.3 824.3,1052.3 824.3,1135.1" fill="#fff" stroke="#3b3e40" stroke-width="7.2" stroke-linejoin="miter"/>
 <polygon points="824.3,1135.1 824.3,1052.3 917.9,1052.3 917.9,1135.1" fill="#fff" stroke="#3b3e40" stroke-width="7.2" stroke-linejoin="miter"/>
-<polygon points="730.7,781.1 730.7,698.3 917.9,698.3 917.9,781.1" fill="#fff" stroke="#3b3e40" stroke-width="7.2" stroke-linejoin="miter"/>
+<polygon points="730.7,781.1 730.7,698.3 813.5,698.3 813.5,781.1" fill="#fff" stroke="#3b3e40" stroke-width="7.2" stroke-linejoin="miter"/>
+<polygon points="813.5,781.1 813.5,698.3 917.9,698.3 917.9,781.1" fill="#fff" stroke="#3b3e40" stroke-width="7.2" stroke-linejoin="miter"/>
 <polygon points="970.7,1083.5 1149.5,1083.5 1249.1,1054.7 1249.1,778.7 1149.5,749.9 970.7,749.9" fill="#fff" stroke="#3b3e40" stroke-width="7.2" stroke-linejoin="miter"/>
 <polyline points="278.3,934.7 278.3,898.7" stroke="#e07a1f" stroke-width="8.2"/>
 <polyline points="242.3,832.7 266.3,832.7" stroke="#e07a1f" stroke-width="8.2"/>
@@ -154,6 +155,7 @@
 <polyline points="764.3,1052.3 790.7,1052.3" stroke="#e07a1f" stroke-width="8.2"/>
 <polyline points="857.9,1052.3 884.3,1052.3" stroke="#e07a1f" stroke-width="8.2"/>
 <polyline points="765.5,781.1 799.1,781.1" stroke="#e07a1f" stroke-width="8.2"/>
+<polyline points="861.5,781.1 895.1,781.1" stroke="#e07a1f" stroke-width="8.2"/>
 <polyline points="970.7,1019.9 970.7,986.3" stroke="#e07a1f" stroke-width="8.2"/>
 <polyline points="970.7,938.3 970.7,895.1" stroke="#e07a1f" stroke-width="8.2"/>
 <polyline points="970.7,847.1 970.7,813.5" stroke="#e07a1f" stroke-width="8.2"/>
@@ -195,6 +197,10 @@
 <text x="698" y="750" text-anchor="middle">starboard</text>
 <text x="778" y="1098" text-anchor="middle">Air store</text>
 <text x="871" y="1098" text-anchor="middle">Filter store</text>
-<text x="824" y="744" text-anchor="middle">Gas hose store</text>
+<text x="772" y="732" text-anchor="middle">Gas</text>
+<text x="772" y="744" text-anchor="middle">hose</text>
+<text x="772" y="756" text-anchor="middle">store</text>
+<text x="866" y="738" text-anchor="middle">Gravity</text>
+<text x="866" y="750" text-anchor="middle">stabilizer</text>
 <text x="1163" y="921" text-anchor="middle">Engine room</text>
 </svg>

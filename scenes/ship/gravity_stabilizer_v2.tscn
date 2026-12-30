@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/v2/gravity_stabilizer_v2.gd" id="1_view"]
+
+[node name="GravityStabilizer" type="Node3D"]
+script = ExtResource("1_view")
