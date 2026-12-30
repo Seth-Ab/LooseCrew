@@ -23,6 +23,12 @@ const GAP_S: Array[float] = [60.0, 100.0]
 const WARNING_S := 20.0
 ## Seconds between updates of the seconds left. What waited out a stall is up to this old.
 const RESYNC_INTERVAL_S := 0.25
+## An update that waited out a stall says more time is left than there is, and those from
+## one stall don't all come in the same frame. So a client only believes one that adds more
+## than LATE_S to its own count once they have said so for LATE_FOR_S, as they do when it's
+## the host that stalled.
+const LATE_S := 0.2
+const LATE_FOR_S := 0.5
 ## What a knock adds to a loose item's velocity (m/s): sideways, and up, so it also
 ## lifts what's lying down. Then how much each item differs, and its spin (rad/s).
 const PUSH_SIDE := 2.5
@@ -49,6 +55,7 @@ var _wait := INF
 # seconds_left()).
 var _left := 0.0
 var _sample_ms := 0
+var _late_since_ms := -1  # Clients: when updates began to say more time, or -1.
 var _resync_timer := 0.0  # Host only.
 var _shake_left := 0.0
 var _shaken: Camera3D
@@ -152,6 +159,7 @@ func _apply_warning(is_coming: bool, hits_so_far: int, left: float) -> void:
 	coming = is_coming
 	_left = left
 	_sample_ms = Time.get_ticks_msec()
+	_late_since_ms = -1
 	_resync_timer = 0.0
 	if coming:
 		print("[knock] %d in %.1f s t=%.3f" % [hits + 1, seconds_left(), Time.get_unix_time_from_system()])
@@ -160,8 +168,15 @@ func _apply_warning(is_coming: bool, hits_so_far: int, left: float) -> void:
 ## The knock that's coming is `left` seconds away.
 @rpc("authority", "reliable")
 func _apply_left(left: float) -> void:
+	var now := Time.get_ticks_msec()
+	if left > _left - (now - _sample_ms) / 1000.0 + LATE_S:
+		if _late_since_ms < 0:
+			_late_since_ms = now
+		if now - _late_since_ms < LATE_FOR_S * 1000.0:
+			return
+	_late_since_ms = -1
 	_left = left
-	_sample_ms = Time.get_ticks_msec()
+	_sample_ms = now
 
 
 @rpc("authority", "call_local", "reliable")

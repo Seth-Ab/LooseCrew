@@ -11,7 +11,8 @@
 #         packets come up to 3 s late. The session must last, the reliable requests must
 #         come, and all must be back to normal 8 s later. (It holds packets back rather
 #         than drop them, because a request that's lost a few times in a row can take ENet
-#         over 10 s.)
+#         over 10 s.) Then the host's simulated delay goes up by 300 ms and back down, and
+#         Network.pings_ms must show each within 6 s: that's three answers, and two lost.
 # Pass --latency=MS to run both with simulated delay as well.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -40,7 +41,7 @@ session() {  # session NAME PORT LIMITS LINK...: exits with the watcher's status
 }
 session gaps "$PORT" "watch=20,max-freeze=0.1,max-speed=13,max-wait=1.5" --delay=5 --cut=300 --every=750 &
 GAPS_PID=$!
-session slow "$((PORT + 2))" "watch=27,settled=17,max-freeze=0.1,max-speed=13,max-wait=1.5" \
+session slow "$((PORT + 2))" "watch=27,settled=17,max-freeze=0.1,max-speed=13,max-wait=1.5,max-ping-wait=6" \
 	--delay=20 --loss=3 --rate=8000 --queue=60000 --slow-from=5 --slow-until=9 &
 SLOW_PID=$!
 STATUS=0
@@ -48,12 +49,12 @@ wait "$GAPS_PID" || STATUS=1
 wait "$SLOW_PID" || STATUS=1
 
 for name in gaps slow; do
-	sed -n "s/^  \([0-9]* frames\)/      $name: \1/p;s/^FAIL: /      $name: FAILED: /p" "$LOG_DIR/$name.host.log"
+	sed -n "s/^  \([0-9]* frames\)/      $name: \1/p;s/^  \(the ping .*\)/      $name: \1/p;s/^FAIL: /      $name: FAILED: /p" "$LOG_DIR/$name.host.log"
 done
 [ "$STATUS" -eq 0 ] || fail "a crewmate isn't drawn as it should be over a bad connection"
 grep -q "^PASS" "$LOG_DIR/gaps.host.log" && grep -q "^PASS" "$LOG_DIR/slow.host.log" || fail "gaps_test.gd didn't finish"
 if grep -E "SCRIPT ERROR|ERROR:" "$LOG_DIR"/*.host.log "$LOG_DIR"/*.link.log; then
 	fail "errors in logs"
 fi
-echo "PASS: a crewmate keeps moving through gaps, and a slow connection recovers"
+echo "PASS: a crewmate keeps moving through gaps, a slow connection recovers, and the ping follows a lasting change"
 rm -rf "$LOG_DIR"
