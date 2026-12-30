@@ -413,10 +413,10 @@ The whole game, hosted at 1920×1080 on the same PC with no limit on its frame r
 
 | From | Before | After |
 | --- | --- | --- |
-| The mess hall, to the bridge | 527 fps | 374 fps |
-| The mess hall, through the open door to the landing | 323 fps | 247 fps |
-| The workshop, through the open door to the hold | 353 fps | 264 fps |
-| The hold, through the open door to the workshop | 312 fps | 301 fps |
+| The mess hall, to the bridge | 527 fps | 363 fps |
+| The mess hall, through the open door to the landing | 323 fps | 235 fps |
+| The workshop, through the open door to the hold | 353 fps | 259 fps |
+| The hold, through the open door to the workshop | 312 fps | 286 fps |
 | The hold, from the crew deck | 234 fps | 234 fps |
 
 ## Where this differs from the pictures
