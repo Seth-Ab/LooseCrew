@@ -10,8 +10,8 @@
 #   reach  every control, socket and lever, with all thrusters fitted, can be used on foot,
 #          and in zero-g from where there's a rail to hold. Every item can be picked up from
 #          where it starts.
-#   save   hosting as with a display, in a user folder of its own: the current ship saves
-#          there, and this one neither reads that save nor changes it.
+#   save   hosting as with a display, in a user folder of its own: the save made aboard this
+#          ship is gone on from aboard the first one, and then aboard this one again.
 #
 # Pass --latency=MS to run the job with simulated delay. Uses PORT to PORT + 2.
 set -euo pipefail

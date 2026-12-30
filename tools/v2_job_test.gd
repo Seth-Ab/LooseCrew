@@ -9,8 +9,8 @@ extends SceneTree
 ##
 ## "reach" stands and floats all over the ship and looks at every control, socket and lever.
 ##
-## "save" hosts as a player with a display would, first aboard this ship and then aboard the
-## current one, and looks at which files that leaves.
+## "save" hosts as a player with a display would, aboard this ship, then the first one and
+## this one again: it's the same save whichever ship.
 ##
 ## The places to stand are worked out from where the systems are, so moving one needs no change
 ## here. It doesn't use class names, because a -s script compiles before the autoloads exist.
@@ -377,7 +377,7 @@ func _fits(space: PhysicsDirectSpaceState3D, feet: Vector3) -> bool:
 
 # --- The crew's own save ------------------------------------------------------------------------
 
-## The script gives this part a user folder of its own, and a save in it to leave alone.
+## The script gives this part a user folder of its own, for the save.
 func _saves() -> void:
 	var folder := OS.get_user_data_dir().replace("\\", "/")
 	if not folder.contains(OS.get_environment("OWN_FOLDER")) or OS.get_environment("OWN_FOLDER") == "":
@@ -386,27 +386,24 @@ func _saves() -> void:
 	var main := root.get_node("Main")
 	load("res://scripts/systems/save_game.gd").has_own_save = true
 	_check(not FileAccess.file_exists(SAVE), "there's a save already")
-	# The current ship keeps one.
-	_check(main.load_world("jerry_rig"), "the current ship")
-	await _play_a_bit(main)
-	var before := FileAccess.get_file_as_bytes(SAVE)
-	_check(before.size() > 100, "the current ship saved nothing")
-	var files := _files()
-	# The new one doesn't read it, and leaves it as it is.
-	_check(main.load_world("jerry_rig_v2"), "the new ship")
-	await process_frame
-	await _play_a_bit(main)
-	_check(FileAccess.get_file_as_bytes(SAVE) == before and _files() == files, "the new ship changed the crew's save: %s" % [_files()])
-	print("  the current ship saved %d bytes, and the new one left them alone" % before.size())
+	# The new ship keeps one, the first ship goes on from it, and so does this one again.
+	var had := 0
+	for world: String in ["jerry_rig_v2", "jerry_rig", "jerry_rig_v2"]:
+		_check(main.load_world(world), "the %s" % world)
+		await process_frame
+		await _play_a_bit(main, had)
+		had += 123
+		_check(_files() == PackedStringArray(["crew.save"]), "%s left %s" % [world, _files()])
+	print("  one save went from the new ship to the first one and back, with %d cr" % had)
 
 
-## Hosts, earns something, and leaves.
-func _play_a_bit(main: Node) -> void:
+## Hosts, finds the money the last session left, earns some more, and leaves.
+func _play_a_bit(main: Node, had: int) -> void:
 	_check(main.host(_port) == OK, "hosting")
 	await _until(func() -> bool: return get_first_node_in_group("local_player") != null, "its player")
 	var funds: Node = root.get_node("Main/World/CrewFunds")
-	_check(funds.funds == 0, "it starts with %d cr" % funds.funds)
-	funds.host_restore({"funds": 123.0})
+	_check(funds.funds == had, "it starts with %d cr, not %d" % [funds.funds, had])
+	funds.host_restore({"funds": had + 123.0})
 	main.get_node("SaveGame")._save_soon("arrival")
 	await _seconds(0.3)
 	root.get_node("Network").leave()
