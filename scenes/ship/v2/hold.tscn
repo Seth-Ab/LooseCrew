@@ -50,16 +50,35 @@ script = ExtResource("2_block")
 size = Vector3(0.9, 0.8, 0.9)
 tint = "bone"
 
-[node name="CraneBeam" type="StaticBody3D" parent="."]
-position = Vector3(0, 6.74, 1.85)
+[node name="CraneRunwayPort" type="StaticBody3D" parent="."]
+position = Vector3(-2.2, 6.79, 1.85)
 script = ExtResource("2_block")
-size = Vector3(0.3, 0.52, 16)
+size = Vector3(0.3, 0.42, 16)
+
+[node name="CraneRunwayStarboard" type="StaticBody3D" parent="."]
+position = Vector3(2.2, 6.79, 1.85)
+script = ExtResource("2_block")
+size = Vector3(0.3, 0.42, 16)
+
+[node name="CraneBridge" type="StaticBody3D" parent="."]
+position = Vector3(0, 6.35, 8.4)
+script = ExtResource("2_block")
+size = Vector3(4.7, 0.32, 0.3)
+
+[node name="CraneCarriagePort" type="StaticBody3D" parent="."]
+position = Vector3(-2.2, 6.655, 8.4)
+script = ExtResource("2_block")
+size = Vector3(0.32, 0.29, 0.95)
+
+[node name="CraneCarriageStarboard" type="StaticBody3D" parent="."]
+position = Vector3(2.2, 6.655, 8.4)
+script = ExtResource("2_block")
+size = Vector3(0.32, 0.29, 0.95)
 
 [node name="CraneHoist" type="StaticBody3D" parent="."]
-rotation_degrees = Vector3(0, 90, 0)
-position = Vector3(0, 6.27, 7.4)
+position = Vector3(-0.8, 5.92, 8.4)
 script = ExtResource("2_block")
-size = Vector3(0.6, 0.54, 0.34)
+size = Vector3(0.6, 0.56, 0.34)
 
 [node name="Light1" type="OmniLight3D" parent="." groups=["room_lights"]]
 position = Vector3(-1.4, 6.72, -4.45)
