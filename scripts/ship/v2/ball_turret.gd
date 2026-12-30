@@ -820,6 +820,7 @@ func _build_seat(gun: Material, iron: Material, pad: Material, vinyl: Material, 
 	_pitch.add_child(lamp)
 	# The gunner's own light, over their knees: it reaches them and the seat, little else.
 	_cockpit = OmniLight3D.new()
+	_cockpit.name = "CockpitLight"
 	_cockpit.position = Vector3(0, 0.3, -0.6)
 	_cockpit.light_color = Color("#e6e2b0")
 	_cockpit.light_energy = 0.55
@@ -998,6 +999,7 @@ func _build_surround(iron: Material, gun: Material, soot: Material, olive: Mater
 	dome.height = 0.12
 	_beacon = _part(self, dome, _glow(Color("#ff9d2e"), 0.15), Transform3D(Basis.IDENTITY, Vector3(0, 1.31, REST_X - 8.87)))
 	_beacon_light = OmniLight3D.new()
+	_beacon_light.name = "BeaconLight"
 	_beacon_light.position = Vector3(0, 1.2, REST_X - 8.6)
 	_beacon_light.light_color = Color("#ff9d2e")
 	_beacon_light.light_energy = 1.2
@@ -1043,6 +1045,7 @@ func _build_effects() -> void:
 	case.material = _paint("brass", 0.35, 0.75)
 	_case_mesh = case
 	_flash_light = OmniLight3D.new()
+	_flash_light.name = "FlashLight"
 	_flash_light.position = Vector3(0, GUN_LOW, -MUZZLE)
 	_flash_light.light_color = Color("#ffc46a")
 	_flash_light.light_energy = 1.6

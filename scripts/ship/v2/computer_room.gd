@@ -11,6 +11,8 @@ const LAMPS_SHADER := preload("res://scripts/ship/v2/computer_lamps.gdshader")
 
 const PAINT := {"main": "bone", "lower": "ash", "kick": "alloy", "header": "putty", "accent": "navy"}
 const SLOPE_CUT := 0.36
+## How far the tape cabinets' handles and drawers stand out of their fronts, inside the block.
+const HANDLES := 0.1
 
 var _lamps_mat: ShaderMaterial
 var _reels: Array[MeshInstance3D] = []
@@ -167,6 +169,8 @@ func _dress_fore_wall(kit: WornKit, fore_z: float, port_x: float, star_x: float,
 	kit.plate("gun", Vector2(cap.length, cap.height), cap.at(cap.length * 0.5, cap.height * 0.5), 0.024)
 	kit.tube("gun", 0.026, [Vector3(port_x + 0.04, wall_top, fore_z + 0.02), Vector3(star_x - SLOPE_CUT, wall_top, fore_z + 0.02)], Transform3D.IDENTITY, false, 0.55, 0.0, 8)
 
+	kit.plate("soot", Vector2(0.78, wall_top - low - 0.05), ShipKit.at(star_x - 0.4, (low + wall_top) / 2.0, fore_z + 0.036), 0.006)  # Behind the cabinets.
+
 	# --- Wall of small lamps in rows behind dark glass (x = 6.38..8.18, y = 1.00..1.98, <= 0.105 m off wall) ---
 	var panel_x := 7.28
 	var panel_y := 1.49
@@ -260,9 +264,9 @@ func _slope_strip(wall: ShipKit.Wall, cut: float) -> ShipKit.Wall:
 
 func _dress_tape_cabinets(kit: WornKit, block: GrayBlock) -> void:
 	# Block at (8.64, 1.18, 1.40), size (0.62, 2.36, 2.28), facing -X into the room!
-	var on := Transform3D(Basis(Vector3.UP, -PI / 2.0), block.position)  # +Z points -X (into room), +X points -Z (fore).
+	var on := Transform3D(Basis(Vector3.UP, -PI / 2.0), block.position + Vector3(HANDLES / 2.0, 0, 0))  # +Z points -X (into room), +X points -Z (fore).
 	var foot := on * ShipKit.at(0, -block.size.y * 0.5, 0)
-	var depth := block.size.x  # 0.62 m
+	var depth := block.size.x - HANDLES  # 0.62 m
 	var height := block.size.y  # 2.36 m
 	var total_w := block.size.z  # 2.28 m
 	var front_z := depth * 0.5 - 0.025  # Cabinet front face sits 2.5 cm inside block front for bezels/doors.
@@ -391,9 +395,9 @@ func _open_maintenance_bay(kit: WornKit, foot: Transform3D, w: float, h: float, 
 
 func _build_tape_reels(cabs: GrayBlock) -> void:
 	# Four rotating flanged magnetic tape reels (two in fore cabinet, two in aft cabinet).
-	var on := Transform3D(Basis(Vector3.UP, -PI / 2.0), cabs.position)
+	var on := Transform3D(Basis(Vector3.UP, -PI / 2.0), cabs.position + Vector3(HANDLES / 2.0, 0, 0))
 	var foot := on * ShipKit.at(0, -cabs.size.y * 0.5, 0)
-	var front_z := cabs.size.x * 0.5 - 0.025
+	var front_z := (cabs.size.x - HANDLES) * 0.5 - 0.025
 	var reel_z := front_z - 0.105  # Safely behind the glass door frame (front_z - 0.018)!
 	var spots: Array[Vector3] = [
 		Vector3(0.76 - 0.16, 1.80, reel_z),

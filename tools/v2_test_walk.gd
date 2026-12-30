@@ -176,7 +176,7 @@ func _pit_and_catwalks() -> void:
 		await _walk("crew", desk, "the pilots' pit")
 		if not _failed and absf(_player.global_position.y - _layout.data.nose.pit) > 0.05:
 			_fail("not down in the pit at %s" % _player.global_position)
-		await _walk("crew", Vector2(0, -19.0), "back up out of the pit")
+		await _walk("crew", Vector2(1.6, -19.0), "back up out of the pit")
 	_teleport_near("crew", Vector2(0, 14.2))
 	for stop: Vector2 in [Vector2(-2.5, 17.6), Vector2(-5.7, 16.5), Vector2(-5.7, 20.8), Vector2(-2.5, 17.6), Vector2(0, 20.1), Vector2(2.5, 17.6),
 			Vector2(5.7, 20.8), Vector2(5.7, 14.5), Vector2(2.5, 17.6), Vector2(0, 14.2)]:

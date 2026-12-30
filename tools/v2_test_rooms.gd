@@ -20,6 +20,8 @@ const TOLERANCE := 0.011
 const HEADROOM := 2.4  # Under a rail that people walk under.
 const DIRECTIONS := 500
 const HALF_WALL := 0.15
+const WELL := 1.4  # From the middle of a turret's well, which the hull lines.
+const RIB := 0.3  # How far the nose's ribs may come in from its glass.
 const STRAY := 0.35  # How far past its outline, floor and ceiling a room may draw.
 const DRESSED := 0.12  # How far a finished room's dressing may reach into a player.
 const SOFT := 0.65  # How far strings of lamps may hang under a ceiling of 3.5 m.
@@ -126,7 +128,7 @@ func _check_strays() -> void:
 			around = around.grow(2.5)
 		elif room.room in ["engine", "observation"]:
 			around = around.merge(_bounds("engine")).grow(1.0)
-			low = minf(low, _layout.floor_y("engine") - STRAY)
+			low = minf(low, _layout.ENGINE_BILGE_Y - STRAY)
 		# The galleries stand over the hold and are part of it.
 		if room.room == "hold":
 			high += STRAY
@@ -593,9 +595,13 @@ func _check_dressing(part: Vector2i, only: PackedStringArray) -> int:
 				continue
 			for vertex in mesh.mesh.get_faces() if mesh.mesh else PackedVector3Array():
 				faces.append(mesh.global_transform * vertex)
+		_check_reach(room, faces)
+		if room.room == "bridge":  # The beams between its panes come with the hull.
+			var ribs: MeshInstance3D = _ship.get_node("Exterior/Hull").find_child("NoseRibs", true, false)
+			for vertex in ribs.mesh.get_faces():
+				faces.append(ribs.global_transform * vertex)
 		var tight := TriangleMesh.new()
 		_check(tight.create_from_faces(faces), "%s's dressing has no faces" % room.name)
-		_check_reach(room, faces)
 		_check_openings(room, tight)
 		_check_rail_room(room, tight)
 		_check_holes(room, tight)
@@ -628,6 +634,11 @@ func _check_reach(room: Node3D, faces: PackedVector3Array) -> void:
 	ball.shape = SphereShape3D.new()
 	ball.shape.radius = 0.012
 	ball.collision_mask = 1
+	var near := PhysicsShapeQueryParameters3D.new()
+	near.shape = SphereShape3D.new()
+	near.shape.radius = DRESSED
+	near.collision_mask = 1
+	near.exclude = _outside_rids()
 	var in_nose := false
 	var seen := {}
 	for at in faces:
@@ -665,6 +676,10 @@ func _check_reach(room: Node3D, faces: PackedVector3Array) -> void:
 					off = minf(off, (at - pane[0][0]).dot(pane[1]))
 		var corner := Vector2(maxf(0.0, RADIUS - off), maxf(0.0, RADIUS - minf(at.y - low, high - at.y)))
 		var deep := minf(RADIUS - corner.length(), room.off_slopes(at))
+		if deep >= DRESSED + 0.001:  # Or that near to anything else that's solid: a ramp, a desk, the edge of the pit.
+			near.transform.origin = at
+			if not _space.intersect_shape(near, 1).is_empty():
+				continue
 		_check(deep < DRESSED + 0.001, "%s's dressing is %.3f m into a player at %s" % [room.name, deep, at.snappedf(0.01)])
 
 
@@ -695,12 +710,18 @@ func _check_rail_room(room: Node3D, tight: TriangleMesh) -> void:
 		var axis: Vector3 = rail.axis()
 		var side := axis.cross(Vector3.RIGHT if absf(axis.x) < 0.9 else Vector3.UP).normalized()
 		var need := 0.04 if absf(axis.y) > 0.9 else 0.075  # A ladder stands 5 cm off its wall.
-		for i in int(rail.length / 0.04) + 1:
+		for i in range(2, int(rail.length / 0.04) - 1):  # Where an end meets a wall, there's no room for a hand anyway.
 			var at: Vector3 = rail.global_position + axis * (i * 0.04 - rail.length / 2.0)
 			for turn in 12:
 				var hit := tight.intersect_segment(at, at + side.rotated(axis, turn * TAU / 12.0) * need)
 				if not _check(hit.is_empty(), "%s's dressing is on the rail %s, at %s" % [room.name, rail.name, at.snappedf(0.01)]):
 					return
+
+
+## The round opening a ball turret's hatch closes, which isn't the room's.
+func _is_hatch(at: Vector3) -> bool:
+	var blister: Dictionary = _layout.data.blister
+	return absf(at.x) > _gun_wall() - HALF_WALL - 0.01 and Vector2(at.z - blister.z, at.y - blister.y).length() < blister.opening / 2.0 + 0.02
 
 
 ## Wherever the bare wall, floor or ceiling is in sight, there's dressing on it.
@@ -712,19 +733,28 @@ func _check_holes(room: Node3D, tight: TriangleMesh) -> void:
 	for point in inner:
 		box = box.expand(point)
 	var skip := _rail_rids + _furniture_rids()  # A block may be a little bigger than its looks.
+	var head := PhysicsShapeQueryParameters3D.new()
+	head.shape = SphereShape3D.new()
+	head.shape.radius = 0.1  # Nobody's eyes get nearer to anything than that.
+	head.collision_mask = 1
+	head.exclude = _outside_rids()
 	var looks := 0
 	while looks < 60000:
 		var flat := Vector2(random.randf_range(box.position.x, box.end.x), random.randf_range(box.position.y, box.end.y))
 		var eye := Vector3(flat.x, _layout.floor_y(room.room) + random.randf_range(0.3, 2.6), flat.y)
 		eye.y += _layout.floor_at(room.room, flat) - _layout.floor_y(room.room)
+		head.transform.origin = eye
+		var too_near := not _space.intersect_shape(head, 1).is_empty()
 		if not _is_behind_glass(eye, 0.15) or not Geometry2D.is_point_in_polygon(flat, inner) or _is_blocked(eye) or eye.y > _layout.ceiling_y(room.room, flat.y):
 			looks += 1
 			continue
 		for i in 50:
 			looks += 1
 			var way := Vector3(random.randfn(), random.randfn(), random.randfn()).normalized()
+			if too_near:
+				continue
 			var hit := _ray(eye, way, 50.0, skip)
-			if hit.is_empty() or not room.is_ancestor_of(hit.collider) or _is_railing(room, hit.position) or _is_grating(hit.position):
+			if hit.is_empty() or not room.is_ancestor_of(hit.collider) or _is_railing(room, hit.position) or _is_grating(hit.position) or _is_hatch(hit.position):
 				continue
 			var seen := tight.intersect_ray(eye, way)
 			if not _check(not seen.is_empty() and (hit.position - seen.position).dot(hit.normal) < 0.12,
@@ -1047,7 +1077,10 @@ func _check_hull() -> void:
 	var hull: Node3D = _ship.get_node("Exterior/Hull")
 	var inside := 0
 	var where := Vector3.ZERO
-	var meshes: Array[Node] = hull.find_children("*", "MeshInstance3D", true, false)
+	# The sky goes with the camera.
+	var sky: Node = hull.find_child("Sky", true, false)
+	var meshes: Array[Node] = hull.find_children("*", "MeshInstance3D", true, false).filter(
+		func(mesh: Node) -> bool: return mesh != sky and not sky.is_ancestor_of(mesh))
 	for node: MeshInstance3D in meshes:
 		var faces := node.mesh.get_faces()
 		for i in range(0, faces.size(), 3):
@@ -1059,16 +1092,20 @@ func _check_hull() -> void:
 			for u in steps + 1:
 				for v in steps + 1 - u:
 					var at := a + (b - a) * (float(u) / steps) + (c - a) * (float(v) / steps)
-					if _is_in_room_air(at):
+					if _is_in_room_air(at) and not (node.name == "NoseRibs" and (at.z > _layout.data.nose.z - 0.05 or not _is_behind_glass(at, RIB))):
 						inside += 1
 						where = at
 	_check(meshes.size() >= 3 and inside == 0, "%d places of the hull are in a room, the last at %s" % [inside, where.snappedf(0.01)])
-	# Whether the line to a place in a room's air meets the hull, with all else taken away.
+	# Whether the line to a place in a room's air meets the hull, with all else taken away. The
+	# turrets' hatches plug the hull's two mouths.
 	var bodies: Array[Node] = _ship.get_node("Exterior").find_children("*", "StaticBody3D", true, false)
+	bodies.append_array([_ship.get_node("TurretPort/Hatch"), _ship.get_node("TurretStarboard/Hatch")])
 	var rest: Array[RID] = []
 	for body: CollisionObject3D in _ship.find_children("*", "CollisionObject3D", true, false):
 		if body not in bodies:
 			rest.append(body.get_rid())
+	var glazed := _ship.get_node("Rooms").get_children().filter(func(one: Node) -> bool: return one.room == _layout.data.nose.room or not one.windows.is_empty())
+	glazed.append_array([_ship.get_node("TurretPort"), _ship.get_node("TurretStarboard")])
 	var through := 0
 	var rays := 0
 	var seen_from := Vector3.ZERO
@@ -1090,7 +1127,10 @@ func _check_hull() -> void:
 					var up := 1.0 - 2.0 * (i + 0.5) / (DIRECTIONS / 2)
 					var way := Vector3(cos(i * 2.39996) * sqrt(1.0 - up * up), up, sin(i * 2.39996) * sqrt(1.0 - up * up))
 					rays += 1
-					if _ray(to + way * 70.0, -way, 70.0, rest).is_empty():
+					# Or a window's glass, which is the room's own.
+					var first := _ray(to + way * 70.0, -way, 70.0, [])
+					var pane: bool = not first.is_empty() and glazed.any(func(one: Node) -> bool: return one.is_ancestor_of(first.collider))
+					if not pane and _ray(to + way * 70.0, -way, 70.0, rest).is_empty():
 						through += 1
 						seen_from = to + way * 70.0
 	_check(through == 0, "%d looks from outside get past the hull, the last to %s" % [through, seen_from.snappedf(0.01)])
@@ -1113,7 +1153,7 @@ func _is_in_room_air(at: Vector3) -> bool:
 		return false
 	if absf(at.x) > _gun_wall() - HALF_WALL and absf(at.x) < _layout.data.blister.reaches_x \
 			and Vector2(at.z - _layout.data.blister.z, at.y - _layout.data.blister.y).length() < _layout.data.blister.opening / 2.0 + 0.02:
-		return true
+		return Vector2(at.z - _layout.data.blister.z, at.y - _layout.data.blister.y).length() < WELL  # Where the ball turret rides.
 	# Not behind a wall that leans in, nor in a slope that cuts off a corner.
 	for node: Node3D in _ship.get_node("Rooms").get_children():
 		var room: String = node.room

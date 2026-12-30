@@ -167,7 +167,7 @@ func _drive(kit: WornKit, type: String, upper: bool) -> void:
 		var hose_tint := "vinyl" if type in ["heavy", "scrap"] else "rubber"
 		kit.tube(hose_tint, 0.044, [
 			Vector3(side * r * 0.88, -r * 0.32, -long + 0.28),
-			Vector3(side * (r * 1.06), -r * 0.52, -long * 0.55),
+			Vector3(side * (r * 1.0), -r * 0.5, -long * 0.55),
 			Vector3(side * (r * 1.04), -r * 0.42, -0.18),
 			Vector3(side * r * 0.90, -r * 0.26, -0.02),
 		], Transform3D.IDENTITY, true, 0.65, 0.0, 10)
@@ -228,12 +228,12 @@ func _drive_port(kit: WornKit, type: String, hose: bool, on: bool, running: bool
 		var front: float = -KINDS[type].length + 0.32
 		var low := 0.055 - position.y
 		var deck_y := 0.34 - position.y
-		var step_z := V2Layout.ENGINE_STERN_Z - position.z - 0.06
+		var step_z := V2Layout.ENGINE_STERN_Z - position.z - 0.015
 		kit.tube("brass", 0.05, [
 			Vector3(port.x + 0.24, low, port.z + 0.14),
 			Vector3(0, low, port.z + 0.14),
 			Vector3(0, low, step_z),
-			Vector3(0, deck_y + 0.055, step_z),
+			Vector3(0, deck_y + 0.04, step_z),
 			Vector3(0, deck_y + 0.055, front),
 		], Transform3D.IDENTITY, false)
 		kit.tube("brass", 0.06, [Vector3(0, deck_y + 0.055, front), Vector3(0, -r * 0.9, front)], Transform3D.IDENTITY, false)

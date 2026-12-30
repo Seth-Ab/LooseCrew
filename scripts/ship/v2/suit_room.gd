@@ -164,10 +164,6 @@ func _deck(kit: WornKit) -> void:
 	for side: float in [-1.0, 1.0]:
 		kit.hazard(Vector2(land.size.x - DEEP, EDGE), ShipKit.at(land.get_center().x + DEEP / 2.0, 0.001, _axis + side * (LANDING_HALF - EDGE / 2.0), flat))
 	kit.hazard(Vector2(2.0 * (LANDING_HALF - EDGE), EDGE), ShipKit.at(LANDING_X - EDGE / 2.0, 0.001, _axis, Vector3(-PI / 2.0, PI / 2.0, 0)))
-	# To be read from the way in, looking to port.
-	var words := ShipKit.at(land.get_center().x + 0.1, 0.0, _axis, Vector3(-PI / 2.0, PI / 2.0, 0))
-	kit.stencil("CARGO IN", words * ShipKit.at(0, 0.12, 0), 0.24)
-	kit.stencil("KEEP CLEAR", words * ShipKit.at(0, -0.2, 0), 0.13)
 
 
 # --- What stands in it ---------------------------------------------------------------------------

@@ -224,6 +224,8 @@ func _process(delta: float) -> bool:
 		player.visible = false
 	if _crew:
 		_crew.tick(delta, "stand")
+	if _v2:
+		_open_doors()  # They close again by themselves.
 	if _wait > 0:
 		_wait -= 1
 		return false
@@ -237,13 +239,19 @@ func _process(delta: float) -> bool:
 	return false
 
 
+func _open_doors() -> void:
+	var doors := root.get_node("Main/World/Doors")
+	for pair: Array in V2_OPEN:
+		var number: int = doors.number_of(pair[0], pair[1])
+		if not doors.is_open(number):
+			doors.host_set(number, true)
+
+
 func _set_up_v2() -> void:
 	var paint := OS.get_environment("SHOTS_PAINT")  # The hull in a paint from assets/shop/.
 	if paint:
 		call_group("v2_hulls", "repaint", load("res://assets/shop/%s.tres" % paint).colors)
-	var doors := root.get_node("Main/World/Doors")
-	for pair: Array in V2_OPEN:
-		doors.host_set(doors.number_of(pair[0], pair[1]), true)
+	_open_doors()
 	_wait = 40
 	var species := OS.get_environment("SHOTS_CREW")
 	if species:

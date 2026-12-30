@@ -477,6 +477,10 @@ func _pit_deck(kit: WornKit) -> void:
 	var outline := PackedVector2Array()
 	for at: Vector3 in [nose_at(0, 0, -1), nose_at(0, 0, 1), nose_at(1, 0, 1), nose_at(2, 0, 1), nose_at(2, 0, -1), nose_at(1, 0, -1)]:
 		outline.append(Vector2(at.x, at.z))
+	var under := PackedVector3Array()
+	for at in Geometry2D.offset_polygon(outline, 0.15)[0]:
+		under.append(Vector3(at.x, _pit - 0.06, at.y))
+	piece(kit, "soot", under, Vector3.UP, 0.006, 0.0)  # In one piece, under the seams between the rows.
 	var rows: Array[float] = [-21.1, -22.2, -23.4, -24.6, -25.6]
 	var columns: Array[float] = [-4.7, -2.3, -0.75, 0.75, 2.3, 4.7]
 	for i in rows.size() - 1:
@@ -497,7 +501,7 @@ func _pit_deck(kit: WornKit) -> void:
 	for i in STEPS:
 		var top := _pit + rise * (STEPS - i) - rise * 0.5 - 0.008
 		var z := _fore - run * i - run / 2.0
-		kit.block("gun", Vector3(wide - 0.08, top - _pit, run), ShipKit.at(0, (top + _pit) / 2.0 - 0.01, z))
+		kit.block("gun", Vector3(wide - 0.012, top - _pit, run), ShipKit.at(0, (top + _pit) / 2.0 - 0.01, z))
 		kit.block("deck", Vector3(wide, 0.05, run + 0.04), ShipKit.at(0, top - 0.005, z - 0.02))
 		kit.hazard(Vector2(wide - 0.06, 0.045), ShipKit.at(0, top - 0.005, z - run / 2.0 - 0.04, Vector3(0, PI, 0)))
 
@@ -576,7 +580,7 @@ func _on_slope(x: float, z: float) -> Transform3D:
 ## cross-beam (replacing the removed roof switch panel).
 func _overhead_lamps(kit: WornKit) -> void:
 	for x: float in [-1.05, 0.0, 1.05]:
-		var place := ShipKit.at(x, V2Layout.top_y(room) - 0.17, _fore - 0.06, Vector3(PI / 2.0 + 0.22, 0, 0))
+		var place := ShipKit.at(x, V2Layout.top_y(room) - 0.15, _fore - 0.06, Vector3(PI / 2.0 + 0.22, 0, 0))
 		kit.bulkhead_lamp(place, "amber", true, 0.055)
 	# Two neat conduit junction boxes flanking the overhead lamps on the portal header.
 	for side: float in [-1.0, 1.0]:
@@ -587,10 +591,10 @@ func _overhead_lamps(kit: WornKit) -> void:
 func _looms(kit: WornKit) -> void:
 	for side: float in [-1.0, 1.0]:
 		var corner := nose_at(0, 2, side) + Vector3(-side * 0.18, -0.14, -0.26)
-		var rib_fore := nose_at(0, 2, side).lerp(nose_at(1, 2, side), 0.65) + Vector3(-side * 0.04, -0.10, 0.0)
-		var rib_side := nose_at(0, 2, side).lerp(nose_at(0, 1, side), 0.58) + Vector3(-side * 0.13, -0.12, -0.22)
+		var rib_fore := nose_at(0, 2, side).lerp(nose_at(1, 2, side), 0.65) + Vector3(-side * 0.04, -0.07, 0.0)
+		var rib_side := nose_at(0, 2, side).lerp(nose_at(0, 1, side), 0.58) + Vector3(-side * 0.09, -0.08, -0.2)
 		var rib_in := Vector3(side * 1.85, V2Layout.top_y(room) - 0.18, _fore - 0.12)
-		kit.loom(corner, rib_fore, 6, 0.03, 0.05)
+		kit.loom(corner, rib_fore, 6, 0.03, 0.02)
 		kit.loom(corner, rib_side, 5, 0.025, 0.03)
 		kit.loom(corner, rib_in, 5, 0.024, 0.04)
 		for at: Vector3 in [corner, rib_fore, rib_side, rib_in]:
@@ -1188,12 +1192,12 @@ func _charm() -> void:
 	var over_y := V2Room.nose_at(0, 2, 1.0).y - V2Rails.OVERHEAD.y
 	var over_z := V2Room.nose_at(0, 2, 1.0).z - V2Rails.OVERHEAD.z
 	var from := Vector3(0.62, over_y - 0.015, over_z)
-	var at := from + Vector3(0, -0.26, 0)
+	var at := from + Vector3(0, -0.07, 0)
 	kit.turned("rubber", [Vector2(0.044, -0.016), Vector2(0.044, 0.016), Vector2(0.036, 0.016), Vector2(0.036, -0.016)],
 		ShipKit.at(from.x, over_y, over_z, Vector3(0, PI / 2.0, 0)), 0.7, 0.0, 12)
 	kit.tube("rubber", 0.0045, [from, at], Transform3D.IDENTITY, false, 0.6, 0.0, 5)
-	var place := ShipKit.at(at.x, at.y - 0.075, at.z, Vector3(0, 0.35, 0.05))
-	SoftParts.throw_pillow(kit, "vinyl", "rug_dark", Vector3(0.11, 0.15, 0.045), place)
+	var place := ShipKit.at(at.x, at.y - 0.068, at.z, Vector3(0, 0.35, 0.05))
+	SoftParts.throw_pillow(kit, "vinyl", "rug_dark", Vector3(0.1, 0.13, 0.045), place)
 	kit.turned("brass", [Vector2(0.026, 0), Vector2(0.026, 0.006), Vector2(0, 0.006)], place * ShipKit.at(0, 0, 0.022), 0.4, 0.5, 14)
 	kit._ball("cream", 0.018, at)
 	var mesh := kit.build("Strings")

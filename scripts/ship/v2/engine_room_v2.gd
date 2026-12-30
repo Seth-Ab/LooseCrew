@@ -449,6 +449,8 @@ func _fore(kit: WornKit) -> void:
 		number += 1
 	for side: float in [-1.0, 1.0]:
 		piece(kit, "gun", [Vector3(side * 5.36, 0, z), Vector3(side * 5.54, 0, z), Vector3(side * 6.92, 1.4, z), Vector3(side * 6.8, 3.012, z), Vector3(side * 5.36, 3.012, z)], Vector3.BACK, 0.02)
+		# A strip over the seam where the side wall's foot meets the gratings.
+		kit.block("gun", Vector3(0.2, 0.012, 7.2), ShipKit.at(side * 5.455, 0.05, 16.55, Vector3(0, 0, side * PI / 4.0)), 0.55, 0.3)
 
 
 func _frames(kit: WornKit) -> void:
@@ -627,7 +629,12 @@ func _pit_and_bilge(kit: WornKit) -> void:
 		_pit_wall_z(kit, PIT.end.x, PIT_HOLE.end.x, sz, 1.0 if sz < 17.0 else -1.0)
 	for sx: float in [-2.55, -1.25, 1.25, 2.55]:
 		var inside := 1.0 if sx in [-2.55, 1.25] else -1.0
-		_pit_wall_x(kit, 19.70, PIT_HOLE.end.y, sx, inside)
+		# On the inside the pit itself goes on beside the ramp for a bit.
+		_pit_wall_x(kit, 19.70 if absf(sx) > 2.0 else PIT.end.y, PIT_HOLE.end.y, sx, inside)
+	for sx: float in [-2.6, 2.6]:  # What's left between the ramps and the pit's side walls.
+		kit.block("gun", Vector3(0.14, 0.34, 0.016), ShipKit.at(sx, PIT_Y / 2.0 - 0.012, 19.694))
+	for sx: float in [-1.0, 1.0]:  # The sides of the solid spine under the gratings.
+		kit.block("gun", Vector3(0.012, PIT_Y - BILGE_Y - 0.03, 0.5), ShipKit.at(sx * 0.556, (PIT_Y + BILGE_Y) / 2.0 - 0.01, 19.1))
 	# 5) Crisp stepped steel staircases dressing all 5 ramps (walking collision is the smooth wedge).
 	_steps_z(kit, -1.05, 1.05, PIT_HOLE.position.y, PIT.position.y, 0.0, PIT_Y, 3)
 	_steps_x(kit, 16.90, 18.10, PIT_HOLE.position.x, PIT.position.x, 0.0, PIT_Y, 3)
@@ -701,9 +708,6 @@ func _steps_z(kit: WornKit, x0: float, x1: float, z0: float, z1: float, y0: floa
 	var hi_z := z0 if y0 > y1 else z1
 	var rise_h := high_y - low_y + 0.30
 	kit.block("gun", Vector3(wide + 0.04, rise_h, 0.06), ShipKit.at(cx, high_y - rise_h / 2.0 - 0.004, hi_z))
-	# Side steel stringer cheeks enclosing the steps cleanly on both flanks.
-	for sx: float in [x0 + 0.02, x1 - 0.02]:
-		kit.block("gun", Vector3(0.045, high_y - low_y + 0.06, z1 - z0 + 0.04), ShipKit.at(sx, (low_y + high_y) / 2.0 - 0.02, (z0 + z1) / 2.0))
 	for i in count:
 		var t_mid := (i + 0.5) / float(count)
 		var top := lerpf(y0, y1, t_mid)
@@ -711,7 +715,7 @@ func _steps_z(kit: WornKit, x0: float, x1: float, z0: float, z1: float, y0: floa
 		var zb := za + run
 		var cz := (za + zb) / 2.0
 		var body_h := maxf(0.06, top - low_y + 0.30)
-		kit.block("gun", Vector3(wide - 0.02, body_h, run + 0.03), ShipKit.at(cx, top - body_h / 2.0 - 0.004, cz))
+		kit.block("gun", Vector3(wide + 0.005, body_h, run + 0.03), ShipKit.at(cx, top - body_h / 2.0 - 0.004, cz))  # Out to the cheeks on both sides.
 		kit.block("deck", Vector3(wide - 0.01, 0.038, run + 0.025), ShipKit.at(cx, top - 0.019, cz))
 		var edge_z := zb if y0 > y1 else za
 		kit.hazard(Vector2(wide - 0.1, 0.042), ShipKit.at(cx, top - 0.022, edge_z + (0.014 if y0 > y1 else -0.014), Vector3(0, face_turn, 0)))
@@ -728,8 +732,6 @@ func _steps_x(kit: WornKit, z0: float, z1: float, x0: float, x1: float, y0: floa
 	var hi_x := x0 if y0 > y1 else x1
 	var rise_h := high_y - low_y + 0.30
 	kit.block("gun", Vector3(0.06, rise_h, wide + 0.04), ShipKit.at(hi_x, high_y - rise_h / 2.0 - 0.004, cz))
-	for sz: float in [z0 + 0.02, z1 - 0.02]:
-		kit.block("gun", Vector3(x1 - x0 + 0.04, high_y - low_y + 0.06, 0.045), ShipKit.at((x0 + x1) / 2.0, (low_y + high_y) / 2.0 - 0.02, sz))
 	for i in count:
 		var t_mid := (i + 0.5) / float(count)
 		var top := lerpf(y0, y1, t_mid)
@@ -737,7 +739,7 @@ func _steps_x(kit: WornKit, z0: float, z1: float, x0: float, x1: float, y0: floa
 		var xb := xa + run
 		var cx := (xa + xb) / 2.0
 		var body_h := maxf(0.06, top - low_y + 0.30)
-		kit.block("gun", Vector3(run + 0.03, body_h, wide - 0.02), ShipKit.at(cx, top - body_h / 2.0 - 0.004, cz))
+		kit.block("gun", Vector3(run + 0.03, body_h, wide + 0.005), ShipKit.at(cx, top - body_h / 2.0 - 0.004, cz))
 		kit.block("deck", Vector3(run + 0.025, 0.038, wide - 0.01), ShipKit.at(cx, top - 0.019, cz))
 		var edge_x := xb if y0 > y1 else xa
 		kit.hazard(Vector2(wide - 0.1, 0.042), ShipKit.at(edge_x + (0.014 if y0 > y1 else -0.014), top - 0.022, cz, Vector3(0, face_turn, 0)))
@@ -758,9 +760,9 @@ func _stern_platform(kit: WornKit) -> void:
 	kit.deck(Rect2(-2.25, STERN_Z, 4.50, 0.44), STERN_Y, 1.1)
 	kit.deck(Rect2(-2.25, 23.42, 4.50, aft_z - 23.42), STERN_Y, 1.1)
 	# Recessed grated stern pipe trench (z = 22.84..23.42) with fat brass/oxide cross-pipes under iron bars!
-	flat_deck(kit, Rect2(-2.25, 22.82, 4.50, 0.62), STERN_Y - 0.14)
-	kit.duct([Vector3(-2.20, STERN_Y - 0.08, 23.02), Vector3(2.20, STERN_Y - 0.08, 23.02)], 0.042, "oxide")
-	kit.duct([Vector3(-2.20, STERN_Y - 0.08, 23.22), Vector3(2.20, STERN_Y - 0.08, 23.22)], 0.038, "brass")
+	flat_deck(kit, Rect2(-2.25, 22.82, 4.50, 0.62), STERN_Y - 0.1)
+	kit.duct([Vector3(-2.20, STERN_Y - 0.055, 23.02), Vector3(2.20, STERN_Y - 0.055, 23.02)], 0.042, "oxide")
+	kit.duct([Vector3(-2.20, STERN_Y - 0.055, 23.22), Vector3(2.20, STERN_Y - 0.055, 23.22)], 0.038, "brass")
 	_open_grate(kit, Rect2(-2.25, 22.84, 4.50, 0.58), STERN_Y)
 	# 2) Twin higher drive beds (+0.34 m) under Bay 1 (port) and Bay 2 (starboard).
 	var beds: Array = [
@@ -812,7 +814,7 @@ func _column(kit: WornKit) -> void:
 	var up := ShipKit.at(COLUMN.x, 0, COLUMN.z, Vector3(-PI / 2.0, 0, 0))
 	(get_node("GasColumnTop") as GrayBlock).drawn = false
 	# Bilge sump pedestal extending all the way down to y = BILGE_Y (-0.60).
-	kit.turned("gun", [Vector2(1.36, BILGE_Y), Vector2(1.36, PIT_Y + 0.08), Vector2(1.26, PIT_Y + 0.14),
+	kit.turned("gun", [Vector2(1.36, BILGE_Y), Vector2(1.36, PIT_Y + 0.06), Vector2(1.26, PIT_Y + 0.11),
 		Vector2(1.26, 0.16), Vector2(1.12, 0.22), Vector2(1.12, 0.26)], up, 0.5, 0.3, 32)
 	kit.turned("umber", [Vector2(1.12, 0.26), Vector2(1.12, 0.95)], up, 0.55, 0.1, 32)
 	kit.turned("brass", [Vector2(1.12, 0.95), Vector2(1.21, 1.0), Vector2(1.21, 1.13), Vector2(1.13, 1.18), Vector2(0, 1.18)], up, 0.45, 0.45, 32)
@@ -907,7 +909,7 @@ func _machinery(kit: WornKit) -> void:
 	EngineMachineryV2.low_duck_pipe(kit, get_node("LowPipePort"), "oxide", 1)
 	EngineMachineryV2.low_duck_pipe(kit, get_node("LowPipeStbd"), "sand", 0)
 	# Warm caged bulkhead work lamps mounted where RecyclerLight & PortWorkLight shine from.
-	kit.bulkhead_lamp(ShipKit.at(6.74, 2.55, 16.55, Vector3(0, -PI / 2.0, 0)), "amber", true, 0.065)
+	kit.bulkhead_lamp(ShipKit.at(6.82, 2.55, 16.55, Vector3(0, -PI / 2.0, 0)), "amber", true, 0.065)
 	kit.bulkhead_lamp(ShipKit.at(-6.74, 2.25, 16.55, Vector3(0, PI / 2.0, 0)), "amber", true, 0.065)
 
 
@@ -969,10 +971,10 @@ func _ceiling_strings() -> void:
 	kit.tidy()
 	var top := V2Layout.top_y(room)
 	# Heavy catenary cable looms drooping between the ceiling beams and column cap.
-	kit.loom(Vector3(-2.3, top - 0.05, 15.5), Vector3(-0.6, top - 0.08, 17.6), 5, 0.026, 0.46)
-	kit.loom(Vector3(2.3, top - 0.05, 15.5), Vector3(0.6, top - 0.08, 17.6), 5, 0.026, 0.42)
-	kit.loom(Vector3(-2.3, top - 0.05, 18.0), Vector3(-1.4, top - 0.05, 22.8), 6, 0.028, 0.52)
-	kit.loom(Vector3(2.3, top - 0.05, 18.0), Vector3(1.4, top - 0.05, 22.8), 6, 0.028, 0.48)
+	kit.loom(Vector3(-2.3, top - 0.05, 15.5), Vector3(-0.6, top - 0.08, 17.6), 5, 0.026, 0.34)
+	kit.loom(Vector3(2.3, top - 0.05, 15.5), Vector3(0.6, top - 0.08, 17.6), 5, 0.026, 0.31)
+	kit.loom(Vector3(-2.3, top - 0.05, 18.0), Vector3(-1.4, top - 0.05, 22.8), 6, 0.028, 0.37)
+	kit.loom(Vector3(2.3, top - 0.05, 18.0), Vector3(1.4, top - 0.05, 22.8), 6, 0.028, 0.34)
 	# Short dangling iron hoist chain loops hanging under the high beams.
 	for at: Vector3 in [Vector3(-1.6, top - 0.06, 15.5), Vector3(1.9, top - 0.06, 18.0), Vector3(-0.9, top - 0.06, 21.8)]:
 		var p0 := at + Vector3(-0.18, 0, 0)

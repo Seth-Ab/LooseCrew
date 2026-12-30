@@ -30,6 +30,13 @@ const FROM_FURNITURE := 0.1
 const DESK_RAIL := Vector3(-2.049, 0.95, 0.808)
 const DESK_RAIL_TURN := Vector3(0, 40, 90)
 const DESK_RAIL_LENGTH := 1.44
+## From the middle of a turret's hatch to the upright on each side of it, and how high that goes.
+const BESIDE_HATCH := 2.0
+const HATCH_UPRIGHT := Vector2(1.05, 1.9)
+## The rail along the front of the air store's shelf: off its face, and under its top.
+const SHELF_RAIL := Vector2(0.07, 0.06)
+## From the code book's hook to the upright beside it, along its wall.
+const BESIDE_BOOK := 0.36
 ## Half the length of the rail over the pilots, and how far under and fore of the frame's top it is.
 const OVERHEAD := Vector3(1.75, 0.42, 0.3)
 ## The rail on the hose rack's bar, over its middle. The rack stands away from every wall.
@@ -103,6 +110,9 @@ func _ready() -> void:
 	_gas_column()
 	_desk()
 	_nose()
+	_hatches()
+	_air_shelf()
+	_code_book()
 	_hose_rack()
 	for name: String in V2Layout.data.ladders:
 		_ladder_catch(name)
@@ -378,6 +388,33 @@ func _desk() -> void:
 func _nose() -> void:
 	var at := V2Room.nose_at(0, 2, 1.0) + Vector3(0, -OVERHEAD.y, -OVERHEAD.z)
 	_rail("BridgeOverhead", Vector3(-OVERHEAD.x, at.y, at.z), Vector3(OVERHEAD.x, at.y, at.z))
+
+
+## An upright on each side of a turret's hatch, for whoever opens it without gravity.
+func _hatches() -> void:
+	var blister: Dictionary = V2Layout.data.blister
+	for id: String in ["gun_port", "gun_starboard"]:
+		var room: V2Room = _rooms[id]
+		var side := signf(room.inner().get_center().x)
+		var x: float = room.inner().get_center().x + side * (room.inner().size.x / 2.0 - OFF_WALL)
+		for end: float in [-1.0, 1.0]:
+			var z: float = blister.z + end * BESIDE_HATCH
+			_rail("%sHatch%s" % [_title(id), "Fore" if end < 0.0 else "Aft"], Vector3(x, HATCH_UPRIGHT.x, z), Vector3(x, HATCH_UPRIGHT.y, z))
+
+
+## Along the front of the air store's shelf, for whoever takes a tank from it without gravity.
+func _air_shelf() -> void:
+	var shelf: GrayBlock = _rooms.air.get_node("OuterShelf")
+	var front := shelf.position + Vector3(shelf.size.x / 2.0 + SHELF_RAIL.x, shelf.size.y / 2.0 - SHELF_RAIL.y, 0)
+	var half := Vector3(0, 0, shelf.size.z / 2.0 - 0.75)
+	_rail("AirShelf", front - half, front + half)
+
+
+func _code_book() -> void:
+	var hook: Node3D = get_node("../CodeBookHook")
+	var foot := hook.position + hook.basis * Vector3(-BESIDE_BOOK, 0, OFF_WALL)
+	foot.y = V2Layout.floor_y("bridge")
+	_rail("BridgeCodeBook", foot + Vector3.UP * UPRIGHT.x * 2.0, foot + Vector3.UP * UPRIGHT.y)
 
 
 func _hose_rack() -> void:

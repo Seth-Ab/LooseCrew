@@ -294,8 +294,8 @@ Built by [`v2_rails.gd`](../scripts/ship/v2/v2_rails.gd) from the layout and the
 
 - **Passages and galleries:** one along the inner wall or on top of the railing, broken at each doorway, and one overhead round the whole loop, 2.75 m over the floor on both decks. On the main deck that's 0.25 m under the ceiling, on the crew deck 0.75 m. Above the galleries it runs over the middle of the walkway. On the landing it runs between the railing at the fore ladder's opening and the one along the hold, so that someone hanging from it gets past both with their feet.
 - **Hold:** an upright from floor to ceiling in each corner but the one with the ladder, which does the same up to the crew deck. A rail over the ladder would be in the way of whoever comes up it without gravity. And two along the ceiling at x ±3.1. From anywhere in the hold there's something to reach with a push or a thruster pulse. The grappling hook's 15 m line is shorter than the hold now: from the workshop's doorway it gets to the galleries' railings beside the cargo lift's place, not to the far wall.
-- **Bridge, mess, workshop and engine room:** one along each long wall. On the bridge also one overhead across the pit, under the switch panel, and those of the desk. In the engine room also two rings round the gas column, one at the height of each deck: 1 m over the floor, and 1.5 m over the observation deck. Hold A or D to go round it.
-- **Cabins, stores, closets and gun rooms:** one upright beside the doorway. So has the stabilizer room, with a rail along its fore and aft walls too.
+- **Bridge, mess, workshop and engine room:** one along each long wall. On the bridge the crew desks take most of it, so there's an upright beside the code book, one overhead across the pit, and those of the pilots' desk. In the engine room also two rings round the gas column, one at the height of each deck: 1 m over the floor, and 1.5 m over the observation deck. Hold A or D to go round it.
+- **Cabins, stores, closets and gun rooms:** one upright beside the doorway. So has the stabilizer room, with a rail along its fore and aft walls too. The gun rooms also have a short upright on each side of the turret's hatch, and the air store a rail along the front of its shelf.
 - **Four doorways on the way through the ship** have an upright on both sides, because nothing else is near enough to hold: from the bridge to the mess, from the hold to the workshop and to the aft passage, and the middle one from the engine room.
 - **Ladders:** a hand that reaches between the rungs without gravity holds the ladder, not the wall behind it.
 
@@ -442,7 +442,7 @@ The suit room (`suit_room.gd`) is the airlock too: people suit up there to go ou
 
 - **One room across the ship,** 6.85 × 4.5 m, with solid slopes along both long walls, so it's eight-sided like the picture's. The slopes stop beside the doorways.
 - **The round outer door** fills the port end, 2.6 m across, with a porthole, a wheel, `SHUT - LOCKED` and a red lamp. It stays shut until #13 and #184 are decided. Its collar is a dull sand, because orange is for ways through and yellow for what people can hold.
-- **The place for cargo** in front of it is marked on the floor, `CARGO IN` and `KEEP CLEAR`, with a straight way from there to the door.
+- **The place for cargo** in front of it is marked on the floor with stripes, with a straight way from there to the door.
 - **Six suit bays** (`01`–`06`) stand along the fore wall under one lit header, each 0.92 m wide with a color of its own, padding, a hook, a gauge and an air hose. They're empty.
 - **By the way in** are a bench, a locked maintenance terminal and a cabinet.
 - **The corner to get ready in** is along the starboard wall, fore of the radio room's door (it had lockers until playtest 3): a padded bench with boots under it, a coil of safety line and two pairs of gloves on pegs, three helmets on an open rack, a suit on a stand with a patch half sewn on, a mirror, a `SUIT CHECK` board and two air hose reels with their couplings. The bench, the rack and the stand are solid.
@@ -478,14 +478,15 @@ The bridge (`bridge_deck.gd`, #221), after [`v2_cockpit.jpg`](./design/jerry-rig
 - **Two levels** (owner, 2026-12-30: the first shape was too flat, and the picture's has more levels, more angles and much bigger windows). The room's floor goes up to a heavy eight-sided frame at z −21.1. Fore of it four steps lead down into the pilots' pit, 0.6 m lower, so whoever stands behind sees out over the pilots' heads. For people the steps are a ramp. The [numbers](#the-bridges-nose) are in the layout.
 - **The nose** is flat panes from hip height up to over the pilots' heads, in heavy ribs along every edge (`v2_nose_frame.gd`). `V2Room` builds what's solid of it from the layout, and the glass (`v2_window.gd`) is on the same panes.
 - **The walls** are upright to y 5.5 and lean in from there, with big sheets, a band along the bend and a long lamp on each side.
-- **Over the pilots** hang a switch panel and a rail to hold, with bundles of cable down the frame's corners and somebody's charm on a cord.
+- **Over the pilots** hang a yellow bar to hold, three small lamps, bundles of cable down the frame's corners and somebody's charm on a cord. The switch panel that hung there went after playtest 3.
 - **The desk, its wings and the contract terminal** are the ship's own, with the same screens, controls and shapes as on today's ship, drawn by scripts of their own (`v2_console.gd`, `v2_desk_wing.gd`, `v2_flight_lever.gd`, `v2_docket_clip.gd`, `v2_contract_terminal.gd`). Today's ship looks as before.
-- **Two padded seats,** one of them mended with tape. Nobody can sit yet.
-- **To port,** by the edge of the pit, stands a star projector. Its map is a big copy of the star chart's own, live on every peer, for everybody in the room. The wheels and the words stay on the desk's port wing.
-- **To starboard** is a second desk with two screens, which only look, and a mug.
-- **Aft** are the door to the mess and a maintenance terminal.
+- **Two padded seats** in the pit, one of them mended with tape, and a captain's chair on a low step behind the star projector. Nobody can sit yet: chairs are furniture.
+- **In the middle** stands the projector (`ship_hologram.gd`): the ship itself as a slowly turning hologram, made from the hull's own mesh, over a brass lens (`hologram_beam.gd`) with a round rail. It goes out in an alarm. Nothing about it is sent.
+- **The star chart's map** over the desk's port wing is a hologram too (`chart_projection.gd`): see-through planets with scan lines and a bright rim, thin lanes of light and the plotted course in warm yellow. The first ship uses the same map.
+- **Crew desks** stand along both sides, two to port and two to starboard, each with two screens, a sloped top full of switches and a chair, turned so that whoever sits there looks out through the nose. The aft one to starboard is the contract terminal, which works as before. The screens on the others only look.
+- **Aft** are the door to the mess, a bench, coats on hooks, a fire extinguisher, lockers and the gravity switch. The maintenance terminal is the aft desk to port.
 
-`tools/ship_shots.sh --world=jerry_rig_v2 --views=bridge,bridge-pilot,bridge-map,bridge-desk,bridge-aft` shows it. A view takes 1.0 to 1.6 ms to draw at 1600×900 on the Windows PC.
+`tools/ship_shots.sh --world=jerry_rig_v2 --views=bridge,bridge-pilot,bridge-map,bridge-desk,bridge-aft` shows it. It takes 1.2 to 2.3 ms to draw at 1600×900, slowest looking aft.
 
 ## The mess hall
 

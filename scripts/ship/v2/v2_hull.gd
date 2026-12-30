@@ -1080,7 +1080,8 @@ func _seal_nose() -> void:
 	var glass := PackedVector2Array()
 	for point: Array in nose.rings[0].points:
 		glass.append(Vector2(point[0] + GLASS, point[1] + (GLASS if point[1] > sill else 0.0)))
-	var outline := PackedVector2Array([Vector2(skin_x(z, sill), sill)])
+	# From where the coaming under the glass starts, or there's a gap over its slope.
+	var outline := PackedVector2Array([Vector2(skin_x(z, sill - COAMING), sill - COAMING), Vector2(skin_x(z, sill), sill)])
 	for p in _section(z, false):
 		if p.y > sill + 0.05:
 			outline.append(p)
@@ -1276,6 +1277,20 @@ func _belly() -> void:
 		_doors.append(door)
 
 
+## How far round from straight out a pod with this radius goes up (`way` 1) or down (-1) until it's
+## just under the skin. Any further and it would come out in the cabins over it.
+func _pod_meets(z: float, radius: float, way: float) -> float:
+	var low := 0.0
+	var high := 1.72
+	for n in 12:
+		var turn := (low + high) / 2.0
+		if POD_X + cos(turn) * radius > skin_x(z, GUN_MOUNT.y + way * sin(turn) * radius) - 0.07:
+			low = turn
+		else:
+			high = turn
+	return low
+
+
 # --- Gun pods & caged twin-barrel blisters -------------------------------------------------
 
 ## Smooth, rounded 32-sided fairing pods on both sides, each open in the middle: the ball
@@ -1302,7 +1317,7 @@ func _pods() -> void:
 			var ring := PackedVector3Array()
 			var rns := PackedVector3Array()
 			for k in SIDES + 1:
-				var turn := lerpf(-1.72, 1.72, float(k) / SIDES)
+				var turn := lerpf(-_pod_meets(z + step.x, step.y, -1.0), _pod_meets(z + step.x, step.y, 1.0), float(k) / SIDES)
 				var ct := cos(turn)
 				var st := sin(turn)
 				ring.append(Vector3(side * (POD_X + ct * step.y), GUN_MOUNT.y + st * step.y, z + step.x))
@@ -1394,15 +1409,7 @@ func _pod_seams() -> void:
 				for k in pieces + 1:
 					var step := PROFILE[i].lerp(PROFILE[i + 1], float(k) / pieces)
 					var z := GUN_MOUNT.z + step.x
-					var low := 0.0
-					var high := 1.72
-					for n in 12:
-						var turn := (low + high) / 2.0
-						if POD_X + cos(turn) * step.y > skin_x(z, GUN_MOUNT.y + way * sin(turn) * step.y) - 0.07:
-							low = turn
-						else:
-							high = turn
-					var y := GUN_MOUNT.y + way * sin(low) * step.y
+					var y := GUN_MOUNT.y + way * sin(_pod_meets(z, step.y, way)) * step.y
 					var at := Vector3(side * (skin_x(z, y) + 0.03), y, z)
 					if last != Vector3.INF and last.distance_to(at) > 0.01:
 						_bar(last, at, 0.17, "trim")
