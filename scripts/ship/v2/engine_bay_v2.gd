@@ -45,7 +45,7 @@ static func _bow(z := 0.0) -> Transform3D:
 func _mount(kit: WornKit, type: String) -> void:
 	var plate := WornKit.octagon(Vector2(2.2, 2.2), 0.66)
 	kit.prism("gun", plate, 0.078, _bow() * ShipKit.at(0, 0, 0.039), WornKit.octagon(Vector2(1.9, 1.9), 0.56))
-	kit.prism("alloy", WornKit.octagon(Vector2(1.9, 1.9), 0.56), 0.03, _bow() * ShipKit.at(0, 0, 0.015))
+	kit.prism("alloy", WornKit.octagon(Vector2(1.9, 1.9), 0.56), 0.068, _bow() * ShipKit.at(0, 0, 0.034))
 	for point in WornKit.octagon(Vector2(2.05, 2.05), 0.61):
 		kit.bolt(_bow(-0.078) * ShipKit.at(point.x * 0.985, point.y * 0.985, 0), 0.028, 0.02)
 	_collide_round(kit, 1.1, 0.2, -0.1)

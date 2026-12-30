@@ -1,33 +1,82 @@
 class_name V2EngineRoom
 extends WornRoom
-## The engine room, two decks tall and the heart of the ship: leaning walls of big panels, the
-## gas column with the three fuel cells in the middle, the four drive bays in the stern wall
-## (engine_bay_v2.gd) and a workbench. Compare it with v2_engine2.jpg in
-## docs/design/jerry-rig-v2/img/ (tools/ship_shots.sh --world=jerry_rig_v2 --views=engine-stern).
+## The engine room, two decks tall and the heart of the ship: an eight-sided room of big panels,
+## the gas column with the three fuel cells in the middle, and a stern wall with the four drives
+## (engine_bay_v2.gd) in deep housings, between them the trunk that all their pipes come from.
+## Compare it with v2_engine2.jpg in docs/design/jerry-rig-v2/img/ (tools/ship_shots.sh
+## --world=jerry_rig_v2 --views=engine-stern,engine-deck).
 ##
-## The observation deck (observation_v2.gd) stands in it. This room has the walls and the
-## ceiling for both.
+## The observation deck and its catwalks (observation_v2.gd) stand in it. This room has the walls
+## and the ceiling for all of it.
 
 ## Where the walls bend and where the observation deck's floor is, from the deck up.
-const TIERS: Array[float] = [0.0, 1.4, 3.5, 6.1, 7.8]
+const TIERS: Array[float] = [0.0, 1.4, 3.5, 5.2, 7.8]
+## Where the two sheets over the last bend meet.
+const SEAM := 6.5
 ## What the two upright tiers of each bay are, from the bow or from port. No two beside or
 ## over each other are the same.
 const BAYS := {
 	"port": [["plain", "steel"], ["service", "ribbed"], ["cables", "vent"]],
-	"port_aft": [["vent", "moulded"]],
+	"port_aft": [["vent", "moulded"], ["patched", "service"]],
 	"stern": [["locker", "steel"], ["plain", "ribbed"], ["cables", "service"], ["service", "cables"], ["ribbed", "plain"], ["vent", "steel"]],
-	"starboard_aft": [["pipes", "patched"]],
+	"starboard_aft": [["pipes", "patched"], ["cables", "steel"]],
 	"starboard": [["steel", "pipes"], ["patched", "moulded"], ["locker", "track"]],
 }
 const PAINT := {"main": "umber", "lower": "alloy", "kick": "gun", "header": "ash", "accent": "oxide"}
 const PAINT_2 := {"main": "ash", "lower": "umber", "kick": "gun", "header": "umber", "accent": "petrol"}
 const SLOPE_TINTS: Array[String] = ["umber", "gun", "alloy", "umber", "ash"]
 ## Where the frames up the side walls and the beams over the ceiling are.
-const FRAMES: Array[float] = [15.5, 18.05, 20.55]
-const LAMPS: Array[Vector2] = [Vector2(-3.3, 13.95), Vector2(3.3, 13.95), Vector2(-4.4, 20.5), Vector2(4.4, 20.5)]
+const FRAMES: Array[float] = [15.5, 18.0]
+const LAMPS: Array[Vector2] = [Vector2(-3.3, 13.95), Vector2(3.3, 13.95), Vector2(-1.7, 21.3), Vector2(1.7, 21.3)]
 const COLUMN := Vector3(0, 0, 17.6)
-## Where along the ship the observation deck's railing is.
-const RAIL_END := 15.15
+## The stern's relief. The drives' housings: eight-sided, this wide and deep, round a hole for the
+## drive's mount. The trunk: the back half of an eight-sided column in the middle of the wall.
+const DRIVES: Array[Vector2] = [Vector2(-3.4, 1.9), Vector2(3.4, 1.9), Vector2(-3.4, 5.9), Vector2(3.4, 5.9)]
+const HOUSING := 2.7
+const HOUSING_HOLE := 2.24
+const HOUSING_DEEP := 0.4
+const TRUNK := 0.95
+## The posts between the lower drives and the corners: middle, and how wide and deep.
+const POST := Vector3(5.1, 0.36, 0.5)
+## How high the pipes from the trunk to the housings are.
+const LAMP_Z := 16.7
+const PIPES_AT: Array[float] = [2.45, 5.9]
+
+
+## What's solid of the relief, for players, and for the rails, which keep clear of it.
+func _ready() -> void:
+	var z := V2Layout.outline(room)[0].y
+	for at in V2Layout.outline(room):
+		z = maxf(z, at.y)
+	z -= V2Layout.HALF_WALL
+	_block("Trunk", "cylinder", Vector3(2.0 * TRUNK + 0.06, V2Layout.top_y(room), 2.0 * TRUNK + 0.06), Vector3(0, V2Layout.top_y(room) / 2.0, z))
+	var side := (HOUSING - HOUSING_HOLE) / 2.0
+	var mid := (HOUSING + HOUSING_HOLE) / 4.0
+	var long := HOUSING * 0.42
+	for at in DRIVES:
+		for i in 8:
+			var way := Vector2.from_angle(i * PI / 4.0)
+			_block("Housing", "box", Vector3(side, long, HOUSING_DEEP), Vector3(at.x + way.x * mid, at.y + way.y * mid, z - HOUSING_DEEP / 2.0), Vector3(0, 0, i * PI / 4.0))
+	for way: float in [-1.0, 1.0]:
+		_block("Post", "box", Vector3(POST.y, TIERS[3], POST.z), Vector3(way * POST.x, TIERS[3] / 2.0, z - POST.z / 2.0))
+		for y in PIPES_AT:
+			_block("Feed", "cylinder", Vector3(0.26, 1.3, 0.26), Vector3(way * 1.5, y, z - 0.2), Vector3(0, 0, PI / 2.0))
+	# The long lamps on the slopes, over people's heads.
+	var over := TIERS[3] - SEAM - 0.1 * sqrt(0.5)
+	for way: float in [-1.0, 1.0]:
+		_block("SlopeLamp", "box", Vector3(0.21, 0.26, 1.7), Vector3(way * (V2Layout.outline(room)[1].abs().x - V2Layout.HALF_WALL + over), SEAM - 0.1 * sqrt(0.5), LAMP_Z), Vector3(0, 0, way * PI / 4.0))
+	super()
+
+
+func _block(title: String, shape: String, size: Vector3, at: Vector3, turn := Vector3.ZERO) -> void:
+	var out := GrayBlock.new()
+	out.name = title
+	out.shape = shape
+	out.size = size
+	out.position = at
+	out.rotation = turn
+	out.drawn = false
+	add_child(out, true)
 
 
 func _dress() -> void:
@@ -49,11 +98,16 @@ func _dress() -> void:
 	_pipes(rest)
 	_dress_doorways(rest, V2Layout.data.floors.crew - 0.5)
 	_add_still(rest, "Dressing2")
+	var stern := WornKit.new(233)
+	stern.handles = false
+	stern.tidy()
+	_stern(stern)
+	_add_still(stern, "Stern")
 	var things := WornKit.new(232)
 	things.tidy()
 	_column(things)
 	_console(things, get_node("Terminal"), Vector3(-1.9, 0, 12.91), 0.0)
-	_console(things, get_node("Terminal2"), Vector3(-5.94, 0, 20.7), PI / 2.0)
+	_console(things, get_node("Terminal2"), Vector3(-6.1, 0, 19.45), PI / 2.0)
 	_bench(things, get_node("Workbench"))
 	add_child(things.build("Furniture"))
 	_alarm_lenses()
@@ -141,7 +195,8 @@ func _wall_bays(kit: WornKit, wall: int) -> void:
 		# The stern's run on behind the leaning side walls, so that no crack shows in the corners.
 		var u0 := t0 - (0.01 if stern and i == 0 else 0.0)
 		var u1 := t1 + (0.01 if stern and i == designs.size() - 1 else 0.0)
-		_sheet(kit, _quad(wall, u0, u1, TIERS[0], TIERS[1]), "soot", back - 0.012, 0.006, 0.0)
+		var past := 0.0 if stern else 0.007  # Past the bend, where two feet lean apart.
+		_sheet(kit, _quad(wall, u0 - past, u1 + past, TIERS[0], TIERS[1]), "soot", back - 0.012, 0.006, 0.0)
 		_sheet(kit, _quad(wall, u0, u1, TIERS[0], 0.62), "gun", back)
 		_sheet(kit, _quad(wall, u0, u1, 0.62, TIERS[1]), tint, back)
 		for t: float in [0.04, 0.5, 0.96]:
@@ -157,37 +212,21 @@ func _wall_bays(kit: WornKit, wall: int) -> void:
 				var clear := 0.05 / wall_length(wall)
 				s0 = maxf(s0, clear)
 				s1 = minf(s1, 1.0 - clear)
-			# The observation deck's railing ends at the side walls: a recess there, for the hand.
-			if tier == 2 and title in ["port", "starboard"]:
-				var a := first.z
-				var b := last.z
-				var near := Vector2(inverse_lerp(a, b, RAIL_END - 0.17), inverse_lerp(a, b, RAIL_END + 0.17))
-				var from := minf(near.x, near.y)
-				var to := maxf(near.x, near.y)
-				if from < t1 and to > t0:
-					# Up to the nearer end of the bay.
-					if from - t0 > t1 - to:
-						s1 = from
-						to = t1
-					else:
-						s0 = to
-						from = t0
-					# It runs on behind the bay, or a slanting look gets past the bay's edge.
-					var more := 0.2 / absf(b - a)
-					_sheet(kit, _quad(wall, maxf(0.0, from - more), minf(1.0, to + more), TIERS[tier], TIERS[tier + 1]), "gun", -0.05, 0.016, 0.0)
 			var on := _upright(wall, s0, s1, TIERS[tier], TIERS[tier + 1])
 			var design: String = designs[number][tier - 1]
 			V2Panels.bay(kit, on, design, PAINT if (number + tier) % 2 else PAINT_2)
 		# The top, leaning in: two sheets, the lower one raised.
 		var soot := _quad(wall, t0, t1, TIERS[3], TIERS[4])
 		_sheet(kit, soot, "soot", -0.008, 0.006, 0.0)
-		_sheet(kit, _quad(wall, t0, t1, TIERS[3], 6.95), tint, 0.035)
-		_sheet(kit, _quad(wall, t0, t1, 6.95, TIERS[4]), SLOPE_TINTS[(number + wall + 2) % SLOPE_TINTS.size()], 0.022)
-		for y: float in [6.25, 6.8, 7.1, 7.66]:
+		_sheet(kit, _quad(wall, t0, t1, TIERS[3], SEAM), tint, 0.02)
+		_sheet(kit, _quad(wall, t0, t1, SEAM, TIERS[4]), SLOPE_TINTS[(number + wall + 2) % SLOPE_TINTS.size()], 0.008)
+		for y: float in [TIERS[3] + 0.15, SEAM - 0.15, SEAM + 0.15, TIERS[4] - 0.14]:
 			for t: float in [0.06, 0.94]:
 				var out: Vector3 = soot[1]
-				var at := _on(wall, lerpf(t0, t1, t), y) + out * (0.035 if y < 6.95 else 0.022)
+				var at := _on(wall, lerpf(t0, t1, t), y) + out * (0.02 if y < SEAM else 0.008)
 				kit.bolt(Transform3D(Basis(Quaternion(Vector3.BACK, out)), at), 0.016, 0.01)
+	if not stern:
+		_on_slope(kit, wall, designs.size())
 	# The bends are covered.
 	for y: float in [TIERS[3]]:
 		kit.tube("gun", 0.05, [_on(wall, 0.0, y), _on(wall, 1.0, y)], Transform3D.IDENTITY, false)
@@ -196,6 +235,95 @@ func _wall_bays(kit: WornKit, wall: int) -> void:
 		var into := Vector3(wall_faces(wall).x, 0, wall_faces(wall).y)
 		var off := into * -0.012 if up.y > 0.0 else Vector3.ZERO
 		kit.tube("gun", 0.03, [_on(wall, 0.0, TIERS[1]) + off, _on(wall, 1.0, TIERS[1]) + off], Transform3D.IDENTITY, false)
+
+
+## What's on the part that leans in: vents, hatches, bays of cable and a long lamp, as in the picture.
+func _on_slope(kit: WornKit, wall: int, bays: int) -> void:
+	for i in bays:
+		var t := (i + 0.5) / bays
+		var out: Vector3 = _quad(wall, 0, 1, TIERS[3], TIERS[4])[1]
+		var along := (_on(wall, 1.0, 6.0) - _on(wall, 0.0, 6.0)).normalized()
+		if along.cross(Vector3.UP).dot(out) < 0.0:
+			along = -along
+		var face := func(at: float, y: float, off: float) -> Transform3D:
+			return Transform3D(Basis(along, out.cross(along), out), _on(wall, at, y) + out * off)
+		match (i + wall) % 3:
+			0:
+				kit.vent("ash", Vector2(1.0, 0.55), face.call(t - 0.12 / bays, 5.75, 0.02))
+				kit.hatch("ash", "oxide", Vector2(0.6, 0.6), face.call(t + 0.26 / bays, 7.0, 0.008))
+			1:
+				kit.open_bay("ash", Vector2(1.1, 0.6), face.call(t, 5.85, 0.02))
+				kit.vent("gun", Vector2(0.7, 0.4), face.call(t + 0.2 / bays, 7.1, 0.008))
+			_:
+				kit.hatch("ash", "putty", Vector2(0.7, 0.7), face.call(t - 0.2 / bays, 5.85, 0.02))
+				kit.dials("ash", Vector2(0.55, 0.3), face.call(t + 0.2 / bays, 5.8, 0.02))
+	if absf(wall_faces(wall).y) < 0.02:  # Over the platforms.
+		var up: Vector3 = _quad(wall, 0, 1, TIERS[3], TIERS[4])[1]
+		var t := inverse_lerp(_on(wall, 0.0, 6.0).z, _on(wall, 1.0, 6.0).z, LAMP_Z)
+		kit.tube_lamp(Transform3D(Basis(Vector3.BACK, up.cross(Vector3.BACK), up), _on(wall, t, SEAM) + up * 0.009), 1.5, "amber", true)
+
+
+# --- The stern ---------------------------------------------------------------------------------
+
+## Relief over the stern's panels: the housings round the drives, the trunk between them with a
+## window on each deck, the pipes that join them, and a post on each side.
+func _stern(kit: WornKit) -> void:
+	var z := wall_at("aft")
+	var back := Vector3(0, PI, 0)
+	for number in DRIVES.size():
+		var at := DRIVES[number]
+		var tint: String = ["umber", "alloy", "alloy", "umber"][number]
+		var outer := WornKit.octagon(Vector2.ONE * HOUSING, HOUSING * 0.2929)
+		var hole := WornKit.octagon(Vector2.ONE * HOUSING_HOLE, HOUSING_HOLE * 0.2929)
+		kit.prism(tint, outer, HOUSING_DEEP - 0.06, ShipKit.at(at.x, at.y, z - (HOUSING_DEEP - 0.06) / 2.0, back), hole)
+		kit.prism("gun", WornKit.octagon(Vector2.ONE * (HOUSING - 0.1), (HOUSING - 0.1) * 0.2929), 0.06, ShipKit.at(at.x, at.y, z - HOUSING_DEEP + 0.03, back), hole)
+		for i in 8:
+			for k: float in [-0.3, 0.3]:
+				var way := Vector2.from_angle(i * PI / 4.0) * (HOUSING + HOUSING_HOLE - 0.1) / 4.0 + Vector2.from_angle(i * PI / 4.0 + PI / 2.0) * k
+				kit.bolt(ShipKit.at(at.x + way.x, at.y + way.y, z - HOUSING_DEEP, back), 0.026, 0.012)
+			if i % 2:  # Ribs on its slanted sides.
+				var out := Vector2.from_angle(i * PI / 4.0) * (HOUSING / 2.0 - 0.03)
+				kit.block("gun", Vector3(0.07, 0.6, HOUSING_DEEP - 0.1), ShipKit.at(at.x + out.x, at.y + out.y, z - HOUSING_DEEP / 2.0 + 0.03, Vector3(0, 0, i * PI / 4.0)))
+	_trunk(kit, z)
+	for side: float in [-1.0, 1.0]:
+		var x := side * POST.x
+		kit.block("gun", Vector3(POST.y, TIERS[3], POST.z - 0.02), ShipKit.at(x, TIERS[3] / 2.0, z - POST.z / 2.0 + 0.01))
+		kit.block("umber", Vector3(POST.y * 0.55, TIERS[3] - 0.5, 0.02), ShipKit.at(x, TIERS[3] / 2.0, z - POST.z + 0.01))
+		for i in 9:
+			kit.bolt(ShipKit.at(x, 0.5 + i * (TIERS[3] - 1.0) / 8.0, z - POST.z, back), 0.024, 0.008)
+		for y in PIPES_AT:
+			var tint := "oxide" if y < 3.0 else "sand"
+			kit.tube(tint, 0.11, [Vector3(side * 0.88, y, z - 0.2), Vector3(side * 2.1, y, z - 0.2)], Transform3D.IDENTITY, false, 0.5, 0.15, 16)
+			for at: float in [1.02, 1.5, 1.98]:
+				kit.tube("gun", 0.128, [Vector3(side * (at - 0.03), y, z - 0.2), Vector3(side * (at + 0.03), y, z - 0.2)], Transform3D.IDENTITY, false, 0.55, 0.0, 16)
+
+
+## The trunk everything the drives burn and make goes through, with its bands and two windows.
+func _trunk(kit: WornKit, z: float) -> void:
+	var top := V2Layout.top_y(room)
+	var up := ShipKit.at(0, 0, z, Vector3(-PI / 2.0, PI / 8.0, 0))
+	var column := func(tint: String, low: float, high: float, apothem: float) -> void:
+		var r := apothem / cos(PI / 8.0)
+		kit.turned(tint, [Vector2(0, low), Vector2(r, low), Vector2(r, high), Vector2(0, high)], up, 0.55, 0.05, 8)
+	column.call("umber", 0.0, top, TRUNK - 0.05)
+	for band: Array in [[0.0, 0.3, 0.0], [1.0, 1.14, 0.015], [3.3, 3.62, 0.0], [4.32, 4.46, 0.015], [6.75, 6.9, 0.015], [top - 0.22, top, 0.0]]:
+		column.call("gun", band[0], band[1], TRUNK - band[2])
+	for y: float in [2.2, 5.5]:  # A window onto what glows inside.
+		for i: int in [-1, 0, 1]:
+			var turn := Vector3(0, PI + i * PI / 4.0, 0)
+			var face := ShipKit.at(0, 0, z) * ShipKit.at(0, y, 0, turn) * ShipKit.at(0, 0, TRUNK - 0.05)
+			if i == 0:
+				var hole := WornKit.octagon(Vector2(0.44, 0.44), 0.129)
+				kit.lamp("amber", Vector3(0.46, 0.46, 0.01), face * ShipKit.at(0, 0, 0.004), 0.5)
+				kit.prism("brass", WornKit.octagon(Vector2(0.64, 0.64), 0.187), 0.05, face * ShipKit.at(0, 0, 0.025), hole)
+				for k in 8:
+					var on := Vector2.from_angle(k * PI / 4.0) * 0.27
+					kit.bolt(face * ShipKit.at(on.x, on.y, 0.05), 0.018, 0.01)
+				kit.block("gun", Vector3(0.035, 0.44, 0.02), face * ShipKit.at(0, 0, 0.03))
+				kit.name_plate("MAIN TRUNK" if y < 3.0 else "HOT", face * ShipKit.at(0, -0.72, 0), 0.56, "oxide")
+			else:
+				kit.vent("ash", Vector2(0.5, 0.75), face)
+				kit.dials("ash", Vector2(0.5, 0.26), face * ShipKit.at(0, -0.72, 0))
 
 
 ## The wall with the doors, up to the observation deck. Flat beside the rails.
@@ -212,7 +340,7 @@ func _fore(kit: WornKit) -> void:
 		V2Panels.bay(kit, flat_wall("fore", z, free.x, free.y, 0.0, 3.0), designs[number % designs.size()], PAINT if number % 2 else PAINT_2)
 		number += 1
 	for side: float in [-1.0, 1.0]:  # The corners, where the side walls lean away.
-		piece(kit, "gun", [Vector3(side * 5.36, 0, z), Vector3(side * 5.54, 0, z), Vector3(side * 6.92, 1.4, z), Vector3(side * 6.8, 3.0, z), Vector3(side * 5.36, 3.0, z)], Vector3.BACK, 0.02)
+		piece(kit, "gun", [Vector3(side * 5.36, 0, z), Vector3(side * 5.54, 0, z), Vector3(side * 6.92, 1.4, z), Vector3(side * 6.8, 3.012, z), Vector3(side * 5.36, 3.012, z)], Vector3.BACK, 0.02)
 
 
 ## Heavy frames up the side walls and into the ceiling's beams, flat at the foot.
@@ -230,7 +358,7 @@ func _frames(kit: WornKit) -> void:
 			var end := 0.006 / absf(b - a)
 			var t0 := clampf(t - half, end, 1.0 - end)
 			var t1 := clampf(t + half, end, 1.0 - end)
-			_sheet(kit, _quad(wall, clampf(t - half, 0.0, 1.0), clampf(t + half, 0.0, 1.0), TIERS[0], TIERS[1]), "gun", -0.012, 0.014, 0.0)
+			_sheet(kit, _quad(wall, clampf(t - half, 0.0, 1.0), clampf(t + half, 0.0, 1.0), TIERS[0], TIERS[1]), "gun", -0.005, 0.02, 0.0)
 			# One piece up to where the wall leans in, and a thinner one from there.
 			for part: Vector2 in [Vector2(TIERS[1] + 0.005, TIERS[3] - 0.005), Vector2(TIERS[3], TIERS[4])]:
 				var leans := part.x > TIERS[2]
@@ -259,13 +387,40 @@ func _corners(kit: WornKit) -> void:
 
 func _ceiling(kit: WornKit) -> void:
 	var top := V2Layout.top_y(room)
-	V2Panels.ceiling(kit, Rect2(-5.15, 12.9, 10.3, 11.3), top, LAMPS, ["umber", "gun", "alloy", "umber"], Vector2(2.6, 2.4))
+	const HALF := 2.7
+	const FORE := 12.9
+	const AFT := 24.2
+	V2Panels.ceiling(kit, Rect2(-HALF, FORE, 2.0 * HALF, AFT - FORE), top, LAMPS, ["umber", "gun", "alloy", "umber"], Vector2(1.8, 2.3))
 	for at in LAMPS:
 		lamp_tray(kit, Vector3(at.x, top, at.y), true)
+	# Beside that, pieces cut to the walls.
+	var half := func(z: float) -> float:
+		var out := 0.0
+		for wall in wall_count():
+			var a := _on(wall, 0.0, top)
+			var b := _on(wall, 1.0, top)
+			if a.x > 0.0 and b.x > 0.0 and absf(a.z - b.z) > 0.05 and z > minf(a.z, b.z) - 0.02 and z < maxf(a.z, b.z) + 0.02:
+				out = maxf(out, lerpf(a.x, b.x, clampf(inverse_lerp(a.z, b.z, z), 0.0, 1.0)))
+		return out
+	var bend := 20.2  # Where the side walls turn in, at the ceiling.
+	for wall in wall_count():
+		if absf(wall_faces(wall).y) < 0.02:
+			bend = maxf(_on(wall, 0.0, top).z, _on(wall, 1.0, top).z)
+	var rows: Array[float] = [FORE, 15.2, 17.7, bend, 22.2, AFT]
+	for side: float in [-1.0, 1.0]:
+		for i in rows.size() - 1:
+			var corners := PackedVector3Array([Vector3(side * HALF, top, rows[i]), Vector3(side * half.call(rows[i]), top, rows[i]),
+				Vector3(side * half.call(rows[i + 1]), top, rows[i + 1]), Vector3(side * HALF, top, rows[i + 1])])
+			for layer: Array in [["soot", -0.008, 0.006, 0.0], [["umber", "gun", "alloy"][(i + int(side)) % 3], -0.016, 0.016, WornKit.GAP]]:
+				var at := PackedVector3Array()
+				for corner in corners:
+					at.append(corner + Vector3.UP * (layer[1] + (layer[2] if layer[0] != "soot" else 0.0)))
+				piece(kit, layer[0], at, Vector3.DOWN, layer[2], layer[3])
 	for z: float in FRAMES:
-		var on := ceiling_wall(Rect2(-5.12, z - 0.14, 10.24, 0.28), top)
+		var wide: float = 2.0 * half.call(z) - 0.02
+		var on := ceiling_wall(Rect2(-wide / 2.0, z - 0.14, wide, 0.28), top)
 		for band in BANDS:
-			kit.plate("gun", Vector2(band.x, 10.24), on.at(0.14, 5.12), band.y)
+			kit.plate("gun", Vector2(band.x, wide), on.at(0.14, wide / 2.0), band.y)
 
 
 func _deck(kit: WornKit) -> void:
@@ -280,8 +435,8 @@ func _deck(kit: WornKit) -> void:
 	grated(kit, GRID, 0.0)
 
 
-## Pipes that go somewhere: along the foot of the side walls, from the cap of the gas column
-## over the ceiling to the drives, and from the upper drives down to the lower ones.
+## Pipes that go somewhere: along the foot of the side walls and under where they lean in, and
+## from the cap of the gas column over the ceiling to the trunk in the stern.
 func _pipes(kit: WornKit) -> void:
 	for wall in wall_count():
 		if wall_faces(wall).y >= 0.7 or _name_of(wall) == "stern":
@@ -289,15 +444,11 @@ func _pipes(kit: WornKit) -> void:
 		var into := Vector3(wall_faces(wall).x, 0, wall_faces(wall).y)
 		for run: Array in [[0.2, "oxide"], [0.42, "petrol"]]:
 			kit.duct([_on(wall, 0.01, run[0]) + into * 0.045, _on(wall, 0.99, run[0]) + into * 0.045], 0.038, run[1])
-		kit.duct([_on(wall, 0.01, 5.93) + into * 0.06, _on(wall, 0.99, 5.93) + into * 0.06], 0.045, "sand")
+		kit.duct([_on(wall, 0.01, 5.03) + into * 0.06, _on(wall, 0.99, 5.03) + into * 0.06], 0.045, "sand")
+	# From the column's cap over the ceiling to the trunk.
 	for side: float in [-1.0, 1.0]:
-		var x := side * 3.4
-		kit.duct([Vector3(side * 0.5, 7.74, 18.2), Vector3(side * 0.9, 7.74, 19.0), Vector3(x, 7.74, 21.6), Vector3(x, 7.74, 24.14), Vector3(x, 7.02, 24.14)], 0.045, "sand")
-		kit.duct([Vector3(side * 0.62, 7.74, 18.1), Vector3(side * 1.1, 7.74, 19.0), Vector3(x + side * 0.16, 7.74, 21.5), Vector3(x + side * 0.16, 7.74, 24.14), Vector3(x + side * 0.16, 7.02, 24.14)], 0.035, "oxide")
-		for y: float in [-0.3, 0.3]:
-			kit.duct([Vector3(x + y * 0.97, 4.82, 24.14), Vector3(x + y * 0.97, 2.98, 24.14)], 0.045, "petrol" if y < 0.0 else "sand")
-		for plate: Array in [[1.55, 4.3, "DRIVE FEED"], [5.6, 2.3, "HOT"]]:
-			kit.name_plate(plate[2], ShipKit.at(side * plate[0], plate[1], 24.15, Vector3(0, PI, 0)), 0.6 if plate[0] < 3.0 else 0.4, "oxide")
+		kit.duct([Vector3(side * 0.42, 7.74, 18.1), Vector3(side * 0.42, 7.74, 23.28)], 0.045, "sand")
+		kit.duct([Vector3(side * 0.56, 7.74, 18.0), Vector3(side * 0.56, 7.74, 23.4)], 0.035, "oxide")
 
 
 # --- The gas column --------------------------------------------------------------------------------

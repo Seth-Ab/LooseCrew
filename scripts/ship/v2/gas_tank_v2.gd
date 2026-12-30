@@ -4,7 +4,10 @@ extends GasTank
 ## the cap that the engine room builds. It stands on the floor, and shows what's today's cell does.
 
 const GLOW := preload("res://scripts/ship/v2/gas_glow.gdshader")
+const SoftParts := preload("res://scripts/ship/v2/soft_parts.gd")
 const RADIUS := 0.45
+## How thick the column's foot is (V2EngineRoom).
+const FOOT := 1.12
 const LOW := 1.15
 const HIGH := 5.45
 const COLUMN := Vector3(0, 0, 17.6)
@@ -18,10 +21,10 @@ func show_level(fitted: bool, level: float, text: String) -> void:
 		_shown.free()
 	var kit := WornKit.new(40 + number)
 	kit.tidy()
-	# The plate faces away from the column's middle.
+	# The plate goes round the column's foot, facing away from its middle.
 	var out := (position - COLUMN).normalized()
-	var face := Transform3D(Basis(Vector3.UP.cross(out), Vector3.UP, out), COLUMN + out * 1.135 + Vector3.UP * 0.72 - position)
-	kit.name_plate(text if fitted else "NO CELL", face, 0.44, "navy" if fitted else "gun")
+	var face := Transform3D(Basis(Vector3.UP.cross(out), Vector3.UP, out), COLUMN + Vector3.UP * 0.72 - position)
+	SoftParts.curved_plate(kit, text if fitted else "NO CELL", FOOT, face, 0.62, "navy" if fitted else "gun")
 	if fitted:
 		for y: float in [LOW + 0.04, HIGH - 0.04]:
 			kit.turned("brass", [Vector2(RADIUS, -0.07), Vector2(RADIUS + 0.045, -0.05), Vector2(RADIUS + 0.045, 0.05), Vector2(RADIUS, 0.07)],

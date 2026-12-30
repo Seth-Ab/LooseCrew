@@ -2129,7 +2129,7 @@ func _from_layout(world: Dictionary) -> Dictionary:
 ## Ways from the bridge to the engine room, as places for the eyes. At each there must be a
 ## rail in reach. {"over": place} between two is where to aim the push, when the way isn't straight.
 func _v2_routes() -> Dictionary:
-	var start: Array = [Vector3(-3.7, 5.1, -19.6), Vector3(0, CREW_EYES, -16.9), Vector3(0, CREW_EYES, -15.2), Vector3(0, CREW_EYES, -10.3)]
+	var start: Array = [Vector3(0, 5.3, -22.0), Vector3(0, CREW_EYES, -16.9), Vector3(0, CREW_EYES, -15.2), Vector3(0, CREW_EYES, -10.3)]
 	var to_crew: Array = start + [Vector3(-2.7, CREW_EYES, -10.1), Vector3(-2.9, CREW_EYES, -7.5)]
 	var crew := to_crew + [Vector3(-4.65, CREW_EYES, -6.1), Vector3(-4.65, CREW_EYES, 10.1), Vector3(-3.9, CREW_EYES, 11.8),
 		Vector3(-3.8, CREW_EYES, 14.2), {"over": Vector3(-3.0, 6.7, _aft_edge("observation"))}, Vector3(-2.3, 5.6, 18.0)]
@@ -2195,11 +2195,14 @@ func _phase_railings(_delta: float) -> bool:
 				var middle: Vector3 = (ends[0] + ends[1]) / 2.0 - Vector3.UP * (ends[0].y - W.deck_floor_y)
 				var along: Vector3 = (ends[1] - ends[0]).normalized()
 				for out: Vector3 in [along.cross(Vector3.UP), Vector3.UP.cross(along)]:
-					var from: Vector3 = middle - out * 1.0 + Vector3.UP * 0.05
-					var down := _player.get_world_3d().direct_space_state.intersect_ray(
-						PhysicsRayQueryParameters3D.create(from + Vector3.UP, from + Vector3.DOWN * 0.3, P.LAYER_WORLD))
-					if _layout.room_at("crew", Vector2(from.x, from.z)) == room.room and not down.is_empty() and _player._fits(from, false):
-						_d.runs.append([room.room, from, out])
+					for off: float in [1.0, 0.65]:  # A catwalk is too narrow for the first.
+						var from: Vector3 = middle - out * off + Vector3.UP * 0.05
+						var at := Vector2(from.x, from.z)
+						var down := _player.get_world_3d().direct_space_state.intersect_ray(
+							PhysicsRayQueryParameters3D.create(from + Vector3.UP, from + Vector3.DOWN * 0.3, P.LAYER_WORLD))
+						if (_layout.room_at("crew", at) == room.room or _layout.on_catwalk(at)) and not down.is_empty() and _player._fits(from, false):
+							_d.runs.append([room.room, from, out, off])
+							break
 		if railings == 0 or _d.runs.size() < railings:
 			return _fail("somewhere to walk into only %d of the %d railings from" % [_d.runs.size(), railings])
 		_d.i = -1
@@ -2210,7 +2213,7 @@ func _phase_railings(_delta: float) -> bool:
 	if _d.i >= 0:
 		var run: Array = _d.runs[_d.i]
 		var went: float = (pos - run[1]).dot(run[2])
-		if went < 0.4 or went > 0.72 or absf(pos.y - W.deck_floor_y) > 0.1:
+		if went < run[3] - 0.6 or went > run[3] - 0.28 or absf(pos.y - W.deck_floor_y) > 0.1:
 			return _fail("walked %.2f m at the railing of %s from %s, to %s" % [went, run[0], _fmt(run[1]), _fmt(pos)])
 	_d.i += 1
 	if _d.i == _d.runs.size():

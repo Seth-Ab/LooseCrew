@@ -1,15 +1,24 @@
 class_name V2Observation
 extends WornRoom
-## The observation deck, a balcony over the engine room: plates with a grating along its open
-## edge, a steel beam round that, its underside, which is the ceiling over the engine room's
-## doors, and its wall with the two doors. The engine room has its other walls and its ceiling,
-## and the railings are V2Room's.
+## The observation deck, a balcony over the engine room, and the catwalks that go on from it: a
+## ring of open gratings round the gas column, a platform along each side wall, with a station to
+## starboard and lockers to port, and an arm from the ring to each. Then its underside, which is
+## the ceiling over the engine room's doors, and its wall with the two doors. The engine room has
+## its other walls and its ceiling. The catwalks' places are in the layout, and V2Room builds
+## what's solid of them, and the railings.
 
+const BridgeDeck := preload("res://scripts/ship/v2/bridge_deck.gd")
 const LADDER := Rect2(-6.8, 13.0, 1.2, 1.2)
 const HALF := 6.8
 const FORE := 12.9
 const EDGE := 15.25
 const UNDER := 3.0
+const BEND := V2EngineRoom.TIERS[3]
+## The wall with the doors has upright panels up to here, clear of where the side walls lean in.
+const PANELS := 6.1
+const PANELS_HALF := HALF - (PANELS - BEND)
+## The catwalks' bars: how wide, how far apart, and how deep.
+const BAR := Vector3(0.05, 0.13, 0.045)
 ## Over the doors, between the lamps' posts.
 const LAMP := Vector2(0, 13.95)
 
@@ -21,10 +30,92 @@ func _dress() -> void:
 	_floor_deck(kit)
 	_under(kit)
 	_fore_wall(kit)
-	_dress_doorways(kit, 6.1)
+	_dress_doorways(kit, PANELS)
 	var mesh := kit.build("Dressing")
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mesh)
+	var walks := WornKit.new(241)
+	walks.handles = false
+	walks.tidy()
+	for corners: Array in V2Layout.data.catwalks.floors:
+		_grate(walks, corners)
+	_add_solid(walks, "Catwalks")
+	var things := WornKit.new(242)
+	things.tidy()
+	_station(things)
+	_lockers(things)
+	_add_solid(things, "Furniture")
+
+
+func _add_solid(kit: WornKit, title: String) -> void:
+	add_child(kit.build(title))
+
+
+## A catwalk's piece: a steel edge, and bars across it with nothing under them.
+func _grate(kit: WornKit, corners: Array) -> void:
+	var y := V2Layout.floor_y(room)
+	var thick: float = V2Layout.data.catwalks.thick
+	var flat := PackedVector2Array()
+	for at: Array in corners:
+		flat.append(Vector2(at[0], at[1]))
+	if Geometry2D.is_polygon_clockwise(flat):
+		flat.reverse()
+	var middle := Vector2.ZERO
+	for at in flat:
+		middle += at / flat.size()
+	var edge := beside(flat, 0.06, middle, true)
+	for i in flat.size():
+		var next := (i + 1) % flat.size()
+		var corners_at := PackedVector3Array()
+		for at: Vector2 in [flat[i], flat[next], edge[next], edge[i]]:
+			corners_at.append(Vector3(at.x, y - thick, at.y))
+		piece(kit, "gun", corners_at, Vector3.UP, thick - 0.004, 0.004)
+	var inner := Geometry2D.offset_polygon(flat, -0.06, Geometry2D.JOIN_MITER)
+	if inner.is_empty():
+		return
+	var box := Rect2(inner[0][0], Vector2.ZERO)
+	for at: Vector2 in inner[0]:
+		box = box.expand(at)
+	# Fine bars along the ship, and a few strong ones across, lower.
+	for way: int in [0, 1]:
+		var step := BAR.y if way == 0 else 0.62
+		var count := maxi(1, roundi(box.size[way] / step))
+		for i in count:
+			var at := box.position[way] + (i + 0.5) * box.size[way] / count
+			var from := Vector2(at, box.position.y - 1.0) if way == 0 else Vector2(box.position.x - 1.0, at)
+			var to := Vector2(at, box.end.y + 1.0) if way == 0 else Vector2(box.end.x + 1.0, at)
+			for line in Geometry2D.intersect_polyline_with_polygon([from, to], inner[0]):
+				var long := line[0].distance_to(line[-1])
+				if long < 0.04:
+					continue
+				var mid := (line[0] + line[-1]) / 2.0
+				var size := Vector3(BAR.x, BAR.z, long + 0.02) if way == 0 else Vector3(long + 0.02, 0.1, 0.05)
+				kit.block("iron" if way == 0 else "gun", size, ShipKit.at(mid.x, y - (0.006 if way == 0 else 0.03) - size.y / 2.0, mid.y), 0.5, 0.3)
+
+
+## To starboard on its platform: a desk against the wall with two screens, for whoever minds the drives.
+func _station(kit: WornKit) -> void:
+	var desk: GrayBlock = get_node("Station")
+	var screens: GrayBlock = get_node("StationScreens")
+	desk.drawn = false
+	screens.drawn = false
+	BridgeDeck.desk_of_screens(kit, desk, screens)
+
+
+## To port on its platform: three lockers, one of them red.
+func _lockers(kit: WornKit) -> void:
+	var block: GrayBlock = get_node("Lockers")
+	block.drawn = false
+	var on := V2Fittings.side_of(block, PI / 2.0)
+	kit.block("gun", block.size - Vector3.ONE * 0.04, block.transform)
+	var wide := on.length / 3.0
+	for i in 3:
+		var place := on.at((i + 0.5) * wide, on.height / 2.0, -0.02)
+		kit.plate(["petrol", "oxide", "petrol"][i], Vector2(wide - 0.03, on.height - 0.1), place, 0.02)
+		for k in 2:
+			kit.vent("ash", Vector2(wide * 0.6, 0.14), on.at((i + 0.5) * wide, on.height * (0.2 + 0.64 * k), 0.0))
+		kit.block("iron", Vector3(0.03, 0.16, 0.012), on.at((i + 0.86) * wide, on.height * 0.5, 0.004), 0.42, 0.45)
+	kit.name_plate("BURN SUITS", on.at(1.5 * wide, on.height * 0.68, 0.0), wide - 0.08, "oxide")
 
 
 func _floor_deck(kit: WornKit) -> void:
@@ -63,34 +154,38 @@ func _under(kit: WornKit) -> void:
 		kit.block("gun", Vector3(0.025, on.height - 0.08, 0.075), on.at(0.02 + i * (on.length - 0.04) / 14.0, on.height / 2.0, 0.0375))
 	for side: float in [-1.0, 1.0]:
 		kit.hazard(Vector2(1.5, 0.16), on.at(on.length / 2.0 + side * 3.9, on.height / 2.0, 0.031))
-	kit.name_plate("NO STEP PAST THE RAIL", on.at(on.length / 2.0, on.height / 2.0, 0.03), 1.3, "oxide")
 
 
 func _fore_wall(kit: WornKit) -> void:
 	var z := wall_at("fore")
 	var low := V2Layout.floor_y(room)
-	const BEND := 6.1
 	var designs: Array[String] = ["locker", "patched", "padded", "vent", "moulded", "service"]
 	var number := 0
-	# The posts in the corners (V2EngineRoom) cover what's left.
-	for side: float in [-1.0, 1.0]:
-		backing(kit, flat_wall("fore", z, side * (HALF - 0.02) - 0.02, side * (HALF - 0.02) + 0.02, low, BEND))
-	for free in between(0.04 - HALF, HALF - 0.04, door_spans("fore")):
+	for side: float in [-1.0, 1.0]:  # Beside them a sheet cut to the side wall.
+		for layer: Array in [["soot", 0.0, -0.01, 0.006, 0.0], ["umber", 0.0, 0.0, 0.03, WornKit.GAP]]:
+			piece(kit, layer[0], [Vector3(side * PANELS_HALF, low, z + layer[2]), Vector3(side * HALF, low, z + layer[2]), Vector3(side * HALF, BEND, z + layer[2]),
+				Vector3(side * PANELS_HALF, PANELS, z + layer[2])], Vector3.BACK, layer[3], layer[4])
+		for y: float in [0.2, 0.95, 1.7]:
+			for x: float in [PANELS_HALF + 0.09, HALF - 0.09]:
+				kit.bolt(ShipKit.at(side * x, low + y - 0.09, z + 0.03), 0.016, 0.01)
+	for free in between(-PANELS_HALF, PANELS_HALF, door_spans("fore")):
 		var count := maxi(1, roundi((free.y - free.x) / 2.4))
 		var wide := (free.y - free.x) / count
 		for i in count:
-			var on := flat_wall("fore", z, free.x + i * wide, free.x + (i + 1) * wide, low, BEND)
+			var on := flat_wall("fore", z, free.x + i * wide, free.x + (i + 1) * wide, low, PANELS)
 			V2Panels.bay(kit, on, designs[number % designs.size()], V2EngineRoom.PAINT if number % 2 else V2EngineRoom.PAINT_2)
 			number += 1
 	# Over that, where the side walls lean in.
 	var top := V2Layout.top_y(room)
+	const LEAN := V2EngineRoom.TIERS[4] - BEND
+	const FOOT := PANELS_HALF
 	for i in 4:
 		var a := -1.0 + i / 2.0
 		var b := a + 0.5
-		var corners := PackedVector3Array([Vector3(a * HALF, BEND, z), Vector3(b * HALF, BEND, z),
-			Vector3(b * (HALF - 1.7), top, z), Vector3(a * (HALF - 1.7), top, z)])
+		var corners := PackedVector3Array([Vector3(a * FOOT, PANELS, z), Vector3(b * FOOT, PANELS, z),
+			Vector3(b * (HALF - LEAN), top, z), Vector3(a * (HALF - LEAN), top, z)])
 		piece(kit, V2EngineRoom.SLOPE_TINTS[i], corners, Vector3.BACK, 0.03)
-	piece(kit, "soot", [Vector3(-HALF, BEND, z - 0.01), Vector3(HALF, BEND, z - 0.01), Vector3(HALF - 1.7, top, z - 0.01), Vector3(1.7 - HALF, top, z - 0.01)], Vector3.BACK, 0.006, 0.0)
-	kit.tube("gun", 0.05, [Vector3(-HALF, BEND, z), Vector3(HALF, BEND, z)], Transform3D.IDENTITY, false)
+	piece(kit, "soot", [Vector3(-FOOT, PANELS, z - 0.01), Vector3(FOOT, PANELS, z - 0.01), Vector3(HALF - LEAN, top, z - 0.01), Vector3(LEAN - HALF, top, z - 0.01)], Vector3.BACK, 0.006, 0.0)
+	kit.tube("gun", 0.05, [Vector3(-FOOT, PANELS, z), Vector3(FOOT, PANELS, z)], Transform3D.IDENTITY, false)
 	for x: float in [-1.4, 1.4]:
-		kit.name_plate("ENGINE DECK" if x < 0.0 else "MIND THE GAS", ShipKit.at(x, 6.55, z + 0.03), 1.0)
+		kit.name_plate("ENGINE DECK" if x < 0.0 else "MIND THE GAS", ShipKit.at(x, 5.75, z + V2Panels.DEPTH + 0.014), 1.0)

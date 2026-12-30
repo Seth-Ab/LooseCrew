@@ -580,6 +580,42 @@ static func curved_stencil(kit: WornKit, text: String, radius: float, place: Tra
 	kit._add(WornKit.DECAL, out, place, tint, 0.75, 0.0, 1.0)
 
 
+## A name plate (WornKit.name_plate) bent round an upright cylinder of `radius` centered on
+## `place`'s origin, its middle out along `place`'s +Z.
+static func curved_plate(kit: WornKit, text: String, radius: float, place: Transform3D, width := 0.6, tint := "navy") -> void:
+	const HIGH := 0.17
+	const THICK := 0.012
+	const STEPS := 12
+	const RIM := 0.012
+	var half := width / radius / 2.0
+	var worn_by := kit.wear
+	var rusty_by := kit.rust
+	kit.wear *= 0.35
+	kit.rust *= 0.25
+	for i in STEPS:  # Flat strips, close enough to round. Each goes back into the cylinder.
+		var angle := lerpf(-half, half, (i + 0.5) / STEPS)
+		var wide := 2.0 * (radius + THICK) * tan(half / STEPS)
+		var strip := place * Transform3D(Basis(Vector3.UP, angle), Vector3(sin(angle), 0, cos(angle)) * radius)
+		kit.plate(tint, Vector2(wide, HIGH), strip * ShipKit.at(0, 0, -0.01), THICK + 0.01)
+	var out := radius + THICK
+	for side: float in [-1.0, 1.0]:
+		var edge := PackedVector3Array()
+		for i in STEPS + 1:
+			var angle := lerpf(-half, half, float(i) / STEPS)
+			edge.append(Vector3(sin(angle) * out, side * (HIGH / 2.0 - 0.004), cos(angle) * out))
+		kit.tube("letters", 0.004, edge, place, false, 0.4, 0.0, 6)
+		var end := Vector3(sin(side * (half - 0.004 / radius)) * out, 0, cos(side * (half - 0.004 / radius)) * out)
+		kit.tube("letters", 0.004, [end - Vector3.UP * (HIGH / 2.0 - 0.004), end + Vector3.UP * (HIGH / 2.0 - 0.004)], place, false, 0.4, 0.0, 6)
+		var at := side * (half - (RIM + 0.03) / radius)
+		kit.bolt(place * Transform3D(Basis(Vector3.UP, at), Vector3(sin(at), 0, cos(at)) * out), 0.011, 0.006)
+	# As big as it fits between the screws.
+	var letters := WornKit._text_box(WornKit._text_shape(text.to_upper(), WornKit.STENCIL_FONT))
+	var high := minf(HIGH * 0.52, (width - 0.17) * letters.size.y / letters.size.x)
+	curved_stencil(kit, text.to_upper(), out + 0.003, place, high, "letters")
+	kit.wear = worn_by
+	kit.rust = rusty_by
+
+
 static func _append_curved_tri(out: WornKit.Shape, a: Vector3, b: Vector3, c: Vector3, radius: float) -> void:
 	# Subdivide wide horizontal triangles once so long strokes hug the cylinder cleanly.
 	var span := maxf(absf(a.x - b.x), maxf(absf(b.x - c.x), absf(c.x - a.x)))

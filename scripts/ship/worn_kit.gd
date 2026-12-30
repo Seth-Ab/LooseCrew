@@ -435,7 +435,7 @@ func hatch(tint: String, lid: String, size: Vector2, place: Transform3D) -> void
 		bolts(place * ShipKit.at(0, 0, 0.048), inner, 0.05)
 		return
 	for y: float in [-1.0, 1.0]:
-		block("iron", Vector3(0.05, 0.1, 0.03), place * ShipKit.at(0.07 - size.x / 2.0, y * size.y * 0.28, 0.05), 0.42, 0.45)
+		block("iron", Vector3(0.05, 0.1, 0.03), place * ShipKit.at(0.07 - size.x / 2.0, y * minf(size.y * 0.28, size.y / 2.0 - 0.115), 0.05), 0.42, 0.45)
 	var handle := place * ShipKit.at(size.x / 2.0 - 0.13, 0, 0.048)
 	block("iron", Vector3(0.028, 0.16, 0.016), handle * ShipKit.at(0, 0, 0.036), 0.42, 0.45)
 	for y: float in [-1.0, 1.0]:

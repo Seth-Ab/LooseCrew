@@ -62,6 +62,7 @@ func _run() -> void:
 			await _tour(_part)
 		"ways":
 			await _loops()
+			await _pit_and_catwalks()
 			await _lift()
 			await _ladders()
 		_:
@@ -163,6 +164,25 @@ func _loops() -> void:
 				await _walk(deck, _place_in(deck, way[i]), "the %s deck's loop to %s" % [deck, way[i]], pair)
 			if not _failed:
 				print("  round the %s deck: %s" % [deck, ", ".join(way)])
+
+
+## Down the steps to the pilots' desk and back up, and from the observation deck round the gas
+## column both ways and onto both platforms.
+func _pit_and_catwalks() -> void:
+	_teleport_near("crew", _place_in("crew", "mess"))
+	for desk: Vector2 in [Vector2(-1.2, -22.95), Vector2(1.2, -22.95)]:
+		await _walk("crew", desk, "the pilots' pit")
+		if not _failed and absf(_player.global_position.y - _layout.data.nose.pit) > 0.05:
+			_fail("not down in the pit at %s" % _player.global_position)
+		await _walk("crew", Vector2(0, -19.0), "back up out of the pit")
+	_teleport_near("crew", Vector2(0, 14.2))
+	for stop: Vector2 in [Vector2(-2.5, 17.6), Vector2(-5.7, 16.5), Vector2(-5.7, 20.8), Vector2(-2.5, 17.6), Vector2(0, 20.1), Vector2(2.5, 17.6),
+			Vector2(5.7, 20.8), Vector2(5.7, 14.5), Vector2(2.5, 17.6), Vector2(0, 14.2)]:
+		await _walk("crew", stop, "the catwalks")
+		if not _failed and absf(_player.global_position.y - 3.5) > 0.05:
+			_fail("fell off the catwalks at %s" % _player.global_position)
+	if not _failed:
+		print("  down to the pilots' desk and back, and all over the catwalks")
 
 
 func _ladders() -> void:
@@ -381,7 +401,7 @@ func _make_grid(deck: String) -> AStar3D:
 	for column in range(floori(ship.position.x / STEP), ceili(ship.end.x / STEP)):
 		for row in range(floori(ship.position.y / STEP), ceili(ship.end.y / STEP)):
 			var at := Vector2(column, row) * STEP + OFF_LINES
-			if _layout.room_at(deck, at) == "":
+			if _layout.room_at(deck, at) == "" and not (deck == "crew" and _layout.on_catwalk(at)):
 				continue
 			var ray := PhysicsRayQueryParameters3D.create(Vector3(at.x, floor_y + 1.0, at.y), Vector3(at.x, floor_y - 1.0, at.y), 1, doors)
 			var hit := _space.intersect_ray(ray)

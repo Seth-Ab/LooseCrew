@@ -1,10 +1,31 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ship/v2/observation_v2.gd" id="1_room"]
+[ext_resource type="Script" path="res://scripts/ship/v2/gray_block.gd" id="2_block"]
 
 [node name="Observation" type="Node3D"]
 script = ExtResource("1_room")
 room = "observation"
+
+[node name="Station" type="StaticBody3D" parent="."]
+position = Vector3(6.47, 4.015, 18.9)
+rotation = Vector3(0, -1.5708, 0)
+script = ExtResource("2_block")
+size = Vector3(1.36, 1.03, 0.62)
+tint = "navy"
+
+[node name="StationScreens" type="StaticBody3D" parent="."]
+position = Vector3(6.65, 4.78, 18.9)
+rotation = Vector3(0, -1.5708, 0)
+script = ExtResource("2_block")
+size = Vector3(1.32, 0.5, 0.26)
+tint = "navy"
+
+[node name="Lockers" type="StaticBody3D" parent="."]
+position = Vector3(-6.55, 4.35, 19.1)
+script = ExtResource("2_block")
+size = Vector3(0.46, 1.7, 1.5)
+tint = "navy"
 
 [node name="Light1" type="OmniLight3D" parent="." groups=["room_lights"]]
 position = Vector3(-3.3, 7.2, 13.95)

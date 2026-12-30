@@ -1,18 +1,19 @@
 @tool
 extends "res://scripts/ship/window_view.gd"
-## The view through the Jerry-Rig v2's bridge windows: the same stars and planet as in the
-## current ship's (window_view.gd), on the glass its V2Room puts into the walls. The frames of
-## the glass nose are round it (bridge_deck.gd).
+## The view through the Jerry-Rig v2's glass nose: the same stars and planet as in the current
+## ship's (window_view.gd), on the panes V2Room builds from the layout. The struts between them
+## are bridge_deck.gd's.
 ##
-## The side windows are beside the pilots, so the picture is flat from further aft: from
-## between the star map and the doorway, where all five are ahead.
+## The panes go up over the pilots and back beside them, so the picture is flat from further
+## aft: from just inside the door, where all of them are ahead.
 
-const V2_EYE := Vector3(0, 5.1, -17.9)
-## The fore windows' own distance, so the stars there are as big as the picture has them.
-const V2_PICTURE_Z := -23.76
-const V2_MIDDLE := Vector2(0, 5.4)
-## From the wall's line into the room: just in front of the glass.
-const OFF_GLASS := 0.04
+const V2_EYE := Vector3(0, 5.1, -16.6)
+## The fore pane's own distance, so the stars there are as big as the picture has them.
+const V2_PICTURE_Z := -25.56
+const V2_MIDDLE := Vector2(0, 5.2)
+## From the glass into the room, and where that is.
+const OFF_GLASS := 0.06
+const INSIDE := Vector3(0, 4.7, -23.0)
 
 
 func _init() -> void:
@@ -23,23 +24,15 @@ func _init() -> void:
 
 func _panes() -> Array[PackedVector3Array]:
 	var out: Array[PackedVector3Array] = []
-	var room := get_parent() as V2Room
-	var outline := V2Layout.outline(room.room)
-	var floor_y := V2Layout.floor_y(room.room)
-	for window: Dictionary in room.windows:
-		var at := Vector2(window.x, window.z)
-		for i in outline.size():
-			var a := outline[i]
-			var b := outline[(i + 1) % outline.size()]
-			if Geometry2D.get_closest_point_to_segment(at, a, b).distance_to(at) > 0.02:
-				continue
-			var into := V2Layout.inward(a.direction_to(b))
-			var on := Vector3(at.x + into.x * OFF_GLASS, 0, at.y + into.y * OFF_GLASS)
-			# To the right of someone who looks out.
-			var side: Vector3 = Vector3(-into.x, 0, -into.y).cross(Vector3.UP) * (window.width / 2.0)
-			var low: Vector3 = Vector3.UP * (floor_y + window.sill)
-			var high: Vector3 = Vector3.UP * (floor_y + window.top)
-			out.append(PackedVector3Array([on - side + low, on + side + low, on + side + high,
-				on - side + low, on + side + high, on - side + high]))
-			break
+	for pane: Array in V2Room.nose_panes():
+		var corners: PackedVector3Array = pane[0]
+		var into: Vector3 = pane[1]
+		var turned := (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(into) < 0.0
+		for i in range(1, corners.size() - 1):
+			var next := [corners[0], corners[i + 1], corners[i]] if turned else [corners[0], corners[i], corners[i + 1]]
+			var shown := PackedVector3Array()
+			for corner: Vector3 in next:
+				# Toward the middle of the nose and not straight off the pane, so that panes still meet.
+				shown.append(corner + corner.direction_to(INSIDE) * OFF_GLASS)
+			out.append(shown)
 	return out

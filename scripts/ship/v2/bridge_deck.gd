@@ -1,62 +1,66 @@
 extends WornRoom
-## The bridge (#221): a many-sided glass nose with thick worn frames, ribs that run up over
-## the sloped ceiling, a switch panel over the pilots, two padded seats, a dead old projector
-## in the middle, a second desk of screens to starboard and the maintenance terminal aft.
-## Compare it with v2_cockpit.jpg in docs/design/jerry-rig-v2/img/
-## (tools/ship_shots.sh --world=jerry_rig_v2 --views=bridge,bridge-desk,bridge-aft).
+## The bridge (#221): an eight-sided room behind a heavy frame, and fore of that the pilots' pit
+## under a big glass nose of flat panes. A switch panel hangs over two padded seats, a projector
+## to port has the star chart over it, a second desk of screens stands to starboard, and aft are
+## the maintenance terminal and the door. Compare it with v2_cockpit.jpg in
+## docs/design/jerry-rig-v2/img/ (tools/ship_shots.sh --world=jerry_rig_v2 --views=bridge,bridge-desk,bridge-pilot,bridge-aft).
 ##
-## The pilot's desk, the star chart, the flight lever and the contract terminal are the ship's
-## own (v2_bridge_console.tscn, v2_contract_terminal.tscn), not this room's.
+## The nose's measurements are in the layout, and V2Room builds what's solid of it. The pilot's
+## desk, the star chart, the flight lever and the contract terminal are the ship's own
+## (v2_bridge_console.tscn, v2_contract_terminal.tscn), not this room's.
 
 const SoftParts := preload("res://scripts/ship/v2/soft_parts.gd")
+## The side wall with a long lamp where it leans in, counted from the bow.
+const LAMP_WALL := 1
 const PAINT := {"main": "bone", "lower": "putty", "kick": "alloy", "header": "ash", "accent": "petrol"}
 const CEILING_TINTS: Array[String] = ["ash", "umber", "putty", "umber", "gun"]
 ## Where the walls start to be cut up into pieces over the panels.
-const PANELS := 2.4
+const PANELS := 2.0
+## The wall with the door goes on higher, over the frame.
+const AFT_PANELS := 2.4
 ## What's left clear at both ends of a wall, for the post in the corner.
 const CORNER := 0.035
 ## Aft it's more, or its kick plate runs into the side walls'.
 const AFT_CORNER := 0.06
-## A window's frame: round the glass, back to the pane and out of the wall (the rails pass it).
-const RIM := 0.11
-const RIM_BACK := 0.125
-const RIM_FRONT := 0.02
-## The ribs over the sloped ceiling, from the two ends of the fore window's wall to the ridge.
-const NOSE_AT_RIDGE := 1.55
-const CROSS_RIB := -21.75
-const LAMPS: Array[Vector2] = [Vector2(-2.0, -17.6), Vector2(2.0, -17.6)]
+const LAMPS: Array[Vector2] = [Vector2(-1.9, -18.4), Vector2(1.9, -18.4)]
 ## Where the code book hangs (CodeBookHook), along its wall from the middle of it, and how high.
 const HOOK_AT := Vector2(-5.012, -19.241)
 const HOOK_CLEAR := Rect2(-0.19, 1.28, 0.38, 0.46)
 
 var _low := 0.0
-var _ridge := 0.0  # Where the ceiling starts to come down.
+var _pit := 0.0
+var _fore := 0.0  # Where the pit and the glass start.
 var _bend := 0.0
 
 
-## The bridge's own ceiling comes down to the bow, which tests and nobody else ask about.
+## The nose has no slopes, but panes and panels that lean: how far a place in it is from the nearest.
 func off_slopes(at: Vector3) -> float:
 	var out := super(at)
-	var high := V2Layout.ceiling_y(room, at.z)
-	var ridge: float = V2Layout.data.bridge_ceiling.slopes_from_z
-	if at.z < ridge + 0.04 and at.y <= high + 0.03 and at.y > high - 0.6:
-		out = minf(out, maxf(0.0, (high - at.y) * -_down().y))
+	if at.z < V2Layout.data.nose.z:
+		for pane: Array in nose_panes():
+			out = minf(out, maxf(0.0, (at - pane[0][0]).dot(pane[1])))
 	return out
 
 
 func _dress() -> void:
 	_low = V2Layout.floor_y(room)
-	_ridge = V2Layout.data.bridge_ceiling.slopes_from_z
-	_bend = V2Layout.data.lean.crew_deck_above
+	_pit = V2Layout.data.nose.pit
+	_fore = V2Layout.data.nose.z
+	_bend = V2Layout.leans_from(room)
 	var walls := _kit_of(221)
 	_side_walls(walls)
-	_fore_wall(walls)
 	_aft_wall(walls)
 	_corners(walls)
 	_ceiling(walls)
 	_deck(walls)
-	_dress_doorways(walls, PANELS)
+	_dress_doorways(walls, AFT_PANELS)
 	_add(walls, "Dressing")
+	var nose := _kit_of(223)
+	_canopy(nose)
+	_portal(nose)
+	_under_glass(nose)
+	_pit_deck(nose)
+	_add(nose, "Nose")
 	var things := _kit_of(222)
 	_overhead(things)
 	_looms(things)
@@ -90,11 +94,11 @@ func _top(z: float) -> float:
 	return V2Layout.ceiling_y(room, z)
 
 
-## Out of the sloped ceiling.
+## Out of the glass over the pilots.
 func _down() -> Vector3:
-	var slope: Dictionary = V2Layout.data.bridge_ceiling
-	var rise: float = (V2Layout.top_y(room) - float(slope.fore_y)) / (float(slope.slopes_from_z) - float(slope.fore_z))
-	return Vector3(0, -1, rise).normalized()
+	var a := nose_at(0, 2, 1)
+	var b := nose_at(1, 2, 1)
+	return Vector3(0, b.z - a.z, a.y - b.y).normalized()
 
 
 ## Where a wall's face starts at a height.
@@ -112,32 +116,16 @@ func _on(wall: int, t: float, y: float) -> Vector3:
 	return _at(wall, y).lerp(_at(wall + 1, y), t)
 
 
-## How high the ceiling is at a place along a wall.
-func _high(wall: int, t: float) -> float:
-	# The mitre of a leaning corner moves along the ship, so ask again at that height.
-	return _top(_on(wall, t, _top(_on(wall, t, _low).z)).z)
-
-
-## Where along a wall its top has a corner: its ends, under the ridge, and where the ceiling
-## crosses the height at which the wall starts to lean.
-func _samples(wall: int) -> Array[float]:
-	var out: Array[float] = [0.0, 1.0]
-	var a := _on(wall, 0.0, _low).z
-	var b := _on(wall, 1.0, _low).z
-	var slope: Dictionary = V2Layout.data.bridge_ceiling
-	var bend_z: float = lerpf(slope.fore_z, _ridge, inverse_lerp(slope.fore_y, V2Layout.top_y(room), _bend))
-	for z: float in [_ridge, bend_z]:
-		if (a - z) * (b - z) < -0.0001:
-			out.append(inverse_lerp(a, b, z))
-	out.sort()
-	return out
+## A side wall aft of the nose.
+func _is_side(wall: int) -> bool:
+	return not _is_end(wall) and not _is_nose(wall)
 
 
 func _is_end(wall: int) -> bool:
 	return absf(_into(wall).x) < 0.01
 
 
-## The upright part of a wall as high as PANELS, or as the ceiling lets it.
+## The upright part of a wall.
 func _upright(wall: int) -> ShipKit.Wall:
 	var out := ShipKit.Wall.new()
 	var into := _into(wall)
@@ -146,15 +134,15 @@ func _upright(wall: int) -> ShipKit.Wall:
 	var b := _at(wall + 1, _low)
 	out.frame = Transform3D(Basis(x, Vector3.UP, into), a if a.dot(x) < b.dot(x) else b)
 	out.length = a.distance_to(b)
-	out.height = minf(PANELS, minf(_high(wall, 0.0), _high(wall, 1.0)) - _low)
+	out.height = PANELS
 	return out
 
 
-## Which of the four on its side a wall is, from the bow.
+## Which of the three on its side a wall is, from the bow.
 func _from_bow(wall: int) -> int:
 	var number := 0
 	for other in wall_count():
-		if not _is_end(other) and signf(_into(other).x) == signf(_into(wall).x) \
+		if _is_side(other) and signf(_into(other).x) == signf(_into(wall).x) \
 				and _on(other, 0.5, _low).z < _on(wall, 0.5, _low).z:
 			number += 1
 	return number
@@ -164,56 +152,72 @@ func _from_bow(wall: int) -> int:
 
 func _side_walls(kit: WornKit) -> void:
 	for wall in wall_count():
-		if _is_end(wall):
+		if not _is_side(wall):
 			continue
 		var on := _upright(wall)
-		if _from_bow(wall) > 1:  # A window's wall has the dark only round its glass.
-			backing(kit, on)
+		var behind := V2Panels.flat_part(on, Rect2(0, 0, on.length, on.height))
+		behind.frame = on.frame * ShipKit.at(0, 0, -0.006)
+		backing(kit, behind)
 		var inner := V2Panels.flat_part(on, Rect2(CORNER, 0, on.length - 2.0 * CORNER, on.height))
 		var port := on.frame.origin.x < 0.0
 		match _from_bow(wall):
-			0, 1:
-				for window: Dictionary in windows:
-					if _is_on(wall, Vector2(window.x, window.z)):
-						_window_wall(kit, on, window)
-			2:
+			0:
+				V2Panels.railed(kit, inner, "moulded", PAINT)
+			1:
 				if port:
 					_hook_wall(kit, on)
 				else:
 					V2Panels.railed(kit, inner, "steel", PAINT)
 			_:
-				if port:
-					V2Panels.railed(kit, inner, "steel", PAINT)
-					# A locked rack of breakers, and what comes out of it.
-					V2Fittings.breakers(kit, inner.at(inner.length * 0.5, 1.82, 0.018), Vector2(1.14, 0.8), 6, 17)
+				V2Panels.railed(kit, inner, "steel", PAINT)
+				if port:  # A locked rack of breakers, and what comes out of it.
+					V2Fittings.breakers(kit, inner.at(inner.length * 0.5, 1.56, 0.018), Vector2(1.14, 0.7), 6, 17)
 					for i in 3:
 						var x := inner.length * 0.5 - 0.14 + i * 0.14
-						kit.tube(WornKit.WIRES[i + 2], 0.016, [inner.at(x, 2.21, 0.05).origin, inner.at(x + 0.03 * i, on.height - 0.02, 0.05).origin], Transform3D.IDENTITY, false, 0.6, 0.0, 6)
-				else:
-					V2Panels.railed(kit, inner, "steel", PAINT)
-		_above(kit, wall, on.height)
+						kit.tube(WornKit.WIRES[i + 2], 0.016, [inner.at(x, 1.9, 0.05).origin, inner.at(x + 0.03 * i, on.height - 0.01, 0.05).origin], Transform3D.IDENTITY, false, 0.6, 0.0, 6)
+		_above(kit, wall)
 
 
-## What's over a wall's panels, cut to the ceiling: upright up to the bend, and leaning in from there.
-func _above(kit: WornKit, wall: int, height: float) -> void:
-	var from := _low + height
-	var samples := _samples(wall)
-	var into := _into(wall)
-	for i in samples.size() - 1:
-		var a := samples[i]
-		var b := samples[i + 1]
-		var high_a := _high(wall, a)
-		var high_b := _high(wall, b)
-		var tint: String = CEILING_TINTS[(wall + i) % 4]
-		var lower := PackedVector3Array([_on(wall, a, from), _on(wall, b, from),
-			_on(wall, b, clampf(high_b, from, _bend)), _on(wall, a, clampf(high_a, from, _bend))])
-		_skin(kit, tint, lower, into, "soot")
-		if maxf(high_a, high_b) > _bend + 0.01:
-			var upper := PackedVector3Array([_on(wall, a, _bend), _on(wall, b, _bend),
-				_on(wall, b, maxf(high_b, _bend)), _on(wall, a, maxf(high_a, _bend))])
-			_skin(kit, "putty" if tint == "umber" else "umber", upper, (into + Vector3.DOWN).normalized(), "soot")
-	if from < _bend - 0.05:
-		kit.tube("gun", 0.022, [_on(wall, 0.0, from) + into * 0.02, _on(wall, 1.0, from) + into * 0.02], Transform3D.IDENTITY, false)
+## What's over a side wall's panels leans well in: a big sheet with a thick band along its foot,
+## or open cables between two.
+func _above(kit: WornKit, wall: int) -> void:
+	var top := V2Layout.top_y(room)
+	var out := (_into(wall) + Vector3.DOWN).normalized()
+	var part := func(t0: float, t1: float, low: float, high: float) -> PackedVector3Array:
+		return PackedVector3Array([_on(wall, t0, low), _on(wall, t1, low), _on(wall, t1, high), _on(wall, t0, high)])
+	var number := _from_bow(wall)
+	var tint: String = ["umber", "putty", "umber"][number]
+	_skin(kit, "ash", part.call(0.0, 1.0, _bend, _bend + 0.26), out, "soot", 0.045)
+	var count := 1 if number == 0 else 2
+	for i in count:
+		_skin(kit, tint if i == 0 else "alloy", part.call(float(i) / count, float(i + 1) / count, _bend + 0.26, top), out, "soot")
+	for i in 2 * count + 1:
+		for y: float in [_bend + 0.06, _bend + 0.2, _bend + 0.36, top - 0.12]:
+			var t := lerpf(0.07, 0.93, i / (2.0 * count))
+			if count == 2 and i == 2:
+				t -= 0.045
+			kit.bolt(Transform3D(Basis(Quaternion(Vector3.BACK, out)), _on(wall, t, y) + out * (0.045 if y < _bend + 0.26 else 0.028)), 0.014, 0.009)
+	kit.tube("gun", 0.034, [_on(wall, 0.0, _bend), _on(wall, 1.0, _bend)], Transform3D.IDENTITY, false)
+	if number == LAMP_WALL:
+		var place := _slope_lamp(wall)
+		kit.tube_lamp(place, 1.2, "amber", true)
+		var block := GrayBlock.new()  # Somebody floating there bumps into it.
+		block.name = "SlopeLamp"
+		block.size = Vector3(1.38, 0.21, 0.17)
+		block.transform = place * ShipKit.at(0, 0, 0.06)
+		block.drawn = false
+		add_child(block, true)
+
+
+## Where a long lamp hangs on a wall that leans in, near the pilots: X along it, Z off the wall.
+func _slope_lamp(wall: int) -> Transform3D:
+	var a := _on(wall, 0.0, 6.2)
+	var b := _on(wall, 1.0, 6.2)
+	var along := a.direction_to(b)
+	var face := along.cross(_on(wall, 0.0, 6.6) - a).normalized()
+	if face.dot(_into(wall)) < 0.0:
+		face = -face
+	return Transform3D(Basis(along, face.cross(along), face), a.lerp(b, 0.36 if a.z < b.z else 0.64) + face * 0.024)
 
 
 ## A flat piece on a face, with the dark behind it.
@@ -229,60 +233,6 @@ func _skin(kit: WornKit, tint: String, corners: PackedVector3Array, out: Vector3
 		behind.append(corner - out * 0.014)
 	piece(kit, dark, behind, out, 0.008, 0.0)
 	piece(kit, tint, shape, out, deep)
-
-
-## The dark behind a wall's plates, but not over its glass, which the frame's edge covers.
-func _backing_round(kit: WornKit, on: ShipKit.Wall, hole: Rect2) -> void:
-	for part: Rect2 in [Rect2(0, 0, on.length, hole.position.y), Rect2(0, hole.end.y, on.length, on.height - hole.end.y),
-			Rect2(0, hole.position.y, hole.position.x, hole.size.y), Rect2(hole.end.x, hole.position.y, on.length - hole.end.x, hole.size.y)]:
-		if part.size.x > 0.02 and part.size.y > 0.02:
-			backing(kit, V2Panels.flat_part(on, part))
-
-
-## Big sheets round a window, flat where the rail passes, and its thick frame.
-func _window_wall(kit: WornKit, on: ShipKit.Wall, window: Dictionary) -> void:
-	var middle: float = (on.frame.affine_inverse() * Vector3(window.x, _low, window.z)).x
-	var size := Vector2(window.width, window.top - window.sill)
-	var hole := Rect2(Vector2(middle - size.x / 2.0, window.sill), size).grow(RIM - 0.02)
-	var kick := V2Panels.KICK
-	_backing_round(kit, on, hole.grow(0.02 - RIM))
-	V2Panels.sheet(kit, on, Rect2(CORNER, 0, on.length - 2.0 * CORNER, kick), PAINT.kick, 0.045)
-	V2Panels.sheets(kit, on, Rect2(CORNER, kick, on.length - 2.0 * CORNER, hole.position.y - kick), PAINT.lower)
-	var top := minf(hole.end.y, on.height)
-	for part: Array in [[CORNER, hole.position.x - CORNER], [hole.end.x, on.length - CORNER - hole.end.x]]:
-		if part[1] < 0.05:
-			continue
-		flat_plates(kit, V2Panels.flat_part(on, Rect2(part[0], hole.position.y, part[1], V2Panels.HAND.y - hole.position.y)), ["ash"], 1.2, false)
-		V2Panels.sheets(kit, on, Rect2(part[0], V2Panels.HAND.y, part[1], top - V2Panels.HAND.y), PAINT.main)
-	if on.height - top > 0.05:
-		V2Panels.sheets(kit, on, Rect2(CORNER, top, on.length - 2.0 * CORNER, on.height - top), PAINT.header)
-	_window_frame(kit, on, middle, window)
-
-
-## An eight-sided frame as thick as the wall, with the struts that cross a pane in its reveal.
-func _window_frame(kit: WornKit, on: ShipKit.Wall, middle: float, window: Dictionary) -> void:
-	var size := Vector2(window.width, window.top - window.sill)
-	var ring := size + Vector2.ONE * 2.0 * RIM
-	var center := on.at(middle, (window.sill + window.top) / 2.0)
-	var place := center * ShipKit.at(0, 0, (RIM_FRONT - RIM_BACK) / 2.0)
-	kit.prism("gun", WornKit.octagon(ring, 0.17), RIM_FRONT + RIM_BACK, place, WornKit.octagon(size - Vector2.ONE * 0.04, 0.26))
-	# A lip nearer the glass, and bolts round the face.
-	kit.prism("alloy", WornKit.octagon(size - Vector2.ONE * 0.03, 0.255), 0.03, center * ShipKit.at(0, 0, -0.075), WornKit.octagon(size - Vector2.ONE * 0.13, 0.22))
-	for i in roundi(size.x / 0.3) + 1:
-		var x := lerpf(-size.x / 2.0 + 0.24, size.x / 2.0 - 0.24, float(i) / roundi(size.x / 0.3))
-		for way: float in [-1.0, 1.0]:
-			kit.bolt(center * ShipKit.at(x, way * (ring.y / 2.0 - 0.052), RIM_FRONT), 0.015, 0.008)
-	# The struts: each from over the glass to under it, leaning out to the sides.
-	var half := size.y / 2.0
-	var struts: Array = [[-0.85, -1.3], [0.85, 1.3]] if size.x > 3.0 else [[0.1 * signf(-middle + on.length / 2.0), 0.3 * signf(-middle + on.length / 2.0)]]
-	for strut: Array in struts:
-		_flat_bar(kit, center * Vector3(strut[0], half, -0.055), center * Vector3(strut[1], -half, -0.055), on.frame.basis.z, Vector2(0.075, 0.05))
-		for end: float in [1.0, -1.0]:
-			var at: float = strut[0] if end > 0.0 else strut[1]
-			kit.prism("gun", WornKit.octagon(Vector2(0.18, 0.13), 0.04), 0.06, center * ShipKit.at(at, end * (half - 0.03), -0.052))
-	if size.x > 3.0:
-		var y := half - 0.27
-		_flat_bar(kit, center * Vector3(-size.x / 2.0, y, -0.066), center * Vector3(size.x / 2.0, y, -0.066), on.frame.basis.z, Vector2(0.035, 0.025))
 
 
 ## A flat bar from one point to another, its face `wide.x` across and toward `out`.
@@ -307,25 +257,6 @@ func _hook_wall(kit: WornKit, on: ShipKit.Wall) -> void:
 	kit.name_plate("Headings", on.at(at, hole.end.y + 0.17, V2Panels.DEPTH), 0.5)
 
 
-func _fore_wall(kit: WornKit) -> void:
-	for wall in wall_count():
-		if not _is_end(wall) or _into(wall).z < 0.0:
-			continue
-		var on := _upright(wall)
-		var window: Dictionary = windows.filter(func(one: Dictionary) -> bool: return _is_on(wall, Vector2(one.x, one.z)))[0]
-		var middle: float = (on.frame.affine_inverse() * Vector3(window.x, _low, window.z)).x
-		var hole := Rect2(Vector2(middle - window.width / 2.0, window.sill), Vector2(window.width, window.top - window.sill)).grow(RIM - 0.02)
-		_backing_round(kit, on, hole.grow(0.02 - RIM))
-		V2Panels.sheet(kit, on, Rect2(CORNER, 0, on.length - 2.0 * CORNER, V2Panels.KICK), PAINT.kick, 0.045)
-		# Cables and pipes run under the glass, behind the desk.
-		var under := Rect2(CORNER, V2Panels.KICK, on.length - 2.0 * CORNER, hole.position.y - V2Panels.KICK)
-		V2Panels._cables(kit, on, under, PAINT)
-		for part: Array in [[CORNER, hole.position.x - CORNER], [hole.end.x, on.length - CORNER - hole.end.x]]:
-			V2Panels.sheets(kit, on, Rect2(part[0], hole.position.y, part[1], hole.size.y), PAINT.header)
-		V2Panels.sheets(kit, on, Rect2(CORNER, hole.end.y, on.length - 2.0 * CORNER, on.height - hole.end.y), PAINT.header)
-		_window_frame(kit, on, middle, window)
-
-
 ## Aft: the door to the mess, big panels beside it, and over them what the leaning walls leave.
 func _aft_wall(kit: WornKit) -> void:
 	for wall in wall_count():
@@ -335,69 +266,190 @@ func _aft_wall(kit: WornKit) -> void:
 		var half := absf(_at(wall, _low).x)
 		var number := 0
 		for side: float in [-1.0, 1.0]:  # Dark in the corners, behind the thin part of the posts.
-			backing(kit, flat_wall("aft", z, minf(side * (half - AFT_CORNER), side * (half + 0.1)), maxf(side * (half - AFT_CORNER), side * (half + 0.1)), _low, _low + PANELS))
+			backing(kit, flat_wall("aft", z, minf(side * (half - AFT_CORNER), side * (half + 0.1)), maxf(side * (half - AFT_CORNER), side * (half + 0.1)), _low, _low + AFT_PANELS))
 		for free in between(-half + AFT_CORNER, half - AFT_CORNER, door_spans("aft")):
-			var on := flat_wall("aft", z, free.x, free.y, _low, _low + PANELS)
+			var on := flat_wall("aft", z, free.x, free.y, _low, _low + AFT_PANELS)
 			V2Panels.railed(kit, on, ["moulded", "steel"][number % 2], PAINT)
 			number += 1
-		# Over the panels, in three bays.
+		# Over the panels, in three bays, where the side walls lean in.
 		var top := V2Layout.top_y(room)
 		var high := absf(_at(wall, top).x)
-		var from := _low + PANELS
+		var from := _low + AFT_PANELS
+		var low_half := absf(_at(wall, from).x)
 		var cuts: Array[float] = [-1.0, -0.35, 0.35, 1.0]
 		for i in 3:
-			var out := Vector3(0, 0, -1)
-			var a := Vector3(cuts[i] * half, from, z)
-			var b := Vector3(cuts[i + 1] * half, from, z)
-			var bend_a := Vector3(cuts[i] * half, _bend, z)
-			var bend_b := Vector3(cuts[i + 1] * half, _bend, z)
-			_skin(kit, ["umber", "ash", "umber"][i], [a, b, bend_b, bend_a], out, "soot")
-			_skin(kit, ["putty", "gun", "putty"][i], [bend_a, bend_b, Vector3(cuts[i + 1] * high, top, z), Vector3(cuts[i] * high, top, z)], out, "soot")
+			_skin(kit, ["umber", "ash", "umber"][i], [Vector3(cuts[i] * low_half, from, z), Vector3(cuts[i + 1] * low_half, from, z),
+				Vector3(cuts[i + 1] * high, top, z), Vector3(cuts[i] * high, top, z)], Vector3(0, 0, -1), "soot")
 		# The door's name, over the frame, which reaches up to the panels' top.
 		_sign(kit, V2Layout.title("mess"), ShipKit.at(0, from + 0.27, z - 0.03, Vector3(0, PI, 0)), 1.8, WornKit.SIGN_HIGH, 0.024)
 		for side: float in [-1.0, 1.0]:
 			kit.bulkhead_lamp(ShipKit.at(side * 3.3, _low + 2.18, z + 0.002, Vector3(0, PI, 0)), "amber", true, 0.05)
-		kit.tube("gun", 0.032, [Vector3(-half, from, z - 0.03), Vector3(half, from, z - 0.03)], Transform3D.IDENTITY, false)
+		kit.tube("gun", 0.032, [Vector3(-low_half, from, z - 0.03), Vector3(low_half, from, z - 0.03)], Transform3D.IDENTITY, false)
 
 
-## A heavy post up every corner, the creases under the ceiling, and the ribs of the nose.
+## A heavy post up every corner, bent where the walls lean in, and the creases under the ceiling.
 func _corners(kit: WornKit) -> void:
+	var top := V2Layout.top_y(room)
 	for wall in wall_count():
-		var high := _high(wall, 0.0)
+		if _at(wall, _low).z < _fore + 0.01:
+			continue
 		# Thin where the rails pass it.
 		var under := _low + V2Panels.HAND.x
 		var over := _low + V2Panels.HAND.y
 		kit.tube("gun", 0.058, [_at(wall, _low), _at(wall, under)], Transform3D.IDENTITY, false)
 		kit.tube("gun", 0.018, [_at(wall, under - 0.01), _at(wall, over + 0.01)], Transform3D.IDENTITY, false)
-		var points := PackedVector3Array([_at(wall, over), _at(wall, minf(high, _bend))])
-		if high > _bend + 0.02:
-			points.append(_at(wall, high))
-		kit.tube("gun", 0.058, points, Transform3D.IDENTITY, false)
+		kit.tube("gun", 0.066, [_at(wall, over), _at(wall, _bend), _at(wall, top)], Transform3D.IDENTITY, false)
 		var foot := _at(wall, _low)
 		kit.turned("gun", [Vector2(0.085, 0), Vector2(0.085, 0.09), Vector2(0.06, 0.12)], ShipKit.at(foot.x, _low, foot.z, Vector3(-PI / 2.0, 0, 0)), 0.55, 0.0, 8)
-		var crease := PackedVector3Array()
-		for t in _samples(wall):
-			crease.append(_on(wall, t, _high(wall, t)))
-		kit.tube("gun", 0.072, crease, Transform3D.IDENTITY, false)
-	var down := _down()
-	var face_z := _at(0, _low).z
 	for wall in wall_count():
-		face_z = minf(face_z, _at(wall, _low).z)
+		if _is_side(wall) or _is_end(wall) and _into(wall).z < 0.0:
+			kit.tube("gun", 0.06, [_at(wall, top), _at(wall + 1, top)], Transform3D.IDENTITY, false)
+
+
+# --- The nose -------------------------------------------------------------------------------------
+
+## The middle of the nose, for which way is in.
+const INSIDE := Vector3(0, 4.7, -23.0)
+
+
+## A flat steel bar along an edge of the glass, its narrow side to the pane, with a bright strip on it.
+func _strut(kit: WornKit, a: Vector3, b: Vector3, wide := 0.17, more := 0.0) -> void:
+	var y := a.direction_to(b)
+	var out := INSIDE - (a + b) / 2.0
+	out = (out - y * out.dot(y)).normalized()
+	_flat_bar(kit, a, b, out, Vector2(wide, 0.13 + more), "ash")
+	_flat_bar(kit, a + out * (0.071 + more / 2.0), b + out * (0.071 + more / 2.0), out, Vector2(wide * 0.45, 0.014), "putty")
+
+
+## The struts between the panes, and a bolted plate where they meet.
+func _canopy(kit: WornKit) -> void:
+	for edge: Array in nose_edges():
+		_strut(kit, edge[0], edge[1], 0.17, 0.004 * (nose_edges().find(edge) % 4))
+	# Two thin ones across the fore pane, which leave its middle clear.
 	for side: float in [-1.0, 1.0]:
-		var corner := Vector3.ZERO
-		for wall in wall_count():
-			var at := _at(wall, _top(face_z))
-			if absf(_at(wall, _low).z - face_z) < 0.01 and signf(at.x) == side:
-				corner = at
-		var ridge := Vector3(side * NOSE_AT_RIDGE, V2Layout.top_y(room), _ridge)
-		_flat_bar(kit, corner + down * 0.05, ridge + down * 0.05, down, Vector2(0.17, 0.08))
-		var long := corner.distance_to(ridge)
-		for i in 7:
-			kit.bolt(Transform3D(Basis(Vector3.RIGHT, Vector3.RIGHT.cross(-down), down).orthonormalized(), corner.lerp(ridge, (i + 0.5) / 7.0) + down * 0.09), 0.018 if long > 0.0 else 0.0)
-	for rib: Array in [[_ridge, 0.24, 0.1], [CROSS_RIB, 0.13, 0.065]]:
-		var y := _top(rib[0])
-		var half := _half_width(rib[0], y)
-		kit.block("gun", Vector3(2.0 * half, rib[2], rib[1]), ShipKit.at(0, y - rib[2] / 2.0, rib[0]))
+		var foot := nose_at(2, 0, side) * Vector3(0.52, 1, 1)
+		var head := nose_at(2, 2, side) * Vector3(0.62, 1, 1)
+		_flat_bar(kit, foot, head, Vector3.BACK, Vector2(0.05, 0.05))
+	for side: float in [-1.0, 1.0]:
+		for ring: int in [1, 2]:
+			for i in 3:
+				var at := nose_at(ring, i, side)
+				var way := (INSIDE - at).normalized()
+				var place := Transform3D(Basis(Quaternion(Vector3.BACK, way)), at + way * 0.05)
+				kit.prism("gun", WornKit.octagon(Vector2(0.25, 0.25), 0.075), 0.075, place)
+				for k in 4:
+					kit.bolt(place * ShipKit.at(cos(k * PI / 2.0 + PI / 4.0) * 0.075, sin(k * PI / 2.0 + PI / 4.0) * 0.075, 0.0375), 0.015, 0.01)
+
+
+## The heavy eight-sided frame the glass starts from: a band on every side of it, a raised edge
+## and a row of bolts.
+func _portal(kit: WornKit) -> void:
+	var over := portal()
+	var line := PackedVector2Array()
+	for at in over:
+		line.append(Vector2(at.x, at.y))
+	var middle := Vector2(INSIDE.x, INSIDE.y)
+	# Each a ring of flat pieces with sharp corners: how far in, how deep, along the ship from and to.
+	for ring: Array in [["gun", -0.16, 0.173, 0.346], ["alloy", 0.173, 0.18, 0.17]]:
+		var outer := beside(line, ring[1], middle)
+		var inner := beside(line, ring[2], middle)
+		for i in line.size() - 1:
+			var corners := PackedVector3Array()
+			for at: Vector2 in [outer[i], outer[i + 1], inner[i + 1], inner[i]]:
+				corners.append(Vector3(at.x, at.y, over[0].z - ring[3] / 2.0))
+			piece(kit, ring[0], corners, Vector3.BACK, ring[3], 0.0)
+	for i in over.size() - 1:
+		var a := over[i]
+		var b := over[i + 1]
+		var y := a.direction_to(b)
+		var into := Vector3(-y.y, y.x, 0)
+		if into.dot(INSIDE - a) < 0.0:
+			into = -into
+		var long := a.distance_to(b)
+		var count := maxi(2, roundi(long / 0.34))
+		for side: float in [-1.0, 1.0]:
+			for k in count:
+				var at := a.lerp(b, (k + 0.5) / count) + into * 0.173 + Vector3(0, 0, side * 0.128)
+				kit.bolt(Transform3D(Basis(Quaternion(Vector3.BACK, into)), at), 0.018, 0.011)
+			# A plate on the face toward the room, and on the one toward the glass.
+			var face := Transform3D(Basis(y.cross(Vector3(0, 0, side)), y, Vector3(0, 0, side)).orthonormalized(), (a + b) / 2.0 + into * 0.03 + Vector3(0, 0, side * 0.172))
+			kit.plate("umber", Vector2(0.14, long - 0.24), face, 0.008)
+
+
+## What stands between the pit's floor and the glass: plates and cables, and a ledge under the panes.
+func _under_glass(kit: WornKit) -> void:
+	var sill: float = V2Layout.data.nose.sill
+	var feet: Array[Vector3] = [nose_at(0, 0, -1), nose_at(1, 0, -1), nose_at(2, 0, -1), nose_at(2, 0, 1), nose_at(1, 0, 1), nose_at(0, 0, 1)]
+	for i in feet.size() - 1:
+		var on := _face(feet[i], feet[i + 1], _pit, sill)
+		if i in [0, 4]:
+			on = V2Panels.flat_part(on, Rect2(0.16 if i == 0 else 0.0, 0, on.length - 0.16, on.height))
+		backing(kit, on)
+		V2Panels.sheet(kit, on, Rect2(0, 0, on.length, V2Panels.KICK), PAINT.kick, 0.045)
+		var over := Rect2(0, V2Panels.KICK, on.length, on.height - V2Panels.KICK - 0.02)
+		if i == 2:
+			V2Panels._cables(kit, on, over, PAINT)
+		else:
+			V2Panels.sheets(kit, on, over, PAINT.main if i in [1, 3] else PAINT.lower)
+		var along := feet[i].direction_to(feet[i + 1]) * 0.09
+		_flat_bar(kit, feet[i] + along, feet[i + 1] - along, Vector3.UP, Vector2(0.2, 0.09), "alloy")
+		if i > 0:  # A post in each corner.
+			kit.tube("gun", 0.055, [Vector3(feet[i].x, _pit, feet[i].z), Vector3(feet[i].x, sill - 0.05, feet[i].z)], Transform3D.IDENTITY, false)
+	# The step up to the room: plates, and a line to mind along the edge.
+	var edge := nose_at(0, 0, 1).x
+	var steps: Dictionary = V2Layout.data.nose.steps
+	for part: Vector2 in [Vector2(-edge, steps.x0), Vector2(steps.x1, edge)]:
+		var on := flat_wall("aft", _fore, part.x, part.y, _pit, _low - 0.006)
+		backing(kit, on)
+		V2Panels.sheets(kit, on, Rect2(0, 0, on.length, on.height - 0.13), "umber")
+		kit.plate("gun", Vector2(on.length, 0.11), on.at(on.length / 2.0, on.height - 0.057), 0.05)
+		for k in 2:
+			kit.vent("ash", Vector2(0.62, 0.24), on.at(on.length * (0.3 + 0.4 * k), 0.24, V2Panels.DEPTH))
+		kit.hazard(Vector2(part.y - part.x - 0.3, 0.09), ShipKit.at((part.x + part.y) / 2.0, _low + 0.015, _fore + 0.22, Vector3(-PI / 2.0, 0, 0)))
+
+
+## The flat wall between two places on a floor, as seen from inside the nose.
+func _face(a: Vector3, b: Vector3, low: float, high: float) -> ShipKit.Wall:
+	var into := (b - a).cross(Vector3.UP).normalized()
+	if into.dot(INSIDE - a) < 0.0:
+		into = -into
+	var x := Vector3.UP.cross(into)
+	var out := ShipKit.Wall.new()
+	var from := a if a.dot(x) < b.dot(x) else b
+	out.frame = Transform3D(Basis(x, Vector3.UP, into), Vector3(from.x, low, from.z))
+	out.length = a.distance_to(b)
+	out.height = high - low
+	return out
+
+
+## Plates and gratings in the pit, and four steps down to it.
+func _pit_deck(kit: WornKit) -> void:
+	var outline := PackedVector2Array()
+	for at: Vector3 in [nose_at(0, 0, -1), nose_at(0, 0, 1), nose_at(1, 0, 1), nose_at(2, 0, 1), nose_at(2, 0, -1), nose_at(1, 0, -1)]:
+		outline.append(Vector2(at.x, at.z))
+	var rows: Array[float] = [-21.1, -22.2, -23.4, -24.6, -25.6]
+	var columns: Array[float] = [-4.7, -2.3, -0.75, 0.75, 2.3, 4.7]
+	for i in rows.size() - 1:
+		for k in columns.size() - 1:
+			var cell := PackedVector2Array([Vector2(columns[k], rows[i]), Vector2(columns[k + 1], rows[i]), Vector2(columns[k + 1], rows[i + 1]), Vector2(columns[k], rows[i + 1])])
+			for shape in Geometry2D.intersect_polygons(outline, cell):
+				for part: Array in [["soot", -0.05, 0.01, 0.0], ["deck" if (i + k) % 2 else "deck_dark", -0.03, 0.03, WornKit.GAP]]:
+					var corners := PackedVector3Array()
+					for at in shape:
+						corners.append(Vector3(at.x, _pit + part[1], at.y))
+					piece(kit, part[0], corners, Vector3.UP, part[2], part[3])
+	var steps: Dictionary = V2Layout.data.nose.steps
+	const STEPS := 4
+	var rise := (_low - _pit) / STEPS
+	var run: float = (_fore - steps.z) / STEPS
+	var wide: float = steps.x1 - steps.x0
+	kit.block("gun", Vector3(wide, 0.16, 0.03), ShipKit.at(0, _low - 0.09, _fore - 0.004))  # The edge over the first.
+	for i in STEPS:
+		var top := _pit + rise * (STEPS - i) - rise * 0.5 - 0.008
+		var z := _fore - run * i - run / 2.0
+		kit.block("gun", Vector3(wide - 0.08, top - _pit, run), ShipKit.at(0, (top + _pit) / 2.0 - 0.01, z))
+		kit.block("deck", Vector3(wide, 0.05, run + 0.04), ShipKit.at(0, top - 0.005, z - 0.02))
+		kit.hazard(Vector2(wide - 0.06, 0.045), ShipKit.at(0, top - 0.005, z - run / 2.0 - 0.04, Vector3(0, PI, 0)))
 
 
 ## How far the starboard face is from the middle, at a place along the ship and a height.
@@ -418,14 +470,12 @@ func _half_width(z: float, y: float) -> float:
 
 func _ceiling(kit: WornKit) -> void:
 	var top := V2Layout.top_y(room)
-	var aft := _ridge
-	for wall in wall_count():
-		aft = maxf(aft, _at(wall, _low).z)
-	# The flat part: sheets and lamp trays in the middle, and pieces cut to the walls.
-	const MIDDLE_HALF := 3.3
-	V2Panels.ceiling(kit, Rect2(-MIDDLE_HALF, _ridge, 2.0 * MIDDLE_HALF, aft - _ridge), top, LAMPS, ["ash", "putty", "umber"], Vector2(1.65, 1.75))
+	var aft := _at_aft()
+	# Sheets and lamp trays in the middle, and pieces cut to the walls.
+	const MIDDLE_HALF := 2.9
+	V2Panels.ceiling(kit, Rect2(-MIDDLE_HALF, _fore, 2.0 * MIDDLE_HALF, aft - _fore), top, LAMPS, ["ash", "putty", "umber"], Vector2(1.45, 1.65))
+	var rows: Array[float] = [_fore, -20.0, -17.9, aft]
 	for way: float in [-1.0, 1.0]:
-		var rows: Array[float] = [_ridge, -17.9, aft]
 		for i in rows.size() - 1:
 			var z0 := rows[i]
 			var z1 := rows[i + 1]
@@ -433,60 +483,48 @@ func _ceiling(kit: WornKit) -> void:
 				Vector3(way * _half_width(z1, top), top, z1), Vector3(way * MIDDLE_HALF, top, z1)], Vector3.DOWN, "soot")
 	for at in LAMPS:
 		lamp_tray(kit, Vector3(at.x, top, at.y), true)
-	# The sloped part, in three columns.
-	var fore := aft
+
+
+## The face of the wall with the door.
+func _at_aft() -> float:
+	var aft := -INF
 	for wall in wall_count():
-		fore = minf(fore, _at(wall, _low).z)
-	var down := _down()
-	var rows: Array[float] = [fore, -22.1, CROSS_RIB, -20.0, _ridge]
-	for i in rows.size() - 1:
-		var z0 := rows[i]
-		var z1 := rows[i + 1]
-		var y0 := _top(z0)
-		var y1 := _top(z1)
-		var w0 := _half_width(z0, y0)
-		var w1 := _half_width(z1, y1)
-		for column: Array in [[-1.0, -0.42], [-0.42, 0.0], [0.0, 0.42], [0.42, 1.0]]:
-			var tint: String = CEILING_TINTS[(i * 3 + int((column[0] + 1.0) * 4.0)) % CEILING_TINTS.size()]
-			_skin(kit, tint, [Vector3(column[0] * w0, y0, z0), Vector3(column[1] * w0, y0, z0),
-				Vector3(column[1] * w1, y1, z1), Vector3(column[0] * w1, y1, z1)], down, "soot")
+		aft = maxf(aft, _at(wall, _low).z)
+	return aft
 
 
 func _deck(kit: WornKit) -> void:
 	const MIDDLE_HALF := 2.4
 	var outline := PackedVector2Array()
-	var box := Rect2()
 	for wall in wall_count():
-		outline.append(_corner(wall, _low, false))
-		box = box.expand(outline[-1]) if wall else Rect2(outline[0], Vector2.ZERO)
-	var fore := box.position.y
-	var long := box.size.y
-	kit.deck(Rect2(-MIDDLE_HALF, fore, 2.0 * MIDDLE_HALF, long), _low, 1.25)
-	const ROWS := 5
+		if _at(wall, _low).z > _fore - 0.5:
+			var at := _corner(wall, _low, false)
+			outline.append(Vector2(at.x, maxf(at.y, _fore)))
+	var long := _at_aft() - _fore
+	kit.deck(Rect2(-MIDDLE_HALF, _fore, 2.0 * MIDDLE_HALF, long), _low, 1.25)
+	const ROWS := 4
 	for i in ROWS:
 		for way: float in [-1.0, 1.0]:
-			var strip := Rect2(MIDDLE_HALF if way > 0.0 else -10.0, fore + i * long / ROWS, 10.0 - MIDDLE_HALF, long / ROWS)
+			var strip := Rect2(MIDDLE_HALF if way > 0.0 else -10.0, _fore + i * long / ROWS, 10.0 - MIDDLE_HALF, long / ROWS)
 			for shape in Geometry2D.intersect_polygons(outline, [strip.position, Vector2(strip.end.x, strip.position.y), strip.end, Vector2(strip.position.x, strip.end.y)]):
 				for part: Array in [["soot", -0.05, 0.01, 0.0], ["deck" if (i + int(way)) % 2 else "deck_dark", -0.03, 0.03, WornKit.GAP]]:
 					var corners := PackedVector3Array()
 					for at in shape:
 						corners.append(Vector3(at.x, _low + part[1], at.y))
 					piece(kit, part[0], corners, Vector3.UP, part[2], part[3])
-	# A line to mind, where the pilots' part starts.
-	kit.hazard(Vector2(4.4, 0.09), ShipKit.at(0, _low + 0.015, -20.05, Vector3(-PI / 2.0, 0, 0)))
 
 
 # --- Overhead ---------------------------------------------------------------------------------------
 
-## A place on the sloped ceiling: X to starboard, Y up the slope and Z out of it.
+## A place on the glass over the pilots: X to starboard, Y up the slope and Z out of it.
 func _on_slope(x: float, z: float) -> Transform3D:
 	var down := _down()
-	return Transform3D(Basis(Vector3.RIGHT, down.cross(Vector3.RIGHT), down), Vector3(x, _top(z), z))
+	return Transform3D(Basis(Vector3.RIGHT, down.cross(Vector3.RIGHT), down), Vector3(x, _top(z), z) + down * 0.004)
 
 
 ## The pilots' switch panel over the windows, and a long lamp to each side of it.
 func _overhead(kit: WornKit) -> void:
-	var place := _on_slope(0.0, -21.05)
+	var place := _on_slope(0.0, -21.78)
 	var random := RandomNumberGenerator.new()
 	random.seed = 41
 	kit.prism("gun", WornKit.octagon(Vector2(2.3, 0.86), 0.16), 0.05, place * ShipKit.at(0, 0, 0.045))
@@ -506,25 +544,21 @@ func _overhead(kit: WornKit) -> void:
 					var tint: String = ["amber", "amber", "working", "cool", "failed"][random.randi() % 5]
 					kit.lamp(tint, Vector3(0.04, 0.03, 0.012), at * ShipKit.at(0, 0, 0.006), 0.16)
 			kit.plate("paper", Vector2(0.5, 0.022), face * ShipKit.at(0, (row - 1) * 0.2 - 0.075, 0), 0.0035)
-	for side: float in [-1.0, 1.0]:
-		var lamp := _on_slope(side * 2.35, -20.75) * ShipKit.at(0, 0, -0.018, Vector3(0, 0, PI / 2.0 - side * 0.12))
-		kit.plate("gun", Vector2(1.35, 0.2), lamp * ShipKit.at(0, 0, -0.008), 0.012)
-		kit.tube_lamp(lamp, 1.15, "amber", true)
+	for side: float in [-1.0, 1.0]:  # What holds it.
+		kit.block("gun", Vector3(0.09, 0.95, 0.05), place * ShipKit.at(side * 0.75, 0, 0.0))
 
 
-## Bundles of cable that run up the nose, from a junction box on one rib to one on the next.
+## Bundles of cable that hang from the frame's upper corners down along the struts.
 func _looms(kit: WornKit) -> void:
-	var down := _down()
 	for side: float in [-1.0, 1.0]:
-		var a := Vector3(side * 2.52, _top(-23.25), -23.25) + down * 0.048
-		var b := Vector3(side * 3.45, _top(CROSS_RIB), CROSS_RIB) + down * 0.05
-		var over := Vector3(side * 3.5, V2Layout.top_y(room) - 0.06, _ridge)
-		kit.loom(a, b, 6, 0.03, 0.012)
-		kit.loom(b, over, 5, 0.025, 0.008)
-		for place: Transform3D in [_on_slope(a.x, -23.25), _on_slope(b.x, CROSS_RIB), ShipKit.at(over.x, V2Layout.top_y(room), _ridge, Vector3(PI / 2.0, 0, 0))]:
-			kit.block("gun", Vector3(0.24, 0.2, 0.108), place * ShipKit.at(0, 0, 0.054))
-			kit.plate("alloy", Vector2(0.16, 0.12), place * ShipKit.at(0, 0, 0.108), 0.006)
-			kit.bolts(place * ShipKit.at(0, 0, 0.114), Vector2(0.16, 0.12), 0.02, 0.008)
+		var a := nose_at(0, 2, side) + Vector3(-side * 0.2, -0.14, -0.3)
+		var b := nose_at(0, 2, side).lerp(nose_at(1, 2, side), 0.62) + Vector3(-side * 0.04, -0.11, 0)
+		var c := nose_at(0, 2, side).lerp(nose_at(0, 1, side), 0.55) + Vector3(-side * 0.13, -0.13, -0.24)
+		kit.loom(a, b, 6, 0.03, 0.05)
+		kit.loom(a, c, 5, 0.025, 0.03)
+		for at: Vector3 in [a, b, c]:
+			var way := (INSIDE - at).normalized()
+			kit.block("gun", Vector3(0.16, 0.14, 0.055), Transform3D(Basis(Quaternion(Vector3.BACK, way)), at - way * 0.02))
 
 
 # --- Furniture --------------------------------------------------------------------------------------
@@ -573,7 +607,7 @@ func _seat(kit: WornKit, name: String) -> void:
 		kit.sticker(Vector2(0.2, 0.065), behind * ShipKit.at(0, -0.07, 0.039, Vector3(0, 0, -0.04)), "paper", "PILOT")
 
 
-## A star projector that hasn't lit for years, eight-sided, inside the round block.
+## The star projector, eight-sided, inside the round block. The chart floats over it (StarMapProjection).
 func _projector(kit: WornKit) -> void:
 	var block: GrayBlock = get_node("StarMap")
 	block.drawn = false
@@ -597,20 +631,24 @@ func _projector(kit: WornKit) -> void:
 			_:
 				kit.plate("ash", Vector2(0.34, 0.44), face, 0.015)
 				kit.bolts(face * ShipKit.at(0, 0, 0.015), Vector2(0.34, 0.44), 0.03, 0.01)
-				kit.sticker(Vector2(0.24, 0.085), face * ShipKit.at(0, 0.04, 0.016, Vector3(0, 0, 0.06)), "paper", "NO BULB")
+				kit.sticker(Vector2(0.24, 0.085), face * ShipKit.at(0, 0.04, 0.016, Vector3(0, 0, 0.06)), "paper", "NEW BULB")
 	var deck := up * ShipKit.at(0, 0, 0.815)
 	kit.turned("iron", [Vector2(0.34, 0), Vector2(0.32, 0.035), Vector2(0.24, 0.045), Vector2(0.23, 0.02), Vector2(0, 0.02)], deck, 0.42, 0.45, 32)
-	kit.turned("rubber", [Vector2(0.22, 0.02), Vector2(0.18, 0.055), Vector2(0.11, 0.072), Vector2(0, 0.08)], deck, 0.15, 0.2, 32, true)
+	kit.lamp("cool", Vector3(0.3, 0.3, 0.03), deck * ShipKit.at(0, 0, 0.035), 0.9)
+	kit.lamp("cool", Vector3(0.3, 0.3, 0.03), deck * ShipKit.at(0, 0, 0.039, Vector3(0, 0, PI / 4.0)), 0.9)
 	for i in 8:
 		kit.bolt(deck * ShipKit.at(cos(i * TAU / 8.0) * 0.45, sin(i * TAU / 8.0) * 0.45, 0), 0.022)
-	# A dead cable from it into the deck.
+	# A cable from it into the deck.
 	kit.tube("rubber", 0.018, [Vector3(-0.44, 0.22, 0.3), Vector3(-0.57, 0.15, 0.16), Vector3(-0.6, 0.12, 0.012)], ShipKit.at(foot.x, foot.y, foot.z), true)
 
 
 ## The second desk, to starboard: two screens, rows of lamps, and somebody's mug and notes.
 func _side_desk(kit: WornKit) -> void:
-	var desk: GrayBlock = get_node("SideDesk")
-	var screens: GrayBlock = get_node("SideScreens")
+	desk_of_screens(kit, get_node("SideDesk"), get_node("SideScreens"))
+
+
+## A desk with keys and two monitors, inside two blocks. The engine room's platform has one too.
+static func desk_of_screens(kit: WornKit, desk: GrayBlock, screens: GrayBlock) -> void:
 	desk.drawn = false
 	screens.drawn = false
 	var size := desk.size
@@ -680,11 +718,10 @@ func _terminal(kit: WornKit) -> void:
 ## Notes, a clipboard chart and a few plates on the walls.
 func _on_walls(kit: WornKit) -> void:
 	for wall in wall_count():
-		if _is_end(wall) or _from_bow(wall) != 2 or _into(wall).x > 0.0:
+		if not _is_side(wall) or _from_bow(wall) != 1 or _into(wall).x > 0.0:
 			continue
-		# Over the second desk.
 		var on := _upright(wall)
-		var board := on.at(on.length / 2.0, 1.95, V2Panels.DEPTH + 0.002)
+		var board := on.at(on.length / 2.0, 1.58, V2Panels.DEPTH + 0.002)
 		kit.plate("alloy", Vector2(1.1, 0.62), board, 0.016)
 		kit.plate("pad", Vector2(1.02, 0.54), board * ShipKit.at(0, 0, 0.016), 0.006)
 		for note: Array in [[-0.34, 0.09, 0.2, 0.26, "FUEL\nAT DEPOT"], [-0.08, -0.08, 0.22, 0.14, "WHO TOOK\nMY MUG"], [0.2, 0.1, 0.26, 0.2, ""], [0.38, -0.13, 0.14, 0.16, "PAY DAY"]]:
@@ -693,10 +730,10 @@ func _on_walls(kit: WornKit) -> void:
 			kit.turned("warning", [Vector2(0.011, 0), Vector2(0.009, 0.009), Vector2(0, 0.009)], place * ShipKit.at(0, note[3] * 0.4, 0.002), 0.5, 0.0, 8)
 
 
-## Somebody's lucky charm on a cord from the ridge.
+## Somebody's lucky charm on a cord from the switch panel.
 func _charm() -> void:
 	var kit := WornKit.new(63)
-	var from := Vector3(0.62, _top(-20.25) - 0.02, -20.25)
+	var from := Vector3(0.62, _top(-22.1) - 0.1, -22.1)
 	var at := from + Vector3(0, -0.25, 0)
 	kit.tube("rubber", 0.0045, [from, at], Transform3D.IDENTITY, false, 0.6, 0.0, 5)
 	var place := ShipKit.at(at.x, at.y - 0.075, at.z, Vector3(0, 0.35, 0.05))

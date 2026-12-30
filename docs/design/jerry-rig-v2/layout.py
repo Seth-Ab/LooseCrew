@@ -42,8 +42,8 @@ ROOMS = {
     "air": ("main", "Air store", box(-9.1, -5.65, 2.75, 6.65), "Air tanks."),
     "filters": ("main", "Filter store", box(-9.1, -5.65, 6.65, 10.55), "Recycler cartridges."),
     "gas": ("main", "Gas hose store", box(5.65, 9.1, 2.75, 10.55), "Hoses and spare gas cells."),
-    "engine": ("main", "Engine room", both([(12.75, 6.95), (20.55, 6.95), (24.35, 6.7)]), "Two decks tall. Gas column at z 17.6, four drive bays in the stern wall. Its aft corners come in a little, where the hull closes in."),
-    "bridge": ("crew", "Bridge", both([(-23.8, 2.75), (-22.1, 3.75), (-20.0, 4.85), (-17.9, 5.75), (-16.1, 6.55)]), "Glass nose. The ceiling slopes from y 7 at z -19.6 to y 5.6 at the fore end, over the desk."),
+    "engine": ("main", "Engine room", both([(12.75, 6.95), (20.2, 6.95), (24.35, 5.75)]), "Two decks tall. Gas column at z 17.6, four drive bays in the stern wall, catwalks round the column and along the sides. Its aft corners are cut off."),
+    "bridge": ("crew", "Bridge", both([(-25.75, 2.45), (-23.6, 3.95), (-21.1, 4.75), (-20.0, 4.85), (-17.9, 5.75), (-16.1, 6.55)]), "Fore of z -21.1 are the pilots' pit and the glass nose over it, see below."),
     "mess": ("crew", "Mess and rec hall", both([(-16.1, 6.55), (-13.8, 7.8), (-11.6, 8.8), (-9.25, 9.5)]), "Table and galley to port, couches and arcade machines to starboard."),
     "landing": ("crew", "Landing", box(-5.65, 5.65, -9.25, -6.85), "Part of the loop."),
     "pantry": ("crew", "Pantry", box(-9.6, -5.65, -9.25, -6.85), "The food store. Opens into the mess, behind the galley."),
@@ -120,7 +120,7 @@ SLOPES = [
 ]
 TERMINALS = {
     "suit": (-1.7, -16.45), "fore": (-3.6, -15.75), "port": (-5.35, -6.6), "starboard": (5.35, 7.6), "aft": (1.9, 12.4),
-    "engine": (-1.9, 13.1), "engine ": (-5.7, 20.7), "bridge": (3.0, -16.45), "landing": (0, -8.9), "crew_aft": (0, 12.4),
+    "engine": (-1.9, 13.1), "engine ": (-5.86, 19.45), "bridge": (3.0, -16.45), "landing": (0, -8.9), "crew_aft": (0, 12.4),
 }
 STARTS = [(x, z) for z in (-13.9, -12.7, -11.5) for x in (-0.7, 0.7)]
 
@@ -132,10 +132,32 @@ HULL_SHAPE = [(-24.3, .35, 2.5, 3.3, 2.0), (-24.0, 1.25, 1.75, 4.0, 2.1), (-23.2
 HULL_SCALE, HULL_AFT = 1.15, 0.55
 HULL = [(*(round(v, 3) for v in (z * HULL_SCALE + HULL_AFT, w * HULL_SCALE, lo * HULL_SCALE, hi * HULL_SCALE)), n) for z, w, lo, hi, n in HULL_SHAPE]
 # Where walls lean in so that they fit the hull: on the crew deck above y 6.1, and in the
-# engine room below y 1.4, by as much as the height past that.
+# engine room below y 1.4, by as much as the height past that. Some rooms lean in from lower.
 LEAN_ABOVE, LEAN_BELOW = 6.1, 1.4
-# The bridge's ceiling comes down from the usual height at the first z to this y at the second.
-BRIDGE_SLOPE = (-19.6, -23.8, 5.6)
+LEAN_FROM = {"bridge": 5.5, "engine": 5.2, "observation": 5.2}
+def leans_from(room): return LEAN_FROM.get(room, LEAN_ABOVE)
+# The bridge's nose: fore of its z the floor is a pit, with panels up to the sill and glass over
+# it. The rings are the inside of half the nose at three places, from the sill up, as (x, y). The
+# glass goes flat from ring to ring, over the top between the last points, and closes the fore one.
+NOSE = dict(room="bridge", z=-21.1, pit=2.9, sill=3.75, steps=dict(x0=-0.7, x1=0.7, z=-21.95),
+    rings=[dict(z=-21.1, points=[(4.6, 3.75), (4.6, 5.5), (3.1, 7.0)]), dict(z=-23.6, points=[(3.8, 3.75), (3.75, 5.3), (2.4, 6.45)]),
+        dict(z=-25.6, points=[(2.3, 3.75), (2.15, 4.75), (1.2, 5.45)])])
+# The engine room's catwalks, level with the crew deck: an eight-sided ring round the gas column, which
+# the observation deck runs into, a platform along each side wall, and an arm from the ring to each.
+# What's walked on is in convex pieces, and the railings are lines, both as (x, z).
+def catwalks():
+    mid, inner, outer, edge = 17.6, 1.85, 3.15, 15.25
+    def ring(r):
+        k = r * 0.41421356; return [(k, -r), (r, -k), (r, k), (k, r)]
+    i, o = [(x, z + mid) for x, z in ring(inner)], [(x, z + mid) for x, z in ring(outer)]
+    cut = o[0][0] + edge - o[0][1]  # Where the deck's edge cuts the slanted piece.
+    side = [[(0, edge), (cut, edge), (i[0][0], i[0][1]), (0, i[0][1])], [(cut, edge), o[1], i[1], i[0]], [i[1], o[1], o[2], i[2]], [i[2], o[2], o[3], i[3]], [(0, i[3][1]), i[3], o[3], (0, o[3][1])],
+        [(o[1][0], 17.0), (5.1, 17.0), (5.1, 18.2), (o[1][0], 18.2)], [(5.1, edge), (6.95, edge), (6.95, 20.2), (6.545, 21.6), (5.1, 21.6)]]
+    rails = [[(cut - .1, edge - .1), (5.1, edge - .1)], [(cut - .1, edge - .1), o[1]], [o[1], (o[1][0], 17.0)], [(o[1][0], 17.0), (5.1, 17.0)], [(5.1, edge - .1), (5.1, 17.0)],
+        [(o[1][0], 18.2), (5.1, 18.2)], [(o[1][0], 18.2), o[2]], [o[2], o[3]], [(5.1, 18.2), (5.1, 21.6)], [(5.1, 21.6), (6.33, 21.6)]]
+    r3 = lambda ps, s: [(round(s * x, 3), round(z, 3)) for x, z in ps]
+    return dict(room="observation", thick=0.2, floors=[r3(p, s) for p in side for s in (-1, 1)],
+        railings=[r3(p, s) for p in rails for s in (-1, 1)] + [r3([(-o[3][0], o[3][1]), o[3]], 1)])
 
 def hull_half(z, y):
     z = max(HULL[0][0], min(HULL[-1][0], z))
@@ -226,12 +248,17 @@ def check():
             z = z0 + (z1 - z0) * i / 20; w = side(o, z) + WALL / 2
             for y in [FLOOR[deck] + (top - FLOOR[deck]) * k / 20 for k in range(21)]:
                 inset = 0.0
-                if y > LEAN_ABOVE: inset = y - LEAN_ABOVE
+                if y > leans_from(n): inset = y - leans_from(n)
                 if n == "engine" and y < LEAN_BELOW: inset = LEAN_BELOW - y
-                if n == "bridge" and y > BRIDGE_SLOPE[2] + (CEIL["crew"] - BRIDGE_SLOPE[2]) * max(0, min(1, (z - BRIDGE_SLOPE[1]) / (BRIDGE_SLOPE[0] - BRIDGE_SLOPE[1]))): continue
+                if n == NOSE["room"] and z < NOSE["z"] and y > NOSE["sill"]: continue  # Measured below.
                 if w - inset > hull_half(z, y) + .005: bad.append(f"{n} reaches {w - inset - hull_half(z, y):.2f} out of the hull at z {z:.1f}, y {y:.1f}"); break
             else: continue
             break
+    for ring in NOSE["rings"]:  # nor does the glass, which is 0.12 thick
+        for x, y in ring["points"]:
+            if x + .12 > hull_half(ring["z"], y + .1): bad.append(f"the nose reaches out of the hull at z {ring['z']}, y {y}")
+    suit = min(z for _, z in ROOMS["suit"][2]) - WALL / 2
+    if NOSE["z"] > suit: bad.append("the pilots' pit is over the suit room")
     for r, wall, a, b, cut, *_ in SLOPES:  # a slope leaves every frame in its wall whole
         o = ROOMS[r][2]; k = 0 if wall in ("fore", "aft") else 1; low = CEIL[ROOMS[r][0]] - cut
         line = (min if wall in ("port", "fore") else max)(p[1 - k] for p in o)
@@ -261,6 +288,8 @@ def tables():
     out += [f"| {ROOMS[a][1]} and {ROOMS[b][1].lower() if not ROOMS[b][1].startswith('Cabin ') else ROOMS[b][1]} | {num(x)} | {num(z)} | {num(w)} | {num(h)} | {CLOSES[closes((a, b, x, z, w, h))]} |" for a, b, x, z, w, h in DOORS]
     out += ["", "### Ladders", "", "| Ladder | From | To | x, z | Opening in the crew deck |", "| --- | --- | --- | --- | --- |"]
     out += [f"| {n.capitalize()} | {ROOMS[a][1]} | {ROOMS[b][1]} | {num(x)}, {num(z)} | " + (f"x {num(h[0])} to {num(h[1])}, z {num(h[2])} to {num(h[3])}" if h else "None: it ends at a gap in the railing") + " |" for n, (a, b, x, z, h) in LADDERS.items()]
+    out += ["", "### The bridge's nose", "", f"The pit's floor is at y {num(NOSE['pit'])}, from z {num(NOSE['z'])} to the fore end, with steps down in the middle to z {num(NOSE['steps']['z'])}. Half of the glass, from the inside, as (x, y):", "", "| z | From the sill up |", "| --- | --- |"]
+    out += [f"| {num(r['z'])} | " + " · ".join(f"({num(x)}, {num(y)})" for x, y in r["points"]) + " |" for r in NOSE["rings"]]
     out += ["", "### Terminals and start points", "", "| Terminal | x, z |", "| --- | --- |"] + [f"| {ROOMS[k.strip()][1]} | {num(x)}, {num(z)} |" for k, (x, z) in TERMINALS.items()]
     out += ["", "Start points, in the mess: " + ", ".join(f"({num(x)}, {num(z)})" for x, z in STARTS) + ", all at y 3.5."]
     return "\n".join(out)
@@ -278,6 +307,10 @@ def svg():
             if ROOMS[a][0] != deck: continue
             p = [(x - w / 2, z), (x + w / 2, z)] if across((a, b, x, z)) else [(x, z - w / 2), (x, z + w / 2)]
             o.append(f'<polyline points="{P(*p[0])} {P(*p[1])}" stroke="{"#e07a1f" if h < 3 else "#e8eef0"}" stroke-width="{WALL * k + 1:g}"/>')
+        if deck == "crew":
+            for p in catwalks()["floors"]: o.append(f'<polygon points="{" ".join(P(*c) for c in p)}" fill="#c9b98f" stroke="#8d8471"/>')
+            for a, b in catwalks()["railings"]: o.append(f'<polyline points="{P(*a)} {P(*b)}" stroke="#e6b422" stroke-width="3"/>')
+            o.append(f'<polygon points="{" ".join(P(*p) for p in [(-4.6, -21.1), (4.6, -21.1), (3.8, -23.6), (2.3, -25.6), (-2.3, -25.6), (-3.8, -23.6)])}" fill="#bcd3da"/>')
         for n, (a, b, x, z, hole) in LADDERS.items():
             q = hole or (x - .5, x + .5, z - .3, z + .2); o.append(f'<polygon points="{" ".join(P(*p) for p in box(*q))}" fill="#ffd75e" stroke="#7a5a00"/>')
         if deck == "main": o.append(f'<polygon points="{" ".join(P(*p) for p in box(LIFT["x0"], LIFT["x1"], LIFT["z0"], LIFT["z1"]))}" fill="#cfc4ff" stroke="#d79a12" stroke-width="3"/>')
@@ -296,11 +329,11 @@ def svg():
 def main():
     bad = check()
     for b in bad: print("WRONG:", b)
-    data = dict(lean=dict(crew_deck_above=LEAN_ABOVE, engine_room_below=LEAN_BELOW), units="meters, x port negative, z bow negative, y up; outlines run along the middle of 0.3 m walls", floors=FLOOR, ceilings=CEIL, tall=TALL,
+    data = dict(lean=dict(crew_deck_above=LEAN_ABOVE, above=LEAN_FROM, engine_room_below=LEAN_BELOW), units="meters, x port negative, z bow negative, y up; outlines run along the middle of 0.3 m walls", floors=FLOOR, ceilings=CEIL, tall=TALL,
         rooms={n: dict(deck=d, title=t, outline=o) for n, (d, t, o, _) in ROOMS.items()}, doors=[dict(zip(("from", "to", "x", "z", "width", "height", "closes"), (*d, closes(d)))) for d in DOORS],
         ladders={n: dict(zip(("from", "to", "x", "z", "opening"), l)) for n, l in LADDERS.items()}, lift=LIFT, blister=BLISTER, railing=RAILING,
         slopes=[dict(zip(("room", "wall", "from", "to", "cut", "mitre_from", "mitre_to"), s)) for s in SLOPES],
-        bridge_ceiling=dict(slopes_from_z=BRIDGE_SLOPE[0], fore_z=BRIDGE_SLOPE[1], fore_y=BRIDGE_SLOPE[2]),
+        nose=NOSE, catwalks=catwalks(),
         terminals=[dict(room=k.strip(), x=x, z=z) for k, (x, z) in TERMINALS.items()], starts=STARTS, hull=HULL)
     doc = os.path.join(HERE, "..", "..", "SHIP_V2.md"); text = open(doc, encoding="utf-8").read(); a, b = "<!-- layout:start -->", "<!-- layout:end -->"
     layout = json.dumps(data, indent=1) + "\n"

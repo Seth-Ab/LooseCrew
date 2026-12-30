@@ -47,8 +47,8 @@ Coordinates are the game's, in meters: x port is negative, z bow is negative, y 
 
 The outer walls aren't straight all the way, because the hull is round:
 
-- On the crew deck, outer walls lean in from y 6.1, by 0.9 m at the ceiling. In a cabin that's a sloped ceiling over the bunk. In the engine room they go on up to its higher ceiling, 1.7 m in.
-- In the engine room the side walls lean in below y 1.4, so its floor is 1.4 m narrower on each side. From z 20.55 they also close in toward the stern, by 0.25 m.
+- On the crew deck, outer walls lean in from y 6.1, by 0.9 m at the ceiling. In a cabin that's a sloped ceiling over the bunk. On the bridge they start at y 5.5, and in the engine room at y 5.2, up to its higher ceiling, 2.6 m in.
+- In the engine room the side walls lean in below y 1.4, so its floor is 1.4 m narrower on each side. From z 20.2 they also close in toward the stern, by 1.2 m, so its aft corners are cut off.
 
 ## Bigger after the first walk
 
@@ -100,13 +100,13 @@ On a second walk alone, on the bigger ship (2026-12-29), the size was right. One
 | Air store (`air`) | x -9.1 to -5.65, z 2.75 to 6.65 | 3.15 × 3.60 | Air tanks. |
 | Filter store (`filters`) | x -9.1 to -5.65, z 6.65 to 10.55 | 3.15 × 3.60 | Recycler cartridges. |
 | Gas hose store (`gas`) | x 5.65 to 9.1, z 2.75 to 10.55 | 3.15 × 7.50 | Hoses and spare gas cells. |
-| Engine room (`engine`) | (-6.95, 12.75) · (-6.95, 20.55) · (-6.7, 24.35) · (6.7, 24.35) · (6.95, 20.55) · (6.95, 12.75) | 13.60 × 11.30 at most | Two decks tall. Gas column at z 17.6, four drive bays in the stern wall. Its aft corners come in a little, where the hull closes in. |
+| Engine room (`engine`) | (-6.95, 12.75) · (-6.95, 20.2) · (-5.75, 24.35) · (5.75, 24.35) · (6.95, 20.2) · (6.95, 12.75) | 13.60 × 11.30 at most | Two decks tall. Gas column at z 17.6, four drive bays in the stern wall, catwalks round the column and along the sides. Its aft corners are cut off. |
 
 ### Crew deck
 
 | Room | Outline (x, z) | Clear size | Notes |
 | --- | --- | --- | --- |
-| Bridge (`bridge`) | (-2.75, -23.8) · (-3.75, -22.1) · (-4.85, -20) · (-5.75, -17.9) · (-6.55, -16.1) · (6.55, -16.1) · (5.75, -17.9) · (4.85, -20) · (3.75, -22.1) · (2.75, -23.8) | 12.80 × 7.40 at most | Glass nose. The ceiling slopes from y 7 at z -19.6 to y 5.6 at the fore end, over the desk. |
+| Bridge (`bridge`) | (-2.45, -25.75) · (-3.95, -23.6) · (-4.75, -21.1) · (-4.85, -20) · (-5.75, -17.9) · (-6.55, -16.1) · (6.55, -16.1) · (5.75, -17.9) · (4.85, -20) · (4.75, -21.1) · (3.95, -23.6) · (2.45, -25.75) | 12.80 × 9.35 at most | Fore of z -21.1 are the pilots' pit and the glass nose over it, see below. |
 | Mess and rec hall (`mess`) | (-6.55, -16.1) · (-7.8, -13.8) · (-8.8, -11.6) · (-9.5, -9.25) · (9.5, -9.25) · (8.8, -11.6) · (7.8, -13.8) · (6.55, -16.1) | 18.70 × 6.55 at most | Table and galley to port, couches and arcade machines to starboard. |
 | Landing (`landing`) | x -5.65 to 5.65, z -9.25 to -6.85 | 11.00 × 2.10 | Part of the loop. |
 | Pantry (`pantry`) | x -9.6 to -5.65, z -9.25 to -6.85 | 3.65 × 2.10 | The food store. Opens into the mess, behind the galley. |
@@ -185,6 +185,16 @@ The middle of the opening on the wall's line, and its clear size. The 3 m high o
 | Hold | Hold | Crew deck aft passage | 3.1, 10.35 | None: it ends at a gap in the railing |
 | Stern | Engine room | Observation deck | -6.65, 13.6 | x -6.8 to -5.6, z 13 to 14.2 |
 
+### The bridge's nose
+
+The pit's floor is at y 2.9, from z -21.1 to the fore end, with steps down in the middle to z -21.95. Half of the glass, from the inside, as (x, y):
+
+| z | From the sill up |
+| --- | --- |
+| -21.1 | (4.6, 3.75) · (4.6, 5.5) · (3.1, 7) |
+| -23.6 | (3.8, 3.75) · (3.75, 5.3) · (2.4, 6.45) |
+| -25.6 | (2.3, 3.75) · (2.15, 4.75) · (1.2, 5.45) |
+
 ### Terminals and start points
 
 | Terminal | x, z |
@@ -195,7 +205,7 @@ The middle of the opening on the wall's line, and its clear size. The 3 m high o
 | Starboard passage | 5.35, 7.6 |
 | Aft passage | 1.9, 12.4 |
 | Engine room | -1.9, 13.1 |
-| Engine room | -5.7, 20.7 |
+| Engine room | -5.86, 19.45 |
 | Bridge | 3, -16.45 |
 | Landing | 0, -8.9 |
 | Crew deck aft passage | 0, 12.4 |
@@ -208,7 +218,7 @@ Start points, in the mess: (-0.7, -13.9), (0.7, -13.9), (-0.7, -12.7), (0.7, -12
 
 - **The hold** is open to the galleries, the landing and the aft passage above it, over its whole length. A railing 1 m high goes all the way round at the edge of the crew deck, with one gap for the hold's ladder, x 1.8 to 3.65 at z 10.55. The ladder is at x 3.1, and the gap is wider than it, because its uprights fill the middle: people get on from beside it.
 - **The cargo lift's place** is in the hold's aft half: x −1.6 to 1.6, z 5.8 to 9, flush with the floor. The lift itself is #233, and the gravity stabilizer gets a room of its own (#232).
-- **The engine room** is open to the observation deck, which ends in a railing at z 15.15, 1 m clear of the gas column. [Why there](#a-smaller-observation-deck).
+- **The engine room** is open to the observation deck, which ends at z 15.15. [Why there](#a-smaller-observation-deck). In the middle, catwalks go on from it, level with it: an eight-sided ring round the gas column and a platform along each side wall. Railings go along every edge.
 - **The openings for the fore and stern ladders** have the same railing on their inboard side, the one people walk past. The other sides stay open to get on and off.
 - **Getting off the fore and stern ladders:** the wall goes on above them, so at the top people turn away from it and climb onto the deck beside the opening.
 - **The stern ladder** starts 1.2 m above the floor, because the wall behind it leans in below that. It's in reach from the floor.
@@ -223,7 +233,7 @@ Placeholders, and how the gray box has them, as plain blocks in no color that me
 
 | Room | Blocks |
 | --- | --- |
-| Bridge | Finished: [the bridge](#the-bridge). Desk across the nose, its middle at z −22.3. Two seats at (±1.05, −20.8). Dead projector in the middle at (0, −19.6). A second desk to starboard against the starboard wall at (4.83, −18.75). Contract terminal on the starboard wall |
+| Bridge | Finished: [the bridge](#the-bridge). In the pit, y 2.9: the desk, its middle at z −24, and two seats at (±1.2, −22.26). Up in the room: the star projector at (−2.95, −20.2) and a second desk at (3, −20.45). Contract terminal on the starboard wall |
 | Mess | Finished: [the mess hall](#the-mess-hall). Table 4 × 1 with benches, middle at (−3.8, −12.9). Galley counter along the port wall. Couches with backs and a low table round (4.4, −12.9), two arcade machines and a jukebox by the aft wall. A fridge, a bookcase, a cupboard and a plant fill the corners. The middle, x −1.2 to 1.2, stays clear |
 | Cabin | Bunk 2 × 0.9 along the outer wall under the window, a locker beside the doorway, 0.4 m from it so that a rail fits between, one wall empty |
 | Workshop | Finished: [the workshop](#the-workshop). Bench 3.6 × 1.3 at (0, −10.4). Shelves on the fore wall, both sides of the doorway, with their tops at 0.9 m. Counter with pump and tap in the aft port corner |
@@ -238,10 +248,10 @@ Aboard since #220, in the looks they have on today's ship. Both ships use the sa
 
 | What | Where |
 | --- | --- |
-| Console, star chart and lever | The desk across the nose, in its own worn look (`v2_bridge_console.tscn`). The star chart is on its port wing: at the pedestal in the middle the seats are in the way of its wheels |
+| Console, star chart and lever | The desk across the nose, in its own worn look (`v2_bridge_console.tscn`). The star chart is on its port wing, and its map also floats, bigger, over the projector |
 | Code book | On its hook on the bridge's port wall, behind whoever stands at the chart |
 | Contract terminal | Bridge, starboard wall, aft |
-| Windows | Today's stars and planet as one picture across the bridge's five panes. The mess hall's four side windows have the same stars, drifting aft on the way, and never the planet |
+| Windows | Today's stars and planet as one picture across all the panes of the bridge's nose. The mess hall's four side windows have the same stars, drifting aft on the way, and never the planet |
 | Gas tanks | Up to three glass tubes in the gas column, behind its cage. The gas stands as high as the ship has gas |
 | Hose rack | Free on the floor aft of the column, at z 20.6. Each hose's 9 m reach every port from there. It has a rail of its own on top |
 | Thruster bays | In the stern wall. The ports and levers of the upper two are down where people reach them, in the middle |
@@ -260,7 +270,7 @@ Built by [`v2_rails.gd`](../scripts/ship/v2/v2_rails.gd) from the layout and the
 
 - **Passages and galleries:** one along the inner wall or on top of the railing, broken at each doorway, and one overhead round the whole loop, 2.75 m over the floor on both decks. On the main deck that's 0.25 m under the ceiling, on the crew deck 0.75 m. Above the galleries it runs over the middle of the walkway. On the landing it runs between the railing at the fore ladder's opening and the one along the hold, so that someone hanging from it gets past both with their feet.
 - **Hold:** an upright from floor to ceiling in each corner but the one with the ladder, which does the same up to the crew deck. A rail over the ladder would be in the way of whoever comes up it without gravity. And two along the ceiling at x ±3.1. From anywhere in the hold there's something to reach with a push or a thruster pulse. The grappling hook's 15 m line is shorter than the hold now: from the workshop's doorway it gets to the galleries' railings beside the cargo lift's place, not to the far wall.
-- **Bridge, mess, workshop and engine room:** one along each long wall. In the engine room also two rings round the gas column, one at the height of each deck: 1 m over the floor, and 1.5 m over the observation deck. Hold A or D to go round it.
+- **Bridge, mess, workshop and engine room:** one along each long wall. On the bridge also one overhead across the pit, under the switch panel, and those of the desk. In the engine room also two rings round the gas column, one at the height of each deck: 1 m over the floor, and 1.5 m over the observation deck. Hold A or D to go round it.
 - **Cabins, stores, closets and gun rooms:** one upright beside the doorway.
 - **Four doorways on the way through the ship** have an upright on both sides, because nothing else is near enough to hold: from the bridge to the mess, from the hold to the workshop and to the aft passage, and the middle one from the engine room.
 - **Ladders:** a hand that reaches between the rungs without gravity holds the ladder, not the wall behind it.
@@ -387,15 +397,17 @@ The workshop (`workshop.gd`, 4D, #224) is on the shortest way from the bow to th
 
 The bridge (`bridge_deck.gd`, #221), after [`v2_cockpit.jpg`](./design/jerry-rig-v2/img/v2_cockpit.jpg).
 
-- **The nose** has eight-sided frames as thick as the wall round the five panes, with struts across the glass, posts up every corner and two ribs that run up over the sloped ceiling.
-- **Over the pilots** hang a switch panel and a lamp to each side, with bundles of cable along the corners and somebody's charm on a cord.
+- **Two levels** (owner, 2026-12-30: the first shape was too flat, and the picture's has more levels, more angles and much bigger windows). The room's floor goes up to a heavy eight-sided frame at z −21.1. Fore of it four steps lead down into the pilots' pit, 0.6 m lower, so whoever stands behind sees out over the pilots' heads. For people the steps are a ramp. The [numbers](#the-bridges-nose) are in the layout.
+- **The nose** is flat panes from hip height up to over the pilots' heads, with struts along every edge. `V2Room` builds it from the layout, and the picture outside (`v2_window.gd`) is drawn on the same panes.
+- **The walls** are upright to y 5.5 and lean in from there, with big sheets, a band along the bend and a long lamp on each side.
+- **Over the pilots** hang a switch panel and a rail to hold, with bundles of cable down the frame's corners and somebody's charm on a cord.
 - **The desk, its wings and the contract terminal** are the ship's own, with the same screens, controls and shapes as on today's ship, drawn by scripts of their own (`v2_console.gd`, `v2_desk_wing.gd`, `v2_flight_lever.gd`, `v2_docket_clip.gd`, `v2_contract_terminal.gd`). Today's ship looks as before.
 - **Two padded seats,** one of them mended with tape. Nobody can sit yet.
-- **In the middle** stands a star projector that hasn't lit for years. The picture has the chart over it: the chart stays on the port wing, because the seats are between the pedestal and whoever stands where its wheels would be in reach.
-- **To starboard,** against the wall under a board of notes, is a second desk with two screens, which only look, and a mug. It's new and solid. It stood out in the room first, where it was in the way of whoever floated aft along that side.
+- **To port,** by the edge of the pit, stands a star projector. Its map is a big copy of the star chart's own, live on every peer, for everybody in the room. The wheels and the words stay on the desk's port wing.
+- **To starboard** is a second desk with two screens, which only look, and a mug.
 - **Aft** are the door to the mess, a maintenance terminal and, to port, a locked rack of breakers.
 
-`tools/ship_shots.sh --world=jerry_rig_v2 --views=bridge,bridge-desk,bridge-aft` shows it. A view takes 1.15 to 1.70 ms to draw at 1600×900 on the Windows PC.
+`tools/ship_shots.sh --world=jerry_rig_v2 --views=bridge,bridge-pilot,bridge-map,bridge-desk,bridge-aft` shows it. A view takes 1.0 to 1.6 ms to draw at 1600×900 on the Windows PC.
 
 ## The mess hall
 
@@ -440,11 +452,14 @@ The engine room and the observation deck (`engine_room_v2.gd`, `observation_v2.g
 
 - **Walls:** leaning at the foot and the top, with big panels in the upright part, a different one in each bay, and heavy frames up into the beams over the ceiling. The foot is flat and set back, because the rails run close in front of it.
 - **The gas column:** a heavy foot, a tapered cap and a cage of bars round three fuel cells. A missing cell is an empty cradle. Its gas swirls in broad waves with no noise in them (`gas_glow.gdshader`), so it can't flicker. It's 1.2 m in radius, so that the upper drives show past it from the observation deck.
+- **Catwalks:** open gratings go on from the observation deck round the gas column, 1.3 m wide, with an arm to a platform along each side wall. To starboard on its platform is a station with two screens, to port are lockers. Both only look. All edges have railings.
+- **The stern wall** has depth: each drive sits in a thick eight-sided housing, with a trunk as wide as a person is tall between them, from floor to ceiling, and thick pipes from it to the drives. The aft corners are cut off. Housings, trunk, posts and pipes are solid.
+- **Name plates on round things** are bent round them (`SoftParts.curved_plate()`), like the ones at the foot of the column.
 - **Drive bays** (`engine_bay_v2.gd`): round drives with a fan behind a bolted ring, hoops and pipes. The core glows in the kind's color while it runs. An empty bay has a striped lid with its number. What's solid, the ports and the levers are where the current ship's are.
 - **Recycler and hose rack:** new looks (`oxygen_recycler_v2.tscn`, `hose_rack_v2.gd`) round the same collision, socket, lamp and reels.
 - **Workbench:** in the fore corner to starboard, with a tool board over it.
 
-`tools/ship_shots.sh --world=jerry_rig_v2 --views=engine,engine-stern,observation` shows it. A view takes 2.0 to 2.1 ms to draw at 1600×900 on the Windows PC.
+`tools/ship_shots.sh --world=jerry_rig_v2 --views=engine,engine-stern,engine-deck,engine-walk,engine-station,observation` shows it. A view takes 1.9 to 2.2 ms to draw at 1600×900 on the Windows PC.
 
 ## Where this differs from the pictures
 
@@ -453,6 +468,7 @@ The pictures were drawn by eye. Measured against each other and the hull, some t
 | What | Change | Why |
 | --- | --- | --- |
 | Engine room | 1 m shorter and 1 m lower, floor narrower | Its stern corners and its ceiling reached out of the hull |
+| The hull's nose | Fore of z −21.1, everything over y 3.75 is glass in flat panes instead of a band of windows, over a low chin, with a heavy frame where the hull goes on. Not built yet: the ship has no outside until stage 5 | The bridge's bigger windows and lower pit (owner, 2026-12-30) |
 | Suit room and airlock | One room across the bow, as wide as two in the picture | The airlock on its own was cramped, and suiting up and bringing things in belong together (owner, 2026-12-29) |
 | Parts and tool stores, shell lockers | Outer walls follow the hull | They reached out of it |
 | Pit | None: a cargo lift's place instead, flush with the floor | The owner wants a big way in for cargo there (2026-12-29), and the stabilizer gets a room of its own |

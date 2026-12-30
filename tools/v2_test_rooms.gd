@@ -18,7 +18,7 @@ const DIRECTIONS := 500
 const HALF_WALL := 0.15
 const DRESSED := 0.12  # How far a finished room's dressing may reach into a player.
 const SOFT := 0.65  # How far strings of lamps may hang under a ceiling of 3.5 m.
-const COLUMN_ROOM := 1.0  # Between the gas column and the observation deck's railing.
+const COLUMN_ROOM := 1.0  # Between the gas column and the railing of the catwalk round it.
 
 var _layout: Script = load("res://scripts/ship/v2/v2_layout.gd")
 var _failures := 0
@@ -26,6 +26,7 @@ var _ship: Node3D
 var _space: PhysicsDirectSpaceState3D
 var _rails: Array[Node] = []
 var _rail_rids: Array[RID] = []
+var _nose_panes: Array = []
 var _room_name := &""  # Whose gaps _check_gaps() looks for.
 
 
@@ -56,6 +57,7 @@ func _run() -> void:
 		_check_doorways()
 		_check_sizes()
 		_check_slopes()
+		_check_nose()
 		_check_railings()
 		_check_rails()
 		_check_blocks()
@@ -160,7 +162,10 @@ func _check_sizes() -> void:
 		var middle := Vector2.ZERO
 		for point in outline:
 			middle += point / outline.size()
+		var node: Node3D = _ship.get_node("Rooms").get_children().filter(func(one: Node) -> bool: return one.room == room)[0]
 		for i in outline.size():
+			if node._is_nose(i):
+				continue  # _check_nose() measures it.
 			var a := outline[i]
 			var b := outline[(i + 1) % outline.size()]
 			var into: Vector2 = _layout.inward(a.direction_to(b))
@@ -175,6 +180,8 @@ func _check_sizes() -> void:
 							or not _is_in_air(Vector3(from.x, floor_y + y, from.y), room, skip) \
 							or _is_on_slope(room, Vector3(from.x, floor_y + y, from.y), into):
 						continue
+					if room == _layout.data.nose.room and at.y < _layout.data.nose.z + 0.2:
+						continue  # Behind the frame that the nose starts from.
 					var hit := _ray(Vector3(from.x, floor_y + y, from.y), Vector3(-into.x, 0, -into.y), 3.0, skip)
 					measured += 1
 					if hit.is_empty():
@@ -182,8 +189,8 @@ func _check_sizes() -> void:
 					else:
 						var got: float = hit.position.distance_to(Vector3(from.x, floor_y + y, from.y))
 						_check(absf(got - 0.3) < TOLERANCE, "%s's wall at %s is %.3f m off, %.1f m up" % [room, at, 0.3 - got, y])
+		floor_y = _layout.floor_at(room, middle)
 		var from := Vector3(middle.x, floor_y + 1.0, middle.y)
-		var node: Node3D = _ship.get_node("Rooms").get_children().filter(func(one: Node) -> bool: return one.room == room)[0]
 		while node.off_slopes(Vector3(from.x, _layout.top_y(room) - 0.02, from.z)) < INF:  # Away from the wall.
 			from -= Vector3(signf(from.x) * 0.1, 0, 0) if absf(from.x) > 1.0 else Vector3(0, 0, 0.1)
 		var up := _ray(from, Vector3.UP, 20.0, skip)
@@ -193,6 +200,41 @@ func _check_sizes() -> void:
 		_check(not down.is_empty() and absf(down.position.y - floor_y) < TOLERANCE, "%s's floor isn't at %.2f" % [room, floor_y])
 	_check(measured > 1500, "only %d places on the walls were measured" % measured)
 	print("  %d places on the walls measured" % measured)
+
+
+## The bridge's nose: every pane where the layout has it, a level pit, and steps down to it.
+func _check_nose() -> void:
+	var nose: Dictionary = _layout.data.nose
+	var bridge: Node3D = _ship.get_node("Rooms/Bridge")
+	var skip := _furniture_rids()
+	for pane: Array in bridge.nose_panes():
+		var middle := Vector3.ZERO
+		for corner: Vector3 in pane[0]:
+			middle += corner / pane[0].size()
+		for corner: Vector3 in pane[0]:
+			var at := middle.lerp(corner, 0.5)
+			var hit := _ray(at + pane[1] * 0.3, -pane[1], 1.0, skip)
+			_check(not hit.is_empty() and absf(hit.position.distance_to(at) - 0.0) < TOLERANCE, "there's no glass at %s" % at.snappedf(0.01))
+	for z: float in [nose.z - 0.1, -22.5, nose.rings[1].z + 0.05, nose.rings[1].z - 0.05, -24.0, nose.rings[-1].z + 0.1]:
+		for x: float in [-2.0, -1.0, 1.0, 2.0]:
+			var down := _reach(Vector3(x, nose.pit + 1.0, z), Vector3.DOWN, skip)
+			_check(absf(down - 1.0) < TOLERANCE, "the pit isn't level at %.1f, %.1f" % [x, z])
+	for t: float in [0.1, 0.5, 0.9]:
+		var z := lerpf(nose.z, nose.steps.z, t)
+		var want: float = _layout.floor_at("bridge", Vector2(0, z))
+		_check(absf(_reach(Vector3(0, 4.4, z), Vector3.DOWN, skip) - (4.4 - want)) < TOLERANCE, "the steps to the pit aren't at y %.2f at z %.2f" % [want, z])
+	print("  %d panes of the nose, and the pit under them" % bridge.nose_panes().size())
+
+
+## Whether a place is in front of all the panes of the nose, or not in it at all.
+func _is_behind_glass(at: Vector3, off := 0.0) -> bool:
+	return at.z >= _layout.data.nose.z or _panes().all(func(pane: Array) -> bool: return (at - pane[0][0]).dot(pane[1]) > off)
+
+
+func _panes() -> Array:
+	if _nose_panes.is_empty():
+		_nose_panes = _ship.get_node("Rooms/Bridge").nose_panes()
+	return _nose_panes
 
 
 ## Whether a slope is between a place in the room and the wall behind it.
@@ -264,22 +306,29 @@ func _check_railings() -> void:
 		checked += _check_railing(Vector2(x, hold.position.y - 0.45), Vector2(0, 1), height)
 		if x < gap.x0 - RADIUS or x > gap.x1 + RADIUS:
 			checked += _check_railing(Vector2(x, gap.z + 0.45), Vector2(0, -1), height)
-	for x in _steps(deck.position.x + 0.45, deck.end.x - 0.45, 0.3):
-		checked += _check_railing(Vector2(x, deck.end.y - 0.45), Vector2(0, 1), height)
+	# Round the observation deck and its catwalks, from whichever side people stand on.
+	for ends: PackedVector3Array in _ship.get_node("Rooms/Observation").railings:
+		var along := Vector2(ends[1].x - ends[0].x, ends[1].z - ends[0].z).normalized()
+		for part: float in [0.25, 0.5, 0.75]:
+			var on := ends[0].lerp(ends[1], part)
+			for side: Vector2 in [along.orthogonal(), -along.orthogonal()]:
+				var from := Vector2(on.x, on.z) - side * 0.45
+				if (_layout.on_catwalk(from) or deck.has_point(from)) and _fits(Vector3(from.x, 3.5, from.y)):
+					checked += _check_railing(from, side, height)
 	for guard: Dictionary in _layout.data.railing.guards:
 		checked += _check_railing(Vector2(guard.x + 0.5, (guard.z0 + guard.z1) / 2.0), Vector2(-1, 0), height)
 	print("  %d places along the railings" % checked)
-	_check_column(deck.end.y)
+	_check_column()
 	_check(_fits(Vector3(gap.x0 + 0.95 * 0.5, 3.5, gap.z)), "nobody gets past the hold's ladder at the gap in the railing")
 
 
-## The gas column stands free: people get between it and the observation deck's railing.
-func _check_column(edge: float) -> void:
+## The gas column stands free: people get between it and the railing of the catwalk round it.
+func _check_column() -> void:
 	var column: Node3D = _ship.get_node("Rooms/Engine/GasColumn")
 	var least := INF
 	for x: float in _steps(-0.6, 0.6, 0.02):  # The railing's posts are thicker than its bars.
 		for y: float in _steps(0.05, 0.95, 0.05):
-			var from := Vector3(column.position.x + x, 3.5 + y, (edge + column.position.z - column.size.z / 2.0) / 2.0)
+			var from := Vector3(column.position.x + x, 3.5 + y, column.position.z + column.size.z / 2.0 + 0.8)
 			least = minf(least, _reach(from, Vector3.FORWARD) + _reach(from, Vector3.BACK))
 	_check(least >= COLUMN_ROOM, "only %.2f m between the gas column and the railing" % least)
 	print("  %.2f m between the gas column and the railing" % least)
@@ -411,12 +460,13 @@ func _check_dressing() -> void:
 			if mesh.name in ["Shell", "Rails", "Railings", "Projection"] or mesh.get_parent() is GrayBlock or not mesh.visible or _works(mesh, room):
 				continue
 			if mesh.name == "Strings":  # Soft, so they may hang lower than the rest, but not into anybody's way.
-				var under: float = _layout.top_y(room.room) - (mesh.global_transform * mesh.get_aabb()).position.y
+				var hung: AABB = mesh.global_transform * mesh.get_aabb()
+				var under: float = _layout.ceiling_y(room.room, hung.get_center().z) - hung.position.y
 				_check(under < SOFT, "%s's strings hang %.2f m under the ceiling" % [room.name, under])
 				continue
 			if mesh.name == "Hoses":  # Soft, and they lie on the deck: they're the ship's gas, drawn.
 				continue
-			for vertex in mesh.mesh.get_faces():
+			for vertex in mesh.mesh.get_faces() if mesh.mesh else PackedVector3Array():
 				faces.append(mesh.global_transform * vertex)
 		var tight := TriangleMesh.new()
 		_check(tight.create_from_faces(faces), "%s's dressing has no faces" % room.name)
@@ -447,11 +497,18 @@ func _check_reach(room: Node3D, faces: PackedVector3Array) -> void:
 	# What a working part builds round itself is as solid as a block: the drive bays and the rack.
 	var solids := room.find_children("*", "CollisionShape3D", true, false).filter(func(shape: CollisionShape3D) -> bool:
 		return shape.get_parent().name == "Solids" and shape.get_parent().get_parent().get_parent().get_parent() == room.get_node_or_null("Engines"))
+	# Nor does anybody get into the frame round the nose, or its steps.
+	var ball := PhysicsShapeQueryParameters3D.new()
+	ball.shape = SphereShape3D.new()
+	ball.shape.radius = 0.012
+	ball.collision_mask = 1
+	var in_nose := false
 	var seen := {}
 	for at in faces:
 		if seen.has(at.snappedf(0.001)):
 			continue
 		seen[at.snappedf(0.001)] = true
+		low = _layout.floor_at(room.room, Vector2(at.x, at.z))
 		if at.y <= low + 0.03 or at.y >= high or not Geometry2D.is_point_in_polygon(Vector2(at.x, at.z), _inner_outline(room)):
 			continue
 		if blocks.any(func(block: GrayBlock) -> bool:
@@ -468,8 +525,18 @@ func _check_reach(room: Node3D, faces: PackedVector3Array) -> void:
 		var off := INF
 		for wall: int in room.wall_count():
 			var on: Vector2 = room.to_wall(wall, Vector2(at.x, at.z), at.y)
-			if on.x > -0.01 and on.x < room.wall_length(wall) + 0.01:
+			if on.x > -0.25 and on.x < room.wall_length(wall) + 0.25:  # Also round a bend, where two lean apart.
 				off = minf(off, on.y)
+		in_nose = room.room == _layout.data.nose.room and at.z < _layout.data.nose.z + 0.2
+		if in_nose:
+			ball.transform.origin = at
+			ball.shape.radius = 0.03 if absf(at.x) < 0.72 else 0.012
+			if not _space.intersect_shape(ball, 1).is_empty():
+				continue
+			if at.z < _layout.data.nose.z:  # The panes are its walls and ceiling.
+				off = _layout.data.nose.z - at.z if at.y < _layout.floor_y(room.room) and absf(at.x) > 0.7 else INF  # The pit's aft wall.
+				for pane: Array in _panes():
+					off = minf(off, (at - pane[0][0]).dot(pane[1]))
 		var corner := Vector2(maxf(0.0, RADIUS - off), maxf(0.0, RADIUS - minf(at.y - low, high - at.y)))
 		var deep := minf(RADIUS - corner.length(), room.off_slopes(at))
 		_check(deep < DRESSED + 0.001, "%s's dressing is %.3f m into a player at %s" % [room.name, deep, at.snappedf(0.01)])
@@ -523,20 +590,27 @@ func _check_holes(room: Node3D, tight: TriangleMesh) -> void:
 	while looks < 60000:
 		var flat := Vector2(random.randf_range(box.position.x, box.end.x), random.randf_range(box.position.y, box.end.y))
 		var eye := Vector3(flat.x, _layout.floor_y(room.room) + random.randf_range(0.3, 2.6), flat.y)
-		# Nobody looks from over the bridge's sloped ceiling.
-		if not Geometry2D.is_point_in_polygon(flat, inner) or _is_blocked(eye) or eye.y > _layout.ceiling_y(room.room, flat.y):
+		eye.y += _layout.floor_at(room.room, flat) - _layout.floor_y(room.room)
+		if not _is_behind_glass(eye, 0.15) or not Geometry2D.is_point_in_polygon(flat, inner) or _is_blocked(eye) or eye.y > _layout.ceiling_y(room.room, flat.y):
 			looks += 1
 			continue
 		for i in 50:
 			looks += 1
 			var way := Vector3(random.randfn(), random.randfn(), random.randfn()).normalized()
 			var hit := _ray(eye, way, 50.0, skip)
-			if hit.is_empty() or not room.is_ancestor_of(hit.collider) or _is_railing(room, hit.position):
+			if hit.is_empty() or not room.is_ancestor_of(hit.collider) or _is_railing(room, hit.position) or _is_grating(hit.position):
 				continue
 			var seen := tight.intersect_ray(eye, way)
 			if not _check(not seen.is_empty() and (hit.position - seen.position).dot(hit.normal) < 0.12,
 					"there's a hole in %s's dressing at %s, seen from %s" % [room.name, hit.position.snappedf(0.01), eye.snappedf(0.01)]):
 				return
+
+
+## The catwalks are gratings, and one sees through them.
+func _is_grating(at: Vector3) -> bool:
+	return at.y > 3.29 and at.y < 3.51 and _layout.data.catwalks.floors.any(func(corners: Array) -> bool:
+		var flat := PackedVector2Array(corners.map(func(corner: Array) -> Vector2: return Vector2(corner[0], corner[1])))
+		return not Geometry2D.offset_polygon(flat, 0.02).filter(func(grown: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(Vector2(at.x, at.z), grown)).is_empty())
 
 
 ## Railings are thinner than what's solid, and what's between their bars is in sight.
@@ -750,8 +824,8 @@ func _check_gaps() -> void:
 			var floor_y: float = _layout.floor_y(room)
 			for y: float in [0.25, 1.6, 2.75, 5.0]:
 				var from := Vector3(place.x, floor_y + y, place.y)
-				if not _is_in_air(from, room):
-					continue
+				if not _is_in_air(from, room) or range(node.wall_count()).any(func(wall: int) -> bool: return node.to_wall(wall, place, from.y).y < 0.0):
+					continue  # Or it's behind a wall that leans in.
 				# Turned a bit from place to place, so that no direction is looked in twice.
 				var turn := Basis.from_euler(Vector3(place.x + y, place.y, y))
 				for way in ways:
@@ -791,7 +865,7 @@ func _check_floor_and_ceiling(room: String, outline: PackedVector2Array) -> int:
 
 
 func _is_in_air(at: Vector3, room: String, skip: Array[RID] = []) -> bool:
-	if at.y > _layout.ceiling_y(room, at.z) - 0.05:
+	if at.y > _layout.ceiling_y(room, at.z) - 0.05 or room == "bridge" and not _is_behind_glass(at):
 		return false
 	var query := PhysicsPointQueryParameters3D.new()
 	query.position = at
@@ -831,7 +905,7 @@ func _is_in_rooms(at: Vector3) -> bool:
 		return false
 	var flat := Vector2(at.x, at.z)
 	for room: String in _layout.rooms():
-		if at.y > _layout.floor_y(room) - 0.52 and at.y < _layout.ceiling_y(room, at.z) + 0.02 and Geometry2D.is_point_in_polygon(flat, _layout.outline(room)):
+		if at.y > _layout.floor_at(room, flat) - 0.52 and at.y < _layout.ceiling_y(room, at.z) + 0.02 and Geometry2D.is_point_in_polygon(flat, _layout.outline(room)):
 			return true
 	return false
 

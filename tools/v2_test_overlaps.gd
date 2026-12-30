@@ -454,7 +454,10 @@ func _find_overlaps(tris: Array[Tri], static_occ: OccCache, leaf_occ: OccCache, 
 						reported[group_key].area += res.area
 						reported[group_key].pairs += 1
 						continue
-					if not _is_visible(res.samples, ta.n, static_occ, leaf_occ):
+					# In a wall, that is. A finished room's own isn't drawn, and plates on a slope may
+					# sit just behind its face, but what's one color there doesn't flicker.
+					var harmless: bool = ta.color == tb.color or res.dist > 0.0018 or ta.mesh_name.ends_with("Shell")
+					if not _is_visible(res.samples, ta.n, static_occ, leaf_occ, not harmless):
 						continue
 					reported[group_key] = {
 						"ma": ma, "mb": mb, "area": res.area, "dist": res.dist,
@@ -553,7 +556,7 @@ static func _clip_convex(subject: PackedVector2Array, clip: PackedVector2Array) 
 	return out
 
 
-func _is_visible(samples: Array[Vector3], n: Vector3, static_occ: OccCache, leaf_occ: OccCache) -> bool:
+func _is_visible(samples: Array[Vector3], n: Vector3, static_occ: OccCache, leaf_occ: OccCache, in_walls: bool) -> bool:
 	var s_mesh := static_occ.get_mesh()
 	var l_mesh := leaf_occ.get_mesh()
 	var u := (Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).cross(n).normalized()
@@ -567,7 +570,7 @@ func _is_visible(samples: Array[Vector3], n: Vector3, static_occ: OccCache, leaf
 	]
 	for q in samples:
 		var target := q + n * 0.004
-		if _is_in_shell(target):
+		if not in_walls and _is_in_shell(target):
 			continue
 		for d in dirs:
 			for dist: float in [0.18, 0.55]:
