@@ -305,7 +305,7 @@ The port passage on the main deck, its breaker closet and its maintenance termin
 - **Light:** five warm lamps along the ceiling, and two that are dead. The terminal glows amber and the closet is a cold green. The haze is thinner than in the kit's preview, because this passage is 25 m long.
 - **In an alarm** the lamps go dim and red ones come on, as soon as any system in the `ship_systems` group is down. `tools/ship_shots.sh --world=jerry_rig_v2 --light=alarm` puts one there for a picture.
 - **The terminal and the breakers are only looks** until stage 5, and look it: a shutter over the keys says KEYS LOCKED, and the breakers are behind grilles with a padlock.
-- **The hold's name is on its door too,** because that doorway is so high that the sign over it is up behind the ceiling rail.
+- **The hold's name is on its door too,** on a steel plate, because that doorway is so high that the sign over it is up behind the ceiling rail.
 
 **How long a view takes to draw,** at 1600×900, from `tools/ship_shots.sh --world=jerry_rig_v2 --perf`. A frame at 60 fps has 16.7 ms for everything.
 

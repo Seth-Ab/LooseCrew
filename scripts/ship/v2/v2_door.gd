@@ -25,6 +25,9 @@ const TUCK := 0.005
 const POST := 0.15
 const POST_DEPTH := 0.03
 const PLATE_Y := 1.15
+## With less than this between a doorway and the ceiling, the sign over it is hard to see from
+## below, so the name is on the door as well.
+const SIGN_ROOM := 0.6
 ## Something this far from the leaves counts as in the doorway. The host's is wider, or a
 ## client could go on seeing something in the way of a door the host has closed.
 const CLEARANCE := 0.1
@@ -291,6 +294,10 @@ func _worn_leaf(side: float, size: Vector3, title: String) -> Node3D:
 		kit.plate("gun", Vector2(0.08, 0.4), handle, 0.006)
 		kit.block("iron", Vector3(0.034, 0.3, 0.02), handle * ShipKit.at(0, 0, 0.018), 0.42, 0.45)
 		if closes_itself:
+			var here := to if face > 0.0 else from
+			if inner > 0.0 and V2Layout.top_y(here) - V2Layout.floor_y(here) - height < SIGN_ROOM:
+				var name := V2Layout.title(from if face > 0.0 else to)
+				kit.floor_plate(name, on * ShipKit.at(middle - inner * 0.12, 1.75 - height / 2.0, PROUD), plate.x - 0.4)
 			kit.hazard(Vector2(0.07, high - 0.1), on * ShipKit.at(inner * (size.x / 2.0 - OVERLAP - 0.09), height / 2.0 - 0.04 - high / 2.0, PROUD))
 	return kit.build(title)
 
