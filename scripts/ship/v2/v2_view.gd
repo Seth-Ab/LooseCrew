@@ -51,6 +51,7 @@ class Portal:
 	var plane: Plane  # Its normal points into `to`.
 	var box: AABB
 	var door: V2Door  # Or null: always open.
+	var turret := 0  # A gun room's opening, by side (-1, 1): shut while that turret is.
 
 
 ## A lamp, and the spaces its light gets to, each with those it goes through on the way.
@@ -77,6 +78,7 @@ var _portals := {}  # Space -> its portals.
 var _lamps: Array[Lamp] = []
 var _things := {}  # Node3D -> the spaces it's in or next to.
 var _shut := {}  # V2Door -> whether it was closed when the lamps were last worked out.
+var _irises := {}  # Side -> whether that turret's iris was shut when the view was last worked out.
 var _seen_from := Vector3.INF
 var _all := false
 var _faced := Basis()
@@ -156,7 +158,7 @@ func seen_from(eye: Vector3, space: String, reach := INF) -> Dictionary:
 ## `planes` are the sides of what the view has been narrowed to, with the outside in front.
 func _look_out(space: String, planes: Array[Plane], way: Array[String]) -> void:
 	for portal: Portal in _portals.get(space, []):
-		if portal.to in way or portal.door and portal.door.is_shut() or _to_lamps and portal.to == OUT:
+		if portal.to in way or portal.door and portal.door.is_shut() or _irises.get(portal.turret, false) or _to_lamps and portal.to == OUT:
 			continue
 		var beyond := portal.plane.distance_to(_eye)
 		var next := planes
@@ -219,6 +221,11 @@ func update(eye: Vector3) -> void:
 			for lamp in _lamps:
 				if door.distance_to(lamp.light.global_position) < lamp.reach:
 					_light_up(lamp)
+	for turret in get_tree().get_nodes_in_group("turrets"):
+		var iris: bool = turret.has_method("is_shut") and turret.is_shut()
+		if _irises.get(turret.side, false) != iris:
+			_irises[turret.side] = iris
+			changed = true
 	if not changed:
 		return
 	_seen_from = eye
@@ -371,7 +378,7 @@ func _find_windows() -> void:
 		var corners := PackedVector3Array()
 		for point: Vector2 in SideWindow.opening_points():
 			corners.append(Vector3(side * (9.1 + V2Layout.HALF_WALL), point.y, point.x))
-		_add_opening(room, OUT, corners, Vector3(side, 0, 0), null)
+		_add_opening(room, OUT, corners, Vector3(side, 0, 0), null, int(side))
 
 
 ## Both ways through a flat opening between two opposite corners, across `out`, which points from the
@@ -386,7 +393,7 @@ func _add_portal(from: String, to: String, a: Vector3, b: Vector3, out: Vector3,
 
 
 ## The same, for an opening with these corners in order.
-func _add_opening(from: String, to: String, corners: PackedVector3Array, out: Vector3, door: V2Door) -> void:
+func _add_opening(from: String, to: String, corners: PackedVector3Array, out: Vector3, door: V2Door, turret := 0) -> void:
 	var box := AABB(corners[0], Vector3.ZERO)
 	for corner in corners:
 		box = box.expand(corner)
@@ -397,6 +404,7 @@ func _add_opening(from: String, to: String, corners: PackedVector3Array, out: Ve
 		portal.plane = Plane(way[2], corners[0])
 		portal.box = box
 		portal.door = door
+		portal.turret = turret
 		var own := space_of(way[0])
 		if not _portals.has(own):
 			_portals[own] = []
