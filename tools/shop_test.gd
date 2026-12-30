@@ -195,6 +195,8 @@ func _client() -> void:
 	for i in 3:
 		_terminal.request_buy("fuel_cell_2")
 	await _shows("No sale: already fitted")
+	# The engines' bigger tank comes in a message of its own, after the upgrade's.
+	await _until(func() -> bool: return _engines.state.cells == 2, "the engines to have two cells")
 	_check(_funds.funds == 0 and _engines.state.cells == 2 and _engines.state.fuel == 40.0, "with the fuel cell: %d cr, %s" % [_funds.funds, _engines.describe()])
 	_key("move_left")
 	await _until(func() -> bool: return _terminal.goods_showing().id == "gas", "the gas")
@@ -209,6 +211,8 @@ func _client() -> void:
 ## Joins with everything bought, and isn't at the terminal.
 func _late() -> void:
 	await _seen()
+	# The terminal's page is the last of these that a new peer is sent.
+	await _until(func() -> bool: return _terminal.page == "shop", "the terminal's page")
 	_check(_terminal.page == "shop" and _terminal.goods_showing().id == "gas", "the terminal: %s" % _terminal.describe())
 	_terminal.request_buy("gas")
 	await _last()
