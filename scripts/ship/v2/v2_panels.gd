@@ -6,7 +6,7 @@ extends RefCounted
 ## the room's script so that no two neighbors are alike, and the seams line up from bay to bay:
 ## a dark kick plate, a lower and an upper part, and over HEADER a third.
 ##
-## They're also of different stuff: "steel" is brushed sheet, "moulded" plastic, "padded" sewn
+## They're also of different stuff: "steel" is old brown sheet, "moulded" plastic, "padded" sewn
 ## cloth and the rest mostly paint. "patched" is a bay of the passages' small plates, so that the
 ## two kinds of rooms belong together: a few in a big room are enough. calm() is the reverse, a
 ## few big sheets for a passage.
@@ -28,7 +28,7 @@ const NARROW := 0.6
 const PAINT := {"main": "bone", "lower": "putty", "kick": "alloy", "header": "ash", "accent": "petrol"}
 ## The flat strip behind a rail: from and to how high.
 const HAND := Vector2(0.86, 1.14)
-const PATCHES := {"bone": 6, "putty": 6, "ash": 3, "steel": 3, "cream": 2}
+const PATCHES := {"bone": 6, "putty": 6, "ash": 3, "umber": 4, "husk": 1}
 
 
 ## Covers a bay. `paint` is as in PAINT, and `text` is sprayed on its upper part.
@@ -64,11 +64,11 @@ static func bay(kit: WornKit, on: ShipKit.Wall, design: String, paint := PAINT, 
 			return
 		"steel":
 			sheets(kit, on, lower, "alloy")
-			sheets(kit, on, upper, "steel")
+			sheets(kit, on, upper, "umber")
 			return
 		"moulded":
 			_moulded(kit, on, lower, "shell")
-			_moulded(kit, on, upper, "cream")
+			_moulded(kit, on, upper, "husk")
 			return
 	sheets(kit, on, lower, paint.accent if design == "service" else paint.lower)
 	match design:
@@ -83,7 +83,7 @@ static func bay(kit: WornKit, on: ShipKit.Wall, design: String, paint := PAINT, 
 			var grille := Rect2(0, top - deep, on.length, deep)
 			kit.vent(paint.header, grille.size - Vector2.ONE * GAP, on.at(grille.get_center().x, grille.get_center().y))
 		"service":
-			sheet(kit, on, upper, "steel")
+			sheet(kit, on, upper, "umber")
 			_service(kit, on, upper, paint)
 		"cables":
 			_cables(kit, on, upper, paint)
@@ -115,9 +115,9 @@ static func calm(kit: WornKit, on: ShipKit.Wall, kind: String, lower := "putty")
 		var top := i == rows.size() - 1
 		match kind:
 			"moulded":
-				_moulded(kit, on, rows[i], "cream" if top else "shell")
+				_moulded(kit, on, rows[i], "husk" if top else "shell")
 			"steel":
-				sheets(kit, on, rows[i], "steel" if top else "alloy")
+				sheets(kit, on, rows[i], "umber" if top else "alloy")
 			_:
 				sheets(kit, on, rows[i], kind if top else lower, true)
 
@@ -136,13 +136,13 @@ static func railed(kit: WornKit, on: ShipKit.Wall, kind: String, paint := PAINT)
 	var upper := Rect2(0, HAND.y, on.length, top - HAND.y)
 	match kind:
 		"moulded":
-			_moulded(kit, on, upper, "cream")
+			_moulded(kit, on, upper, "husk")
 		"padded":
 			_padded(kit, on, upper)
 		"patched":
 			kit.plates(flat_part(on, upper), 0.45, PATCHES)
 		_:
-			sheets(kit, on, upper, kind, kind != "steel")
+			sheets(kit, on, upper, "umber" if kind == "steel" else kind, kind != "steel")
 
 
 ## One sheet of steel with bolts along its long sides. With `pressed`, its middle stands out.
@@ -282,7 +282,7 @@ static func _pipes(kit: WornKit, on: ShipKit.Wall, area: Rect2) -> void:
 
 ## A steel rail with holes to strap cargo to, all along the bay.
 static func _track(kit: WornKit, on: ShipKit.Wall, y: float) -> void:
-	kit.plate("steel", Vector2(on.length - 0.04, 0.17), on.at(on.length / 2.0, y, DEPTH), 0.03)
+	kit.plate("alloy", Vector2(on.length - 0.04, 0.17), on.at(on.length / 2.0, y, DEPTH), 0.03)
 	var count := roundi((on.length - 0.2) / 0.24)
 	for i in count:
 		kit.plate("soot", Vector2(0.1, 0.045), on.at(0.1 + (i + 0.5) * (on.length - 0.2) / count, y, DEPTH + 0.03), 0.002, 0.8)

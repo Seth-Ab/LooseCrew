@@ -36,17 +36,19 @@ extends RefCounted
 ## The new ship's colors, and the only place they're written down.
 const COLORS := {
 	# Plates, from the most common to the least.
-	"bone": Color("#a99c7f"), "putty": Color("#8d8471"), "ash": Color("#5f6568"),
+	"bone": Color("#777062"), "putty": Color("#676156"), "ash": Color("#5f6568"),
 	"gun": Color("#3b3e40"),  # Ribs, frames and posts.
 	"petrol": Color("#27575a"), "oxide": Color("#7a3522"), "olive": Color("#595b3c"),
 	"sand": Color("#9c7f4c"), "navy": Color("#2b3a4c"),
 	"deck": Color("#5e5b55"), "deck_dark": Color("#514f4b"),
 	"soot": Color("#1c1c1d"),  # Behind and between the plates.
-	# Bare metal: "steel" is brushed sheet and "alloy" a darker one.
+	# Bare metal: "steel" is bright and brushed, for worktops and what hands keep shiny. Walls are
+	# "umber", an old brown sheet, and "alloy" is a dark gray one.
 	"iron": Color("#6b6966"), "bare": Color("#8f8d88"), "brass": Color("#a87c40"),
-	"steel": Color("#94948f"), "alloy": Color("#66686a"),
-	# Moulded plastic, seats and padding.
-	"cream": Color("#b3a78a"), "shell": Color("#74787a"), "vinyl": Color("#7d3a27"), "pad": Color("#54483a"), "pad_dark": Color("#3a4346"),
+	"steel": Color("#94948f"), "umber": Color("#4a413a"), "alloy": Color("#55514c"),
+	# Moulded plastic, seats, padding and woven cloth.
+	"cream": Color("#b3a78a"), "husk": Color("#7f725c"), "shell": Color("#5f605c"), "vinyl": Color("#7d3a27"), "pad": Color("#54483a"), "pad_dark": Color("#3a4346"),
+	"rug": Color("#6a2c1d"), "rug_dark": Color("#33201a"), "wool": Color("#a08a62"), "wool_blue": Color("#33505a"), "leaf": Color("#5c7a3c"), "leaf_dark": Color("#40592f"),
 	"rubber": Color("#141415"), "wire_red": Color("#5a1f16"), "wire_blue": Color("#23384c"),
 	"wire_brown": Color("#5f4a22"),
 	"letters": Color("#cfc4a4"), "paper": Color("#b9a47a"), "ink": Color("#161616"),
@@ -62,16 +64,19 @@ const COLORS := {
 	"grime": Color("#17120d"), "dust": Color("#6f6350"),
 }
 ## What isn't painted steel, by its color. The paint's shader draws each of them its own way.
-enum Stuff { PAINTED, METAL, PLASTIC, RUBBER, CLOTH }
+enum Stuff { PAINTED, METAL, PLASTIC, RUBBER, CLOTH, HAMMERED, WOVEN, ROLLED }
 const STUFF := {
-	"iron": Stuff.METAL, "bare": Stuff.METAL, "brass": Stuff.METAL, "steel": Stuff.METAL, "alloy": Stuff.METAL,
+	"iron": Stuff.METAL, "bare": Stuff.METAL, "brass": Stuff.METAL, "steel": Stuff.METAL, "umber": Stuff.ROLLED, "alloy": Stuff.METAL,
 	"deck": Stuff.METAL, "deck_dark": Stuff.METAL,
-	"cream": Stuff.PLASTIC, "shell": Stuff.PLASTIC, "vinyl": Stuff.PLASTIC,
+	"cream": Stuff.PLASTIC, "husk": Stuff.PLASTIC, "shell": Stuff.PLASTIC, "vinyl": Stuff.PLASTIC,
 	"rubber": Stuff.RUBBER, "wire_red": Stuff.RUBBER, "wire_blue": Stuff.RUBBER, "wire_brown": Stuff.RUBBER,
 	"pad": Stuff.CLOTH, "pad_dark": Stuff.CLOTH,
+	# Paint that dried in dimples, as on old machines.
+	"bone": Stuff.HAMMERED, "petrol": Stuff.HAMMERED, "oxide": Stuff.HAMMERED, "olive": Stuff.HAMMERED, "sand": Stuff.HAMMERED, "navy": Stuff.HAMMERED,
+	"rug": Stuff.WOVEN, "rug_dark": Stuff.WOVEN, "wool": Stuff.WOVEN, "wool_blue": Stuff.WOVEN, "leaf": Stuff.WOVEN, "leaf_dark": Stuff.WOVEN,
 }
 ## What plates are painted in, and how often.
-const PLATE_MIX := {"bone": 8, "putty": 7, "ash": 3, "steel": 2, "cream": 2}
+const PLATE_MIX := {"bone": 7, "putty": 7, "ash": 3, "umber": 4, "husk": 1}
 const WIRES: Array[String] = ["rubber", "rubber", "rubber", "wire_red", "wire_blue", "wire_brown"]
 
 const PAINT_SHADER := preload("res://scripts/ship/worn_paint.gdshader")

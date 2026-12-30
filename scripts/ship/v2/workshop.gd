@@ -102,7 +102,7 @@ func _aft(kit: WornKit) -> void:
 		# A moulded splash behind the tap.
 		backing(kit, on)
 		V2Panels.sheet(kit, on, Rect2(0, 0, on.length, 0.97), "ash")
-		V2Panels._moulded(kit, on, Rect2(0, 0.97, on.length, 1.03), "cream")
+		V2Panels._moulded(kit, on, Rect2(0, 0.97, on.length, 1.03), "husk")
 		V2Panels.sheets(kit, on, Rect2(0, 2.0, on.length, _top - 2.0), "ash")
 		var name := on.at(on.length / 2.0, 2.24, V2Panels.DEPTH)
 		kit.plate("petrol", Vector2(1.72, 0.2), name, 0.012)

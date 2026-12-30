@@ -17,6 +17,7 @@ const HEADROOM := 2.4  # Under a rail that people walk under.
 const DIRECTIONS := 500
 const HALF_WALL := 0.15
 const DRESSED := 0.12  # How far a finished room's dressing may reach into a player.
+const SOFT := 0.65  # How far strings of lamps may hang under a ceiling of 3.5 m.
 const COLUMN_ROOM := 1.0  # Between the gas column and the observation deck's railing.
 
 var _layout: Script = load("res://scripts/ship/v2/v2_layout.gd")
@@ -408,6 +409,10 @@ func _check_dressing() -> void:
 		var faces := PackedVector3Array()
 		for mesh: MeshInstance3D in room.find_children("*", "MeshInstance3D", true, false):
 			if mesh.name in ["Shell", "Rails", "Railings", "Projection"] or mesh.get_parent() is GrayBlock or not mesh.visible or _works(mesh, room):
+				continue
+			if mesh.name == "Strings":  # Soft, so they may hang lower than the rest, but not into anybody's way.
+				var under: float = _layout.top_y(room.room) - (mesh.global_transform * mesh.get_aabb()).position.y
+				_check(under < SOFT, "%s's strings hang %.2f m under the ceiling" % [room.name, under])
 				continue
 			for vertex in mesh.mesh.get_faces():
 				faces.append(mesh.global_transform * vertex)

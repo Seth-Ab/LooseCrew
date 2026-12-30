@@ -20,7 +20,7 @@ const TERMINAL := Vector2(-6.95, -6.25)
 const LAMPS: Array[float] = [-11.2, -6.6, -4.3, -1.5, 1.9, 5.1, 8.5]
 const LIT: Array[float] = [-11.2, -6.6, -1.5, 1.9, 8.5]
 const LAMP_X := -4.76
-const MIX := {"bone": 6, "putty": 8, "ash": 3, "steel": 2, "cream": 2}
+const MIX := {"bone": 6, "putty": 8, "ash": 3, "umber": 4, "husk": 1}
 const DARK_MIX := {"putty": 5, "ash": 4, "gun": 3, "alloy": 3}
 ## Between these ribs (by the first one, z) a wall has a few big sheets instead of small plates,
 ## as in the hold, and what they are.

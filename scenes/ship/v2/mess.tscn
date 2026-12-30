@@ -161,6 +161,89 @@ size = Vector3(0.03, 1.14, 0.03)
 tint = "slate"
 drawn = false
 
+[node name="Fridge" type="StaticBody3D" parent="."]
+position = Vector3(-6.21, 4.45, -15.53)
+rotation_degrees = Vector3(0, 30.7, 0)
+script = ExtResource("2_block")
+size = Vector3(0.66, 1.9, 0.55)
+tint = "slate"
+drawn = false
+
+[node name="Bookcase" type="StaticBody3D" parent="."]
+position = Vector3(6.21, 4.45, -15.53)
+rotation_degrees = Vector3(0, -30.7, 0)
+script = ExtResource("2_block")
+size = Vector3(0.66, 1.9, 0.55)
+tint = "slate"
+drawn = false
+
+[node name="Cupboard" type="StaticBody3D" parent="."]
+position = Vector3(-8.65, 4.45, -9.61)
+script = ExtResource("2_block")
+size = Vector3(1.2, 1.9, 0.42)
+tint = "slate"
+drawn = false
+
+[node name="Jukebox" type="StaticBody3D" parent="."]
+position = Vector3(7.4, 4.3, -9.65)
+script = ExtResource("2_block")
+size = Vector3(0.85, 1.6, 0.5)
+tint = "slate"
+drawn = false
+
+[node name="Plant" type="StaticBody3D" parent="."]
+position = Vector3(8.72, 4.45, -9.95)
+script = ExtResource("2_block")
+shape = "cylinder"
+size = Vector3(0.78, 1.9, 0.78)
+tint = "slate"
+drawn = false
+
+[node name="Tray" type="StaticBody3D" parent="."]
+position = Vector3(-3.8, 4.35, -12.9)
+script = ExtResource("2_block")
+size = Vector3(1.2, 0.2, 0.34)
+tint = "slate"
+drawn = false
+
+[node name="Mug1" type="StaticBody3D" parent="."]
+position = Vector3(-5.15, 4.3, -13.12)
+script = ExtResource("2_block")
+shape = "cylinder"
+size = Vector3(0.085, 0.1, 0.085)
+tint = "slate"
+drawn = false
+
+[node name="Mug2" type="StaticBody3D" parent="."]
+position = Vector3(-2.55, 4.3, -13.2)
+script = ExtResource("2_block")
+shape = "cylinder"
+size = Vector3(0.085, 0.1, 0.085)
+tint = "slate"
+drawn = false
+
+[node name="Mug3" type="StaticBody3D" parent="."]
+position = Vector3(-2.95, 4.3, -12.62)
+script = ExtResource("2_block")
+shape = "cylinder"
+size = Vector3(0.085, 0.1, 0.085)
+tint = "slate"
+drawn = false
+
+[node name="Cushion1" type="StaticBody3D" parent="."]
+position = Vector3(3.62, 4.13, -14.41)
+script = ExtResource("2_block")
+size = Vector3(0.4, 0.36, 0.18)
+tint = "slate"
+drawn = false
+
+[node name="Cushion2" type="StaticBody3D" parent="."]
+position = Vector3(6.16, 4.13, -13.55)
+script = ExtResource("2_block")
+size = Vector3(0.18, 0.36, 0.4)
+tint = "slate"
+drawn = false
+
 [node name="Light1" type="OmniLight3D" parent="." groups=["room_lights"]]
 position = Vector3(-3.8, 5.55, -12.9)
 light_color = Color(1, 0.76, 0.5, 1)
@@ -211,6 +294,22 @@ light_color = Color(0.62, 0.91, 0.82, 1)
 light_energy = 0.7
 shadow_enabled = false
 omni_range = 2.4
+omni_attenuation = 1.0
+
+[node name="CornerGlow" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(8.0, 5.65, -10.4)
+light_color = Color(1, 0.78, 0.52, 1)
+light_energy = 1.5
+shadow_enabled = false
+omni_range = 3.4
+omni_attenuation = 1.0
+
+[node name="JukeboxGlow" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(7.4, 4.5, -10.15)
+light_color = Color(1, 0.6, 0.26, 1)
+light_energy = 0.8
+shadow_enabled = false
+omni_range = 2.2
 omni_attenuation = 1.0
 
 [node name="AlarmLight" type="OmniLight3D" parent="."]
