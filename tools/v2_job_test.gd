@@ -187,6 +187,8 @@ func _client() -> void:
 	_e(false)
 	await _until(_recycler.is_failed, "the recycler to fail")
 	await _until(func() -> bool: return _named("Cartridge2").spent, "the spare to be used")
+	var window: Node = _world.find_child("WindowView", true, false)
+	_check(window.flow > 0.0 and window.planet_away == 1.0, "the window on the way: %s" % window.describe())
 
 	# The spare, rinsed at the pump. The late joiner holds the hose.
 	var spare := _named("Cartridge2")
@@ -219,6 +221,7 @@ func _client() -> void:
 
 	# The pay.
 	await _until(func() -> bool: return _ship.phase == DOCKED, "the ship to dock")
+	await _until(func() -> bool: return window.flow == 0.0 and window.planet_away == 0.0, "still stars and the depot's planet in the window")
 	await _aim_docket(_at_desk(0.4))
 	await _tap()
 	await _holds()
@@ -311,6 +314,11 @@ func _reach_all() -> void:
 	await _seconds(1.0)
 	for item: Node3D in get_nodes_in_group("items"):
 		_check(_place_for(item, true, rails) != Vector3.INF, "nobody reaches %s at %s" % [item.name, item.global_position.snappedf(0.01)])
+	# Out of air, someone wakes at one of the six start points.
+	_air._host_black_out(_player)
+	await _until(func() -> bool: return not _player.is_blacked_out(), "to wake up")
+	var room: String = load("res://scripts/ship/v2/v2_layout.gd").room_of(_player.global_position)
+	_check(room == "mess" and _air.wake_place == "in the mess", "woke up in: %s" % room)
 	print("  %d controls and sockets in reach on foot and in zero-g, and %d items on foot" % [things.size(), get_nodes_in_group("items").size()])
 
 
