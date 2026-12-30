@@ -39,7 +39,7 @@ omni_range = 6.5
 omni_attenuation = 1.0
 
 [node name="Light3" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(4.76, 2.72, 8.8)
+position = Vector3(4.76, 2.72, 9.4)
 light_color = Color(1, 0.78, 0.5, 1)
 light_energy = 1.9
 shadow_enabled = true

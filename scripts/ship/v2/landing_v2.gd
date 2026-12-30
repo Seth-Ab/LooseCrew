@@ -22,6 +22,17 @@ var _aft := 0.0
 var _hole: Rect2
 
 
+## Distance in front of the solid ForeSlope slab, so panels, frames and door signs on it are
+## measured from the slope face just like layout.py slopes.
+func off_slopes(at: Vector3) -> float:
+	var out := super(at)
+	var face := _fore_slope_wall(_area.position.x, _area.end.x)
+	var here := face.frame.affine_inverse() * at
+	if here.x > -0.04 and here.x < face.length + 0.04 and here.y > -0.01 and here.y < face.height + 0.01:
+		out = minf(out, here.z)
+	return out
+
+
 func _ready() -> void:
 	# Solid slope slab strictly inside the upper fore corner (z in [-9.10, -8.20], y in [6.10, 7.00]).
 	var slope_len := CUT * sqrt(2.0) - 0.06
@@ -88,13 +99,44 @@ func _dress() -> void:
 
 # --- Walls and architectural frames ----------------------------------------------------------
 
+## Under-deck seal that keeps out of the fore ladder floor hole and avoids overlapping corner shelves.
+func _dress_under(kit: WornKit) -> void:
+	const DEEP := 0.08
+	const DROP := 0.015
+	var low := _low - DEEP
+	var high := DEEP - DROP
+	var shelf_y := _low - DROP - 0.01
+	# Fore wall (skipping the fore ladder opening x = _hole.position.x.._hole.end.x).
+	var fore_from := _hole.end.x
+	var fore_len := _area.end.x - fore_from
+	var fore_mid := (fore_from + _area.end.x) / 2.0
+	kit.plate("soot", Vector2(fore_len, high), ShipKit.at(fore_mid, low + high / 2.0, _fore - 0.016), 0.01, 0.8)
+	kit.plate("soot", Vector2(fore_len, 0.14), ShipKit.at(fore_mid, shelf_y, _fore + 0.06, Vector3(-PI / 2.0, 0, 0)), 0.01, 0.8)
+	# Starboard wall (shortened 0.16 m from fore so it never overlaps the fore shelf).
+	var star_from := _fore + 0.16
+	var star_len := _aft - star_from
+	kit.plate("soot", Vector2(star_len, high), Transform3D(Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT), Vector3(_area.end.x + 0.016, low + high / 2.0, (star_from + _aft) / 2.0)), 0.01, 0.8)
+	kit.plate("soot", Vector2(star_len, 0.14), Transform3D(Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP), Vector3(_area.end.x - 0.06, shelf_y, (star_from + _aft) / 2.0)), 0.01, 0.8)
+	# Port wall aft of the fore ladder hole only.
+	var port_from := _hole.end.y
+	var port_len := _aft - port_from
+	kit.plate("soot", Vector2(port_len, high), Transform3D(Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT), Vector3(_area.position.x - 0.016, low + high / 2.0, (port_from + _aft) / 2.0)), 0.01, 0.8)
+	kit.plate("soot", Vector2(port_len, 0.14), Transform3D(Basis(Vector3.FORWARD, Vector3.LEFT, Vector3.UP), Vector3(_area.position.x + 0.06, shelf_y, (port_from + _aft) / 2.0)), 0.01, 0.8)
+	# Floor-seam seals under the two open gallery mouths (z = _aft, x outside hold_edge).
+	var hold_edge := absf(V2Layout.outline("hold")[0].x)
+	for sx: float in [-1.0, 1.0]:
+		var span_x := _area.end.x - hold_edge - 0.16
+		var mid_x := sx * (hold_edge + span_x / 2.0)
+		kit.plate("soot", Vector2(span_x, 0.14), ShipKit.at(mid_x, shelf_y, _aft, Vector3(-PI / 2.0, 0, 0)), 0.01, 0.8)
+
+
 func _fore_wall(kit: WornKit) -> void:
 	var framed := _frame_spans()
 	var doors := door_spans("fore")
 	var wall_top := _top - CUT
-	# Center lookout bay split around the terminal so each piece gets a calm panel behind its prop.
+	# Center lookout bay split around the terminal; inset 4.8 cm from port/starboard corner posts.
 	var split: Array[Vector2] = [Vector2(-0.34, -0.34), Vector2(0.34, 0.34)]
-	for free in between(_area.position.x, _area.end.x, doors + framed + split):
+	for free in between(_area.position.x + 0.048, _area.end.x - 0.048, doors + framed + split):
 		var mid := (free.x + free.y) / 2.0
 		var design := "plain"
 		if mid < -4.0:
@@ -109,16 +151,19 @@ func _fore_wall(kit: WornKit) -> void:
 			design = "locker"
 		V2Panels.bay(kit, flat_wall("fore", _fore, free.x, free.y, _low, wall_top), design, PAINT)
 	for f in framed:
-		backing(kit, flat_wall("fore", _fore, f.x - 0.01, f.y + 0.01, _low, _top))
+		var bw := flat_wall("fore", _fore, f.x - 0.01, f.y + 0.01, _low, _top)
+		kit.plate("soot", Vector2(bw.length, bw.height), bw.at(bw.length / 2.0, bw.height / 2.0, -0.015), 0.004, 0.8)
 
 
 func _side_walls(kit: WornKit) -> void:
-	# Port wall: flat behind the fore ladder opening, service bay aft of the ladder.
+	# Port wall: thin 8 mm plate behind the fore ladder (leaves > 4 cm for hands on LadderFore*), service bay aft.
 	var port_x := _area.position.x
 	var ladder_aft := _hole.end.y
-	flat_plates(kit, flat_wall("port", port_x, _fore, ladder_aft, _low, _top - CUT), ["ash", "gun"], 0.8)
+	var ladder_w := flat_wall("port", port_x, _fore + 0.048, ladder_aft, _low, _top - CUT)
+	backing(kit, ladder_w)
+	kit.plate("ash", Vector2(ladder_w.length, ladder_w.height) - Vector2.ONE * WornKit.GAP, ladder_w.at(ladder_w.length / 2.0, ladder_w.height / 2.0), 0.008)
 	V2Panels.bay(kit, flat_wall("port", port_x, ladder_aft, _aft, _low, _top - CUT), "service", PAINT)
-	# Upper port wall: rectangle aft of fore slope, triangle/trapezoid above y = _top - CUT.
+	# Upper port wall: rectangle aft of fore slope, triangle above y = _top - CUT.
 	V2Panels.sheets(kit, flat_wall("port", port_x, _fore + CUT, _aft, _top - CUT, _top), Rect2(0, 0, _aft - (_fore + CUT), CUT), "ash")
 	piece(kit, "ash", PackedVector3Array([
 		Vector3(port_x, _top - CUT, _fore),
@@ -127,10 +172,18 @@ func _side_walls(kit: WornKit) -> void:
 	]), Vector3.RIGHT, 0.03)
 	backing(kit, flat_wall("port", port_x, _fore, _aft, _top - CUT, _top))
 
-	# Starboard wall: Washroom door at z = -8.05 (spans -8.80..-7.30).
+	# Starboard wall: Washroom door at z = -8.05 (spans -8.80..-7.30), inset 4.8 cm from fore corner post.
 	var star_x := _area.end.x
-	for free in between(_fore, _aft, door_spans("starboard")):
+	for free in between(_fore + 0.048, _aft, door_spans("starboard")):
 		V2Panels.bay(kit, flat_wall("starboard", star_x, free.x, free.y, _low, _top - CUT), "blank", PAINT)
+	# Solid 4.8 cm gun-gray corner posts (proud of wall panels) + deep soot backing behind both fore corners.
+	for sx: float in [-1.0, 1.0]:
+		var cx := port_x + 0.024 if sx < 0.0 else star_x - 0.024
+		kit.block("gun", Vector3(0.048, _top - CUT - _low, 0.048), ShipKit.at(cx, (_low + _top - CUT) / 2.0, _fore + 0.024))
+		var fw := flat_wall("fore", _fore, port_x if sx < 0.0 else star_x - 0.065, port_x + 0.065 if sx < 0.0 else star_x, _low, _top - CUT)
+		kit.plate("soot", Vector2(fw.length, fw.height), fw.at(fw.length / 2.0, fw.height / 2.0, -0.015), 0.004, 0.8)
+		var sw_c := flat_wall("port" if sx < 0.0 else "starboard", port_x if sx < 0.0 else star_x, _fore, _fore + 0.065, _low, _top - CUT)
+		kit.plate("soot", Vector2(sw_c.length, sw_c.height), sw_c.at(sw_c.length / 2.0, sw_c.height / 2.0, -0.015), 0.004, 0.8)
 	# Keep the upper wall clear of _wash_door_header (y = 5.96..6.44, z = -8.80..-7.30).
 	var wash_top := _low + 2.94
 	V2Panels.sheets(kit, flat_wall("starboard", star_x, _fore + CUT, _aft, wash_top, _top), Rect2(0, 0, _aft - (_fore + CUT), _top - wash_top), "ash")
@@ -150,15 +203,14 @@ func _fore_slope_and_frames(kit: WornKit) -> void:
 	for i in pieces.size():
 		var sw := _fore_slope_wall(pieces[i].x, pieces[i].y)
 		V2Panels.slope(kit, sw, slope_designs[i % slope_designs.size()], "putty")
-	# Backing behind the frames on the slope, plus a clean foot tube along y = _top - CUT.
 	for f in framed:
 		var sw := _fore_slope_wall(f.x - 0.01, f.y + 0.01)
-		kit.plate("soot", Vector2(sw.length, sw.height), sw.at(sw.length / 2.0, sw.height / 2.0, -0.012), 0.006, 0.8)
+		kit.plate("soot", Vector2(sw.length, sw.height), sw.at(sw.length / 2.0, sw.height / 2.0, -0.015), 0.004, 0.8)
 	kit.tube("gun", 0.030, [Vector3(_area.position.x, _top - CUT, _fore + 0.01), Vector3(_area.end.x, _top - CUT, _fore + 0.01)], Transform3D.IDENTITY, false, 0.55, 0.0, 8)
-	# Heavy structural ribs running up the fore wall, across the slope, and over the ceiling to the hold edge.
+	# Heavy structural ribs stop cleanly at the front face of _hold_edge_beam (-0.055 m from _aft).
 	var whole := flat_wall("fore", _fore, _area.position.x, _area.end.x, _low, _top)
 	for x in FRAMES:
-		frame(kit, whole, x - _area.position.x, _aft - _fore, CUT)
+		frame(kit, whole, x - _area.position.x, _aft - _fore - 0.055, CUT)
 
 
 func _fore_slope_wall(from_x: float, to_x: float) -> ShipKit.Wall:
@@ -184,6 +236,9 @@ func _ceiling_and_lamps(kit: WornKit) -> void:
 	var framed := _frame_spans()
 	var z0 := _fore + CUT
 	var z_len := _aft - z0
+	# Deep soot seal along the aft ceiling edge (z = _aft) so the 7 mm panel gap into the galleries never leaks.
+	var aft_seam := ceiling_wall(Rect2(_area.position.x, _aft - 0.04, _area.size.x, 0.06), _top)
+	kit.plate("soot", Vector2(aft_seam.length, aft_seam.height), aft_seam.at(aft_seam.length / 2.0, aft_seam.height / 2.0, -0.015), 0.004, 0.8)
 	for f in framed:
 		var cw := ceiling_wall(Rect2(f.x - 0.01, z0, f.y - f.x + 0.02, z_len), _top)
 		kit.plate("soot", Vector2(cw.length, cw.height), cw.at(cw.length / 2.0, cw.height / 2.0, -0.014), 0.004, 0.8)
@@ -205,6 +260,17 @@ func _deck(kit: WornKit) -> void:
 	# Port end: cut cleanly around the fore ladder hole (_hole: x -5.50..-4.30, z -9.10..-7.90).
 	flat_deck(kit, Rect2(_area.position.x, _hole.end.y, -hold_edge - _area.position.x, _aft - _hole.end.y), _low, 1)
 	flat_deck(kit, Rect2(_hole.end.x, _fore, -hold_edge - _hole.end.x, _hole.size.y), _low, 1)
+	# Line the four vertical faces of the fore ladder floor-slab opening (y = _low - SLAB .. _low),
+	# stepping aft/starboard faces 4 mm into the hole and 12 mm below _low so they clear flat_deck, Under and coaming.
+	var slab_y := _low - SLAB
+	var hole_fore := flat_wall("fore", _fore, _hole.position.x, _hole.end.x, slab_y, _low)
+	kit.plate("gun", Vector2(hole_fore.length, hole_fore.height), hole_fore.at(hole_fore.length / 2.0, hole_fore.height / 2.0), 0.008)
+	var hole_port := flat_wall("port", _area.position.x, _hole.position.y, _hole.end.y, slab_y, _low)
+	kit.plate("gun", Vector2(hole_port.length, hole_port.height), hole_port.at(hole_port.length / 2.0, hole_port.height / 2.0), 0.008)
+	var hole_aft := flat_wall("aft", _hole.end.y - 0.004, _hole.position.x + 0.008, _hole.end.x - 0.004, slab_y, _low - 0.012)
+	kit.plate("gun", Vector2(hole_aft.length, hole_aft.height), hole_aft.at(hole_aft.length / 2.0, hole_aft.height / 2.0, -0.008), 0.008)
+	var hole_star := flat_wall("starboard", _hole.end.x - 0.004, _hole.position.y + 0.008, _hole.end.y - 0.004, slab_y, _low - 0.012)
+	kit.plate("gun", Vector2(hole_star.length, hole_star.height), hole_star.at(hole_star.length / 2.0, hole_star.height / 2.0, -0.008), 0.008)
 	# Safety coaming and hazard stripes along the open aft and starboard rims of the fore ladder hole.
 	kit.block("gun", Vector3(_hole.size.x + 0.04, 0.032, 0.045), ShipKit.at(_hole.get_center().x + 0.02, _low + 0.008, _hole.end.y + 0.022))
 	kit.hazard(Vector2(_hole.size.x, 0.06), ShipKit.at(_hole.get_center().x, _low + 0.003, _hole.end.y + 0.075, Vector3(-PI / 2.0, 0, 0)))
@@ -212,10 +278,27 @@ func _deck(kit: WornKit) -> void:
 	kit.hazard(Vector2(0.06, _hole.size.y), ShipKit.at(_hole.end.x + 0.075, _low + 0.003, _hole.get_center().y, Vector3(-PI / 2.0, 0, 0)))
 
 
-## Clean steel ceiling trim beam along the aft hold edge (z = -6.85), matching gallery.gd.
+## Clean steel ceiling trim beam along the aft hold edge (z = -6.85) and end posts wrapping the
+## hold's side-wall stubs at x = +-3.65 (notched at the railing height for hand clearance).
 func _hold_edge_beam(kit: WornKit) -> void:
 	var hold_edge := absf(V2Layout.outline("hold")[0].x)
-	kit.block("gun", Vector3(2.0 * hold_edge, 0.06, 0.05), ShipKit.at(0.0, _top - 0.03, _aft - 0.025))
+	kit.block("gun", Vector3(2.0 * hold_edge - 0.012, 0.06, 0.05), ShipKit.at(0.0, _top - 0.03, _aft - 0.025))
+	var rail_y: float = _low + V2Layout.data.railing.height + V2Rails.ON_RAILING
+	# Only notch the middle railing band 4 mm fore of z = _aft so Gallery*Railing1 stays clear
+	# while the lower/upper post segments flush-seal the hold wall stubs all the way to z = _aft.
+	for way: float in [-1.0, 1.0]:
+		var x_out := way * (hold_edge + V2Layout.HALF_WALL + 0.012)
+		for seg: Array in [
+			[_low, rail_y - 0.09, -0.004, 0.0],
+			[rail_y - 0.09, rail_y + 0.09, 0.0005, 0.004],
+			[rail_y + 0.09, _top, -0.004, 0.0],
+		]:
+			var x_in := way * (hold_edge + float(seg[2]))
+			var w := absf(x_out - x_in)
+			var h: float = float(seg[1]) - float(seg[0])
+			var z_len := V2Layout.HALF_WALL + 0.012 - float(seg[3])
+			var z_mid := _aft - float(seg[3]) - z_len / 2.0
+			kit.block("gun", Vector3(w, h, z_len), ShipKit.at((x_in + x_out) / 2.0, (float(seg[0]) + float(seg[1])) / 2.0, z_mid))
 
 
 ## Place lit MESS AND REC HALL door signs neatly on the fore slope above each Mess doorway.
@@ -268,26 +351,26 @@ func _ship_map(kit: WornKit) -> void:
 	kit.plate("umber", size + Vector2.ONE * 0.06, at, 0.024)
 	kit.plate("navy", size, at * ShipKit.at(0, 0, 0.024), 0.006, 0.55)
 	kit.bolts(at * ShipKit.at(0, 0, 0.024), size + Vector2.ONE * 0.03, 0.02, 0.01)
-	# Ship hull silhouette (bow to left, stern to right) in aged bone/sand blueprint lines.
+	# Ship hull silhouette (bow to left, stern to right) with >= 5 mm step between every layer.
 	var hull := PackedVector2Array([
 		Vector2(-0.38, 0.0), Vector2(-0.28, 0.14), Vector2(-0.08, 0.19), Vector2(0.24, 0.19),
 		Vector2(0.37, 0.13), Vector2(0.37, -0.13), Vector2(0.24, -0.19), Vector2(-0.08, -0.19), Vector2(-0.28, -0.14),
 	])
-	kit.prism("sand", hull, 0.004, at * ShipKit.at(0, 0.01, 0.033))
+	kit.prism("sand", hull, 0.003, at * ShipKit.at(0, 0.01, 0.036))
 	var inner_hull := PackedVector2Array([
 		Vector2(-0.35, 0.0), Vector2(-0.26, 0.12), Vector2(-0.07, 0.165), Vector2(0.22, 0.165),
 		Vector2(0.34, 0.11), Vector2(0.34, -0.11), Vector2(0.22, -0.165), Vector2(-0.07, -0.165), Vector2(-0.26, -0.12),
 	])
-	kit.prism("navy", inner_hull, 0.004, at * ShipKit.at(0, 0.01, 0.037))
+	kit.prism("navy", inner_hull, 0.003, at * ShipKit.at(0, 0.01, 0.043))
 	# Key rooms marked on the blueprint: Bridge, Mess, Hold, Engine Room.
-	kit.plate("petrol", Vector2(0.11, 0.12), at * ShipKit.at(-0.25, 0.01, 0.041), 0.004)
-	kit.plate("olive", Vector2(0.11, 0.16), at * ShipKit.at(-0.12, 0.01, 0.041), 0.004)
-	kit.plate("letters", Vector2(0.22, 0.14), at * ShipKit.at(0.08, 0.01, 0.041), 0.004)
-	kit.plate("oxide", Vector2(0.11, 0.16), at * ShipKit.at(0.26, 0.01, 0.041), 0.004)
+	kit.plate("petrol", Vector2(0.11, 0.12), at * ShipKit.at(-0.25, 0.01, 0.048), 0.004)
+	kit.plate("olive", Vector2(0.11, 0.16), at * ShipKit.at(-0.12, 0.01, 0.048), 0.004)
+	kit.plate("letters", Vector2(0.22, 0.14), at * ShipKit.at(0.08, 0.01, 0.048), 0.004)
+	kit.plate("oxide", Vector2(0.11, 0.16), at * ShipKit.at(0.26, 0.01, 0.048), 0.004)
 	# Glowing amber "you are here" indicator right between Mess and Hold.
-	kit.lamp("screen", Vector3(0.026, 0.026, 0.008), at * ShipKit.at(-0.04, 0.01, 0.045), 0.24)
-	kit.sticker(Vector2(0.46, 0.07), at * ShipKit.at(0.0, -0.23, 0.031), "paper", "JERRY-RIG II  CREW DECK")
-	kit.name_plate("DECK PLAN", at * ShipKit.at(0.0, 0.44, 0.0), 0.66, "navy")
+	kit.lamp("screen", Vector3(0.026, 0.026, 0.008), at * ShipKit.at(-0.04, 0.01, 0.056), 0.24)
+	kit.sticker(Vector2(0.46, 0.07), at * ShipKit.at(0.0, -0.23, 0.032), "paper", "JERRY-RIG II  CREW DECK")
+	kit.name_plate("DECK PLAN", at * ShipKit.at(0.0, 0.48, 0.0), 0.66, "navy")
 
 
 ## Padded lookout bench strictly inside the solid Bench GrayBlock (0.82, 3.74, -8.86; 0.92 x 0.48 x 0.48).

@@ -21,7 +21,7 @@ size = Vector3(2.2, 2, 0.5)
 tint = "olive"
 
 [node name="Light" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(7.1, 2.6, 1.2)
+position = Vector3(7.16, 2.6, 1.2)
 light_color = Color(0.58, 0.92, 0.80, 1)
 light_energy = 1.35
 shadow_enabled = true

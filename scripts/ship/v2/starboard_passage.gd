@@ -11,8 +11,8 @@ const TERMINAL := Vector2(7.25, 7.95)
 ## Alcove where the drip bucket sits flush with the outer wall, clear of the low slope.
 const BUCKET_Z := -1.08
 const BUCKET_SPAN := Vector2(-1.32, -0.84)
-const LAMPS: Array[float] = [-11.2, -6.4, -3.9, -1.4, 2.0, 5.1, 8.8]
-const LIT: Array[float] = [-11.2, -6.4, -1.4, 2.0, 8.8]
+const LAMPS: Array[float] = [-11.2, -6.4, -3.9, -1.4, 2.0, 5.1, 9.4]
+const LIT: Array[float] = [-11.2, -6.4, -1.4, 2.0, 9.4]
 const LAMP_X := 4.76
 const MIX := {"putty": 7, "umber": 5, "bone": 5, "ash": 3, "oxide": 2, "husk": 1}
 const DARK_MIX := {"umber": 4, "putty": 4, "ash": 3, "gun": 3, "alloy": 3}
@@ -141,8 +141,9 @@ func _outer_side(kit: WornKit, fore: float, aft: float, bay_start: float) -> voi
 	var no_slope: Array[Vector2] = taken + ([TERMINAL, BUCKET_SPAN] as Array[Vector2])
 	for free in between(fore, aft, no_slope):
 		_slope(kit, "starboard_low", free)
-		backing(kit, flat_wall("starboard", _starboard, free.x, free.y, SLOPE - 0.01, SLOPE + 0.02))
-		_plates_or_calm(kit, flat_wall("starboard", _starboard, free.x, free.y, SLOPE + 0.02, _top - SLOPE), CALM_STARBOARD, bay_start)
+		var low_w := flat_wall("starboard", _starboard, free.x, free.y, 0.0, SLOPE + 0.03)
+		kit.plate("soot", Vector2(low_w.length, low_w.height), low_w.at(low_w.length / 2.0, low_w.height / 2.0, -0.015), 0.004, 0.8)
+		_plates_or_calm(kit, flat_wall("starboard", _starboard, free.x, free.y, SLOPE + 0.03, _top - SLOPE), CALM_STARBOARD, bay_start)
 	for flat_span: Vector2 in [TERMINAL, BUCKET_SPAN]:
 		var s_from := maxf(fore, flat_span.x)
 		var s_to := minf(aft, flat_span.y)
@@ -161,8 +162,9 @@ func _inner_side(kit: WornKit, fore: float, aft: float, bay_start: float) -> voi
 	var doors := _doors(false)
 	for free in between(fore, aft, _spans(doors)):
 		_slope(kit, "port_low", free)
-		backing(kit, flat_wall("port", _port, free.x, free.y, SLOPE - 0.01, SLOPE + 0.02))
-		kit.plates(flat_wall("port", _port, free.x, free.y, SLOPE + 0.02, RAIL_BAND.x), 0.25, DARK_MIX)
+		var low_w := flat_wall("port", _port, free.x, free.y, 0.0, SLOPE + 0.03)
+		kit.plate("soot", Vector2(low_w.length, low_w.height), low_w.at(low_w.length / 2.0, low_w.height / 2.0, -0.015), 0.004, 0.8)
+		kit.plates(flat_wall("port", _port, free.x, free.y, SLOPE + 0.03, RAIL_BAND.x), 0.25, DARK_MIX)
 		flat_plates(kit, flat_wall("port", _port, free.x, free.y, RAIL_BAND.x, RAIL_BAND.y), ["ash", "gun"])
 		_plates_or_calm(kit, flat_wall("port", _port, free.x, free.y, RAIL_BAND.y, _top - SLOPE - 0.02), CALM_PORT, bay_start)
 		backing(kit, flat_wall("port", _port, free.x, free.y, _top - SLOPE - 0.02, _top - SLOPE + 0.01))
@@ -250,7 +252,7 @@ func _rib(kit: WornKit, z: float) -> void:
 			_:
 				kit.prism("gun", [outer[i], outer[j], inner0[j], inner0[i]], RIB_BANDS[0].x, place)
 				kit.prism("gun", [inner0[i], inner0[j], inner1[j], inner1[i]], RIB_BANDS[1].x, place)
-	kit.plate("gun", Vector2(_starboard - _port - 2.0 * SLOPE - 0.08, RIB_BANDS[0].x - 0.02), ShipKit.at(_hall.at.x, 0, z, Vector3(-PI / 2.0, 0, 0)), 0.014)
+	kit.plate("gun", Vector2(_starboard - _port - 2.0 * SLOPE - 0.08, RIB_BANDS[0].x - 0.04), ShipKit.at(_hall.at.x, 0, z, Vector3(-PI / 2.0, 0, 0)), 0.014)
 	for y: float in [0.4, 0.75, 1.3, 1.8, 2.3, 2.62]:
 		for along: float in [-0.13, 0.13]:
 			kit.bolt(Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(_starboard - RIB_BANDS[0].y, y, z + along)), 0.012)
@@ -312,21 +314,21 @@ func _notice_board(kit: WornKit) -> void:
 	kit.plate("umber", Vector2(0.96, 0.64), board, 0.022)
 	kit.plate("wool", Vector2(0.88, 0.56), board * ShipKit.at(0, 0, 0.022), 0.005, 0.92)
 	var notes: Array = [
-		[Vector2(-0.24, 0.14), 0.04, "FIX DRIP BY GUN"],
-		[Vector2(0.18, 0.15), -0.05, "TOOLS BACK"],
-		[Vector2(-0.20, -0.11), -0.03, "NO CRATES HERE"],
-		[Vector2(0.21, -0.10), 0.06, "SHIFT B CHECK"],
+		[Vector2(-0.27, 0.13), 0.04, "FIX DRIP BY GUN"],
+		[Vector2(0.27, 0.13), -0.05, "TOOLS BACK"],
+		[Vector2(-0.27, -0.13), -0.03, "NO CRATES HERE"],
+		[Vector2(0.27, -0.13), 0.06, "SHIFT B CHECK"],
 	]
 	for n: Array in notes:
 		var at := board * ShipKit.at(n[0].x, n[0].y, 0.031, Vector3(0, 0, n[1]))
-		kit.sticker(Vector2(0.32, 0.14), at, "paper", n[2])
-		kit.turned("warning", [Vector2(0.008, 0), Vector2(0.008, 0.01), Vector2(0, 0.01)], at * ShipKit.at(0, 0.052, 0.004), 0.5, 0.0, 8)
-	# Small schematic card pinned at top center.
-	var card := board * ShipKit.at(-0.02, 0.02, 0.031, Vector3(0, 0, 0.03))
-	kit.plate("navy", Vector2(0.15, 0.19), card, 0.004, 0.5)
-	kit.plate("letters", Vector2(0.11, 0.014), card * ShipKit.at(0, 0.03, 0.004), 0.003)
-	kit.plate("letters", Vector2(0.09, 0.014), card * ShipKit.at(0, -0.02, 0.004), 0.003)
-	kit.turned("sand", [Vector2(0.008, 0), Vector2(0.008, 0.01), Vector2(0, 0.01)], card * ShipKit.at(0, 0.075, 0.005), 0.5, 0.0, 8)
+		kit.sticker(Vector2(0.25, 0.13), at, "paper", n[2])
+		kit.turned("warning", [Vector2(0.008, 0), Vector2(0.008, 0.01), Vector2(0, 0.01)], at * ShipKit.at(0, 0.048, 0.004), 0.5, 0.0, 8)
+	# Small schematic card pinned cleanly in the center gap between the notes.
+	var card := board * ShipKit.at(0.0, 0.0, 0.031, Vector3(0, 0, 0.02))
+	kit.plate("navy", Vector2(0.13, 0.18), card, 0.004, 0.5)
+	kit.plate("letters", Vector2(0.09, 0.014), card * ShipKit.at(0, 0.03, 0.004), 0.003)
+	kit.plate("letters", Vector2(0.075, 0.014), card * ShipKit.at(0, -0.02, 0.004), 0.003)
+	kit.turned("sand", [Vector2(0.008, 0), Vector2(0.008, 0.01), Vector2(0, 0.01)], card * ShipKit.at(0, 0.072, 0.005), 0.5, 0.0, 8)
 	kit.name_plate("NOTICES", on.at(0.68, 2.02, V2Panels.DEPTH + 0.005), 0.52, "olive")
 
 
@@ -368,7 +370,8 @@ func _repair_spot(kit: WornKit) -> void:
 	kit.lamp("failed", Vector3(0.024, 0.018, 0.012), box * ShipKit.at(0.13, 0.27, 0.038), 0.18)
 	kit.sticker(Vector2(0.32, 0.09), door_at * ShipKit.at(0, 0.12, 0.031), "paper", "LIVE - MENDING")
 	kit.hazard(Vector2(0.46, 0.05), box * ShipKit.at(0, -bsize.y / 2.0 - 0.06, 0.002))
-	kit.bulkhead_lamp(box * ShipKit.at(0.0, bsize.y / 2.0 + 0.12, 0.008), "amber", true, 0.040)
+	# Mounted recessed into the steel panel (<= 0.111 m total reach off wall).
+	kit.bulkhead_lamp(on.at(0.76, 1.48 + bsize.y / 2.0 + 0.12, 0.022), "amber", true, 0.028)
 
 	# 2) Leaky pipe repair wrap directly over the drip bucket, plus damp drip streak down the alcove wall.
 	var leak := Vector3(_starboard - PIPES[0].x, _top - PIPES[0].y, BUCKET_Z)
@@ -395,8 +398,6 @@ func _repair_spot(kit: WornKit) -> void:
 		var ang := lerpf(0.0, PI, float(k) / 8.0)
 		bail.append(Vector3(cos(ang) * 0.134, 0.272 - sin(ang) * 0.09, sin(ang) * 0.134))
 	kit.tube("iron", 0.005, bail, ShipKit.at(5.34, 0.0, BUCKET_Z, Vector3(0, -PI / 2.0, 0)), false, 0.42, 0.45, 5)
-	kit.turned("soot", [Vector2(0.16, 0.0), Vector2(0.16, 0.004), Vector2(0.0, 0.004)],
-		ShipKit.at(5.26, 0.004, BUCKET_Z + 0.04, Vector3(-PI / 2.0, 0, 0)), 0.16, 0.3, 14)
 
 
 func _terminal(kit: WornKit) -> void:
