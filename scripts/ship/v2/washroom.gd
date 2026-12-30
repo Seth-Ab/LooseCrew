@@ -99,11 +99,11 @@ func _wet_floor() -> void:
 		for j in count.y:
 			_worn.plate("deck" if (i + j) % 2 == 0 else "husk", cell - Vector2.ONE * 0.012, on.at((i + 0.5) * cell.x, (j + 0.5) * cell.y, -0.018), 0.018, 0.4)
 	# The drain.
-	_worn.turned("iron", [Vector2(0.17, 0), Vector2(0.17, 0.006), Vector2(0.13, 0.008), Vector2(0.12, 0.002), Vector2(0, 0.002)], _stand(7.75, 0.0, -8.05), 0.4, 0.45, 20)
+	_worn.turned("iron", [Vector2(0.17, 0), Vector2(0.17, 0.006), Vector2(0.13, 0.008), Vector2(0.12, 0.002), Vector2(0, 0.002)], _stand(7.75, 0.005, -8.05), 0.4, 0.45, 20)
 	for i in 5:
 		var x := -0.08 + i * 0.04
 		var long := sqrt(0.12 * 0.12 - x * x) * 1.8
-		_cube("soot", Vector2(7.75 + x - 0.008, 7.75 + x + 0.008), Vector2(0.002, 0.006), Vector2(-8.05 - long / 2.0, -8.05 + long / 2.0), 0.8)
+		_cube("soot", Vector2(7.75 + x - 0.008, 7.75 + x + 0.008), Vector2(0.006, 0.019), Vector2(-8.05 - long / 2.0, -8.05 + long / 2.0), 0.8)
 
 
 static func flat_part_of(on: ShipKit.Wall, long: float, high: float) -> ShipKit.Wall:
@@ -121,7 +121,8 @@ func _walls() -> void:
 		spans.append(["port", GALLERY, free.x, free.y])
 	for span: Array in spans:
 		_tiles(flat_wall(span[0], span[1], span[2], span[3], FLOOR, FLOOR + TILED))
-		var upper := flat_wall(span[0], span[1], span[2], span[3], FLOOR + TILED, FLOOR + BEND)
+		var low := FLOOR + TILED + (0.006 if span[0] in ["fore", "aft"] else 0.0)  # No shared corners.
+		var upper := flat_wall(span[0], span[1], span[2], span[3], low, FLOOR + BEND)
 		if span[0] == "port":
 			flat_plates(_worn, upper, ["petrol"], 0.9)
 			flat_plates(_worn, flat_wall(span[0], span[1], span[2], span[3], FLOOR + BEND, FLOOR + HIGH), ["umber"], 0.9)
@@ -173,7 +174,7 @@ func _ceiling() -> void:
 ## The eight-sided frame before the wet end, shallow enough to walk past.
 func _frame_between() -> void:
 	var half := (AFT - FORE) / 2.0
-	const CUT := 0.22
+	const CUT := 0.245
 	const IN := 0.09
 	var outline := PackedVector2Array([Vector2(-half + 0.05, 0), Vector2(half - 0.05, 0), Vector2(half, 0.05), Vector2(half, HIGH - CUT),
 		Vector2(half - CUT, HIGH), Vector2(-half + CUT, HIGH), Vector2(-half, HIGH - CUT), Vector2(-half, 0.05)])
@@ -294,7 +295,7 @@ func _toilet() -> void:
 	_worn.tube("grip", 0.016, [wall * Vector3(0.09, 1.12, 0.09), wall * Vector3(0.09, 0.96, 0.09)], Transform3D.IDENTITY, false, 0.6, 0.0, 10)
 	_worn.name_plate("HOLD ON", Transform3D(Basis(Vector3.UP, -PI / 2.0), _at(OUTER - 0.012, 1.52, -7.26)), 0.42, "ink")
 	_tube("rubber", 0.035, [_at(9.32, 0.33, -7.35), _at(9.4, 0.4, -7.23), _at(9.38, 0.66, -7.23)], true, 0.0)
-	_worn.duct([_at(9.39, 1.31, -7.55), _at(9.39, 2.55, -7.55), _at(8.6, 3.34, -7.55), _at(8.5, HIGH, -7.55)], 0.04, "putty")
+	_worn.duct([_at(9.39, 1.31, -7.55), _at(9.4, 2.6, -7.55), _at(8.65, 3.35, -7.55), _at(8.52, HIGH, -7.55)], 0.035, "putty")
 	# Spare paper, on a peg, held down by a strap.
 	var aft := Transform3D(Basis(Vector3.UP, PI), _at(8.62, 0, AFT))
 	_tube("brass", 0.008, [aft * Vector3(0, 0.78, 0), aft * Vector3(0, 0.78, 0.11)])
@@ -317,7 +318,7 @@ func _towels() -> void:
 	for x: float in [8.0, 8.12]:
 		_tube("iron", 0.01, [wall * Vector3(x, 1.75, 0.012), wall * Vector3(x, 1.73, 0.07), wall * Vector3(x, 1.77, 0.09)], true)
 	SoftParts.rounded_box(_worn, "olive", Vector3(0.2, 0.3, 0.07), 0.033, wall * ShipKit.at(8.06, 1.56, 0.052), 0.9)
-	_worn.name_plate("WASH YOUR HANDS. ALL OF THEM", wall * ShipKit.at(6.95, 2.2, 0.02), 1.5, "ink")
+	_worn.name_plate("WASH YOUR HANDS. ALL OF THEM", wall * ShipKit.at(6.95, 2.2, 0.042), 1.5, "ink")
 	# A locked box of medicines over the towels' end.
 	var aft := Transform3D(Basis(Vector3.UP, PI), _at(6.22, 0, AFT))
 	_worn.block("cream", Vector3(0.44, 0.52, 0.09), aft * ShipKit.at(0, 1.5, 0.058), 0.3)

@@ -167,7 +167,9 @@ func _floor_and_top() -> void:
 		var off: float = [0.09, 0.055][i]
 		var high: float = [3.38, 3.27][i]
 		_worn.duct([_at(off, high, -2.5), _at(off, high, 2.5)], [0.045, 0.03][i], pipe_tints[i])
-	_worn.loom(_at(0.175, 3.455, -2.4), _at(0.175, 3.455, 2.4), 3, 0.015, 0.01)
+	for i in 2:
+		var cable_at := Vector2(0.16 + i * 0.045, 3.455 - i * 0.012)
+		_worn.tube(["rubber", "vinyl"][i], 0.012, [_at(cable_at.x, cable_at.y, -2.45), _at(cable_at.x, cable_at.y, 2.45)], Transform3D.IDENTITY, false, 0.6, 0.0, 6)
 
 
 func _gallery_wall() -> void:
@@ -193,7 +195,7 @@ func _end_walls() -> void:
 		var out := _way(0, 0, -end)
 		# Behind the slant at the top, and in the corner under the leaning wall.
 		_piece("umber", [Vector3(0, HIGH - TOP, b), Vector3(flat, HIGH - TOP, b), Vector3(flat, HIGH, b), Vector3(0, HIGH, b)], out)
-		_piece("gun", [Vector3(flat, 0, b), Vector3(DEEP, 0, b), Vector3(DEEP, 0.3, b), Vector3(flat, 0.3, b)], out, 0.045)
+		_piece("gun", [Vector3(flat, 0, b), Vector3(DEEP, 0, b), Vector3(DEEP, 0.294, b), Vector3(flat, 0.294, b)], out, 0.045)
 		_piece(_look.lower, [Vector3(flat, 0.3, b), Vector3(DEEP, 0.3, b), Vector3(DEEP, 1.12, b), Vector3(flat, 1.12, b)], out)
 		_piece("umber", [Vector3(flat, 1.12, b), Vector3(DEEP, 1.12, b), Vector3(DEEP, BEND, b), Vector3(flat, BEND, b)], out)
 		_piece("umber", [Vector3(flat, BEND, b), Vector3(DEEP, BEND, b), Vector3(flat, HIGH, b)], out)
@@ -214,6 +216,8 @@ func _outer_wall() -> void:
 		[Rect2(0, hole.end.y, on.length, BEND - hole.end.y), _look.main]]:
 		backing(_worn, V2Panels.flat_part(on, part[0]))
 		V2Panels.sheets(_worn, on, part[0], part[1])
+	_worn.prism("soot", WornKit.octagon(hole.size + Vector2.ONE * 0.012, 0.002), 0.008,
+		on.at(middle, (window.sill + window.top) / 2.0, 0.006), WornKit.octagon(size - Vector2.ONE * 0.012, 0.24), 0.8)
 	# The window's eight-sided frame, which reaches back to the glass.
 	const BACK := 0.125
 	const FRONT := 0.075
@@ -305,9 +309,10 @@ func _frame_through() -> void:
 	for way: float in [-1.0, 1.0]:
 		_worn.tube("iron", 0.02, _closed(hole, place.translated_local(Vector3(0, 0, way * (FRAME_DEEP / 2.0 - 0.012)))), Transform3D.IDENTITY, false, 0.45, 0.35, 6)
 	_worn.tube("umber", 0.03, _closed(hole, place), Transform3D.IDENTITY, false, 0.55, 0.1, 6)
-	# Its solids.
+	# Its solids, which reach over the lip.
+	const OVER := 0.035
 	for end: float in [-1.0, 1.0]:
-		_solid("FramePost", Vector2(FRAME_AT - FRAME_DEEP / 2.0, FRAME_AT + FRAME_DEEP / 2.0), Vector2(FOOT, HIGH - TOP), Vector2(minf(end * side, end * HALF), maxf(end * side, end * HALF)))
+		_solid("FramePost", Vector2(FRAME_AT - FRAME_DEEP / 2.0, FRAME_AT + FRAME_DEEP / 2.0), Vector2(FOOT, HIGH - TOP), Vector2(minf(end * (side - OVER), end * HALF), maxf(end * (side - OVER), end * HALF)))
 		for slant: Array in [[hole[2 if end > 0 else 7], hole[1 if end > 0 else 0]], [hole[3 if end > 0 else 6], hole[4 if end > 0 else 5]]]:
 			var p0: Vector2 = slant[0]
 			var p1: Vector2 = slant[1]
@@ -317,8 +322,8 @@ func _frame_through() -> void:
 				normal = -normal
 			var out := _way(0, normal.y, normal.x)
 			var face := _face(FRAME_AT, (p0.y + p1.y) / 2.0, (p0.x + p1.x) / 2.0, out, out.cross(_way(1, 0, 0)).normalized())
-			_solid_box("FrameCorner", Vector3(FRAME_DEEP, span.length(), 0.2), face * ShipKit.at(0, 0, -0.1))
-	_solid("FrameTop", Vector2(FRAME_AT - FRAME_DEEP / 2.0, FRAME_AT + FRAME_DEEP / 2.0), Vector2(HIGH - FRAME_WIDE, HIGH), Vector2(-HALF + TOP, HALF - TOP))
+			_solid_box("FrameCorner", Vector3(FRAME_DEEP, span.length() + OVER, 0.2 + OVER), face * ShipKit.at(0, 0, (OVER - 0.2) / 2.0))
+	_solid("FrameTop", Vector2(FRAME_AT - FRAME_DEEP / 2.0, FRAME_AT + FRAME_DEEP / 2.0), Vector2(HIGH - FRAME_WIDE - OVER, HIGH), Vector2(-HALF + TOP, HALF - TOP))
 
 
 func _closed(outline: PackedVector2Array, place: Transform3D) -> PackedVector3Array:
@@ -334,7 +339,7 @@ func _alcove() -> void:
 	var into := _way(-1, 0, 0)
 	for end: float in [-1.0, 1.0]:
 		var b := Vector2(minf(end * 1.0, end * 1.35), maxf(end * 1.0, end * 1.35))
-		_solid("Housing", Vector2(ALCOVE, DEEP), Vector2(0, 2.25), b)
+		_solid("Housing", Vector2(ALCOVE - 0.045, DEEP), Vector2(0, 2.25), b)
 		_cube("umber", Vector2(ALCOVE + 0.02, DEEP - 0.01), Vector2(0.0, 2.256), Vector2(b.x + 0.004, b.y - 0.004))
 		var mid := end * 1.175
 		var front := _face(ALCOVE + 0.02, 0, mid, into)
@@ -352,7 +357,7 @@ func _alcove() -> void:
 				_worn.plate("soot", Vector2(0.05, 0.08), front * ShipKit.at((i - 1) * 0.08, 1.7, 0.02), 0.004, 0.8)
 				_worn.block("iron", Vector3(0.022, 0.05, 0.012), front * ShipKit.at((i - 1) * 0.08, 1.7 + 0.01 * (i % 2 * 2 - 1), 0.022), 0.42, 0.45)
 			_worn.lamp(_look.glow, Vector3(0.03, 0.03, 0.01), front * ShipKit.at(0.07, 1.9, 0.02), 0.6)
-	_solid("Soffit", Vector2(ALCOVE, DEEP), Vector2(2.25, BEND), Vector2(-1.35, 1.35))
+	_solid("Soffit", Vector2(ALCOVE - 0.045, DEEP), Vector2(2.25, BEND), Vector2(-1.35, 1.35))
 	_cube("gun", Vector2(ALCOVE + 0.02, DEEP - 0.01), Vector2(2.26, BEND - 0.006), Vector2(-1.348, 1.348))
 	var front := _face(ALCOVE + 0.02, 0, 0, into)
 	for i in 3:
@@ -431,7 +436,7 @@ func _desk() -> void:
 	for side: float in [-1.0, 1.0]:
 		_worn.block("gun", Vector3(0.06, 0.98, 0.075), face * ShipKit.at(side * 0.63, 1.73, 0.06))
 		_worn.block("gun", Vector3(1.2, 0.06, 0.075), face * ShipKit.at(0, 1.73 + side * 0.46, 0.06))
-	for h: float in [1.29, 1.72]:
+	for h: float in [1.283, 1.72]:
 		_worn.block(_look.accent, Vector3(1.19, 0.022, 0.085), face * ShipKit.at(0, h, 0.07))
 		_worn.tube("brass", 0.005, [face * Vector3(-0.595, h + 0.07, 0.108), face * Vector3(0.595, h + 0.07, 0.108)], Transform3D.IDENTITY, false, 0.42, 0.45, 6)
 	_worn.lamp("amber", Vector3(0.7, 0.012, 0.03), face * ShipKit.at(0, 2.155, 0.06), 0.25)
@@ -517,7 +522,7 @@ func _rug() -> void:
 	var tints := {"petrol": "wool_blue", "oxide": "rug", "sand": "wool", "vinyl": "vinyl", "navy": "pad_dark", "olive": "leaf_dark"}
 	var at := _at(2.17, 0.0, 0.0)
 	var flat := Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), at)
-	var size := Vector2(1.25, 2.9)
+	var size := Vector2(1.25, 2.884)
 	var outer := WornKit.octagon(size, 0.2)
 	var inner_of := WornKit.octagon(size - Vector2.ONE * 0.16, 0.16)
 	_worn.prism("rug_dark", outer, 0.016, flat * ShipKit.at(0, 0, 0.012), inner_of, 0.95)
@@ -538,7 +543,7 @@ func _decor_wall() -> void:
 		_worn.block("brass", Vector3(0.065, 1.235, 0.035), on * ShipKit.at(side * 0.7325, 1.65, 0.065), 0.42, 0.45)
 	for x: float in [-0.5, -0.17, 0.17, 0.5]:
 		for h: float in [1.3, 2.05]:
-			_worn.turned("gun", [Vector2(0.03, 0), Vector2(0.03, 0.008), Vector2(0, 0.008)], on * ShipKit.at(x, h, 0.055), 0.5, 0.2, 10)
+			_worn.turned("gun", [Vector2(0.03, 0), Vector2(0.03, 0.008), Vector2(0, 0.008)], on * ShipKit.at(x, h, 0.06), 0.5, 0.2, 10)
 			_worn.tube("brass", 0.008, [on * Vector3(x, h, 0.06), on * Vector3(x, h - 0.02, 0.095), on * Vector3(x, h + 0.015, 0.11)], Transform3D.IDENTITY, true, 0.4, 0.4, 6)
 
 
@@ -588,7 +593,7 @@ func _props_1() -> void:
 		_worn.tube("leaf_dark", 0.008, PackedVector3Array(trail), Transform3D.IDENTITY, true, 0.8, 0.0, 6)
 		for k in 5:
 			_leaf(trail[1].lerp(trail[2], k / 4.0), 0.035, 0.4)
-	_solid("BigPlant", Vector2(3.42, 4.02), Vector2(0, 1.35), Vector2(-2.1, -1.5))
+	_solid("BigPlant", Vector2(3.36, 4.02), Vector2(0, 1.35), Vector2(-2.25, -1.38))
 	_pot(3.72, 0.0, -1.8, 0.2, "oxide", 8, 0.95)
 	_solid("Pot", Vector2(1.45, 2.07), Vector2(0, 0.85), Vector2(2.0, 2.62))
 	_pot(1.75, 0.0, 2.3, 0.14, "sand", 6, 0.9)
@@ -603,7 +608,7 @@ func _props_2() -> void:
 	var lip := _oval(Vector2(1.78, 0.82))
 	_worn.prism("gun", _oval(Vector2(1.84, 0.9)), 0.08, flat * ShipKit.at(0, 0, 0.05), PackedVector2Array(), 0.6)
 	_worn.prism("shell", _oval(Vector2(1.92, 0.96)), 0.52, flat * ShipKit.at(0, 0, 0.35), lip, 0.35)
-	_worn.prism("cream", outer, 0.07, flat * ShipKit.at(0, 0, 0.64), lip, 0.25)
+	_worn.prism("cream", outer, 0.07, flat * ShipKit.at(0, 0, 0.64), _oval(Vector2(1.764, 0.806)), 0.25)
 	_worn.prism("petrol", _oval(Vector2(1.77, 0.81)), 0.012, flat * ShipKit.at(0, 0, 0.53), PackedVector2Array(), 0.08)
 	for h: float in [0.17, 0.46]:
 		var band := PackedVector3Array()
@@ -617,7 +622,7 @@ func _props_2() -> void:
 	SoftParts.rounded_box(_worn, "vinyl", Vector3(0.14, 0.05, 0.09), 0.022, flat * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0.55, 0.1, 0.56)), 0.4)
 	_worn.tube("brass", 0.03, [_at(2.0, 0.64, -2.64), _at(2.0, 1.12, -2.64), _at(2.0, 1.2, -2.5), _at(2.0, 1.06, -2.38)], Transform3D.IDENTITY, true, 0.35, 0.45, 10)
 	for a: float in [1.85, 2.15]:
-		_worn.duct([_at(a, 0.82, -HALF + 0.03), _at(a, 0.82, -2.66)], 0.025, "brass")
+		_worn.tube("brass", 0.025, [_at(a, 0.82, -HALF + 0.012), _at(a, 0.82, -2.66)], Transform3D.IDENTITY, false, 0.4, 0.4, 10)
 		_worn.turned("oxide" if a < 2.0 else "petrol", [Vector2(0.012, 0), Vector2(0.05, 0.02), Vector2(0.045, 0.035), Vector2(0, 0.04)], _face(a, 0.82, -2.64, _way(0, 0, 1)), 0.4, 0.3, 8)
 	# Towels on a rail on the wall.
 	_worn.tube("brass", 0.018, [_at(1.6, 1.85, -2.665), _at(3.1, 1.85, -2.665)], Transform3D.IDENTITY, false, 0.35, 0.45, 8)
@@ -626,9 +631,9 @@ func _props_2() -> void:
 	var towels: Array[String] = ["wool_blue", "rug", "wool"]
 	for i in 3:
 		var a := 1.92 + i * 0.44
-		SoftParts.rounded_box(_worn, towels[i], Vector3(0.33, 0.6 - i * 0.05, 0.035), 0.016, Transform3D(Basis.IDENTITY, _at(a, 1.56 + i * 0.025, -2.65)), 0.95, 0.0, 2)
+		SoftParts.rounded_box(_worn, towels[i], Vector3(0.33, 0.6 - i * 0.05, 0.035), 0.016, Transform3D(Basis.IDENTITY, _at(a, 1.56 + i * 0.025, -2.657)), 0.95, 0.0, 2)
 		for k in 2:
-			_cube("letters", Vector2(a - 0.165, a + 0.165), Vector2(1.37 + i * 0.05 + k * 0.05, 1.39 + i * 0.05 + k * 0.05), Vector2(-2.634, -2.631), 0.9)
+			_cube("letters", Vector2(a - 0.165, a + 0.165), Vector2(1.37 + i * 0.05 + k * 0.05, 1.39 + i * 0.05 + k * 0.05), Vector2(-2.641, -2.6345), 0.9)
 	_solid("Tap", Vector2(1.78, 2.22), Vector2(0.72, 1.25), Vector2(-HALF, -2.33))
 	_solid("Stool", Vector2(3.5, 4.0), Vector2(0, 0.66), Vector2(-1.75, -1.4))
 	_stool(3.75, -1.575)
@@ -747,7 +752,7 @@ func _props_4() -> void:
 ## Ink: a record player with a big horn, records, and curtains round the bunk.
 func _props_5() -> void:
 	_solid("Player", Vector2(1.55, 3.0), Vector2(0, 0.95), Vector2(-HALF, -2.12))
-	_solid("Horn", Vector2(2.0, 3.1), Vector2(0.95, 2.05), Vector2(-HALF, -2.12))
+	_solid("Horn", Vector2(2.0, 3.1), Vector2(0.95, 2.05), Vector2(-HALF, -2.0))
 	SoftParts.rounded_box(_worn, "umber", Vector3(1.38, 0.72, 0.52), 0.05, Transform3D(Basis.IDENTITY, _at(2.27, 0.46, -2.415)), 0.4)
 	for a: float in [1.72, 2.82]:
 		_worn.turned("gun", [Vector2(0.045, 0), Vector2(0.03, 0.11)], _stand(a, 0.0, -2.42), 0.5, 0.2, 10)
