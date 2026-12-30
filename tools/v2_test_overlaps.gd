@@ -24,6 +24,9 @@ var _space: PhysicsDirectSpaceState3D
 var _non_shell_rids: Array[RID] = []
 var _failures := 0
 var _report_all := false
+## Only triangles in one of these are looked at, or all of them if it's empty. The whole ship
+## takes 2.5 GB, and the parts of this check run at the same time.
+var _near: Array[AABB] = []
 
 
 class Tri:
@@ -96,6 +99,17 @@ func _run() -> void:
 	for door: Node3D in doors_node.doors:
 		for leaf: Node3D in door._leaves:
 			door_leaf_nodes[leaf] = true
+	if skip_rooms:
+		for door: Dictionary in _layout.data.doors:
+			var reach: float = door.width + 1.1
+			_near.append(AABB(Vector3(door.x - reach, _layout.floor_y(door.from) - 1.0, door.z - reach), Vector3(2.0 * reach, 6.0, 2.0 * reach)))
+	elif skip_doors:
+		var number := 0
+		for node: Node3D in _ship.get_node("Rooms").get_children():
+			if node.is_dressed():
+				if number % part.y == part.x:
+					_near.append(_room_box(node).grow(0.8))
+				number += 1
 	_collect_tris(_ship, static_tris, door_leaf_nodes)
 	var grid := _build_grid(static_tris)
 
@@ -220,6 +234,10 @@ func _collect_tris(node: Node, out: Array[Tri], skip_nodes: Dictionary) -> void:
 		if node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 			var label := String(_ship.get_path_to(node))
 			var xform: Transform3D = node.global_transform
+			var whole: AABB = (xform * node.get_aabb()).grow(0.01)
+			var near := _near.filter(func(box: AABB) -> bool: return box.intersects(whole))
+			if near.is_empty() and not _near.is_empty():
+				return _collect_children(node, out, skip_nodes)
 			for s in node.mesh.get_surface_count():
 				var mat: Material = node.mesh.surface_get_material(s)
 				if mat is StandardMaterial3D and (mat as StandardMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
@@ -237,20 +255,33 @@ func _collect_tris(node: Node, out: Array[Tri], skip_nodes: Dictionary) -> void:
 					for i in range(0, idx_arr.size(), 3):
 						var i0 := idx_arr[i]
 						_add_tri(out, verts[i0], verts[idx_arr[i + 1]], verts[idx_arr[i + 2]],
-							label, s, col_arr[i0] if has_colors else Color.WHITE)
+							label, s, col_arr[i0] if has_colors else Color.WHITE, near)
 				else:
 					for i in range(0, verts.size(), 3):
 						_add_tri(out, verts[i], verts[i + 1], verts[i + 2],
-							label, s, col_arr[i] if has_colors else Color.WHITE)
+							label, s, col_arr[i] if has_colors else Color.WHITE, near)
+	_collect_children(node, out, skip_nodes)
+
+
+func _collect_children(node: Node, out: Array[Tri], skip_nodes: Dictionary) -> void:
 	for child in node.get_children():
 		_collect_tris(child, out, skip_nodes)
 
 
-func _add_tri(out: Array[Tri], a: Vector3, b: Vector3, c: Vector3, label: String, s: int, col: Color) -> void:
+func _add_tri(out: Array[Tri], a: Vector3, b: Vector3, c: Vector3, label: String, s: int, col: Color, near: Array) -> void:
 	var cross := (c - a).cross(b - a)
 	var area2 := cross.length()
 	if area2 < 2.0 * AREA_MIN * 0.1:
 		return
+	if not near.is_empty():
+		var bounds := AABB(a, Vector3.ZERO).expand(b).expand(c).grow(0.001)
+		var is_near := false
+		for box: AABB in near:
+			if box.intersects(bounds):
+				is_near = true
+				break
+		if not is_near:
+			return
 	var t := Tri.new()
 	t.a = a
 	t.b = b
@@ -304,15 +335,19 @@ func _query_grid(tris: Array[Tri], grid: Dictionary, box: AABB, out: Array[Tri])
 					out.append(t)
 
 
-func _check_room(room_node: Node3D, static_tris: Array[Tri], grid: Dictionary, leaf_tris: Array[Tri], leaf_grid: Dictionary) -> int:
+func _room_box(room_node: Node3D) -> AABB:
 	var outline: PackedVector2Array = _layout.outline(room_node.room)
 	var r := Rect2(outline[0], Vector2.ZERO)
 	for p in outline:
 		r = r.expand(p)
 	var low: float = _layout.floor_y(room_node.room)
 	var high: float = _layout.top_y(room_node.room)
-	var box := AABB(Vector3(r.position.x - 0.16, low - 0.08, r.position.y - 0.16),
+	return AABB(Vector3(r.position.x - 0.16, low - 0.08, r.position.y - 0.16),
 		Vector3(r.size.x + 0.32, high - low + 0.16, r.size.y + 0.32))
+
+
+func _check_room(room_node: Node3D, static_tris: Array[Tri], grid: Dictionary, leaf_tris: Array[Tri], leaf_grid: Dictionary) -> int:
+	var box := _room_box(room_node)
 	var occ_box := box.grow(0.8)
 	var occ_static: Array[Tri] = []
 	_query_grid(static_tris, grid, occ_box, occ_static)
