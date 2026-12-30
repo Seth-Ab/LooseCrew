@@ -43,7 +43,6 @@ WORLD=jerry_rig_v2
 for arg in "$@"; do
 	case "$arg" in
 		--world=jerry_rig|--world=jerry_rig_v2) WORLD="${arg#*=}" ;;
-		--latency=*) ;;  # There's no session.
 		*) echo "FAIL: unknown argument '$arg'"; exit 2 ;;
 	esac
 done
