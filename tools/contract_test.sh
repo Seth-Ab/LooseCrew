@@ -300,10 +300,18 @@ done
 diff <(tail -n 1 "$LOG_DIR/host2.screens") <(tail -n 1 "$LOG_DIR/client2.screens") || fail "the client's last screen isn't the host's (<)"
 
 # The client's second time at the terminal is with gravity off. Give it a second to
-# stop, then it must stay where it is.
+# stop, then it must stay where it is, within 2 cm: rounding in the physics moves it by 0.2 mm
+# a second.
 awk -v me="user $CLIENT " -v player="[main] player $CLIENT " '
 	/^\[terminal\]/ { now = index($0, me) > 0; if (now && !using) visit++; using = now; seen = 0 }
-	using && visit == 2 && index($0, player) == 1 && ++seen > 2 { sub(/ roll.*/, ""); if (count++ && $0 != at) moved = 1; at = $0 }
+	using && visit == 2 && index($0, player) == 1 && ++seen > 2 {
+		sub(/ roll.*/, ""); at = $0; gsub(/.*\(|\)/, ""); split($0, now_at, ", ")
+		for (i = 1; i <= 3; i++) {
+			if (!count) first[i] = now_at[i]
+			else if ((now_at[i] - first[i]) ^ 2 > 0.02 ^ 2 + 1e-9) moved = 1
+		}
+		count++
+	}
 	END { if (moved || count < 3) { print count " samples, last " at; exit 1 } }' "$C" || fail "the client drifted while using the terminal"
 
 # --- The docket ---
