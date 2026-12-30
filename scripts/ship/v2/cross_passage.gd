@@ -110,30 +110,75 @@ func _frame_spans(xs: Array[float]) -> Array[Vector2]:
 	return out
 
 
+## Custom under-deck seal that stays clear of the sliding door leaves on the half-open inner wall
+## and staggers perpendicular shelves at the four corners so none overlap.
+func _dress_under(kit: WornKit) -> void:
+	const DEEP := 0.08
+	const DROP := 0.015
+	var low := V2Layout.floor_y(room) - DEEP
+	var high := DEEP - DROP
+	var z0 := minf(_outer_z, _open_z)
+	var z1 := maxf(_outer_z, _open_z)
+	# Outer wall and end walls (inset inside the room by HALF_WALL).
+	var outer_into := Vector3.FORWARD if _aft else Vector3.BACK
+	var outer_at := Vector3(0.0, low + high / 2.0, _outer_z)
+	var outer_place := Transform3D(Basis(Vector3.UP.cross(outer_into), Vector3.UP, outer_into), outer_at)
+	kit.plate("soot", Vector2(_starboard - _port, high), outer_place * ShipKit.at(0, 0, -0.016), 0.01, 0.8)
+	kit.plate("soot", Vector2(_starboard - _port, 0.14),
+		Transform3D(Basis(Vector3.UP.cross(outer_into), -outer_into, Vector3.UP), Vector3(0.0, -DROP - 0.01, _outer_z + outer_into.z * 0.06)), 0.01, 0.8)
+	for sx: float in [-1.0, 1.0]:
+		var ex := _port if sx < 0.0 else _starboard
+		var ein := Vector3(-sx, 0, 0)
+		var ep := Transform3D(Basis(Vector3.UP.cross(ein), Vector3.UP, ein), Vector3(ex, low + high / 2.0, (z0 + z1) / 2.0))
+		kit.plate("soot", Vector2(z1 - z0, high), ep * ShipKit.at(0, 0, -0.016), 0.01, 0.8)
+		kit.plate("soot", Vector2(z1 - z0 - 0.28, 0.14),
+			Transform3D(Basis(Vector3.UP.cross(ein), -ein, Vector3.UP), Vector3(ex + ein.x * 0.06, -DROP - 0.01, (z0 + z1) / 2.0)), 0.01, 0.8)
+	# Inner wall (between -TURN_X and +TURN_X only, tucked strictly inside the room away from the door leaf).
+	var inner_into := Vector3.BACK if _aft else Vector3.FORWARD
+	var ip := Transform3D(Basis(Vector3.UP.cross(inner_into), Vector3.UP, inner_into), Vector3(0.0, low + high / 2.0, _inner_z))
+	kit.plate("soot", Vector2(2.0 * TURN_X, high), ip * ShipKit.at(0, 0, -0.016), 0.01, 0.8)
+	kit.plate("soot", Vector2(2.0 * TURN_X, 0.12),
+		Transform3D(Basis(Vector3.UP.cross(inner_into), -inner_into, Vector3.UP), Vector3(0.0, -DROP - 0.01, _inner_z + inner_into.z * 0.07)), 0.01, 0.8)
+	# Floor-seam seals under the two open passage turns (well clear of the closed center doorway).
+	for sx: float in [-1.0, 1.0]:
+		var mid_x := sx * (TURN_X + (_starboard - TURN_X) / 2.0)
+		var span_x := _starboard - TURN_X - 0.16
+		kit.plate("soot", Vector2(span_x, 0.16),
+			Transform3D(Basis(Vector3.UP.cross(inner_into), -inner_into, Vector3.UP), Vector3(mid_x, -DROP - 0.01, _open_z)), 0.01, 0.8)
+
+
+## Soot backing strictly behind normal wall backing (-0.015 vs -0.010) so overlapping seam strips never coplanarize.
+static func _deep_back(kit: WornKit, on: ShipKit.Wall) -> void:
+	kit.plate("soot", Vector2(on.length, on.height), on.at(on.length / 2.0, on.height / 2.0, -0.015), 0.004, 0.8)
+
+
 func _outer_wall(kit: WornKit) -> void:
 	var doors := door_spans(_outer_side)
 	var extra_xs: Array[float] = _frame_xs().duplicate()
 	if _aft:
 		extra_xs.append_array([-4.82, 4.82])
 	else:
-		extra_xs.append(TURN_X)  # Starboard turn portal leg (port side has terminal below y=1.65).
+		extra_xs.append(TURN_X)
 	var ribs := _frame_spans(extra_xs)
 	var no_slope: Array[Vector2] = doors + ribs + ([_term_span] as Array[Vector2])
-	for free in between(_port, _starboard, no_slope):
+	var x0 := _port + 0.065
+	var x1 := _starboard - 0.065
+	for free in between(x0, x1, no_slope):
 		_low_slope(kit, _outer_side, _outer_z, free)
-		backing(kit, flat_wall(_outer_side, _outer_z, free.x, free.y, SLOPE - 0.01, SLOPE + 0.02))
-		var wall := flat_wall(_outer_side, _outer_z, free.x, free.y, SLOPE + 0.02, _top - SLOPE)
-		if _aft and free.x > -2.30 and free.y < -1.10:
+		_deep_back(kit, flat_wall(_outer_side, _outer_z, free.x, free.y, 0.0, SLOPE + 0.03))
+		var wall := flat_wall(_outer_side, _outer_z, free.x, free.y, SLOPE + 0.03, _top - SLOPE)
+		if _aft and ((free.x > -2.30 and free.y < -1.10) or (free.x > 1.10 and free.y < 1.60) or free.y < -4.90 or free.x > 4.90):
 			V2Panels.calm(kit, wall, "steel")
 		elif not _aft and free.x > 1.30 and free.y < 2.90:
 			V2Panels.calm(kit, wall, "steel")
 		else:
 			kit.plates(wall, 0.35, _mix())
-	# Flat behind the terminal.
 	flat_plates(kit, flat_wall(_outer_side, _outer_z, _term_span.x, _term_span.y, 0.0, _top - SLOPE), ["umber", "ash"], 0.7)
-	# Backing behind ribs and upper pipe corner.
+	# Deep backing behind ribs, corner trim edges, and the upper pipe corner (never overlapping wall backing).
 	for r in ribs:
-		backing(kit, flat_wall(_outer_side, _outer_z, r.x - 0.01, r.y + 0.01, 0.0, _top))
+		_deep_back(kit, flat_wall(_outer_side, _outer_z, r.x - 0.01, r.y + 0.01, 0.0, _top - SLOPE))
+	_deep_back(kit, flat_wall(_outer_side, _outer_z, _port, x0 + 0.01, 0.0, _top - SLOPE))
+	_deep_back(kit, flat_wall(_outer_side, _outer_z, x1 - 0.01, _starboard, 0.0, _top - SLOPE))
 	backing(kit, flat_wall(_outer_side, _outer_z, _port, _starboard, _top - SLOPE, _top))
 
 
@@ -143,22 +188,27 @@ func _inner_wall(kit: WornKit) -> void:
 	var inner_end := TURN_X - 0.14
 	for free in between(-inner_end, inner_end, doors + ribs):
 		_low_slope(kit, _inner_side, _inner_z, free)
-		backing(kit, flat_wall(_inner_side, _inner_z, free.x, free.y, SLOPE - 0.01, SLOPE + 0.02))
-		kit.plates(flat_wall(_inner_side, _inner_z, free.x, free.y, SLOPE + 0.02, RAIL_BAND.x), 0.25, _dark())
+		_deep_back(kit, flat_wall(_inner_side, _inner_z, free.x, free.y, 0.0, SLOPE + 0.03))
+		kit.plates(flat_wall(_inner_side, _inner_z, free.x, free.y, SLOPE + 0.03, RAIL_BAND.x), 0.25, _dark())
 		flat_plates(kit, flat_wall(_inner_side, _inner_z, free.x, free.y, RAIL_BAND.x, RAIL_BAND.y), ["ash", "gun"])
 		kit.plates(flat_wall(_inner_side, _inner_z, free.x, free.y, RAIL_BAND.y, _top - SLOPE - 0.02), 0.35, _mix())
-		backing(kit, flat_wall(_inner_side, _inner_z, free.x, free.y, _top - SLOPE - 0.02, _top - SLOPE + 0.01))
+		_deep_back(kit, flat_wall(_inner_side, _inner_z, free.x, free.y, _top - SLOPE - 0.02, _top - SLOPE + 0.01))
 	for r in ribs:
-		backing(kit, flat_wall(_inner_side, _inner_z, r.x - 0.01, r.y + 0.01, 0.0, RAIL_BAND.x))
+		_deep_back(kit, flat_wall(_inner_side, _inner_z, r.x - 0.01, r.y + 0.01, 0.0, RAIL_BAND.x))
 		flat_plates(kit, flat_wall(_inner_side, _inner_z, r.x, r.y, RAIL_BAND.x, RAIL_BAND.y), ["ash", "gun"])
-		backing(kit, flat_wall(_inner_side, _inner_z, r.x - 0.01, r.y + 0.01, RAIL_BAND.y, _top))
-	# Flat plates behind the grab rail at both 14 cm inner turn gussets.
+		_deep_back(kit, flat_wall(_inner_side, _inner_z, r.x - 0.01, r.y + 0.01, RAIL_BAND.y, _top))
+	# Deep backing behind both 14 cm inner turn gussets so no 2 mm vertical seam crack shows.
 	for sx: float in [-1.0, 1.0]:
-		var gx0 := inner_end if sx > 0.0 else -TURN_X
-		var gx1 := TURN_X if sx > 0.0 else -inner_end
-		flat_plates(kit, flat_wall(_inner_side, _inner_z, gx0, gx1, RAIL_BAND.x, RAIL_BAND.y), ["ash", "gun"])
-	# Upper 45-degree slope along the inner wall, between ribs.
-	for free in between(-TURN_X, TURN_X, ribs):
+		var gx0 := inner_end - 0.02 if sx > 0.0 else -TURN_X
+		var gx1 := TURN_X if sx > 0.0 else -inner_end + 0.02
+		_deep_back(kit, flat_wall(_inner_side, _inner_z, gx0, gx1, 0.0, RAIL_BAND.x))
+		_deep_back(kit, flat_wall(_inner_side, _inner_z, gx0, gx1, RAIL_BAND.y, _top - SLOPE))
+		flat_plates(kit, flat_wall(_inner_side, _inner_z, inner_end if sx > 0.0 else -TURN_X, TURN_X if sx > 0.0 else -inner_end, RAIL_BAND.x, RAIL_BAND.y), ["ash", "gun"])
+	# Deep backing across the full upper inner wall strip (y = _top - SLOPE - 0.03 .. _top) to seal doorway/slope/corner seams.
+	_deep_back(kit, flat_wall(_inner_side, _inner_z, -TURN_X, TURN_X, _top - SLOPE - 0.03, _top))
+	# Upper 45-degree slope along the inner wall, cleanly between the turn portal beams (+-3.65) and ribs.
+	var slope_end := TURN_X - RIB_W / 2.0
+	for free in between(-slope_end, slope_end, ribs):
 		var sw := slope_wall(flat_wall(_inner_side, _inner_z, free.x, free.y, 0.0, _top))
 		if _aft and free.x < 1.55 and free.y > -1.55:
 			backing(kit, sw)
@@ -167,7 +217,12 @@ func _inner_wall(kit: WornKit) -> void:
 			kit.plates(sw, 0.25, _mix())
 	for r in ribs:
 		var sw := slope_wall(flat_wall(_inner_side, _inner_z, r.x - 0.01, r.y + 0.01, 0.0, _top))
-		kit.plate("soot", Vector2(sw.length, sw.height), sw.at(sw.length / 2.0, sw.height / 2.0, -0.012), 0.004, 0.8)
+		kit.plate("soot", Vector2(sw.length, sw.height), sw.at(sw.length / 2.0, sw.height / 2.0, -0.014), 0.004, 0.8)
+	for sx: float in [-1.0, 1.0]:
+		var a := slope_end - 0.01 if sx > 0.0 else -TURN_X
+		var b := TURN_X if sx > 0.0 else -slope_end + 0.01
+		var sw := slope_wall(flat_wall(_inner_side, _inner_z, a, b, 0.0, _top))
+		kit.plate("soot", Vector2(sw.length, sw.height), sw.at(sw.length / 2.0, sw.height / 2.0, -0.014), 0.004, 0.8)
 
 
 ## End walls at port (-5.50) and starboard (+5.50), facing along X into the cross-passage.
@@ -176,24 +231,30 @@ func _end_walls(kit: WornKit) -> void:
 	var z1 := maxf(_outer_z, _open_z)
 	for side: String in ["port", "starboard"]:
 		var x := _port if side == "port" else _starboard
-		var wall := flat_wall(side, x, z0, z1, 0.0, _top)
+		var wall := flat_wall(side, x, z0, z1, 0.06, _top)
 		V2Panels.calm(kit, wall, "steel")
-		for ez: float in [z0 + 0.04, z1 - 0.04]:
-			kit.block("gun", Vector3(0.08, _top, 0.08), ShipKit.at(x + (0.04 if side == "port" else -0.04), _top / 2.0, ez))
+		# Solid gun-gray baseboard closing the floor-wall seam cleanly along the entire end wall.
+		var in_x := 1.0 if side == "port" else -1.0
+		kit.block("gun", Vector3(0.036, 0.072, z1 - z0 - 0.12), ShipKit.at(x + in_x * 0.018, 0.024, (z0 + z1) / 2.0))
+		# Corner trim posts stop cleanly below the overhead pipe manifold box on the outer corner.
+		var post_x := x + in_x * 0.03
+		kit.block("gun", Vector3(0.06, _top - 0.28, 0.06), ShipKit.at(post_x, (_top - 0.28) / 2.0, _outer_z + (-0.03 if _aft else 0.03)))
+		kit.block("gun", Vector3(0.06, _top, 0.06), ShipKit.at(post_x, _top / 2.0, _open_z + (0.03 if _aft else -0.03)))
 
 
-## Covers the 0.15 m wall-end thickness where workshop/hold walls end at the open turns.
+## Covers the 0.15 m wall-end thickness where workshop/hold walls end at the open turns,
+## wrapping tightly around the +-3.80 corner so no grazing corner crack shows.
 func _inner_turn_caps(kit: WornKit) -> void:
 	var z0 := minf(_inner_z, _open_z)
 	var z1 := maxf(_inner_z, _open_z)
-	var mid := (z0 + z1) / 2.0
-	var deep := absf(z1 - z0) - 0.008
+	var in_dir := 1.0 if _aft else -1.0
+	var deep := absf(z1 - z0) - 0.002
+	var mid := (z0 + z1) / 2.0 + in_dir * 0.001
 	for sign_x: float in [-1.0, 1.0]:
 		var x := sign_x * TURN_X
-		kit.block("gun", Vector3(0.056, _top, deep), ShipKit.at(x + sign_x * 0.032, _top / 2.0, mid))
-		var in_dir := 1.0 if _aft else -1.0
-		kit.block("gun", Vector3(0.136, RAIL_BAND.x, RIB_D0), ShipKit.at(x - sign_x * 0.068, RAIL_BAND.x / 2.0, _inner_z + in_dir * RIB_D0 / 2.0))
-		kit.block("gun", Vector3(0.136, _top - SLOPE - RAIL_BAND.y, RIB_D0), ShipKit.at(x - sign_x * 0.068, (RAIL_BAND.y + _top - SLOPE) / 2.0, _inner_z + in_dir * RIB_D0 / 2.0))
+		kit.block("gun", Vector3(0.060, _top, deep), ShipKit.at(x + sign_x * 0.026, _top / 2.0, mid))
+		kit.block("gun", Vector3(0.134, RAIL_BAND.x, RIB_D0), ShipKit.at(x - sign_x * 0.071, RAIL_BAND.x / 2.0, _inner_z + in_dir * RIB_D0 / 2.0))
+		kit.block("gun", Vector3(0.134, _top - RIB_D0 - RAIL_BAND.y, RIB_D0), ShipKit.at(x - sign_x * 0.071, (RAIL_BAND.y + _top - RIB_D0) / 2.0, _inner_z + in_dir * RIB_D0 / 2.0))
 
 
 ## A low 45-degree corner slope along a fore/aft wall, with closed triangular end caps.
@@ -295,22 +356,25 @@ func _turn_portal_beam(kit: WornKit, x: float, full_outer_leg: bool) -> void:
 	kit.block("gun", Vector3(RIB_CAP_W, RIB_D1 - RIB_D0, span_z - 0.16), ShipKit.at(x, _top - (RIB_D0 + RIB_D1) / 2.0, mid))
 	var out_dir := -1.0 if _aft else 1.0
 	var corner_z := _outer_z + out_dir * RIB_D0 / 2.0
+	var top_under := _top - RIB_D0
 	if full_outer_leg:
-		kit.block("gun", Vector3(RIB_W, _top, RIB_D0), ShipKit.at(x, _top / 2.0, corner_z))
-		kit.block("gun", Vector3(RIB_CAP_W, _top - 0.2, RIB_D1 - RIB_D0), ShipKit.at(x, _top / 2.0, _outer_z + out_dir * (RIB_D0 + RIB_D1) / 2.0))
+		kit.block("gun", Vector3(RIB_W, top_under, RIB_D0), ShipKit.at(x, top_under / 2.0, corner_z))
+		kit.block("gun", Vector3(RIB_CAP_W, top_under - 0.16, RIB_D1 - RIB_D0), ShipKit.at(x, (top_under - 0.16) / 2.0, _outer_z + out_dir * (RIB_D0 + RIB_D1) / 2.0))
 	else:
-		# Upper corbel strictly inside the pipe corner above wall plates (y = _top - SLOPE.._top).
-		kit.block("gun", Vector3(RIB_W, SLOPE, RIB_D0), ShipKit.at(x, _top - SLOPE / 2.0, corner_z))
+		# Upper corbel strictly below the ceiling beam (y = _top - SLOPE .. _top - RIB_D0).
+		var h := SLOPE - RIB_D0
+		kit.block("gun", Vector3(RIB_W, h, RIB_D0), ShipKit.at(x, _top - SLOPE + h / 2.0, corner_z))
 
 
 ## Half-frame on the aft wall and ceiling near the port/starboard ends of aft passage.
 func _outer_half_rib(kit: WornKit, x: float) -> void:
 	var span_z := absf(_outer_z - _open_z)
 	var mid := (_outer_z + _open_z) / 2.0
+	var top_under := _top - RIB_D0
 	kit.block("gun", Vector3(RIB_W, RIB_D0, span_z), ShipKit.at(x, _top - RIB_D0 / 2.0, mid))
 	kit.block("gun", Vector3(RIB_CAP_W, RIB_D1 - RIB_D0, span_z - 0.16), ShipKit.at(x, _top - (RIB_D0 + RIB_D1) / 2.0, mid))
-	kit.block("gun", Vector3(RIB_W, _top, RIB_D0), ShipKit.at(x, _top / 2.0, _outer_z - RIB_D0 / 2.0))
-	kit.block("gun", Vector3(RIB_CAP_W, _top - 0.2, RIB_D1 - RIB_D0), ShipKit.at(x, _top / 2.0, _outer_z - (RIB_D0 + RIB_D1) / 2.0))
+	kit.block("gun", Vector3(RIB_W, top_under, RIB_D0), ShipKit.at(x, top_under / 2.0, _outer_z - RIB_D0 / 2.0))
+	kit.block("gun", Vector3(RIB_CAP_W, top_under - 0.16, RIB_D1 - RIB_D0), ShipKit.at(x, (top_under - 0.16) / 2.0, _outer_z - (RIB_D0 + RIB_D1) / 2.0))
 
 
 # --- Ceiling, floor and pipes ----------------------------------------------------------------
@@ -327,7 +391,7 @@ func _ceiling_and_lamps(kit: WornKit) -> void:
 	# Backing above every ceiling rib so zero seam cracks show, and plates strictly between ribs.
 	for r in ceil_ribs:
 		kit.plate("soot", Vector2(z_max - z_min, r.y - r.x + 0.02),
-			ceiling_wall(Rect2(r.x - 0.01, z_min, r.y - r.x + 0.02, z_max - z_min), _top).at((z_max - z_min) / 2.0, (r.y - r.x + 0.02) / 2.0, -0.014), 0.004, 0.8)
+			ceiling_wall(Rect2(r.x - 0.01, z_min, r.y - r.x + 0.02, z_max - z_min), _top).at((z_max - z_min) / 2.0, (r.y - r.x + 0.02) / 2.0, -0.015), 0.004, 0.8)
 	for free in between(_port, _starboard, ceil_ribs.duplicate()):
 		var trays: Array[Vector2] = []
 		for lx in LAMPS_X:
@@ -335,22 +399,31 @@ func _ceiling_and_lamps(kit: WornKit) -> void:
 				trays.append(Vector2(lx, lamp_z))
 				lamp_tray(kit, Vector3(lx, _top, lamp_z), true, true)
 		ceiling(kit, Rect2(free.x, z_min, free.y - free.x, z_max - z_min), _top, trays, _dark(), true)
-	# Backing strip along the inner slope seam.
+	# Backing strip along the inner slope seam (strictly where the inner slope exists: -TURN_X..+TURN_X).
 	if _aft:
-		backing(kit, ceiling_wall(Rect2(_port, _fore + SLOPE - 0.02, _starboard - _port, z_min - (_fore + SLOPE) + 0.02), _top))
+		backing(kit, ceiling_wall(Rect2(-TURN_X, _fore + SLOPE - 0.02, 2.0 * TURN_X, z_min - (_fore + SLOPE) + 0.02), _top))
 	else:
-		backing(kit, ceiling_wall(Rect2(_port, z_max, _starboard - _port, _aft_z - SLOPE - z_max + 0.02), _top))
-	# Ceiling strips over the two open turns (between inner_z and open_z, |x| > TURN_X + RIB_W/2).
-	var turn_z0 := minf(_inner_z, _open_z)
-	var turn_z1 := maxf(_inner_z, _open_z)
+		backing(kit, ceiling_wall(Rect2(-TURN_X, z_max, 2.0 * TURN_X, _aft_z - SLOPE - z_max + 0.02), _top))
+	# Ceiling over the two open turns: spans from z_max/z_min to _open_z, plus the 0.15 m open mouth under +-3.80..+-3.95.
+	var turn_z0 := _open_z if _aft else z_max
+	var turn_z1 := z_min if _aft else _open_z
 	var turn_xs: Array[float] = []
 	if _aft:
 		turn_xs = [-4.82, 4.82]
 	var turn_ribs := _frame_spans(turn_xs)
+	for r in turn_ribs:
+		kit.plate("soot", Vector2(turn_z1 - turn_z0, r.y - r.x + 0.02),
+			ceiling_wall(Rect2(r.x - 0.01, turn_z0, r.y - r.x + 0.02, turn_z1 - turn_z0), _top).at((turn_z1 - turn_z0) / 2.0, (r.y - r.x + 0.02) / 2.0, -0.015), 0.004, 0.8)
 	for x_span: Vector2 in [Vector2(_port, -TURN_X - RIB_W / 2.0), Vector2(TURN_X + RIB_W / 2.0, _starboard)]:
 		for free in between(x_span.x, x_span.y, turn_ribs.duplicate()):
 			var turn_ceil := ceiling_wall(Rect2(free.x, turn_z0, free.y - free.x, turn_z1 - turn_z0), _top)
 			kit.plates(turn_ceil, 0.1, _dark())
+	# Cover the 15 cm ceiling strip between +-3.95 and +-3.80 over the open turn mouth (_inner_z.._open_z).
+	var mouth_z0 := minf(_inner_z, _open_z)
+	var mouth_z1 := maxf(_inner_z, _open_z)
+	for x_span: Vector2 in [Vector2(-TURN_X - RIB_W / 2.0, -TURN_X), Vector2(TURN_X, TURN_X + RIB_W / 2.0)]:
+		var m_ceil := ceiling_wall(Rect2(x_span.x, mouth_z0, x_span.y - x_span.x, mouth_z1 - mouth_z0), _top)
+		flat_plates(kit, m_ceil, ["gun"], 0.4)
 
 
 func _deck(kit: WornKit) -> void:
@@ -385,11 +458,11 @@ func _overhead_pipes(kit: WornKit) -> void:
 		var z := _outer_z + out_dir * PIPES[i].x
 		var y := _top - PIPES[i].y
 		kit.duct([Vector3(_port + 0.03, y, z), Vector3(_starboard - 0.03, y, z)], radii[i], tints[i])
-	# Flanged manifold boxes on both end walls where the overhead pipes enter.
+	# Flanged manifold boxes on both end walls where the overhead pipes enter (proud of corner posts).
 	for sx: float in [-1.0, 1.0]:
 		var ex := _port if sx < 0.0 else _starboard
 		var box_z := _outer_z + out_dir * 0.14
-		kit.block("gun", Vector3(0.08, 0.28, 0.26), ShipKit.at(ex - sx * 0.04, _top - 0.14, box_z))
+		kit.block("gun", Vector3(0.095, 0.28, 0.26), ShipKit.at(ex - sx * 0.0475, _top - 0.14, box_z))
 
 
 ## Hold doorway in aft is 2.5 m tall, so its door sign sits on the inner upper slope.
@@ -438,11 +511,11 @@ func _fore_loop_board(kit: WornKit) -> void:
 	var at := wall.at(0.70, 1.58, V2Panels.DEPTH + 0.005)
 	kit.plate("gun", Vector2(1.08, 0.68), at, 0.022)
 	kit.plate("navy", Vector2(1.00, 0.60), at * ShipKit.at(0, 0, 0.022), 0.006, 0.55)
-	# Crisp schematic of the main deck loop in pale steel lines.
+	# Crisp schematic of the main deck loop in pale steel lines (verticals strictly between horizontals).
 	kit.plate("letters", Vector2(0.76, 0.018), at * ShipKit.at(0, 0.14, 0.030), 0.004)
 	kit.plate("letters", Vector2(0.76, 0.018), at * ShipKit.at(0, -0.14, 0.030), 0.004)
-	kit.plate("letters", Vector2(0.018, 0.30), at * ShipKit.at(-0.37, 0.0, 0.030), 0.004)
-	kit.plate("letters", Vector2(0.018, 0.30), at * ShipKit.at(0.37, 0.0, 0.030), 0.004)
+	kit.plate("letters", Vector2(0.018, 0.26), at * ShipKit.at(-0.37, 0.0, 0.030), 0.004)
+	kit.plate("letters", Vector2(0.018, 0.26), at * ShipKit.at(0.37, 0.0, 0.030), 0.004)
 	kit.plate("sand", Vector2(0.24, 0.16), at * ShipKit.at(-0.14, 0.0, 0.030), 0.004)
 	kit.plate("petrol", Vector2(0.28, 0.16), at * ShipKit.at(0.16, 0.0, 0.030), 0.004)
 	kit.lamp("screen", Vector3(0.026, 0.026, 0.008), at * ShipKit.at(-0.37, 0.0, 0.034), 0.22)
@@ -463,7 +536,7 @@ func _engine_wall_pipes(kit: WornKit) -> void:
 		var collar_at := ShipKit.at(px, 0.58, _aft_z, Vector3(0, PI, 0))
 		kit.turned("gun", [Vector2(r + 0.045, 0.0), Vector2(r + 0.045, 0.032), Vector2(r + 0.022, 0.038), Vector2(r + 0.022, 0.052)], collar_at, 0.5, 0.35, 12)
 		kit.duct([Vector3(px, 0.58, _aft_z + 0.01), Vector3(px, 0.58, pz), Vector3(px, _top - 0.16, pz)], r, tall_tints[i])
-		for cy: float in [1.15, 2.15]:
+		for cy: float in [1.10, 2.05]:
 			kit.block("iron", Vector3(r * 2.4, 0.045, 0.035), ShipKit.at(px, cy, _aft_z - 0.025), 0.42, 0.45)
 	# Center valve feed pipe: emerges from bulkhead at y = 0.58 and terminates cleanly into the brass crossover header at y = 1.92.
 	var mid_x := -1.78
@@ -477,7 +550,7 @@ func _engine_wall_pipes(kit: WornKit) -> void:
 	var panel := flat_wall("aft", _aft_z, -2.25, -1.31, 0.0, _top)
 	kit.dial(0.064, panel.at(0.30, 1.62, 0.040), 0.72)
 	kit.dial(0.064, panel.at(0.64, 1.62, 0.040), 0.45)
-	kit.bulkhead_lamp(panel.at(0.47, 2.08, 0.040), "amber", true, 0.038)
+	kit.bulkhead_lamp(panel.at(0.47, 2.08, 0.015), "amber", true, 0.028)
 	var valve := ShipKit.at(mid_x, 1.24, _aft_z - 0.095, Vector3(0, PI, 0))
 	var ring := PackedVector3Array()
 	for k in 17:
