@@ -56,7 +56,7 @@ static func shell(item: Item, customers: bool) -> ArrayMesh:
 	kit.wear = minf(worn_by, 0.6)  # Still to be read.
 	for i in 4:
 		var side := Transform3D(Basis(Vector3.UP, TAU * i / 4.0), Vector3.ZERO)
-		kit.stencil("DEPOT" if customers else "FILTER", side * ShipKit.at(0, -0.181, WIDE / 2.0), 0.024, "ink")
+		kit.stencil("DEPOT" if customers else "FILTER", side * ShipKit.at(0, -0.181, WIDE / 2.0), 0.029, "ink")
 	kit.wear = worn_by
 	return _mesh(kit)
 

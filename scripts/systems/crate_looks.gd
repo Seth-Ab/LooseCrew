@@ -74,10 +74,11 @@ static func box(item: Item) -> MeshInstance3D:
 		var face := _face(way) * ShipKit.at(0, 0, -INSET)
 		var worn_by := kit.wear
 		kit.wear = 0.5  # Still to be read.
-		kit.stencil("HALFWAY DEPOT", face * ShipKit.at(0, 0.076, 0), 0.031, "ink")
-		kit.sticker(Vector2(0.3, 0.046), face * ShipKit.at(0, -0.05, 0), "paper", "RECYCLER CARTRIDGE")
+		kit.stencil("HALFWAY DEPOT", face * ShipKit.at(0, 0.076, 0), 0.038, "ink")
+		kit.sticker(Vector2(0.3, 0.046), face * ShipKit.at(0, -0.05, 0), "paper")
+		kit.stencil("RECYCLER CARTRIDGE", face * ShipKit.at(0, -0.05, 0.004), 0.025, "ink")
 		kit.sticker(Vector2(0.34, 0.058), face * ShipKit.at(0, -0.115, 0), "warning")
-		kit.stencil("IF USED: HALF PAY", face * ShipKit.at(0, -0.115, 0.004), 0.024, "letters")
+		kit.stencil("IF USED: HALF PAY", face * ShipKit.at(0, -0.115, 0.004), 0.03, "letters")
 		kit.wear = worn_by
 	return kit.build("Box")
 
