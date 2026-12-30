@@ -27,7 +27,7 @@ static func terminal(kit: WornKit, place: Transform3D, tint := "screen") -> void
 	kit.bolts(place * ShipKit.at(0, 0.45, 0.272), Vector2(0.4, 0.5), 0.04, 0.01)
 	kit.hazard(Vector2(0.4, 0.05), place * ShipKit.at(0, 0.06, 0.26))
 	# Its desk, and the shutter that's down over the keys.
-	kit.block("oxide", Vector3(0.6, 0.07, 0.29), place * ShipKit.at(0, 0.87, deep / 2.0 - 0.003))
+	kit.block("oxide", Vector3(0.6, 0.07, 0.29), place * ShipKit.at(0, 0.87, deep / 2.0 - 0.001))
 	var shutter := place * ShipKit.at(0, 0.945, 0.185, Vector3(-0.95, 0, 0))
 	for i in 5:
 		kit.block("alloy", Vector3(0.492, 0.034, 0.014), shutter * ShipKit.at(0, (i - 2) * 0.036, 0.012), 0.5)

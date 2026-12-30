@@ -84,9 +84,10 @@ static func ceiling_wall(area: Rect2, y: float) -> ShipKit.Wall:
 
 
 ## Plates that lie flat, for behind a rail or a ladder, where fingers need the room.
-static func flat_plates(kit: WornKit, on: ShipKit.Wall, tints: Array[String], size := 1.2) -> void:
+static func flat_plates(kit: WornKit, on: ShipKit.Wall, tints: Array[String], size := 1.2, backed := true) -> void:
 	const DEPTH := 0.015
-	backing(kit, on)
+	if backed:
+		backing(kit, on)
 	var count := maxi(1, roundi(on.length / size))
 	var wide := on.length / count
 	for i in count:
@@ -421,6 +422,8 @@ func _dress_rails() -> void:
 		var from := raw_from
 		var to := raw_to
 		if upright:
+			if V2Layout.tall_at(ends[0]) != "" and not V2Layout.is_tall(room):
+				continue  # The tall room it stands in draws all of it.
 			if not Geometry2D.is_point_in_polygon(ends[0], outline) or from.y > V2Layout.top_y(room) or to.y < V2Layout.floor_y(room):
 				continue
 		else:

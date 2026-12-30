@@ -128,7 +128,7 @@ static func railed(kit: WornKit, on: ShipKit.Wall, kind: String, paint := PAINT)
 	WornRoom.backing(kit, on)
 	sheet(kit, on, Rect2(0, 0, on.length, KICK), paint.kick, 0.045)
 	sheets(kit, on, Rect2(0, KICK, on.length, HAND.x - KICK), paint.lower)
-	WornRoom.flat_plates(kit, flat_part(on, Rect2(0, HAND.x, on.length, HAND.y - HAND.x)), ["ash"])
+	WornRoom.flat_plates(kit, flat_part(on, Rect2(0, HAND.x, on.length, HAND.y - HAND.x)), ["ash"], 1.2, false)
 	var top := on.height
 	if top > HEADER + 0.4:
 		sheets(kit, on, Rect2(0, HEADER, on.length, top - HEADER), paint.header)
@@ -319,7 +319,7 @@ static func _cables(kit: WornKit, on: ShipKit.Wall, area: Rect2, paint: Dictiona
 	for way: float in [-1.0, 1.0]:
 		kit.plate(paint.main, Vector2(area.size.x, RIM), on.at(area.get_center().x, area.get_center().y + way * (area.size.y - RIM) / 2.0), 0.07)
 		kit.plate(paint.main, Vector2(RIM, area.size.y - 2.0 * RIM), on.at(area.get_center().x + way * (area.size.x - RIM) / 2.0, area.get_center().y), 0.07)
-	var rows := 3
+	var rows := clampi(floori((area.size.y - 2.0 * RIM) / 0.19), 1, 3)  # Or their wires share a place.
 	for row in rows:
 		var y := area.position.y + RIM + (row + 0.6) * (area.size.y - 2.0 * RIM) / rows
 		for i in 5:

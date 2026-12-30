@@ -442,19 +442,21 @@ func _railing(a: Vector2, b: Vector2) -> void:
 	for bar: Array in [[height - 0.04, 0.08], [height * 0.62, GUARD_BAR], [height * 0.34, GUARD_BAR], [0.06, 0.12]]:
 		_bar(Vector3(length, bar[1], GUARD_BAR), place.call(0.0, bar[0]))
 	railings.append(PackedVector3Array([Vector3(a.x, _floor + height, a.y), Vector3(b.x, _floor + height, b.y)]))
+	# Two railings meet at a corner, over the edge of a hole: neither ends on the same level below.
+	var lift := 0.004 if absf(b.x - a.x) > absf(b.y - a.y) else 0.0075
 	var posts := maxi(1, ceili(length / POST_SPACING))
 	for i in posts + 1:
 		var along := clampf(length * i / posts, 0.04, length - 0.04) - length / 2.0
 		_bar(Vector3(0.08, height, 0.08), place.call(along, height / 2.0))
 		if _worn_railings:
-			_worn_railings.block("gun", Vector3(0.05, height - 0.04, 0.05), place.call(along, height / 2.0 - 0.02))
+			_worn_railings.block("gun", Vector3(0.05, height - 0.04 - lift, 0.05), place.call(along, (height - 0.04 + lift) / 2.0))
 			var foot_along := clampf(along, -length / 2.0 + 0.09, length / 2.0 - 0.09)
 			_worn_railings.block("gun", Vector3(0.08, 0.014, 0.08), place.call(foot_along, 0.007))
 	if _worn_railings:
 		_worn_railings.block("gun", Vector3(maxf(0.04, length - 0.016), 0.05, 0.04), place.call(0.0, height - 0.055))
 		for y: float in [0.62, 0.34]:
 			_worn_railings.tube("gun", 0.02, [Vector3(-length / 2.0 + 0.008, 0, 0), Vector3(length / 2.0 - 0.008, 0, 0)], place.call(0.0, height * y), false)
-		_worn_railings.block("ash", Vector3(maxf(0.04, length - 0.016), 0.12, 0.02), place.call(0.0, 0.06))
+		_worn_railings.block("ash", Vector3(maxf(0.04, length - 0.016), 0.113 - lift, 0.02), place.call(0.0, (0.127 + lift) / 2.0))
 		# The rail that V2Rails puts on it, slightly longer so its end caps clear GripRail's.
 		_worn_railings.grab_rail([Vector3(-length / 2.0 - 0.004, 0, 0), Vector3(length / 2.0 + 0.004, 0, 0)], WornRoom.RAIL_LOOK, false, place.call(0.0, height + V2Rails.ON_RAILING))
 

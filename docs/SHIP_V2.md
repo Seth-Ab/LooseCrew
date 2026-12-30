@@ -242,7 +242,7 @@ Aboard since #220, in the looks they have on today's ship. Both ships use the sa
 | Code book | On its hook on the bridge's port wall, behind whoever stands at the chart |
 | Contract terminal | Bridge, starboard wall, aft |
 | Windows | Today's stars and planet as one picture across the bridge's five panes. The mess hall's four side windows have the same stars, drifting aft on the way, and never the planet |
-| Gas tanks | Up to three in the foot of the gas column, at three quarters of their size |
+| Gas tanks | Up to three glass tubes in the gas column, behind its cage. The gas stands as high as the ship has gas |
 | Hose rack | Free on the floor aft of the column, at z 20.6. Each hose's 9 m reach every port from there. It has a rail of its own on top |
 | Thruster bays | In the stern wall. The ports and levers of the upper two are down where people reach them, in the middle |
 | Oxygen recycler | Engine room, starboard wall, z 17 |
@@ -433,6 +433,16 @@ The whole game, hosted at 1920×1080 on the same PC with no limit on its frame r
 | The workshop, through the open door to the hold | 353 fps | 259 fps |
 | The hold, through the open door to the workshop | 312 fps | 286 fps |
 | The hold, from the crew deck | 234 fps | 234 fps |
+
+## The engine room
+
+The engine room and the observation deck (`engine_room_v2.gd`, `observation_v2.gd`, #223), after [`v2_engine2.jpg`](./design/jerry-rig-v2/img/v2_engine2.jpg).
+
+- **Walls:** leaning at the foot and the top, with big panels in the upright part, a different one in each bay, and heavy frames up into the beams over the ceiling. The foot is flat and set back, because the rails run close in front of it.
+- **The gas column:** a heavy foot, a tapered cap and a cage of bars round three fuel cells. A missing cell is an empty cradle. Its gas swirls in broad waves with no noise in them (`gas_glow.gdshader`), so it can't flicker. It's 1.2 m in radius, so that the upper drives show past it from the observation deck.
+- **Drive bays** (`engine_bay_v2.gd`): round drives with a fan behind a bolted ring, hoops and pipes. The core glows in the kind's color while it runs. An empty bay has a striped lid with its number. What's solid, the ports and the levers are where the current ship's are.
+- **Recycler and hose rack:** new looks (`oxygen_recycler_v2.tscn`, `hose_rack_v2.gd`) round the same collision, socket, lamp and reels.
+- **Workbench:** in the fore corner to starboard, with a tool board over it.
 
 ## Where this differs from the pictures
 

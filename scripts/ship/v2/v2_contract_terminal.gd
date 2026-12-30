@@ -37,7 +37,7 @@ func _cabinet() -> Node3D:
 		for up: float in [-1.0, 1.0]:
 			var corner := Vector2(side * front.x / 2.0, 1.53 + up * front.y / 2.0)
 			var tri: Array[Vector2] = [Vector2(side * half.x, corner.y), Vector2(side * half.x, corner.y - up * 0.07), Vector2(corner.x, corner.y - up * 0.07), Vector2(corner.x - side * 0.07, corner.y)]
-			if side * up > 0.0:
+			if side * up < 0.0:
 				tri.reverse()
 			kit.prism("cream", tri, 0.094, ShipKit.at(0, 0, 0.447))
 			kit.bolt(ShipKit.at(side * (front.x / 2.0 - 0.035), 1.53 + up * (front.y / 2.0 - 0.1), 0.494), 0.013, 0.006)

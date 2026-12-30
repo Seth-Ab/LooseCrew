@@ -15,6 +15,8 @@ const CEILING_TINTS: Array[String] = ["ash", "umber", "putty", "umber", "gun"]
 const PANELS := 2.4
 ## What's left clear at both ends of a wall, for the post in the corner.
 const CORNER := 0.035
+## Aft it's more, or its kick plate runs into the side walls'.
+const AFT_CORNER := 0.06
 ## A window's frame: round the glass, back to the pane and out of the wall (the rails pass it).
 const RIM := 0.11
 const RIM_BACK := 0.125
@@ -250,7 +252,7 @@ func _window_wall(kit: WornKit, on: ShipKit.Wall, window: Dictionary) -> void:
 	for part: Array in [[CORNER, hole.position.x - CORNER], [hole.end.x, on.length - CORNER - hole.end.x]]:
 		if part[1] < 0.05:
 			continue
-		flat_plates(kit, V2Panels.flat_part(on, Rect2(part[0], hole.position.y, part[1], V2Panels.HAND.y - hole.position.y)), ["ash"])
+		flat_plates(kit, V2Panels.flat_part(on, Rect2(part[0], hole.position.y, part[1], V2Panels.HAND.y - hole.position.y)), ["ash"], 1.2, false)
 		V2Panels.sheets(kit, on, Rect2(part[0], V2Panels.HAND.y, part[1], top - V2Panels.HAND.y), PAINT.main)
 	if on.height - top > 0.05:
 		V2Panels.sheets(kit, on, Rect2(CORNER, top, on.length - 2.0 * CORNER, on.height - top), PAINT.header)
@@ -280,7 +282,7 @@ func _window_frame(kit: WornKit, on: ShipKit.Wall, middle: float, window: Dictio
 			kit.prism("gun", WornKit.octagon(Vector2(0.18, 0.13), 0.04), 0.06, center * ShipKit.at(at, end * (half - 0.03), -0.052))
 	if size.x > 3.0:
 		var y := half - 0.27
-		_flat_bar(kit, center * Vector3(-size.x / 2.0, y, -0.072), center * Vector3(size.x / 2.0, y, -0.072), on.frame.basis.z, Vector2(0.035, 0.025))
+		_flat_bar(kit, center * Vector3(-size.x / 2.0, y, -0.066), center * Vector3(size.x / 2.0, y, -0.066), on.frame.basis.z, Vector2(0.035, 0.025))
 
 
 ## A flat bar from one point to another, its face `wide.x` across and toward `out`.
@@ -297,7 +299,7 @@ func _hook_wall(kit: WornKit, on: ShipKit.Wall) -> void:
 	var right := on.length - CORNER
 	V2Panels.sheet(kit, on, Rect2(CORNER, 0, right - CORNER, V2Panels.KICK), PAINT.kick, 0.045)
 	V2Panels.sheets(kit, on, Rect2(CORNER, V2Panels.KICK, right - CORNER, V2Panels.HAND.x - V2Panels.KICK), PAINT.lower)
-	flat_plates(kit, V2Panels.flat_part(on, Rect2(CORNER, V2Panels.HAND.x, right - CORNER, V2Panels.HAND.y - V2Panels.HAND.x)), ["ash"])
+	flat_plates(kit, V2Panels.flat_part(on, Rect2(CORNER, V2Panels.HAND.x, right - CORNER, V2Panels.HAND.y - V2Panels.HAND.x)), ["ash"], 1.2, false)
 	V2Panels.sheets(kit, on, Rect2(CORNER, V2Panels.HAND.y, right - CORNER, hole.position.y - V2Panels.HAND.y), "umber")
 	V2Panels.sheets(kit, on, Rect2(CORNER, hole.position.y, hole.position.x - CORNER, hole.size.y), "umber")
 	V2Panels.sheets(kit, on, Rect2(hole.end.x, hole.position.y, right - hole.end.x, hole.size.y), "umber")
@@ -333,8 +335,8 @@ func _aft_wall(kit: WornKit) -> void:
 		var half := absf(_at(wall, _low).x)
 		var number := 0
 		for side: float in [-1.0, 1.0]:  # Dark in the corners, behind the thin part of the posts.
-			backing(kit, flat_wall("aft", z, side * half - 0.1, side * half + 0.1, _low, _low + PANELS))
-		for free in between(-half + CORNER, half - CORNER, door_spans("aft")):
+			backing(kit, flat_wall("aft", z, minf(side * (half - AFT_CORNER), side * (half + 0.1)), maxf(side * (half - AFT_CORNER), side * (half + 0.1)), _low, _low + PANELS))
+		for free in between(-half + AFT_CORNER, half - AFT_CORNER, door_spans("aft")):
 			var on := flat_wall("aft", z, free.x, free.y, _low, _low + PANELS)
 			V2Panels.railed(kit, on, ["moulded", "steel"][number % 2], PAINT)
 			number += 1
@@ -501,7 +503,7 @@ func _overhead(kit: WornKit) -> void:
 				else:  # A lit button.
 					var tint: String = ["amber", "amber", "working", "cool", "failed"][random.randi() % 5]
 					kit.lamp(tint, Vector3(0.04, 0.03, 0.012), at * ShipKit.at(0, 0, 0.006), 0.16)
-			kit.plate("paper", Vector2(0.5, 0.022), face * ShipKit.at(0, (row - 1) * 0.2 - 0.075, 0), 0.002)
+			kit.plate("paper", Vector2(0.5, 0.022), face * ShipKit.at(0, (row - 1) * 0.2 - 0.075, 0), 0.0035)
 	for side: float in [-1.0, 1.0]:
 		var lamp := _on_slope(side * 2.35, -20.75) * ShipKit.at(0, 0, -0.018, Vector3(0, 0, PI / 2.0 - side * 0.12))
 		kit.plate("gun", Vector2(1.35, 0.2), lamp * ShipKit.at(0, 0, -0.008), 0.012)
@@ -518,9 +520,9 @@ func _looms(kit: WornKit) -> void:
 		kit.loom(a, b, 6, 0.03, 0.012)
 		kit.loom(b, over, 5, 0.025, 0.008)
 		for place: Transform3D in [_on_slope(a.x, -23.25), _on_slope(b.x, CROSS_RIB), ShipKit.at(over.x, V2Layout.top_y(room), _ridge, Vector3(PI / 2.0, 0, 0))]:
-			kit.block("gun", Vector3(0.24, 0.2, 0.1), place * ShipKit.at(0, 0, 0.05))
-			kit.plate("alloy", Vector2(0.16, 0.12), place * ShipKit.at(0, 0, 0.1), 0.006)
-			kit.bolts(place * ShipKit.at(0, 0, 0.106), Vector2(0.16, 0.12), 0.02, 0.008)
+			kit.block("gun", Vector3(0.24, 0.2, 0.108), place * ShipKit.at(0, 0, 0.054))
+			kit.plate("alloy", Vector2(0.16, 0.12), place * ShipKit.at(0, 0, 0.108), 0.006)
+			kit.bolts(place * ShipKit.at(0, 0, 0.114), Vector2(0.16, 0.12), 0.02, 0.008)
 
 
 # --- Furniture --------------------------------------------------------------------------------------
@@ -552,7 +554,7 @@ func _seat(kit: WornKit, name: String) -> void:
 	SoftParts.cushion(kit, soft, Vector3(0.37, 0.52, 0.09), rest * ShipKit.at(0, -0.13, -0.024, Vector3(0, PI, 0)), false, 0.0, 2, pipe, 0.25)
 	for side: float in [-1.0, 1.0]:
 		SoftParts.rounded_box(kit, soft, Vector3(0.11, 0.5, 0.132), 0.052, rest * ShipKit.at(side * 0.225, -0.11, -0.003), 0.62, 0.0, 3, Vector3(0.012, 0.012, 0.01))
-	var behind := rest * ShipKit.at(0, -0.12, 0.028)
+	var behind := rest * ShipKit.at(0, -0.12, 0.022)
 	SoftParts.cushion(kit, soft, Vector3(0.36, 0.44, 0.075), behind, false, 0.0, 2, pipe)
 	for side: float in [-1.0, 1.0]:
 		kit.tube("bare", 0.012, [Vector3(side * 0.07, 0.11, 0.012), Vector3(side * 0.07, 0.21, 0.012)], rest, false, 0.4, 0.5, 8)
@@ -654,7 +656,7 @@ func _side_desk(kit: WornKit) -> void:
 	kit.tube("sand", 0.007, [Vector3(0.034, 0, 0.025), Vector3(0.064, 0, 0.035), Vector3(0.064, 0, 0.066), Vector3(0.034, 0, 0.075)], mug, true, 0.5, 0.0, 6)
 	kit.turned("oxide", [Vector2(0.045, 0), Vector2(0.045, 0.06), Vector2(0.04, 0.066), Vector2(0, 0.066)], on * ShipKit.at(-0.56, SURFACE + 0.01, 0.05, up), 0.45, 0.3, 16)
 	kit.sticker(Vector2(0.13, 0.1), on * ShipKit.at(-0.55, SURFACE + 0.012, 0.21, Vector3(-PI / 2.0, 0.3, 0)), "paper", "BURN LOG")
-	kit.sticker(Vector2(0.11, 0.09), stand * ShipKit.at(0.53, 0.09, 0.093, Vector3(-0.08, 0, -0.08)), "letters", "DON'T")
+	kit.sticker(Vector2(0.11, 0.09), stand * ShipKit.at(0.53, 0.09, 0.0965, Vector3(-0.08, 0, -0.08)), "letters", "DON'T")
 
 
 ## A chunky old monitor, its glass at 0.078 before its middle and `screen` big.
@@ -662,8 +664,8 @@ static func _monitor(kit: WornKit, case: Transform3D, screen: Vector2) -> void:
 	var outer := screen + Vector2(0.11, 0.12)
 	kit.prism("cream", WornKit.octagon(outer, 0.045), 0.13, case * ShipKit.at(0, 0, 0.005))
 	kit.block("shell", Vector3(outer.x * 0.72, outer.y * 0.72, 0.045), case * ShipKit.at(0, 0, -0.072))
-	kit.prism("cream", WornKit.octagon(outer, 0.045), 0.035, case * ShipKit.at(0, 0, 0.085), WornKit.octagon(screen, 0.03))
-	kit.lamp("working", Vector3(0.02, 0.014, 0.004), case * ShipKit.at(outer.x / 2.0 - 0.07, -outer.y / 2.0 + 0.03, 0.104), 0.15)
+	kit.prism("cream", WornKit.octagon(outer, 0.045), 0.035, case * ShipKit.at(0, 0, 0.0885), WornKit.octagon(screen, 0.03))
+	kit.lamp("working", Vector3(0.02, 0.014, 0.004), case * ShipKit.at(outer.x / 2.0 - 0.07, -outer.y / 2.0 + 0.03, 0.1075), 0.15)
 
 
 func _terminal(kit: WornKit) -> void:
