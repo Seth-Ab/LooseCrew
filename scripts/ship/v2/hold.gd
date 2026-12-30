@@ -2,8 +2,8 @@ class_name V2Hold
 extends WornRoom
 ## The hold, two decks tall and the middle of the ship (docs/PLAN.md, V2, 4C): big panels
 ## (V2Panels) under the galleries, a steel beam along the crew deck's edge, crates of other ships
-## strapped down in the fore half and, aft, the cargo lift's place. A bare crane runs under the
-## ceiling from over the crates to over the lift.
+## strapped down in the fore half and, aft, the cargo lift's place. Under the ceiling is an
+## overhead crane, from over the crates to over the lift.
 ## Compare it with v2_hold.jpg in docs/design/jerry-rig-v2/img/
 ## (tools/ship_shots.sh --world=jerry_rig_v2 --views=hold).
 ##
@@ -50,7 +50,15 @@ const CRATES := {
 	"CratesTop": ["oxide", "RUSH"],
 }
 const STRAP := "wire_brown"
-const WINCH_Z := -1.9
+## The crane's beams: how wide, how thick their flanges and webs are, and how far off the middle
+## the wheels on them run. Its blocks in the scene have their places and lengths.
+const BEAM := Vector2(0.2, 0.03)
+const WEB := 0.035
+const WHEEL_OFF := 0.068
+## How much of each end of a beam its stop takes.
+const CRANE_STOP := 0.09
+## Where the winch upgrade hangs, along the bridge.
+const WINCH_X := 1.0
 
 var _area: Rect2
 var _whole: Rect2
@@ -314,47 +322,122 @@ func _crate(kit: WornKit, size: Vector3, place: Transform3D, tint: String, text:
 		kit.stencil(text, face, minf(clear * 0.3, wide * 0.6 / (text.length() * 0.78)))
 
 
-## A bare beam all along the hold, with its hoist drawn up over the lift. The blocks round it are
-## what's solid. It's to carry crates between their places and the lift once that's there (#233).
+## An overhead travelling crane: two runways along the hold, a bridge that rolls along them on a
+## carriage at each end, and the hoist on its trolley, which goes from side to side under the
+## bridge. It's parked over the lift and moves nothing yet. The blocks round it are what's solid.
 func _crane() -> void:
-	const PAINT := "sand"
 	var kit := WornKit.new(7)
 	kit.tidy()
-	var block: GrayBlock = get_node("CraneBeam")
-	block.drawn = false
-	var at := block.position
-	var long := block.size.z
-	var low := at.y - block.size.y / 2.0 + 0.06
-	var high := _top - 0.12
-	for y: float in [low + 0.02, high - 0.02]:
-		kit.block(PAINT, Vector3(0.24, 0.04, long), ShipKit.at(at.x, y, at.z))
-	kit.block(PAINT, Vector3(0.035, high - low, long), ShipKit.at(at.x, (low + high) / 2.0, at.z))
-	var stiffeners := roundi(long / 1.0)
-	for i in stiffeners + 1:
-		kit.block(PAINT, Vector3(0.2, high - low - 0.04, 0.02), ShipKit.at(at.x, (low + high) / 2.0, at.z + lerpf(0.02 - long / 2.0, long / 2.0 - 0.02, float(i) / stiffeners)))
-	for z in FRAMES:  # It hangs from the frames.
-		kit.block("gun", Vector3(0.26, _top - high, 0.3), ShipKit.at(at.x, (_top + high) / 2.0, z))
-	for end: float in [-1.0, 1.0]:  # A buffer, so that the trolley stays on.
-		kit.block("gun", Vector3(0.28, 0.16, 0.08), ShipKit.at(at.x, low + 0.1, at.z + end * (long / 2.0 - 0.05)))
-	for side: float in [-1.0, 1.0]:
-		for z: float in [-4.0, 5.2]:
-			kit.stencil("2 T", ShipKit.at(at.x + side * 0.018, (low + high) / 2.0, z + 0.25, Vector3(0, side * PI / 2.0, 0)), 0.16, "ink")
-	_hoist(kit, get_node("CraneHoist"))
+	# The beams and the cable throw no shadows: they're as high as the lamps, and the rails beside them and the
+	# aft passage would be in the dark.
+	var beams := WornKit.new(8)
+	beams.tidy()
+	var bridge: GrayBlock = get_node("CraneBridge")
+	bridge.drawn = false
+	for side: String in ["Port", "Starboard"]:
+		_runway(beams, get_node("CraneRunway" + side))
+		_carriage(kit, get_node("CraneCarriage" + side))
+	# Turned, so that its length is along Z like a runway's.
+	var size := Vector3(BEAM.x, bridge.size.y - 0.02, bridge.size.x)
+	var on := bridge.transform * ShipKit.at(0, 0.01, 0, Vector3(0, PI / 2.0, 0))
+	_beam(beams, size, on)
+	for end: float in [-1.0, 1.0]:  # Stops, so that the trolley stays on.
+		var stop := on * ShipKit.at(0, 0.1 - size.y / 2.0, end * (size.z - CRANE_STOP) / 2.0)
+		kit.block("gun", Vector3(BEAM.x + 0.04, 0.16, CRANE_STOP - 0.03), stop)
+		kit.block("rubber", Vector3(BEAM.x - 0.02, 0.07, 0.03), stop * ShipKit.at(0, 0, -end * (CRANE_STOP / 2.0 - 0.015)), 0.9)
+	var hoist: GrayBlock = get_node("CraneHoist")
+	_hoist(kit, hoist, bridge.position.y - bridge.size.y / 2.0 + 0.02)
+	# The hoist's cable, in loops along the back of the bridge.
+	const LOOPS := 5
+	var from := Vector3(hoist.position.x + hoist.size.x / 2.0, bridge.position.y + 0.09, bridge.position.z + BEAM.x / 2.0 + 0.015)
+	var to := Vector3(bridge.position.x + bridge.size.x / 2.0 - 0.3, from.y, from.z)
+	for i in LOOPS:
+		beams.cable(from.lerp(to, float(i) / LOOPS), from.lerp(to, (i + 1.0) / LOOPS), 0.13)
+	beams.stencil("2 T", bridge.transform * ShipKit.at(0.0, 0.01, -WEB / 2.0, Vector3(0, PI, 0)), 0.14, "ink")
 	add_child(kit.build("Crane"))
-	# Where today's winch goes, on the beam's underside.
-	var place := Vector3(at.x, low, WINCH_Z)
+	var mesh := beams.build("CraneBeams")
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mesh)
+	# Where today's winch goes: on the bridge's fore side, where the trolley still gets past it.
+	var place := bridge.transform * ShipKit.at(WINCH_X, 0.01, -BEAM.x / 2.0, Vector3(0, PI, 0))
 	var mounts := ShipKit.new()
-	mounts.upgrade("winch", mounts.mount("Cargo winch", Vector2(0.24, 0.7), Transform3D(Basis(Vector3.RIGHT, PI / 2.0), place)), _winch(place))
+	mounts.upgrade("winch", mounts.mount("Cargo winch", Vector2(0.7, 0.24), place), _winch(place * ShipKit.at(0, 0.13, 0.26)))
 	add_child(mounts.build("Mounts"))
 
 
-## The trolley under the beam, its drum, and the hook pulled right up.
-func _hoist(kit: WornKit, block: GrayBlock) -> void:
+## An I-beam along its transform's Z, with wheel tracks worn bright on its lower flange and
+## gussets over them.
+func _beam(kit: WornKit, size: Vector3, on: Transform3D) -> void:
+	const PAINT := "sand"
+	const GUSSET := 0.08
+	var half := size.y / 2.0
+	for y: float in [BEAM.y / 2.0 - half, half - BEAM.y / 2.0]:
+		kit.block(PAINT, Vector3(size.x, BEAM.y, size.z), on * ShipKit.at(0, y, 0))
+	kit.block(PAINT, Vector3(WEB, size.y - 2.0 * BEAM.y, size.z), on)
+	var count := roundi(size.z)
+	for side: float in [-1.0, 1.0]:
+		kit.block("bare", Vector3(0.05, 0.004, size.z - 0.1), on * ShipKit.at(side * WHEEL_OFF, BEAM.y - half + 0.001, 0), 0.35, 0.6)
+		for i in count + 1:
+			kit.block(PAINT, Vector3((size.x - WEB) / 2.0 - 0.01, GUSSET, 0.02),
+				on * ShipKit.at(side * (size.x + WEB) / 4.0, half - BEAM.y - GUSSET / 2.0, lerpf(0.02 - size.z / 2.0, size.z / 2.0 - 0.02, float(i) / count)))
+
+
+## Hung from the frames, with a stop at each end.
+func _runway(kit: WornKit, block: GrayBlock) -> void:
+	block.drawn = false
+	var at := block.position
+	var long := block.size.z
+	var low := at.y - block.size.y / 2.0 + 0.02
+	var high := _top - 0.12
+	_beam(kit, Vector3(BEAM.x, high - low, long), ShipKit.at(at.x, (low + high) / 2.0, at.z))
+	for z in FRAMES:
+		kit.block("gun", Vector3(0.26, _top - high, 0.3), ShipKit.at(at.x, (_top + high) / 2.0, z))
+	for end: float in [-1.0, 1.0]:
+		var stop := ShipKit.at(at.x, low + 0.11, at.z + end * (long - CRANE_STOP) / 2.0)
+		kit.block("gun", Vector3(0.28, 0.2, CRANE_STOP - 0.03), stop)
+		kit.block("rubber", Vector3(0.2, 0.09, 0.03), stop * ShipKit.at(0, 0, -end * (CRANE_STOP / 2.0 - 0.015)), 0.9)
+	for z: float in [-4.0, 3.0]:
+		for side: float in [-1.0, 1.0]:
+			kit.stencil("2 T", ShipKit.at(at.x + side * WEB / 2.0, (low + high) / 2.0 - 0.02, z, Vector3(0, side * PI / 2.0, 0)), 0.13, "ink")
+
+
+## Under a runway and on top of the bridge's end: four wheels on the runway's lower flange, each
+## on an arm.
+func _carriage(kit: WornKit, block: GrayBlock) -> void:
+	const WHEEL := 0.08
+	const SILL := 0.07
+	block.drawn = false
+	var under := block.transform * ShipKit.at(0, -block.size.y / 2.0, 0)
+	var runway: GrayBlock = get_node(String(block.name).replace("Carriage", "Runway"))
+	var track := runway.position.y - runway.size.y / 2.0 + 0.02 + BEAM.y - under.origin.y
+	kit.block("oxide", Vector3(0.3, SILL, block.size.z - 0.08), under * ShipKit.at(0, SILL / 2.0, 0))
+	for end: float in [-1.0, 1.0]:
+		kit.block("rubber", Vector3(0.18, 0.06, 0.04), under * ShipKit.at(0, SILL / 2.0, end * (block.size.z / 2.0 - 0.02)), 0.9)
+		for side: float in [-1.0, 1.0]:
+			var axle := under * ShipKit.at(0, track + WHEEL, end * (block.size.z / 2.0 - 0.17))
+			_wheel(kit, axle * ShipKit.at(side * WHEEL_OFF, 0, 0, Vector3(0, side * PI / 2.0, 0)), WHEEL)
+			kit.block("oxide", Vector3(0.022, track + WHEEL + 0.02, 0.07), under * ShipKit.at(side * 0.133, (track + WHEEL + 0.02) / 2.0, axle.origin.z - under.origin.z))
+			kit.bolt(axle * ShipKit.at(side * 0.144, 0, 0, Vector3(0, side * PI / 2.0, 0)), 0.024, 0.014)
+
+
+## A steel wheel round its transform's Z.
+func _wheel(kit: WornKit, place: Transform3D, radius: float) -> void:
+	const WIDE := 0.05
+	kit.turned("bare", PackedVector2Array([Vector2(0, -WIDE / 2.0), Vector2(radius, -WIDE / 2.0), Vector2(radius, WIDE / 2.0), Vector2(0, WIDE / 2.0)]), place, 0.4, 0.6, 16)
+
+
+## The trolley's wheels on the bridge's lower flange, whose underside is at `flange`, its drum, and
+## the hook pulled right up.
+func _hoist(kit: WornKit, block: GrayBlock, flange: float) -> void:
+	const WHEEL := 0.05
 	block.drawn = false
 	var top := block.transform * ShipKit.at(0, block.size.y / 2.0, 0)
+	var axle := flange + BEAM.y + WHEEL - top.origin.y
 	for x: float in [-0.2, 0.2]:
 		for z: float in [-1.0, 1.0]:
-			kit.block("gun", Vector3(0.1, 0.14, 0.03), top * ShipKit.at(x, -0.02, z * 0.13))
+			_wheel(kit, top * ShipKit.at(x, axle, z * WHEEL_OFF, Vector3(0, 0.0 if z > 0.0 else PI, 0)), WHEEL)
+			kit.block("gun", Vector3(0.05, axle + 0.08, 0.02), top * ShipKit.at(x, (axle - 0.04) / 2.0, z * 0.125))
+			kit.bolt(top * ShipKit.at(x, axle, z * 0.135, Vector3(0, 0.0 if z > 0.0 else PI, 0)), 0.018, 0.01)
 	kit.block("oxide", Vector3(0.56, 0.2, 0.3), top * ShipKit.at(0, -0.14, 0))
 	kit.block("gun", Vector3(0.1, 0.16, 0.24), top * ShipKit.at(0.23, -0.15, 0))
 	for z: float in [-1.0, 1.0]:
@@ -375,12 +458,13 @@ func _hook(kit: WornKit, place: Transform3D, radius: float) -> void:
 
 
 ## Today's winch (CargoRoom) in worn paint, on a shorter cable: it hangs where people drift.
-func _winch(place: Vector3) -> Node3D:
+## `on` is the middle of its top.
+func _winch(on: Transform3D) -> Node3D:
 	const CABLE := 0.45
 	const HOUSING := Vector3(0.6, 0.26, 0.4)
 	var kit := WornKit.new(9)
-	var on := Transform3D(Basis.IDENTITY, place)
 	kit.block("petrol", HOUSING, on * ShipKit.at(0, -HOUSING.y / 2.0, 0))
+	kit.block("gun", Vector3(0.5, 0.1, 0.07), on * ShipKit.at(0, -0.07, -HOUSING.z / 2.0 - 0.03))  # Over the trolley's wheels.
 	kit.tube("brass", 0.1, [Vector3(-0.23, -0.3, 0), Vector3(0.23, -0.3, 0)], on, false, 0.4, 0.45, 16)
 	kit.tube("iron", 0.012, [Vector3(0, -0.38, 0), Vector3(0, -0.4 - CABLE, 0)], on, false, 0.42, 0.45, 8)
 	_hook(kit, on * ShipKit.at(0, -0.4 - CABLE, 0), 0.08)

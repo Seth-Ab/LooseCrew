@@ -330,10 +330,10 @@ The hold, both galleries and the crew deck's aft passage are finished as one spa
 - **The cargo lift's place** is a platform with a striped edge, flush with the floor. It does nothing yet (#233).
 - **The customer's place** is marked on the floor between the port crates and the port door, x −3.3 to −2.1 and z −1.45 to −0.25. Nothing puts a crate there yet.
 - **The crates** are the layout's blocks, 7 of them, strapped down and with the names of other ships and places on them. They don't open or move.
-- **The crane** runs all along the hold, 16 m from over the crates to past the cargo lift's place, 6 m over the floor and more than 0.7 m from every rail. It used to hang across, where it couldn't have reached anything. Its beam is a dull sand and its hoist red, because yellow is for what people can hold. It doesn't work, and its label says OUT OF ORDER. The winch upgrade has its mount on the beam's underside, with a cable shorter than today's.
+- **The crane** is an overhead travelling crane (#250). Two runways hang from the frames at x ±2.2, 16 m long, from over the crates to past the cargo lift's place. A bridge lies across under them, on a red carriage with four wheels at each end, so it would roll fore and aft. The hoist hangs from the bridge on a trolley with wheels of its own, so it would go to port and starboard: its hook would get 1.96 m to each side, over all of the lift's place and as far as the crates' inner edges. All of the beams have stops at their ends. It's parked over the lift's place with the hoist 0.8 m to port and the hook drawn up, 5.6 m over the floor, and every part of it is more than 0.7 m from every rail, wherever it would roll. The beams are a dull sand and the hoist red, because yellow is for what people can hold. It doesn't work, and its label says OUT OF ORDER. The winch upgrade has its mount on the bridge's fore side, clear of the trolley's way, with a cable shorter than today's.
 - **The galleries** have grated floors, the slopes over the doors, with three pipes along the starboard one. The rails over the walkways hang from the ceiling.
 - **Light:** three warm lamps burn in the hold and one is dead, and there are two in each gallery and in the aft passage. Each cabin's door has a small one that is only looks. In an alarm they dim, and five red ones come on.
-- **Only the crates, the crane and the railings cast shadows,** with the plain shell behind the plates. The plates themselves needn't.
+- **Only the crates, the crane's hoist and carriages and the railings cast shadows** (its beams would put the rails beside them in the dark), with the plain shell behind the plates. The plates themselves needn't.
 
 **How long a view takes to draw,** as [above](#the-port-passage), on the Windows PC with other work running on it. At most 3 ms:
 
@@ -426,7 +426,7 @@ The pictures were drawn by eye. Measured against each other and the hull, some t
 | Suit room and airlock | One room across the bow, as wide as two in the picture | The airlock on its own was cramped, and suiting up and bringing things in belong together (owner, 2026-12-29) |
 | Parts and tool stores, shell lockers | Outer walls follow the hull | They reached out of it |
 | Pit | None: a cargo lift's place instead, flush with the floor | The owner wants a big way in for cargo there (2026-12-29), and the stabilizer gets a room of its own |
-| Hold's crane | Along the hold instead of across, sand and red instead of yellow, with its hook drawn up | Yellow is for what people can hold, and a hook hanging down is in the way of whoever drifts across |
+| Hold's crane | A bridge on two runways along the hold instead of one beam across, sand and red instead of yellow, with its hook drawn up | One beam across couldn't reach anything, and one along the hold could only go back and forth (owner, 2026-12-29). Yellow is for what people can hold, and a hook hanging down is in the way of whoever drifts across |
 | Hold's ladder | In the aft starboard corner instead of halfway along the side | It goes up to the gap in the railing there |
 | Hold's doors | One on each side instead of two | The layout has one, 2.6 m wide |
 | Fore ladder | In the port passage and up to the landing | The pantry's door opened onto it, so the pantry opens into the mess instead |

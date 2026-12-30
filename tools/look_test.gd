@@ -5,7 +5,8 @@ extends SceneTree
 ## hands stay on what they hold: it hosts a session, adds a second player that no
 ## peer owns, and moves that player by hand. With BODY=species in the environment that
 ## player has each species' body in turn (SuitFigure), whose elbows and knees it watches all
-## the while, and otherwise today's.
+## the while, and otherwise today's. PART=bumps, which needs --fixed-fps, has two of them run
+## into each other (CrewBump), each time with and without the reaction to tell them apart.
 
 ## How far a working palm may be from its target.
 const PALM_TOLERANCE := 0.02
@@ -21,7 +22,7 @@ var _sliding := 0  # How many are still at it.
 
 
 func _initialize() -> void:
-	create_timer(OVERALL_TIMEOUT_S).timeout.connect(func() -> void:
+	create_timer(OVERALL_TIMEOUT_S * (5.0 if OS.get_environment("PART") == "bumps" else 1.0)).timeout.connect(func() -> void:
 		_check(false, "timed out")
 		quit(1))
 	var main: Node = load("res://scenes/main.tscn").instantiate()
@@ -43,6 +44,8 @@ func _run(main: Node) -> void:
 	await _check_body(main)
 	if not _failed and OS.get_environment("PART") == "rails":
 		print("PASS: a species' body holds on by where the grip is, and reaches, grabs and pulls along rails, rings and ladders")
+	elif not _failed and OS.get_environment("PART") == "bumps":
+		print("PASS: two of a species who touch rock away and settle, their working hands stay put and nobody moves for it")
 	elif not _failed:
 		print("PASS: %s" % ("a species' hands stay on target, its elbows and knees bend the right way and its eyes follow the look" \
 			if OS.get_environment("BODY") == "species" else "looks are cleaned up, every part builds, working hands stay on target"))
@@ -132,6 +135,11 @@ func _check_body(main: Node) -> void:
 		_watched = [body]
 		_worst = {}
 		process_frame.connect(_watch_joints)
+		if OS.get_environment("PART") == "bumps":
+			await _check_bumps(main, species, home)
+			process_frame.disconnect(_watch_joints)
+			_report_joints()
+			continue
 		if OS.get_environment("PART") == "rails":
 			await _check_still_grips(mate, body, home)
 			await _check_slides(main, home)
@@ -511,6 +519,279 @@ func _slide(mate: Node3D, body: Node3D, rail: Node3D, far: Vector3, kind: String
 			_check(stepped.is_empty(), "feet on the rungs in zero-g")
 		else:
 			_check(stepped.size() >= 8, "%s: only %d steps on the rungs" % [kind, stepped.size()])
+
+
+## Two crewmates touching, on foot and in zero-g. Players 2 and 3 are moved by hand.
+func _check_bumps(main: Node, species: String, home: Vector3) -> void:
+	var state := root.get_node("GameState")
+	if not main.has_node("Players/3"):
+		main._spawn_player(3)
+	await process_frame
+	var pair: Array[Node3D] = [main.get_node("Players/2"), main.get_node("Players/3")]
+	pair[1].look = pair[1].look.merged({"species": species}, true)
+	pair[1]._show_look()
+	_watched = [pair[0].get_node("Body/CrewBody"), pair[1].get_node("Body/CrewBody")]
+	var far := home + Vector3(0, 60, 0)
+	for gravity: bool in [true, false]:
+		state.request_gravity(gravity)
+		var where := "on foot" if gravity else "in zero-g"
+		var peaks: Array[float] = []
+		for speed: float in [0.8, 1.8, 3.2, 5.0]:
+			var with := await _run_together(pair, far, speed, 0.05, true)
+			var without := await _run_together(pair, far, speed, 0.05, false)
+			var least := INF
+			for i in 2:
+				_check(with.counts[i] == 1, "%s at %.1f m/s, one reacted %d times" % [where, speed, with.counts[i]])
+				_check(without.counts[i] == 0, "a body without a CrewBump reacted")
+				var away := 0.0
+				var leaned := 0.0
+				var rest := 0.0
+				# How far limbs still move, which is what they do floating about without a bump.
+				var limbs := _limbs_move(with.frames, i, with.touched + 60) - _limbs_move(without.frames, i, with.touched + 60)
+				for f in with.frames.size():
+					var a: Dictionary = with.frames[f][i]
+					var b: Dictionary = without.frames[f][i]
+					var out: Vector3 = Vector3.LEFT if i == 0 else Vector3.RIGHT
+					var moved: Vector3 = a.neck - b.neck
+					away = maxf(away, moved.dot(out))
+					leaned = maxf(leaned, (a.up - b.up).dot(out))
+					if f >= with.touched + 60:
+						rest = maxf(rest, moved.length())
+					if gravity:
+						# The stride itself lifts them a bit.
+						_check(minf(a.limbs[2].y, a.limbs[3].y) - maxf(minf(b.limbs[2].y, b.limbs[3].y), far.y + 0.1) < 0.02, "%s: no foot on the floor" % where)
+				_check(away > 0.004 and leaned > 0.004, "%s at %.1f m/s, one moved %.3f m away and leaned %.3f" % [where, speed, away, leaned])
+				_check(rest < 0.005 and limbs < 0.025, "%s at %.1f m/s, still %.3f m off a second later, limbs moving %.3f" % [where, speed, rest, limbs])
+				_check(with.braced[i] or speed < 1.0, "%s at %.1f m/s, no hand between the two" % [where, speed])
+				least = minf(least, away)
+			peaks.append(least)
+		_check(peaks[1] > peaks[0] * 1.3 and peaks[2] > peaks[1] * 1.3, "%s, a faster bump isn't more: %s" % [where, peaks])
+		_check(absf(peaks[3] / peaks[2] - 1.0) < 0.12, "%s, there's no limit: %s" % [where, peaks])
+		print("  bumps %s: %s m away" % [where, ", ".join(peaks.map(func(p: float) -> String: return "%.3f" % p))])
+
+		# A brush turns the shoulders and hardly rocks.
+		var brush := await _run_together(pair, far, 2.5, 0.5, true, true)
+		var plain := await _run_together(pair, far, 2.5, 0.5, false, true)
+		if gravity:
+			for i in 2:
+				var turned := 0.0
+				var away := 0.0
+				for f in brush.frames.size():
+					turned = maxf(turned, rad_to_deg(brush.frames[f][i].front.angle_to(plain.frames[f][i].front)))
+					away = maxf(away, brush.frames[f][i].up.angle_to(plain.frames[f][i].up))
+				_check(turned > 20.0 and turned < 70.0, "a brush turned the shoulders by %.0f degrees" % turned)
+				_check(rad_to_deg(away) < 10.0, "a brush rocked one by %.0f degrees" % rad_to_deg(away))
+				print("  a brush turns the shoulders by %.0f degrees" % turned)
+
+		# Standing close, with places that tremble a little.
+		var counts := pair.map(func(mate: Node3D) -> int: return mate._bump.count)
+		var most := 0.0
+		for f in 120:
+			for i in 2:
+				_put_bumper(pair[i], far, i, 0.68 + 0.02 * sin(f * 0.9), 0.05, 0.1 * cos(f * 0.9))
+			await process_frame
+			if f > 60:
+				for mate in pair:
+					most = maxf(most, mate._bump.push.position.length() + mate._bump.twist.position.length() + mate._bump.brace)
+		_check(counts == pair.map(func(mate: Node3D) -> int: return mate._bump.count), "%s, standing close is a bump" % where)
+		_check(most < 0.001, "%s, two who stand close don't stay calm: %.4f" % [where, most])
+
+	# Free hands keep out of someone's torso.
+	var inside := {}
+	for on: bool in [false, true]:
+		await _run_together(pair, far, 0.0, 0.0, on)
+		for f in 90:
+			for i in 2:
+				_put_bumper(pair[i], far, i, 0.3, 0.45, 0.0)
+			await process_frame
+		inside[on] = INF
+		for i in 2:
+			for id: StringName in [&"hand_r", &"hand_l"]:
+				var wrist: Vector3 = _watched[i].figure.to_global(_watched[i].figure.hands[id].joints[2])
+				var other: Node3D = pair[1 - i]
+				inside[on] = minf(inside[on], wrist.distance_to(Geometry3D.get_closest_point_to_segment(wrist,
+					other._on_body(other.TORSO_LOW), other._on_body(other.TORSO_HIGH))))
+	_check(inside[true] > 0.2 and inside[true] > inside[false] + 0.02, "hands %.2f m from the middle of a torso, %.2f without giving way" % [inside[true], inside[false]])
+	print("  free hands %.2f m from the middle of a torso, %.2f without giving way" % [inside[true], inside[false]])
+
+	await _check_busy_bumps(main, pair, far)
+	await _check_same_end(main, pair, far, home)
+
+
+func _limbs_move(frames: Array, i: int, from: int) -> float:
+	var most := 0.0
+	for f in range(from, frames.size()):
+		for k in 4:
+			most = maxf(most, frames[f][i].limbs[k].distance_to(frames[from][i].limbs[k]))
+	return most
+
+
+## Puts one of the two on their side of the middle, facing the other, `gap` apart along the way.
+func _put_bumper(mate: Node3D, far: Vector3, i: int, gap: float, miss: float, speed: float) -> void:
+	var s := -1.0 if i == 0 else 1.0
+	mate.sync_position = far + Vector3(s * gap / 2.0, 0, s * miss / 2.0)
+	mate.sync_velocity = Vector3(-s * speed, 0, 0)
+	mate.sync_yaw = s * PI / 2.0
+	# As if it had come long ago, so that they're drawn just there.
+	mate.global_position = mate.sync_position
+	mate._placed = mate.sync_position
+	mate._slip = Vector3.ZERO
+	mate.rotation.y = mate.sync_yaw
+
+
+## Has the two come together at `speed` each and stop, or go on past each other, and returns
+## what was drawn in each frame. Without `react` their bodies don't know of each other.
+func _run_together(pair: Array[Node3D], far: Vector3, speed: float, miss: float, react: bool, past := false, each := Callable()) -> Dictionary:
+	const DELTA := 1.0 / 60.0
+	var out := {"frames": [], "touched": 0, "counts": [0, 0], "braced": [false, false]}
+	for i in 2:
+		_put_bumper(pair[i], far, i, 0.7 + speed * 1.0, miss, 0.0)
+		pair[i]._bump.clear()
+		_watched[i].bump = pair[i]._bump if react else null
+		_watched[i]._time = 0.0
+		_watched[i]._phase = 1.0 + i
+		_watched[i].stride_size = 0.0
+	for f in 30:
+		await process_frame
+	var before := pair.map(func(mate: Node3D) -> int: return mate._bump.count)
+	for i in 2:
+		_watched[i]._time = 0.0
+		_watched[i].settle()
+	var gap := 0.7 + speed * 1.0
+	var pace := speed
+	for f in 150:
+		if gap < 0.7 and out.touched == 0:
+			out.touched = f
+		if not past and gap < 0.62:
+			pace = lerpf(pace, 0.0, 0.4)
+		for i in 2:
+			_put_bumper(pair[i], far, i, gap, miss, pace)
+		gap -= 2.0 * pace * DELTA
+		await process_frame
+		var now := []
+		for i in 2:
+			var figure: Node3D = _watched[i].figure
+			var neck: Transform3D = figure.global_transform * figure._chest
+			now.append({"neck": neck.origin, "up": neck.basis.y, "front": neck.basis.z, "limbs": [&"hand_r", &"hand_l", &"foot_r", &"foot_l"].map(
+				func(id: StringName) -> Vector3: return figure.to_global((figure.hands if figure.hands.has(id) else figure.feet)[id].joints[2]))})
+			var ahead := Vector3.RIGHT if i == 0 else Vector3.LEFT
+			for k in 2:
+				var hand: Vector3 = now[i].limbs[k] - pair[i].global_position
+				if out.touched == 0 and hand.y > 1.1 and hand.dot(ahead) > 0.25:
+					out.braced[i] = true
+		out.frames.append(now)
+		if each.is_valid():
+			each.call()
+	if not react:
+		out.counts = [0, 0]
+	else:
+		for i in 2:
+			out.counts[i] = pair[i]._bump.count - before[i]
+	return out
+
+
+## Working hands through a bump, and those who don't react.
+func _check_busy_bumps(main: Node, pair: Array[Node3D], far: Vector3) -> void:
+	var state := root.get_node("GameState")
+	var tank: Node = get_nodes_in_group("items").filter(func(i: Node) -> bool: return i.item_type == &"air_tank")[0]
+	for gravity: bool in [false, true]:
+		state.request_gravity(gravity)
+		for grip: Vector3 in [Vector3(0.3, 1.9, -0.4), Vector3(0.05, 2.35, 0.2), Vector3(-0.3, 1.3, 0.6), Vector3(0.5, 0.9, 0.2)]:
+			_hold(tank, 1)
+			for i in 2:
+				_put_bumper(pair[i], far, i, 6.7, 0.05, 0.0)
+			pair[0].sync_grip_point = pair[0].sync_position + grip
+			pair[0].sync_gripping = true
+			await create_timer(0.6).timeout
+			# The first holds on and keeps still, and the other runs into them.
+			var still: Vector3 = pair[0].sync_position
+			var worst := [0.0]
+			var count: int = pair[0]._bump.count
+			var gap := 3.0
+			for f in 110:
+				_put_bumper(pair[1], far, 1, 0.0, 0.05, 0.0)
+				pair[1].sync_position = still + Vector3(gap, 0, 0.05)
+				pair[1].global_position = pair[1].sync_position
+				pair[1]._placed = pair[1].sync_position
+				pair[1].sync_velocity = Vector3(-6.0 if gap > 0.6 else 0.0, 0, 0)
+				gap += pair[1].sync_velocity.x / 60.0
+				await process_frame
+				var body := _watched[0]
+				_check(body.reach.has(&"hand_l") and body.reach.has(&"hand_r"), "a working hand let go in a bump")
+				for id: StringName in body.reach:
+					worst[0] = maxf(worst[0], body.limb_position(id).distance_to(body.reach[id]))
+			_check(pair[0]._bump.count == count + 1, "one who holds on doesn't feel a bump")
+			_check(worst[0] <= PALM_TOLERANCE, "a bump took a working hand %.3f m off its target" % worst[0])
+			print("  working hands at most %.4f m off in a bump, gripping at %s" % [worst[0], grip])
+			pair[0].sync_gripping = false
+	_host_drop(tank, far)
+
+	# Two who hold each other, and one who's blacked out.
+	state.request_gravity(false)
+	await create_timer(0.2).timeout
+	pair[0].grab.target = 3
+	var linked := await _run_together(pair, far, 2.0, 0.05, true)
+	_check(linked.counts == [0, 0], "two who hold each other bumped: %s" % [linked.counts])
+	pair[0].grab.target = 0
+	for gravity: bool in [false, true]:
+		state.request_gravity(gravity)
+		var air: Node = get_first_node_in_group("life_support")
+		air._blackout_until_ms[2] = Time.get_ticks_msec() + 60000
+		var out := await _run_together(pair, far, 2.0, 0.05, true)
+		air._blackout_until_ms[2] = 0
+		_check(out.counts == [0, 0 if gravity else 1], "with one blacked out, %s reacted" % [out.counts])
+
+
+func _host_drop(item: Node, at: Vector3) -> void:
+	item._host_change(0, 0, "", at + Vector3(0, 0, 20), Quaternion.IDENTITY, Vector3.ZERO, 0)
+
+
+## Nothing a player's movement, aim or messages come from is touched, and someone who walks
+## into a crewmate ends in the same place whether bodies react or not.
+func _check_same_end(main: Node, pair: Array[Node3D], far: Vector3, home: Vector3) -> void:
+	var walker: Node3D = main.get_node("Players/1")
+	var known := func(mate: Node3D) -> Array:
+		return [mate.global_transform, mate.velocity, mate._head.transform, mate._body.transform, mate._camera.transform, mate._camera.h_offset, mate._camera.v_offset,
+			mate.sync_position, mate.sync_velocity, mate.sync_yaw, mate.sync_head, mate.sync_gripping, mate.sync_grip_point, mate.sync_tow]
+	var check := func() -> void:
+		for mate in pair + [walker]:
+			if mate._crew.is_built():
+				var before := pair.map(known) + [known.call(walker)]
+				mate._feel_bumps(0.0)
+				_check(before == pair.map(known) + [known.call(walker)], "a bump changed where a player is or looks")
+	root.get_node("GameState").request_gravity(true)
+	await _run_together(pair, far, 3.0, 0.05, true, false, check)
+	var ends := {}
+	var today: Dictionary = pair[0].look.duplicate()
+	today.erase("species")
+	var moss: Dictionary = pair[0].look
+	for kind: String in ["reacts", "doesn't", "today's"]:
+		pair[0].look = today if kind == "today's" else moss
+		pair[0]._show_look()
+		_watched[0].bump = null if kind == "doesn't" else pair[0]._bump
+		pair[0]._bump.clear()
+		_put_bumper(pair[1], far, 1, 20.0, 0.0, 0.0)
+		walker._bot_aim(home, 0.0)
+		var stand := home + Vector3(0.1, 0, -1.6)
+		var count: int = pair[0]._bump.count
+		for f in 90:
+			if f == 30:
+				Input.action_press("move_forward")
+			elif f == 55:
+				Input.action_release("move_forward")
+			pair[0].sync_position = stand
+			pair[0].sync_velocity = Vector3.ZERO
+			pair[0].global_position = stand
+			pair[0]._placed = stand
+			await process_frame
+		_check((pair[0]._bump.count > count) == (kind != "today's"), "%s: %d bumps" % [kind, pair[0]._bump.count - count])
+		ends[kind] = walker.global_position
+	pair[0].look = moss
+	pair[0]._show_look()
+	_check(ends["reacts"].distance_to(home) > 1.0, "the walker didn't get anywhere: %s" % ends)
+	for kind: String in ends:
+		_check(ends[kind].distance_to(ends["doesn't"]) < 0.001, "who walks into someone ends elsewhere: %s" % ends)
+	print("  a walker ends at %s with the reaction and at %s without" % [ends["reacts"], ends["doesn't"]])
 
 
 ## Each frame: elbows and knees bend one way only, elbows don't point forward from an arm

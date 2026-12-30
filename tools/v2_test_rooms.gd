@@ -571,21 +571,68 @@ func _check_hold() -> void:
 	var tall := CylinderShape3D.new()
 	tall.radius = RADIUS
 	tall.height = 1.8
-	for z: float in [-5.5, hold.WINCH_Z, 1.8, 7.4, 9.0]:  # Over the head of someone who jumps.
-		_check(_solids_in(tall, Vector3(0.0, 3.0, z)).is_empty(), "the crane or the winch hangs too low at z %.1f" % z)
-	var beam: Node3D = hold.get_node("CraneBeam")
-	_check(beam.position.z - beam.size.z / 2.0 < -5.8 and beam.position.z + beam.size.z / 2.0 > lift.z1, "the crane doesn't run from the crates to over the lift")
-	for body: Node3D in [hold.get_node("CraneBeam"), hold.get_node("CraneHoist"), winch]:
-		for shape: CollisionShape3D in body.find_children("*", "CollisionShape3D", true, false):
-			var half: Vector3 = shape.shape.get_debug_mesh().get_aabb().size / 2.0
-			for rail: Node3D in _rails:
-				var near: Vector3 = rail.closest_point(shape.global_position) - shape.global_position
-				_check((near.abs() - half).clamp(Vector3.ZERO, Vector3.INF).length() > 0.7, "%s is in the way on %s" % [body.name, rail.name])
+	_check_crane(hold, winch, lift, tall)
 	upgrades._set_fitted(PackedStringArray())
 	await physics_frame
 	_check(mounts[0].visible and not winch.visible and solid.call(false), "the winch stays after it's removed")
 	upgrades.free()
 	print("  the hold's ways and places are clear, and the winch comes and goes")
+
+
+## Both runways go from over the crates to past the lift's place, the bridge lies across them, the
+## hook gets to all of the lift's place, and nothing of it is near a rail or anyone's head,
+## wherever the bridge and the trolley would be.
+func _check_crane(hold: Node3D, winch: Node3D, lift: Dictionary, tall: Shape3D) -> void:
+	var box := func(title: String) -> AABB:
+		var block: Node3D = hold.get_node("Crane" + title)
+		return AABB(block.position - block.size / 2.0, block.size)
+	var bridge: AABB = box.call("Bridge")
+	var hoist: AABB = box.call("Hoist")
+	var sides := ["Port", "Starboard"]
+	var travel := Vector2(-INF, INF)  # The middle of the bridge, along the ship.
+	for side: String in sides:
+		var runway: AABB = box.call("Runway" + side)
+		var carriage: AABB = box.call("Carriage" + side)
+		var way := -1.0 if side == "Port" else 1.0
+		_check(runway.position.z < -5.8 and runway.end.z > lift.z1, "the crane's %s runway doesn't run from the crates to past the lift" % side)
+		_check(way * runway.get_center().x > lift.x1 and bridge.position.x < runway.get_center().x and bridge.end.x > runway.get_center().x,
+			"the crane's bridge doesn't reach the %s runway" % side)
+		_check(carriage.intersects(runway) and carriage.intersects(bridge.grow(0.01)) and absf(carriage.get_center().z - bridge.get_center().z) < 0.01,
+			"the crane's %s carriage doesn't join its bridge and runway" % side)
+		travel = Vector2(maxf(travel.x, runway.position.z + hold.CRANE_STOP + carriage.size.z / 2.0), minf(travel.y, runway.end.z - hold.CRANE_STOP - carriage.size.z / 2.0))
+	_check(travel.x < -5.0 and travel.y > lift.z1, "the crane's bridge only gets from z %.2f to %.2f" % [travel.x, travel.y])
+	var across: float = bridge.size.x / 2.0 - hold.CRANE_STOP - hoist.size.x / 2.0  # The hook, off the middle.
+	_check(-across <= lift.x0 and across >= lift.x1, "the crane's hook only gets %.2f m to each side" % across)
+	_check(absf(hoist.get_center().z - bridge.get_center().z) < 0.01 and absf(hoist.end.y - bridge.position.y) < 0.02, "the crane's trolley isn't under its bridge")
+	_check(absf(hoist.get_center().x) > 0.4 and absf(hoist.get_center().x) < across, "the crane's trolley isn't parked off the middle")
+	_check(bridge.get_center().z > lift.z0 and bridge.get_center().z < lift.z1, "the crane's bridge isn't over the lift's place")
+	for body: Node3D in ([winch] + hold.get_children().filter(func(node: Node) -> bool: return String(node.name).begins_with("Crane") and node is StaticBody3D)):
+		var shapes := body.find_children("*", "CollisionShape3D", true, false)
+		for shape: CollisionShape3D in shapes if body == winch else body.find_children("*", "CollisionShape3D", false, false):
+			var half: Vector3 = shape.shape.get_debug_mesh().get_aabb().size / 2.0
+			var spots: Array[Vector3] = [shape.global_position]
+			if not String(body.name).contains("Runway"):
+				for z: float in [travel.x, travel.y]:
+					for x: float in [-across, across] if body.name == "CraneHoist" else [shape.global_position.x]:
+						spots.append(Vector3(x, shape.global_position.y, shape.global_position.z - bridge.get_center().z + z))
+			for spot in spots:
+				_check(spot.y - half.y > 4.0, "%s hangs too low" % body.name)
+				for rail: Node3D in _rails:
+					var near: Vector3 = rail.closest_point(spot) - spot
+					_check((near.abs() - half).clamp(Vector3.ZERO, Vector3.INF).length() > 0.7, "%s is in the way on %s, with it at %s" % [body.name, rail.name, spot.snappedf(0.01)])
+	var under := bridge.get_center()
+	var way := AABB(Vector3(bridge.position.x, hoist.position.y, hoist.position.z), Vector3(bridge.size.x, bridge.end.y - hoist.position.y, hoist.size.z))
+	for shape: CollisionShape3D in winch.find_children("*", "CollisionShape3D", true, false):
+		var size: Vector3 = shape.shape.get_debug_mesh().get_aabb().size
+		_check(not way.grow(-0.02).intersects(AABB(shape.global_position - size / 2.0, size)), "the winch is in the trolley's way")
+	for at: Vector2 in [Vector2(-2.2, -1.5), Vector2(2.2, -1.5), Vector2(0, -5.5), Vector2(-2.2, under.z), Vector2(2.2, under.z), Vector2(hoist.get_center().x, under.z), Vector2(hold.WINCH_X, under.z), Vector2(hold.WINCH_X, under.z - 0.3)]:
+		_check(_solids_in(tall, Vector3(at.x, 3.0, at.y)).is_empty(), "the crane or the winch hangs too low at %s" % at)
+	_check(hold.get_node("CraneBeams").cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "the crane's beams put the rails beside them in shadow")
+	for lamp: Vector2 in hold.LAMPS:  # Nothing under or over a lamp.
+		var size: Vector2 = hold.TRAY
+		var tray := AABB(Vector3(lamp.x - size.x / 2.0, 4.0, lamp.y - size.y / 2.0), Vector3(size.x, 3.0, size.y))
+		for block: String in ["RunwayPort", "RunwayStarboard", "Bridge", "Hoist"]:
+			_check(not tray.intersects(box.call(block)), "the crane's %s is under the lamp at %s" % [block, lamp])
 
 
 func _solids_in(shape: Shape3D, at: Vector3) -> Array[Dictionary]:

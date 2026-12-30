@@ -60,6 +60,7 @@ A look with a `species` (`CrewLook.SPECIES`, so far only `moss`) gets another bo
 | `scripts/player/species_head.gd`, `moss_head.gd` | `SpeciesHead`: what every head can do. `MossHead`: the stalks, eyes and lids |
 | `scripts/player/crew_grip.gd` | `CrewGrip`: how a working hand holds what it's on |
 | `scripts/player/crew_hold.gd` | `CrewHold`: how the body holds on to the ship, slides along rails, climbs and pushes off |
+| `scripts/player/crew_bump.gd` | `CrewBump`: how the body shows that it touched a crewmate |
 | `scripts/player/crew_suit.gdshader`, `crew_skin.gdshader`, `crew_worn.gdshaderinc` | Worn cloth, leather, rubber and skin, with the ship's own noise, dirt and dust |
 | `scenes/player/crew_preview.tscn`, `tools/crew_shots.sh` | Every pose on a stage, and pictures of them |
 
@@ -91,6 +92,21 @@ A look with a `species` (`CrewLook.SPECIES`, so far only `moss`) gets another bo
 - **Pushing off,** the hand stays on until the arm is straight, for 0.3 s at most.
 
 `crew_preview.tscn -- --view=moves` plays all of it in a loop.
+
+### Bumping into each other
+
+`CrewBump` (one per `Player`) does this for the species' body only. Each peer works it out from the drawn positions and the replicated velocities, so **nothing is sent for it, and it changes no one's movement, grip, collision, camera or aim**. `PlayerPush` is what parts two players. Nobody sees their own body, so the player's own view shows nothing of it.
+
+- **A bump** is two bodies getting within 0.7 m, middle to middle. How strong it is follows from how fast they came together (from 0.5 m/s, and no more above 6 m/s) and from how far off the middle it is: a graze has a quarter of a head-on bump.
+- **One contact is one bump.** The next needs them to have been 0.85 m apart, and 0.35 s to have passed, so late or uneven positions don't make a second one.
+- **The body** hangs on one spring that's at rest again within a second. On foot the upper body rocks away about the hips, the knees give and one foot steps back, on the floor. In zero-g the middle is pushed away and the hips turn the other way, which folds the body round the contact. Free hands and feet carry on.
+- **Squeezing past** on foot, the shoulders turn for as long as the two move past each other. Being pushed apart doesn't count, so two who stand close stay calm.
+- **Bracing:** 0.28 s before a contact ahead, a free hand comes up between the two.
+- **Free hands and feet** stay 0.27 m from the middle of a crewmate's torso.
+- **Working hands** stay exactly on their target. The body gives less if a hand would otherwise lose what it's on.
+- **Who doesn't react:** a blacked-out player, and two who hold each other (`CrewGrab`), to each other. A third one still bumps into them. Nobody reacts to someone lying on the floor.
+
+All the numbers are at the top of `crew_bump.gd`, and are guesses to tune in play. The views `bump`, `brush` and `bump-drift` of `crew_preview.tscn` play them, and the same with `-steps` show four moments side by side. `tools/look_test.sh` compares each bump with the same moves without one.
 
 ## Look data
 

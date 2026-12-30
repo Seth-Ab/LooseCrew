@@ -11,6 +11,9 @@ extends Node3D
 ## is the exception: its grip ends up exactly on its target. To get there without looking
 ## stretched, the chest turns and leans toward what's far away and the shoulder reaches out.
 ## Only what's still too far, for the moment of a catch, stretches the arm, by MAX_STRETCH.
+##
+## CrewBump says how it reacts to touching a crewmate. That moves the upper body, the hips and
+## the free limbs, and never so far that a working hand couldn't stay on its target.
 
 ## What a vertex is made of, for the shaders.
 const KIND := {"cloth": 0, "seam": 1, "web": 2, "trim": 3, "leather": 4, "rubber": 5, "patch": 6, "skin": 7, "eye": 8}
@@ -36,6 +39,10 @@ const HEAD_TURN := 1.0
 const HEAD_SPEED := 9.0
 ## How high the back is off the floor when lying on it.
 const LYING := 0.265
+## What the upper body turns about when it's bumped, and how far from the shoulder that may
+## take what a hand works on.
+const BUMP_AT := Vector3(0, 0.95, 0)
+const BUMP_REACH := 0.7
 
 ## Wrists and ankles in meters, facing +Z (so the right hand is at -X). "turn" leans the
 ## whole body, "chest" only its upper half, and "head" the head. "feet": standing on the
@@ -155,6 +162,10 @@ var _chest_lean := Vector3.ZERO
 var _head_turn := Quaternion.IDENTITY
 var _chest := Transform3D.IDENTITY
 var _speed := Vector3.ZERO
+# The reaction to a bump, in this node's space: which way and how far the body
+# gives, about 1 at most, and how that moves the upper body.
+var _give := Vector3.ZERO
+var _bumped := Transform3D.IDENTITY
 
 
 func _init(look: Dictionary) -> void:
@@ -267,9 +278,13 @@ func pose(body: CrewBody, now: Dictionary, pose_name: String, delta: float, trav
 	_chest_lean = _chest_lean.lerp(now.chest, ease_)
 	var lean := _chest_lean + Vector3(0.012 * breath + 0.17 * gait, -0.16 * gait * step, 0.02 * gait * cos(body.stride))
 	_chest = Transform3D(_turn(_twist) * Basis.from_euler(lean), SuitRig.NECK)
+	var hips_turn := _feel_bump(body)
+	_chest = _bumped * _chest
 	var waist := _chest * (SuitRig.WAIST - SuitRig.NECK)
 	var sag := 0.014 + gait * (0.035 + 0.03 * absf(step)) if standing else 0.0
-	var hips := Transform3D(_turn(_twist * 0.35) * Basis.from_euler(Vector3(lean.x * 0.3, 0.14 * gait * step, 0)), waist + Vector3.DOWN * sag)
+	if standing:
+		sag += 0.03 * minf(_give.length(), 1.0)
+	var hips := Transform3D(_turn(hips_turn) * _turn(_twist * 0.35) * Basis.from_euler(Vector3(lean.x * 0.3, 0.14 * gait * step, 0)), waist + Vector3.DOWN * sag)
 	_bones.set_bone_pose(SuitRig.CHEST, _chest)
 	_bones.set_bone_pose(SuitRig.HIPS, hips)
 	_pack.transform = _chest * Transform3D(Basis.IDENTITY, -SuitRig.NECK)
@@ -287,6 +302,41 @@ func pose(body: CrewBody, now: Dictionary, pose_name: String, delta: float, trav
 		flame.scale = Vector3(1.0, maxf(blast, 0.01), 1.0)
 
 
+## Works out how a bump moves the upper body in this frame. Returns how it turns the hips.
+func _feel_bump(body: CrewBody) -> Vector3:
+	_give = Vector3.ZERO
+	_bumped = Transform3D.IDENTITY
+	var bump := body.bump
+	if bump == null:
+		return Vector3.ZERO
+	var give := global_basis.orthonormalized().inverse() * bump.push.position
+	var twist := bump.twist.position.x
+	if give.length() < 0.0005 and absf(twist) < 0.0005:
+		return Vector3.ZERO
+	# Not so far that a hand would lose what it's on.
+	var share := 1.0
+	for id in HANDS:
+		if body.reach.has(id):
+			var to := to_local(body.reach[id])
+			var shoulder := _chest * (SuitRig.on_side(SuitRig.SHOULDER_AT, hands[id].side) - SuitRig.NECK)
+			var now := shoulder.distance_to(to)
+			var then := (_bump_by(give, twist, bump.floating) * shoulder).distance_to(to)
+			var most := maxf(now, BUMP_REACH)
+			if then > most:
+				share = minf(share, (most - now) / (then - now))
+	_give = give * share
+	twist *= share
+	_bumped = _bump_by(_give, twist, bump.floating)
+	var over := Vector3.UP.cross(_give)
+	return Vector3.UP * twist * 0.4 + (-over * CrewBump.DRIFT_ROCK * CrewBump.FOLD if bump.floating else over * CrewBump.ROCK * 0.3)
+
+
+static func _bump_by(give: Vector3, twist: float, floating: bool) -> Transform3D:
+	var over := Vector3.UP.cross(give) * (CrewBump.DRIFT_ROCK if floating else CrewBump.ROCK)
+	var turn := _turn(over) * Basis(Vector3.UP, twist)
+	return Transform3D(turn, BUMP_AT + give * (CrewBump.DRIFT_SHIFT if floating else CrewBump.SHIFT) - turn * BUMP_AT)
+
+
 func _pose_head(body: CrewBody, now: Dictionary, delta: float, travel: Vector3, at_once: bool, limp: bool, open: float) -> void:
 	var look := Quaternion.from_euler(now.head)
 	if body.look_basis is Basis and not limp:
@@ -294,11 +344,13 @@ func _pose_head(body: CrewBody, now: Dictionary, delta: float, travel: Vector3, 
 	var angle := absf(wrapf(look.get_angle(), -PI, PI))
 	var goal := Quaternion.IDENTITY.slerp(look, minf(1.0, HEAD_TURN / maxf(angle, 0.001)) * (1.0 if limp else 0.88))
 	_head_turn = _head_turn.slerp(goal, 1.0 if at_once else 1.0 - exp(-HEAD_SPEED * delta)).normalized()
-	_neck.position = SuitRig.NECK
-	_neck.quaternion = _head_turn
+	# A bump takes the head along, and nods it a bit less than the chest.
+	var nod := _turn(Vector3.UP.cross(_give) * CrewBump.ROCK * 0.6).get_rotation_quaternion()
+	_neck.position = _chest.origin
+	_neck.quaternion = nod * _head_turn
 	if delta > 0.0:
 		_speed = _speed.lerp(travel / delta, 1.0 - exp(-10.0 * delta)) if not at_once else Vector3.ZERO
-	head.pose(delta, _head_turn.inverse() * look, _neck.global_basis.inverse() * _speed, open, limp)
+	head.pose(delta, _neck.quaternion.inverse() * look, _neck.global_basis.inverse() * _speed, open, limp)
 
 
 func _pose_hand(hand: Hand, id: StringName, body: CrewBody, now: Dictionary, pose_name: String, delta: float,
@@ -309,6 +361,11 @@ func _pose_hand(hand: Hand, id: StringName, body: CrewBody, now: Dictionary, pos
 	var exact: bool = now.get("exact", []).has(id)
 	var standing: bool = now.get("feet", false)
 	var rest_shoulder := _chest * (SuitRig.on_side(SuitRig.SHOULDER_AT, s) - SuitRig.NECK)
+	var bump := body.bump if not working and not exact else null
+	var brace := bump.brace if bump and bump.brace_hand == id else 0.0
+	var brace_way := Vector3.BACK
+	if bump and s == bump.side:
+		rest_shoulder += _give * CrewBump.GIVE
 	var wrist := Vector3.ZERO
 	var turn := Basis.IDENTITY
 	var offset := SuitRig.PALM
@@ -338,7 +395,13 @@ func _pose_hand(hand: Hand, id: StringName, body: CrewBody, now: Dictionary, pos
 			wrist.y += 0.03 * sin(body.time * 1.1 + s)
 			wrist.z += 0.035 * cos(body.time * 0.8 + s * 2.0)
 
+	if brace > 0.0:
+		brace_way = (global_basis.orthonormalized().inverse() * bump.brace_way).normalized()
+		wrist = wrist.lerp(Vector3(s * 0.05, 1.27, 0.0) + brace_way * CrewBump.BRACE_AHEAD, smoothstep(0.0, 1.0, brace))
+		curl = curl.lerp(CURLS.flat, brace)
 	var goal := to_global(wrist)
+	if bump:
+		goal = bump.give_way(goal)
 	if at_once:
 		hand.spring.stop(goal)
 		hand.reached = 1.0 if working else 0.0
@@ -356,7 +419,9 @@ func _pose_hand(hand: Hand, id: StringName, body: CrewBody, now: Dictionary, pos
 		if exact:
 			hand.spring.follow(goal, 700.0, 2.0 * sqrt(700.0), delta)
 		else:
-			hand.spring.follow(goal, 190.0 if standing else 75.0, 15.0 if standing else 7.0, delta)
+			if bump:
+				hand.spring.velocity += bump.kick
+			hand.spring.follow(goal, lerpf(190.0 if standing else 75.0, 480.0, brace), lerpf(15.0 if standing else 7.0, 34.0, brace), delta)
 		wrist = into * hand.spring.position
 
 	# The shoulder reaches out for what the arm can't get to, and then the arm stretches.
@@ -387,6 +452,9 @@ func _pose_hand(hand: Hand, id: StringName, body: CrewBody, now: Dictionary, pos
 		elif pose_name == "wave" and id == &"hand_r":
 			palm = Vector3.BACK
 		turn = SuitRig.hand_basis(fingers, palm)
+		if brace > 0.0:
+			var flat := SuitRig.hand_basis((Vector3.UP + Vector3(-s * 0.35, 0, 0)).slide(brace_way).normalized(), brace_way)
+			turn = Basis(turn.get_rotation_quaternion().slerp(flat.get_rotation_quaternion(), brace))
 		turn = turn if at_once else Basis(hand.turn.get_rotation_quaternion().slerp(turn.get_rotation_quaternion(), 1.0 - exp(-12.0 * delta)))
 	hand.turn = turn
 	hand.curl = curl if at_once else hand.curl.lerp(curl, 1.0 - exp(-18.0 * delta))
@@ -452,13 +520,20 @@ func _pose_foot(foot: Foot, id: StringName, hips: Transform3D, body: CrewBody, n
 	elif not standing:
 		ankle.y += 0.03 * sin(body.time * 1.1 + s + 2.0)
 		ankle.z += 0.035 * cos(body.time * 0.8 + s * 2.0)
+	if standing and body.bump:
+		# One foot steps back to catch the body, and both stay on the floor.
+		ankle += Vector3(_give.x, 0, _give.z) * CrewBump.STEP * (1.0 if s == body.bump.side else 0.2)
 	var goal := to_global(ankle)
+	if body.bump and not standing:
+		goal = body.bump.give_way(goal)
 	if at_once:
 		foot.spring.stop(goal)
 	elif standing:
 		foot.spring.stop((foot.spring.position + travel).lerp(goal, 1.0 - exp(-30.0 * delta)))
 	else:
 		foot.spring.position += travel * 0.85
+		if body.bump:
+			foot.spring.velocity += body.bump.kick
 		foot.spring.follow(goal, 60.0, 7.0, delta)
 	var step: Dictionary = body.steps.get(id, {})
 	foot.on = move_toward(foot.on, 0.0 if step.is_empty() else 1.0, 1.0 if at_once else delta / STEP_ON_S)
