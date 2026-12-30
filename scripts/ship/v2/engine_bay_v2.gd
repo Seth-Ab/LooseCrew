@@ -29,6 +29,14 @@ func show_state(type: String, hose: bool, on: bool, running: bool) -> void:
 	set_process(running)
 
 
+## A little deeper than outside, so that it reads as burning and not as a window.
+func _process(delta: float) -> void:
+	super(delta)
+	if not _kind.is_empty():
+		var lit := _core.material_override as StandardMaterial3D
+		lit.albedo_color = (lit.albedo_color * 0.78 + Color(0.06, 0.02, 0.0)).clamp()
+
+
 ## Turned round, so that a lathe's height goes toward the bow.
 static func _bow(z := 0.0) -> Transform3D:
 	return ShipKit.at(0, 0, z, Vector3(0, PI, 0))
@@ -55,10 +63,14 @@ func _mount(kit: WornKit, type: String) -> void:
 
 
 func _collide_round(kit: WornKit, radius: float, long: float, z: float) -> void:
+	_collide_round_at(kit, radius, long, Vector3(0, 0, z))
+
+
+func _collide_round_at(kit: WornKit, radius: float, long: float, at: Vector3) -> void:
 	var round := CylinderShape3D.new()
 	round.radius = radius
 	round.height = long
-	kit._collide(round, ShipKit.at(0, 0, z, Vector3(PI / 2.0, 0, 0)))
+	kit._collide(round, ShipKit.at(at.x, at.y, at.z, Vector3(PI / 2.0, 0, 0)))
 
 
 func _drive(kit: WornKit, type: String, upper: bool) -> void:
@@ -92,6 +104,14 @@ func _drive(kit: WornKit, type: String, upper: bool) -> void:
 		for z: float in [-long * 0.45, -long * 0.56]:
 			kit.turned("sand", [Vector2(r * 0.875, -0.025), Vector2(r * 0.9, -0.02), Vector2(r * 0.9, 0.02), Vector2(r * 0.875, 0.025)],
 				ShipKit.at(0, 0, z, Vector3(0.05, 0, 0)), 0.8, 0.0, 24)
+	if type == "heavy":  # A tank on each side, as solid as today's.
+		for side: float in [-1.0, 1.0]:
+			var at := Vector3(side * (r + 0.12), -0.35, 0)
+			kit.turned("bone", [Vector2(0.08, long / 2.0 - 0.54), Vector2(0.168, long / 2.0 - 0.45), Vector2(0.168, long / 2.0 + 0.45),
+				Vector2(0.08, long / 2.0 + 0.54), Vector2(0, long / 2.0 + 0.54)], _bow() * ShipKit.at(-at.x, at.y, 0), 0.5, 0.2, 20)
+			_collide_round_at(kit, 0.17, 1.09, Vector3(at.x, at.y, -long / 2.0))
+			for z: float in [-0.3, 0.3]:  # What holds it.
+				kit.block("gun", Vector3(r * 0.25, 0.06, 0.08), ShipKit.at(side * r * 0.89, at.y, -long / 2.0 + z))
 	for side: float in [-1.0, 1.0]:  # Gussets down to the mount.
 		kit.block("gun", Vector3(0.07, 0.16, 0.22), ShipKit.at(side * r * 0.5, -r * 0.68, -0.2, Vector3(0, 0, side * 0.6)))
 	if not upper:
