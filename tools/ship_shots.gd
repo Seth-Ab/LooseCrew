@@ -78,13 +78,17 @@ const V2 := {
 	"wing-port": [Vector3(-1.67, 5.1, -21.26), Vector3(-2.35, 4.7, -22.05), 75.0, Vector3(2, 3.5, -19), 0.0],
 	"book": [Vector3(-3.3, 5.1, -18.6), Vector3(-5.0, 4.9, -19.24), 60.0, Vector3(2, 3.5, -19), 0.0],
 	"contracts": [Vector3(3.6, 5.1, -16.9), Vector3(5.8, 4.8, -17.3), 68.0, Vector3(2, 3.5, -19), 0.0],
-	"workshop": [Vector3(0, 1.6, -11.4), Vector3(0, 1.2, -13.6), 80.0, Vector3(1.5, 0, -12.4), 0.0],
+	"workshop": [Vector3(2.6, 1.65, -7.6), Vector3(-1.2, 1.2, -13), 75.0, Vector3(-1.2, 0, -12.3), 200.0],
+	"spares": [Vector3(0, 1.6, -11.4), Vector3(0, 1.2, -13.6), 80.0, Vector3(1.5, 0, -12.4), 0.0],
+	"tools": [Vector3(1.0, 1.6, -9.5), Vector3(2.5, 1.4, -7.0), 72.0, Vector3(2.9, 0, -8.2), 180.0],
 	"rinse": [Vector3(-1.9, 1.6, -9.3), Vector3(-2.6, 1.1, -7.1), 68.0, Vector3(0, 0, -8), 0.0],
 	"engines": [Vector3(0, 2.2, 19.3), Vector3(0, 2.2, 24), 90.0, Vector3(1.6, 0, 22.4), 0.0],
 	"tanks": [Vector3(-2.6, 1.6, 14.0), Vector3(0, 1.5, 17.6), 68.0, Vector3(2.4, 0, 16), 0.0],
 	"recycler": [Vector3(3.2, 1.6, 15.6), Vector3(5.9, 1.2, 17.0), 68.0, Vector3(4, 0, 18.4), 0.0],
 	"air": [Vector3(-6.1, 1.6, 6.0), Vector3(-8.7, 1.0, 4.3), 75.0, Vector3(-7, 0, 5), 0.0],
-	"mess": [Vector3(0, 5.1, -9.8), Vector3(-1.2, 4.7, -15), 68.0, Vector3(-1, 3.5, -13), 0.0],
+	"mess": [Vector3(0, 5.1, -9.7), Vector3(-0.6, 4.75, -15), 78.0, Vector3(-0.9, 3.5, -13.4), 180.0],
+	"mess-port": [Vector3(-1.2, 5.1, -10.6), Vector3(-6.6, 4.6, -13.2), 75.0, Vector3(-6.0, 3.5, -11.4), 90.0],
+	"mess-starboard": [Vector3(0.6, 5.1, -15.4), Vector3(5.8, 4.5, -11.6), 78.0, Vector3(3.0, 3.5, -12.0), 0.0],
 }
 ## Name: [degrees round the ship from the stern, degrees up, distance, what it looks at].
 ## From VIEWS in docs/design/jerry-rig-exterior/view.js, but for the starboard side.
@@ -101,7 +105,7 @@ const OUTSIDE_FOV := 34.0
 const SETTLE_FRAMES := 40
 const PERF_VIEWS: Array[String] = ["engine", "corridor", "menu"]
 const V2_PERF_VIEWS: Array[String] = ["pass", "term", "closet", "passage-fore", "passage-aft", "suit", "suit-door", "suit-aft", "breakers-bow",
-	"hold", "hold-fore", "hold-aft", "gallery", "gallery-starboard", "crew-aft", "engine"]
+	"hold", "hold-fore", "hold-aft", "gallery", "gallery-starboard", "crew-aft", "workshop", "spares", "rinse", "tools", "mess", "mess-port", "mess-starboard", "engine"]
 ## Doors that are open in these pictures. All others are closed.
 const V2_OPEN: Array[Array] = [["port", "breakers_port"], ["suit", "breakers_bow"]]
 const PERF_WARM_UP_MS := 700

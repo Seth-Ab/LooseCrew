@@ -2136,6 +2136,8 @@ func _v2_routes() -> Dictionary:
 	var to_main := to_crew + [Vector3(-4.9, CREW_EYES, -7.3), Vector3(-4.7, 5.7, -8.5), Vector3(-4.7, MAIN_EYES, -8.5)]
 	var engine_port: Array = [Vector3(-4.7, MAIN_EYES, 10.1), Vector3(-3.6, MAIN_EYES, 11.8), Vector3(-2.5, 1.7, 16.8)]
 	# In the workshop there's no rail at the hold's door: that one is opened while drifting.
+	# The stop at the hold's aft end is by the upright beside the door, near the straight way through
+	# it: further to port, whoever comes back a few centimeters off drifts past every rail.
 	return {
 		"the crew deck, port side": crew,
 		"the crew deck, starboard side": start.slice(0, 1).map(_mirrored) + crew.slice(1).map(_mirrored),
@@ -2143,7 +2145,7 @@ func _v2_routes() -> Dictionary:
 		"the main deck, starboard side": to_main + [Vector3(-4.6, MAIN_EYES, -14.65), Vector3(4.6, MAIN_EYES, -14.85)]
 			+ engine_port.map(_mirrored),
 		"the workshop and the hold": to_main + [Vector3(-4.6, MAIN_EYES, -10.2), Vector3(-2.9, MAIN_EYES, -9.2),
-			Vector3(-0.6, MAIN_EYES, -6.0), Vector3(-1.9, 2.0, 9.4), Vector3(0.8, MAIN_EYES, 12.0),
+			Vector3(-0.6, MAIN_EYES, -6.0), Vector3(-0.9, 2.0, 9.6), Vector3(0.8, MAIN_EYES, 12.0),
 			Vector3(0, MAIN_EYES, 13.7), Vector3(-1.1, 1.7, 15.6)],
 	}
 

@@ -45,8 +45,8 @@ const COLORS := {
 	# Bare metal: "steel" is brushed sheet and "alloy" a darker one.
 	"iron": Color("#6b6966"), "bare": Color("#8f8d88"), "brass": Color("#a87c40"),
 	"steel": Color("#94948f"), "alloy": Color("#66686a"),
-	# Moulded plastic and padding.
-	"cream": Color("#b3a78a"), "shell": Color("#74787a"), "pad": Color("#54483a"), "pad_dark": Color("#3a4346"),
+	# Moulded plastic, seats and padding.
+	"cream": Color("#b3a78a"), "shell": Color("#74787a"), "vinyl": Color("#7d3a27"), "pad": Color("#54483a"), "pad_dark": Color("#3a4346"),
 	"rubber": Color("#141415"), "wire_red": Color("#5a1f16"), "wire_blue": Color("#23384c"),
 	"wire_brown": Color("#5f4a22"),
 	"letters": Color("#cfc4a4"), "paper": Color("#b9a47a"), "ink": Color("#161616"),
@@ -66,7 +66,7 @@ enum Stuff { PAINTED, METAL, PLASTIC, RUBBER, CLOTH }
 const STUFF := {
 	"iron": Stuff.METAL, "bare": Stuff.METAL, "brass": Stuff.METAL, "steel": Stuff.METAL, "alloy": Stuff.METAL,
 	"deck": Stuff.METAL, "deck_dark": Stuff.METAL,
-	"cream": Stuff.PLASTIC, "shell": Stuff.PLASTIC,
+	"cream": Stuff.PLASTIC, "shell": Stuff.PLASTIC, "vinyl": Stuff.PLASTIC,
 	"rubber": Stuff.RUBBER, "wire_red": Stuff.RUBBER, "wire_blue": Stuff.RUBBER, "wire_brown": Stuff.RUBBER,
 	"pad": Stuff.CLOTH, "pad_dark": Stuff.CLOTH,
 }

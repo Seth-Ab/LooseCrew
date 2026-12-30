@@ -407,7 +407,7 @@ func _check_dressing() -> void:
 	for room: Node3D in rooms:
 		var faces := PackedVector3Array()
 		for mesh: MeshInstance3D in room.find_children("*", "MeshInstance3D", true, false):
-			if mesh.name in ["Shell", "Rails", "Railings"] or mesh.get_parent() is GrayBlock or not mesh.visible:
+			if mesh.name in ["Shell", "Rails", "Railings", "Projection"] or mesh.get_parent() is GrayBlock or not mesh.visible or _works(mesh, room):
 				continue
 			for vertex in mesh.mesh.get_faces():
 				faces.append(mesh.global_transform * vertex)
@@ -418,9 +418,18 @@ func _check_dressing() -> void:
 		_check_rail_room(room, tight)
 		_check_holes(room, tight)
 		_check(room.find_children("*", "CollisionShape3D", true, false).all(func(shape: Node) -> bool:
-			return shape.get_parent().name in ["Shell", "Solids"] or shape.get_parent() is GrayBlock or shape.get_parent().get_parent() == room), "%s's dressing collides" % room.name)
+			return _works(shape, room) or shape.get_parent().name in ["Shell", "Solids"] or shape.get_parent() is GrayBlock or shape.get_parent().get_parent() == room), "%s's dressing collides" % room.name)
 		print("  %s: %d triangles of dressing out of the way" % [room.name, faces.size() / 3])
 	_check(not rooms.is_empty(), "no room is finished")
+
+
+## Whether something is part of what players use, like the rinse pump, which is solid by itself.
+func _works(node: Node, room: Node3D) -> bool:
+	while node != room:
+		if node.has_method("interact") or node.has_method("insert_hint"):
+			return true
+		node = node.get_parent()
+	return false
 
 
 ## How deep each corner is in a player who stands or floats as close to it as the walls let them.
@@ -441,7 +450,7 @@ func _check_reach(room: Node3D, faces: PackedVector3Array) -> void:
 			continue
 		var off := INF
 		for wall: int in room.wall_count():
-			var on: Vector2 = room.to_wall(wall, Vector2(at.x, at.z), 0.0)
+			var on: Vector2 = room.to_wall(wall, Vector2(at.x, at.z), at.y)
 			if on.x > -0.01 and on.x < room.wall_length(wall) + 0.01:
 				off = minf(off, on.y)
 		var corner := Vector2(maxf(0.0, RADIUS - off), maxf(0.0, RADIUS - minf(at.y - low, high - at.y)))

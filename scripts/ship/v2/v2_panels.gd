@@ -26,6 +26,8 @@ const BOLTS := 0.62
 const NARROW := 0.6
 ## What the parts are painted in.
 const PAINT := {"main": "bone", "lower": "putty", "kick": "alloy", "header": "ash", "accent": "petrol"}
+## The flat strip behind a rail: from and to how high.
+const HAND := Vector2(0.86, 1.14)
 const PATCHES := {"bone": 6, "putty": 6, "ash": 3, "steel": 3, "cream": 2}
 
 
@@ -118,6 +120,29 @@ static func calm(kit: WornKit, on: ShipKit.Wall, kind: String, lower := "putty")
 				sheets(kit, on, rows[i], "steel" if top else "alloy")
 			_:
 				sheets(kit, on, rows[i], kind if top else lower, true)
+
+
+## A bay behind a rail (V2Rails.HEIGHT up): flat where the hand goes, sheets under it, and over it
+## `kind`: "steel", "moulded", "padded", "patched" or a paint.
+static func railed(kit: WornKit, on: ShipKit.Wall, kind: String, paint := PAINT) -> void:
+	WornRoom.backing(kit, on)
+	sheet(kit, on, Rect2(0, 0, on.length, KICK), paint.kick, 0.045)
+	sheets(kit, on, Rect2(0, KICK, on.length, HAND.x - KICK), paint.lower)
+	WornRoom.flat_plates(kit, flat_part(on, Rect2(0, HAND.x, on.length, HAND.y - HAND.x)), ["ash"])
+	var top := on.height
+	if top > HEADER + 0.4:
+		sheets(kit, on, Rect2(0, HEADER, on.length, top - HEADER), paint.header)
+		top = HEADER
+	var upper := Rect2(0, HAND.y, on.length, top - HAND.y)
+	match kind:
+		"moulded":
+			_moulded(kit, on, upper, "cream")
+		"padded":
+			_padded(kit, on, upper)
+		"patched":
+			kit.plates(flat_part(on, upper), 0.45, PATCHES)
+		_:
+			sheets(kit, on, upper, kind, kind != "steel")
 
 
 ## One sheet of steel with bolts along its long sides. With `pressed`, its middle stands out.

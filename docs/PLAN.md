@@ -373,9 +373,9 @@ What to look at, then and next time:
 - [ ] 4A, second half: Bridge. Console, star chart, flight lever, contract terminal and the glass nose (#221).
 - [ ] 4B: Engine room and observation deck. Four drive bays, hoses, gas tanks and the recycler (#223).
 - [x] 4C: Hold, with its galleries, the crew deck's aft passage, cargo and a crane that is only looks ([the hold](./SHIP_V2.md#the-hold), #222). Reworked after a walk on 2026-12-29: big, varied panels, slopes that make the upper half eight-sided, calmer paint and the crane along the hold. The crane is now a bridge on two runways, with its hoist on a trolley, so that it looks like it goes left and right too (#250). It has no pit (owner, 2026-12-29): a cargo lift goes there (#233), and the gravity stabilizer gets a room of its own (#232).
-- [ ] 4D: Workshop. Spares, bench and rinse pump (#224).
+- [ ] 4D: Workshop. Spares, bench and rinse pump (#224). Finished in looks ([the workshop](./SHIP_V2.md#the-workshop)); sockets for the spares are left.
 - [ ] 4E: Six cabins from one scene. The ones nobody lives in are locked (#225).
-- [ ] 4F: Mess and rec hall (#226).
+- [x] 4F: Mess and rec hall ([the mess hall](./SHIP_V2.md#the-mess-hall), #226).
 - [ ] 4G: Two gun rooms, one each side. The guns stay cold until M5 (#227).
 - [x] 4H: Suit room. Its outer door stays shut until #13 and #184 are decided (#228). Reworked after the same walk: the airlock is part of it now, one eight-sided room for suiting up and bringing things in ([the suit room](./SHIP_V2.md#the-suit-room)).
 - [ ] The other passages and small rooms (#229).
