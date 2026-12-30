@@ -4,7 +4,8 @@ extends SceneTree
 ##      (both rooms' dressing, shells, V2Door leaves and posts, signs, deck plates, sills).
 ##   2. Across every finished room (every room whose is_dressed() is true).
 ## tools/v2_test.sh runs it in parts at once: `--no-rooms` for the doorways, and `--part=I/N` for
-## every Nth finished room from the Ith, without the doorways. With neither it checks everything.
+## every Nth finished room from the Ith, without the doorways. `--room=NAME,...` checks only those
+## rooms and the doorways into them, for whoever builds one. With none of these it checks everything.
 ##
 ## A pair of drawn triangles is reported when they face the same way (dot > 0.995), lie within
 ## PLANE_TOL (2 mm) of the same plane, overlap by more than AREA_MIN (1 cm^2), and at least one
@@ -78,7 +79,10 @@ func _run() -> void:
 	var skip_rooms := "--no-rooms" in args
 	var part := Vector2i(0, 1)
 	var skip_doors := false
+	var only := PackedStringArray()
 	for arg in args:
+		if arg.begins_with("--room="):
+			only = arg.trim_prefix("--room=").split(",")
 		if arg.begins_with("--part="):
 			var split := arg.trim_prefix("--part=").split("/")
 			part = Vector2i(int(split[0]), int(split[1]))
@@ -99,14 +103,16 @@ func _run() -> void:
 	for door: Node3D in doors_node.doors:
 		for leaf: Node3D in door._leaves:
 			door_leaf_nodes[leaf] = true
-	if skip_rooms:
-		for door: Dictionary in _layout.data.doors:
+	var doors: Array = [] if skip_doors else _layout.data.doors.filter(func(door: Dictionary) -> bool:
+		return only.is_empty() or door.from in only or door.to in only)
+	if skip_rooms or not only.is_empty():
+		for door: Dictionary in doors:
 			var reach: float = door.width + 1.1
 			_near.append(AABB(Vector3(door.x - reach, _layout.floor_y(door.from) - 1.0, door.z - reach), Vector3(2.0 * reach, 6.0, 2.0 * reach)))
-	elif skip_doors:
+	if skip_doors or not only.is_empty():
 		var number := 0
 		for node: Node3D in _ship.get_node("Rooms").get_children():
-			if node.is_dressed():
+			if node.is_dressed() and (only.is_empty() or node.room in only):
 				if number % part.y == part.x:
 					_near.append(_room_box(node).grow(0.8))
 				number += 1
@@ -117,7 +123,7 @@ func _run() -> void:
 	var door_data: Array[Dictionary] = []
 	var empty_occ := OccCache.new([])
 	var static_hits := 0
-	for door: Dictionary in ([] if skip_doors else _layout.data.doors):
+	for door: Dictionary in doors:
 		var floor_y: float = _layout.floor_y(door.from)
 		var ceil_y: float = minf(_layout.ceiling_y(door.from, door.z), _layout.ceiling_y(door.to, door.z))
 		var top_y: float = minf(floor_y + door.height + 0.65, ceil_y - 0.02)
@@ -208,7 +214,7 @@ func _run() -> void:
 				_collect_tris(leaf, leaf_tris, {})
 		var leaf_grid := _build_grid(leaf_tris)
 		for node: Node3D in _ship.get_node("Rooms").get_children():
-			if not node.is_dressed():
+			if not node.is_dressed() or not (only.is_empty() or node.room in only):
 				continue
 			dressed += 1
 			if (dressed - 1) % part.y != part.x:

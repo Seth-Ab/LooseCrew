@@ -59,7 +59,7 @@ wait_all() {
 }
 
 # At most three at once. The walks need no real time, so they run as fast as they can.
-"$GODOT" --headless --path . -s res://tools/v2_test_rooms.gd >"$LOG_DIR/rooms.log" 2>&1 &
+"$GODOT" --headless --path . -s res://tools/v2_test_rooms.gd -- --no-dressing >"$LOG_DIR/rooms.log" 2>&1 &
 PIDS+=($!)
 "$GODOT" --headless --path . -s res://tools/v2_test_rooms.gd -- --gaps >"$LOG_DIR/gaps.log" 2>&1 &
 PIDS+=($!)
@@ -80,6 +80,11 @@ for part in 0 1 2; do
 	PIDS+=($!)
 done
 wait_all overlaps_0 overlaps_1 overlaps_2
+for part in 0 1 2; do
+	"$GODOT" --headless --path . -s res://tools/v2_test_rooms.gd -- "--dressing=$part/3" >"$LOG_DIR/dressing_$part.log" 2>&1 &
+	PIDS+=($!)
+done
+wait_all dressing_0 dressing_1 dressing_2
 
 run() {  # run ROLE: one peer of the session
 	ROLE="$1" PORT=$((PORT + 3)) "$GODOT" --headless --path . -s res://tools/v2_test_session.gd -- "$WORLD" \

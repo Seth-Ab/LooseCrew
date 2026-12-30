@@ -1,7 +1,8 @@
 extends SceneTree
 ## Checks the Jerry-Rig v2's room scenes against its layout, without a session. Run by
-## tools/v2_test.sh, which runs it once more with --gaps (after `--`) for the slowest check
-## alone: the one for gaps to the outside. Everything is measured with rays and shapes in the built ship, not read
+## tools/v2_test.sh in parts at once (after `--`): --gaps for gaps to the outside alone,
+## --dressing=I/N for how every Nth finished room from the Ith is dressed, and --no-dressing for
+## the rest. --room=NAME,... checks only how those are dressed. Everything is measured with rays and shapes in the built ship, not read
 ## back from the scripts that build it.
 
 const ROOMS_DIR := "res://scenes/ship/v2/"
@@ -35,7 +36,18 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	if "--gaps" not in OS.get_cmdline_user_args():
+	var part := Vector2i(0, 1)
+	var only := PackedStringArray()
+	var dressing_alone := false
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--dressing="):
+			var split := arg.trim_prefix("--dressing=").split("/")
+			part = Vector2i(int(split[0]), int(split[1]))
+			dressing_alone = true
+		elif arg.begins_with("--room="):
+			only = arg.trim_prefix("--room=").split(",")
+			dressing_alone = true
+	if "--gaps" not in OS.get_cmdline_user_args() and not dressing_alone:
 		_check_files()
 	_ship = load(SHIP).instantiate()
 	root.add_child(_ship)
@@ -52,6 +64,10 @@ func _run() -> void:
 		_check_gaps()
 		if _failures == 0:
 			print("PASS: no gap to the outside from any of %d rooms" % _layout.rooms().size())
+	elif dressing_alone:
+		var checked := _check_dressing(part, only)
+		if _failures == 0:
+			print("PASS: the dressing of %d rooms is out of the way" % checked)
 	else:
 		_check_in_ship()
 		_check_doorways()
@@ -63,7 +79,8 @@ func _run() -> void:
 		_check_blocks()
 		_check_starts()
 		_check_items()
-		_check_dressing()
+		if "--no-dressing" not in OS.get_cmdline_user_args():
+			_check_dressing(part, only)
 		await _check_hold()
 		await _check_alarm()
 		if _failures == 0:
@@ -452,8 +469,11 @@ func _check_blocks() -> void:
 ## The dressing of the finished rooms collides with nothing, so nobody notices if it's in the
 ## way: no deeper into a player than DRESSED, out of the doorways, off the rails, inside the
 ## blocks it stands for, and with no hole that shows what's behind it.
-func _check_dressing() -> void:
-	var rooms := _ship.get_node("Rooms").get_children().filter(func(room: Node3D) -> bool: return room.is_dressed())
+## Returns how many rooms it looked at.
+func _check_dressing(part: Vector2i, only: PackedStringArray) -> int:
+	var rooms := _ship.get_node("Rooms").get_children().filter(func(room: Node3D) -> bool:
+		return room.is_dressed() and (only.is_empty() or room.room in only))
+	rooms = range(part.x, rooms.size(), part.y).map(func(i: int) -> Node: return rooms[i])
 	for room: Node3D in rooms:
 		var faces := PackedVector3Array()
 		for mesh: MeshInstance3D in room.find_children("*", "MeshInstance3D", true, false):
@@ -478,6 +498,7 @@ func _check_dressing() -> void:
 			return _works(shape, room) or shape.get_parent().name in ["Shell", "Solids"] or shape.get_parent() is GrayBlock or shape.get_parent().get_parent() == room), "%s's dressing collides" % room.name)
 		print("  %s: %d triangles of dressing out of the way" % [room.name, faces.size() / 3])
 	_check(not rooms.is_empty(), "no room is finished")
+	return rooms.size()
 
 
 ## Whether something is part of what players use, like the rinse pump, which is solid by itself.
