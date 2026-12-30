@@ -36,6 +36,8 @@ const BLISTER_STEPS: Array[Vector2] = [Vector2(0.0, 1.0), Vector2(0.45, 0.92), V
 ## The railings this room built, for V2Rails to put a rail on: the two ends of each one's
 ## top, in the middle of it.
 var railings: Array[PackedVector3Array] = []
+## What the signs here say, for tests: {"text", "at"}.
+var signs: Array[Dictionary] = []
 
 var _kit := ShipKit.new()
 var _worn_railings: WornKit  # Null while they're plain.
@@ -59,9 +61,12 @@ func _ready() -> void:
 	_floor_and_ceiling()
 	for i in _outline.size():
 		_wall(i)
+	var worn_signs: WornKit
 	if not is_dressed():
+		worn_signs = WornKit.new(room.hash() % 1000 + 7)
+		worn_signs.tidy()
 		for door in V2Layout.doorways(room):
-			_door_signs(door)
+			_door_signs(door, worn_signs)
 	for slope in slopes():
 		_solid_slope(slope)
 	for guard: Dictionary in V2Layout.data.railing.guards:
@@ -73,6 +78,13 @@ func _ready() -> void:
 	if is_dressed():  # It still keeps the light of other rooms out.
 		shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	add_child(shell)
+	if worn_signs:
+		var built := worn_signs.build("Signs")
+		if built.mesh.get_surface_count() > 0:
+			built.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(built)
+		else:
+			built.free()
 	if _worn_railings and not railings.is_empty():
 		add_child(_worn_railings.build("Railings"))
 
@@ -542,7 +554,7 @@ func _sides(middle: float, fore: float, aft: float) -> Vector4:
 
 ## The orange frame on this room's side, and the name of the room behind it. Where passages
 ## meet, the name is on the floor.
-func _door_signs(door: Dictionary) -> void:
+func _door_signs(door: Dictionary, kit: WornKit) -> void:
 	for wall in _outline.size():
 		if not _is_on(wall, door.at):
 			continue
@@ -550,8 +562,9 @@ func _door_signs(door: Dictionary) -> void:
 		var at := Vector3(door.at.x, _floor, door.at.y)
 		var title := V2Layout.title(door.to)
 		if door.open:
-			var flat := Transform3D(Basis((-into).cross(Vector3.UP), -into, Vector3.UP), at + into * 0.6 + Vector3.UP * 0.006)
-			_kit.add_node(ShipKit.lettering(title, flat, Vector2(1.5, 0.26), "pale"))
+			var flat := Transform3D(Basis((-into).cross(Vector3.UP), -into, Vector3.UP), at + into * 0.6)
+			kit.floor_plate(title, flat, minf(1.4, door.width - 0.2))
+			signs.append({"text": title, "at": flat.origin})
 			return
 		var place := Transform3D(Basis(Vector3.UP.cross(into), Vector3.UP, into), at + into * V2Layout.HALF_WALL)
 		var width: float = door.width
@@ -560,7 +573,12 @@ func _door_signs(door: Dictionary) -> void:
 			_kit.block("door", Vector3(FRAME, height + FRAME, FRAME_DEPTH * 2.0),
 				place * ShipKit.at(side * (width + FRAME) / 2.0, (height + FRAME) / 2.0, 0), 0.01)
 		_kit.block("door", Vector3(width, FRAME, FRAME_DEPTH * 2.0), place * ShipKit.at(0, height + FRAME / 2.0, 0), 0.01)
-		_kit.sign_plate(title, place * ShipKit.at(0, height + FRAME + 0.15, 0), Vector2(clampf(title.length() * 0.085 + 0.2, 0.8, 1.7), 0.22))
+		var top := V2Layout.ceiling_y(room, door.at.y) - _floor
+		var y := minf(height + FRAME + 0.06 + WornKit.SIGN_HIGH / 2.0, top - WornKit.SIGN_HIGH / 2.0 - 0.04)
+		var sign_at := place * ShipKit.at(0, y, 0)
+		var wide := clampf(WornKit.sign_width(title), 0.72, minf(width + 2.0 * FRAME + 0.16, 1.8))
+		kit.door_sign(title, sign_at, wide)
+		signs.append({"text": title, "at": sign_at.origin})
 		return
 
 

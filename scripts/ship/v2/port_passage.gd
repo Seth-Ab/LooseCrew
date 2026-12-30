@@ -126,7 +126,12 @@ func _inner_side(kit: WornKit, fore: float, aft: float) -> void:
 		_plates_or_calm(kit, flat_wall("starboard", _starboard, free.x, free.y, RAIL_BAND.y, _top - SLOPE), CALM_STARBOARD, fore)
 	for door in doors:
 		_over(kit, "starboard", _starboard, door, fore, aft)
-	kit.plates(_hall.wall("starboard_high", fore, aft), 0.0 if _is_name_over(fore, aft) else 0.3, MIX)
+	var slope := _hall.wall("starboard_high", fore, aft)
+	if _is_name_over(fore, aft):
+		backing(kit, slope)
+		kit.plate("ash", Vector2(slope.length, slope.height), slope.at(slope.length / 2.0, slope.height / 2.0), 0.015)
+	else:
+		kit.plates(slope, 0.3, MIX)
 
 
 func _plates_or_calm(kit: WornKit, on: ShipKit.Wall, calm: Dictionary, fore: float) -> void:
@@ -149,7 +154,14 @@ func _over(kit: WornKit, side: String, x: float, door: Vector3, fore: float, aft
 		return
 	# The hold's: no room between the frame and the slope, so the name goes on the slope.
 	var on := _hall.wall("starboard_high" if side == "starboard" else "port_high", door.x, door.y)
-	_sign(kit, V2Layout.title("hold"), on.at(on.length / 2.0, on.height * 0.4, 0.046), 1.4)
+	_sign(kit, V2Layout.title("hold"), on.at(on.length / 2.0, on.height * 0.34, 0.015), 1.4, 0.22, 0.014)
+
+
+## Narrower here, so the floor plate clears the slopes along both sides of the passage.
+func _floor_name(kit: WornKit, text: String, at: Vector3, into: Vector3) -> void:
+	var place := Transform3D(Basis((-into).cross(Vector3.UP), -into, Vector3.UP), at)
+	kit.floor_plate(text, place, 1.06)
+	signs.append({"text": text, "at": at})
 
 
 ## A slope along the floor, closed at both ends.

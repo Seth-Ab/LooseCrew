@@ -93,7 +93,7 @@ static func bay(kit: WornKit, on: ShipKit.Wall, design: String, paint := PAINT, 
 			sheets(kit, on, upper, paint.main, true)
 	if text:
 		var place := on.at(on.length / 2.0, upper.get_center().y, DEPTH + (0.012 if design == "plain" else 0.018))
-		kit.stencil(text, place, minf(0.3, upper.size.x * 0.75 / (text.length() * 0.78)))
+		kit.name_plate(text, place, minf(1.1, upper.size.x * 0.75))
 
 
 ## Part of a wall as a wall of its own.
