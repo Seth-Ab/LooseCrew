@@ -87,7 +87,7 @@ func _dress() -> void:
 	_bunk()
 	_shift = Vector2.ZERO
 	_locker()
-	_shift = Vector2(0.0, -0.32)
+	_shift = Vector2(0.0, 0.71)
 	_desk()
 	_shift = Vector2.ZERO
 	_coat()
@@ -298,7 +298,7 @@ func _slants() -> void:
 	for end: float in [-1.0, 1.0]:
 		_slant(0.0, flat + 0.05, Vector2(end * _half, HIGH - TOP), Vector2(end * (_half - TOP), HIGH), _look.main, "TopSlant")
 	# At the floor only where nothing stands against the wall.
-	_slant(0.42, 1.38, Vector2(-_half, FOOT), Vector2(-_half + FOOT, 0), "gun", "FootSlant")
+	_slant(0.62, 1.38, Vector2(-_half, FOOT), Vector2(-_half + FOOT, 0), "gun", "FootSlant")
 	_slant(0.42, 3.4, Vector2(_half, FOOT), Vector2(_half - FOOT, 0), "gun", "FootSlant")
 
 
@@ -526,9 +526,9 @@ func _decor_wall() -> void:
 			_worn.tube("brass", 0.008, [on * Vector3(x, h, 0.06), on * Vector3(x, h - 0.02, 0.095), on * Vector3(x, h + 0.015, 0.11)], Transform3D.IDENTITY, true, 0.4, 0.4, 6)
 
 
-## A coat on a row of hooks, on the gallery wall between the desk and the locker.
+## A coat on a row of hooks, on the gallery wall between the locker and the desk.
 func _coat() -> void:
-	var on := _face(0.0, 0, 0.4, _way(1, 0, 0))
+	var on := _face(0.0, 0, -2.0, _way(1, 0, 0))
 	_worn.block("gun", Vector3(0.6, 0.09, 0.022), on * ShipKit.at(0, 1.82, 0.03))
 	for x: float in [-0.22, 0.0, 0.22]:
 		_worn.tube("brass", 0.009, [on * Vector3(x, 1.81, 0.04), on * Vector3(x, 1.79, 0.09), on * Vector3(x, 1.83, 0.1)], Transform3D.IDENTITY, true, 0.4, 0.4, 6)
