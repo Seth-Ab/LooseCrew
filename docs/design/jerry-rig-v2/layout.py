@@ -127,7 +127,7 @@ SLOPES = [
 ]
 TERMINALS = {
     "suit": (-1.7, -16.45), "fore": (-3.6, -15.75), "port": (-5.35, -6.6), "starboard": (5.35, 7.6), "aft": (1.9, 12.4),
-    "engine": (-1.9, 13.1), "engine ": (-5.86, 19.45), "bridge": (3.0, -16.45), "landing": (0, -8.9), "crew_aft": (0, 12.4),
+    "engine": (-1.9, 13.1), "engine ": (-5.86, 19.45), "bridge": (-5.05, -17.55), "landing": (0, -8.9), "crew_aft": (0, 12.4),
 }
 STARTS = [(x, z) for z in (-13.9, -12.7, -11.5) for x in (-0.7, 0.7)]
 
@@ -264,6 +264,9 @@ def check():
     for ring in NOSE["rings"]:  # nor does the glass, which is 0.12 thick
         for x, y in ring["points"]:
             if x + .12 > hull_half(ring["z"], y + .1): bad.append(f"the nose reaches out of the hull at z {ring['z']}, y {y}")
+    # The engine room's sunken walkway pit (x ±3.3, z 14.1..20.35, bilge y -0.60, slab 0.15) fits inside the hull.
+    for z in (14.1, 16.0, 17.6, 19.0, 20.35):
+        if 3.30 > hull_half(z, -0.75) + .005: bad.append(f"engine pit reaches out of the hull at z {z:.2f}, y -0.75")
     suit = min(z for _, z in ROOMS["suit"][2]) - WALL / 2
     if NOSE["z"] > suit: bad.append("the pilots' pit is over the suit room")
     for r, wall, a, b, cut, *_ in SLOPES:  # a slope leaves every frame in its wall whole

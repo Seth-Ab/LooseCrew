@@ -418,7 +418,8 @@ func _by_hand() -> void:
 
 func _take_tank() -> void:
 	var tank := _item("Tank1")
-	await _aim(Vector3(0.9, 0.05, -9.15), tank)
+	# It starts in its rack on the port shelf, and lies on the bench once it has been put down.
+	await _aim(Vector3(-1.66, 0.05, -12.3) if tank.net_socket == "WorkshopTank" else Vector3(0.9, 0.05, -9.15), tank)
 	await _tap_e()
 	await _until(func() -> bool: return tank.net_holder == _player.peer_id(), "the tank")
 

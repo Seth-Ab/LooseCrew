@@ -2737,7 +2737,7 @@ func _bot_steps() -> Array:
 				["the client to try without thrust", _bot_told.bind("dead"), func() -> void: engines.request_lever(0, true)],
 				["the thruster to run", func() -> bool: return engines.thrust() > 0.0, func() -> void: GameState.request_gravity(false)],
 				["gravity to go off", func() -> bool: return not GameState.gravity_on,
-					func() -> void: _bot_teleport(_bot_at_desk(0.0, 2.6) + Vector3.UP * 0.55); _bot_tell("go")],
+					func() -> void: _bot_unrack(); _bot_teleport(_bot_at_desk(0.0, 2.6) + Vector3.UP * 0.55); _bot_tell("go")],
 				["the ship to carry on", _bot_told.bind("on"), func() -> void: pass],
 				["the late joiner to see it move", _bot_told.bind("moving"),
 					func() -> void: get_tree().get_first_node_in_group("ship_systems").host_fail()],
@@ -2845,6 +2845,7 @@ func _bot_steps() -> Array:
 			return [
 				["the client to be there", _bot_told.bind("here"), func() -> void:
 					GameState.request_gravity(false)
+					_bot_unrack()
 					_bot_plot(["depot"])
 					terminal.printing.emit("recycler", terminal.get_node("DocketSlot"))
 					_bot_look_from(_bot_at_terminal(), _bot_docket().get_node("Band"))],
@@ -3370,6 +3371,16 @@ func _bot_reach_for(item: Item, offset: Vector3, grip := true) -> void:
 
 func _bot_item() -> Item:
 	return get_tree().get_first_node_in_group("items")
+
+
+## Host only, with gravity off: leaves the tanks that start in racks outside the workshop's two
+## air tanks hanging loose in front of them, for the tests that need loose things aboard.
+func _bot_unrack() -> void:
+	for item: Item in get_tree().get_nodes_in_group("items"):
+		var socket := ItemSocket.find(get_tree(), item.net_socket)
+		if socket is SparesSocket and item.item_type in [&"tank", &"air_tank"] \
+				and not item.name in [&"AirTank1", &"AirTank2"]:
+			item.host_place(socket.mount_transform().translated_local(Vector3(0, 0, 0.7)))
 
 
 func _bot_named(item_name: String) -> Item:

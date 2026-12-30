@@ -220,7 +220,7 @@ The pit's floor is at y 2.9, from z -21.1 to the fore end, with steps down in th
 | Aft passage | 1.9, 12.4 |
 | Engine room | -1.9, 13.1 |
 | Engine room | -5.86, 19.45 |
-| Bridge | 3, -16.45 |
+| Bridge | -5.05, -17.55 |
 | Landing | 0, -8.9 |
 | Aft gallery | 0, 12.4 |
 
@@ -265,7 +265,7 @@ What's solid in each room. The gray blocks for it are still there, only not draw
 | Workshop | Finished: [the workshop](#the-workshop). Bench 3.6 × 1.3 at (0, −10.4). Shelves on the fore wall, both sides of the doorway, with their tops at 0.9 m. Counter with pump and tap in the aft port corner |
 | Hold | Finished: [the hold](#the-hold). Crates at the sides of the fore half, clear of the rails in the fore corners. A lane 2 m wide stays clear from the workshop to the side hatches |
 | Gun room | Finished: [the gun rooms](#the-gun-rooms). The gun at the opening, shell racks at both ends of the outer wall and on the aft wall, two ammunition boxes |
-| Stores and closets | Finished: [the stores](#the-stores) and [the breaker closets](#the-other-passages). Shelves or breakers on the outer wall and one side wall, 0.5 m deep. Those in the bow have them on the outer wall only, or there's no room to stand |
+| Stores and closets | Finished: [the stores](#the-stores), [the port breaker closet](#the-port-passage) and [the system rooms](#the-system-rooms). Shelves in the stores, breakers in the port closet, and Comms, Computer and Coolant rebuilt as rooms of their own |
 | Engine room | Gas column 2.8 m across at (0, 17.6). Drive bays 2.6 m across in the stern wall at x ±3.4, y 1.9 and 5.9. Recycler on the starboard wall |
 
 ## The working systems
@@ -282,7 +282,7 @@ Aboard since #220, in the looks they have on today's ship. Both ships use the sa
 | Hose rack | Free on the floor aft of the column, at z 20.6. Each hose's 9 m reach every port from there. It has a rail of its own on top |
 | Thruster bays | In the stern wall. The ports and levers of the upper two are down where people reach them, in the middle |
 | Oxygen recycler | Engine room, starboard wall, z 17 |
-| Spares and air tanks | A spare cartridge on the workshop's starboard shelf, two tanks on the port one, and four more in the air store, so there's one for each of six |
+| Spares and air tanks | A spare cartridge on the workshop's starboard shelf. Two air tanks on its port one and four in the air store, so there's one for each of six. Every tank starts in [a rack](#the-tank-racks) |
 | Rinse pump | The workshop's counter |
 | Cargo | Beside the lane in the hold, at (1.9, −2.6) |
 
@@ -349,6 +349,24 @@ The typeface is called Haul and was drawn for this game, after stock fonts looke
 - **The yard's signs are plain nouns:** `FIRE`, `TOOLS`, `EMPTY`. No jokes, no sentences, no orders but `KEEP CLEAR`.
 - **The crew's notes** are a few words in lower case about one real thing, with a name if it's somebody's: `bulb out`, `jumper, Dot`, `48, counted`. Few of them.
 - **Contracts and the shop** read like a freight listing: what it is, how many, what it needs. The customer's line says something a customer would, and never a punch line.
+
+## The tank racks
+
+Every tank aboard starts in a rack (`spares_socket.gd`, under `Spares` in each room's scene), and there are a few empty ones where a crew would want to put a tank down. A rack is the workshop's mount with its lamp and number. It stands on a shelf, on a floor stand or hangs on a wall bracket (`stand`), and a plate over each group says what goes there. It takes a tank that's put in with E, or one let go within 0.2 m of its mount, never from further. A floor or wall rack is solid at the back, the sides and below, and open in front.
+
+| Socket | Where | Takes | Starts with |
+| --- | --- | --- | --- |
+| `WorkshopAirTank1`, `2` | Workshop, port fore shelf | Air tank | `AirTank1`, `AirTank2` |
+| `WorkshopTank` | The same shelf | Tank | `Tank1` |
+| `AirStoreAirTank1` to `4` | Air store, the shelf on the outer wall | Air tank | `AirTank3` to `AirTank6` |
+| `AirStoreTank` | Air store, floor stand on the door's wall, aft of the door | Tank | `Tank2` |
+| `HoldTank` | Hold, floor stand on the starboard wall at z 4.2 | Tank | `Tank3` |
+| `HoldSpareTank` | Hold, floor stand on the port wall at z 4.75 | Tank | Empty |
+| `HoldSpareAirTank` | Hold, floor stand on the port wall at z 5.35 | Air tank | Empty |
+| `SuitAirTank1`, `2` | Suit room, on the wall over the bench, by the outer door | Air tank | Empty |
+| `EngineAirTank` | Engine room, on the fore wall between the middle and the starboard way in | Air tank | Empty |
+
+A save keeps which rack each tank is in. A tank that a save had lying loose, or worn, starts in the rack it starts a session in, or in a free one if that's taken.
 
 ## The items
 
@@ -426,9 +444,10 @@ The suit room (`suit_room.gd`) is the airlock too: people suit up there to go ou
 - **The place for cargo** in front of it is marked on the floor, `CARGO IN` and `KEEP CLEAR`, with a straight way from there to the door.
 - **Six suit bays** (`01`–`06`) stand along the fore wall under one lit header, each 0.92 m wide with a color of its own, padding, a hook, a gauge and an air hose. They're empty.
 - **By the way in** are a bench, a locked maintenance terminal and a cabinet.
+- **The corner to get ready in** is along the starboard wall, fore of the radio room's door (it had lockers until playtest 3): a padded bench with boots under it, a coil of safety line and two pairs of gloves on pegs, three helmets on an open rack, a suit on a stand with a patch half sewn on, a mirror, a `SUIT CHECK` board and two air hose reels with their couplings. The bench, the rack and the stand are solid.
 - **Two rails along the ceiling** lead from one end to the other without gravity, besides the one by the door.
 - **The inner door** is the one to the fore passage. It opens with E and closes by itself.
-- **The bow breaker closet** (`bow_breakers.gd`), off the starboard end, mirrors the port passage's, with locked breakers in cold green light and a door that stays as it was left.
+- **The comms room** (`comms_room.gd`), off the starboard end, is an amber-lit radio booth with wall-mounted receiver racks, a green-trace oscilloscope, a patch board, a headset, a hand microphone, an antenna feed up through the ceiling and a slim operator's ledge, leaving room for two players to turn round. See [The system rooms](#the-system-rooms).
 - **In an alarm** the lamps dim and a red one comes on in each of the two rooms.
 
 **How long a view takes to draw,** at 1600×900, from `tools/ship_shots.sh --world=jerry_rig_v2 --perf`:
@@ -437,8 +456,8 @@ The suit room (`suit_room.gd`) is the airlock too: people suit up there to go ou
 | --- | --- |
 | `suit`, the six bays | 1.57 ms |
 | `suit-door`, to the round outer door | 1.53 ms |
-| `suit-aft`, to the lockers and the breaker closet | 1.59 ms |
-| `breakers-bow`, into the bow breaker closet | 1.46 ms |
+| `suit-aft`, to the get-ready corner and the radio room | 1.59 ms |
+| `comms`, into the comms room | 1.46 ms |
 | **At most** | **3 ms** |
 
 ## The workshop
@@ -446,7 +465,7 @@ The suit room (`suit_room.gd`) is the airlock too: people suit up there to go ou
 The workshop (`workshop.gd`, 4D, #224) is on the shortest way from the bow to the hold. It has no picture of its own; the shelves are after [`store.jpg`](./design/jerry-rig-v2/img/store.jpg).
 
 - **The bench** in the middle has a steel top with a rubber mat, drawers and open bins on both sides, and a long lamp low over it.
-- **The spares** are on both sides of the way to the bow, each kind under its name: `AIR TANKS`, `SPARE TANK`, `CARTRIDGES`, `HOOK`. Each has a place on the shelves (`spares_socket.gd`, under `Spares` in the room's scene): a socket with a mount shaped for its item, a number and a lamp that's green while it's full. Two are for air tanks, one for a tank, two for cartridges and one for the hook. Two air tanks and one spare cartridge start in theirs. The hook and the workshop's tank start on the bench, so their places start empty.
+- **The spares** are on both sides of the way to the bow, each kind under its name: `AIR TANKS`, `TANKS`, `CARTRIDGES`, `HOOK`. Each has a place on the shelves (`spares_socket.gd`, under `Spares` in the room's scene): a socket with a mount shaped for its item, a number and a lamp that's green while it's full. Two are for air tanks, one for a tank, two for cartridges and one for the hook. Two air tanks, a tank and one spare cartridge start in theirs. The hook starts on the bench, so its place starts empty.
 - **The tool wall** is aft to starboard. The tools are only looks.
 - **The rinse counter** in the aft port corner has the pump, the cradle and the hose that work, in the current ship's looks.
 - **Behind the rails** the wall is flat, and what's different from bay to bay is over them.
@@ -463,7 +482,7 @@ The bridge (`bridge_deck.gd`, #221), after [`v2_cockpit.jpg`](./design/jerry-rig
 - **Two padded seats,** one of them mended with tape. Nobody can sit yet.
 - **To port,** by the edge of the pit, stands a star projector. Its map is a big copy of the star chart's own, live on every peer, for everybody in the room. The wheels and the words stay on the desk's port wing.
 - **To starboard** is a second desk with two screens, which only look, and a mug.
-- **Aft** are the door to the mess, a maintenance terminal and, to port, a locked rack of breakers.
+- **Aft** are the door to the mess and a maintenance terminal.
 
 `tools/ship_shots.sh --world=jerry_rig_v2 --views=bridge,bridge-pilot,bridge-map,bridge-desk,bridge-aft` shows it. A view takes 1.0 to 1.6 ms to draw at 1600×900 on the Windows PC.
 
@@ -506,18 +525,18 @@ The whole game, hosted at 1920×1080 on the same PC with no limit on its frame r
 
 ## The engine room
 
-The engine room and the observation deck (`engine_room_v2.gd`, `observation_v2.gd`, #223), after [`v2_engine2.jpg`](./design/jerry-rig-v2/img/v2_engine2.jpg).
+The engine room and the observation deck (`engine_room_v2.gd`, `engine_machinery_v2.gd`, `observation_v2.gd`, #223), after [`v2_engine2.jpg`](./design/jerry-rig-v2/img/v2_engine2.jpg).
 
-- **Walls:** leaning at the foot and the top, with big panels in the upright part, a different one in each bay, and heavy frames up into the beams over the ceiling. The foot is flat and set back, because the rails run close in front of it.
-- **The gas column:** a heavy foot, a tapered cap and a cage of bars round three fuel cells. A missing cell is an empty cradle. Its gas swirls in broad waves with no noise in them (`gas_glow.gdshader`), so it can't flicker. It's 1.2 m in radius, so that the upper drives show past it from the observation deck.
-- **Catwalks:** open gratings go on from the observation deck round the gas column, 1.3 m wide, with an arm to a platform along each side wall. To starboard on its platform is a station with two screens, to port are lockers. Both only look. All edges have railings.
-- **The stern wall** has depth: each drive sits in a thick eight-sided housing, with a trunk as wide as a person is tall between them, from floor to ceiling, and thick pipes from it to the drives. The aft corners are cut off. Housings, trunk, posts and pipes are solid.
-- **Name plates on round things** are bent round them (`SoftParts.curved_plate()`), like the ones at the foot of the column.
-- **Drive bays** (`engine_bay_v2.gd`): round drives with a fan behind a bolted ring, hoops and pipes. The core glows in the kind's color while it runs. An empty bay has a striped lid with its number. What's solid, the ports and the levers are where the current ship's are.
-- **Recycler and hose rack:** new looks (`oxygen_recycler_v2.tscn`, `hose_rack_v2.gd`) round the same collision, socket, lamp and reels.
+- **Multi-level floor, nowhere one flat rectangle:** around the gas column, five smooth-ramped steel staircases (walkable without jumping, `V2Layout.floor_at()`) step down `-0.32 m` into a sunken open-grating walkway spanning a wet, grimy pipe bilge (`y = -0.60 m`, well inside the hull) lit from below by glowing pink radial fuel conduits and flanged steam/coolant pipes. Aft of the hose rack, a wide ramped step climbs `+0.24 m` onto the central stern service bridge (inset with a grated stern pipe trench), flanked by `+0.34 m` raised steel beds under the lower drive bays. Every raised bed, pit wall and step riser is sealed with steel skirts and curbs.
+- **Machinery to wind around:** twin finned vertical compressors, a steam-venting four-wheel valve manifold bank, an oil/gas separator drum, a fuel transfer pump skid with a slow-turning vertical eccentric shaft, a finned heat-exchanger condenser, a waist-high coolant manifold (keeping the sightline from the middle door to the recycler open), an aft-starboard alternator/generator with a slow-turning flywheel, a bypass valve tree, and mid-stern injector and aftercooler skids flanking the drives. Passages narrow to 0.86–1.22 m with multiple routes and no dead ends, leaving room for two at the recycler, every drive port and lever, the hose rack and the fuel cells, plus 1.5 m of clear flat wall beside the main deck's middle door for the tank rack. Fat overhead pipes cross the walkways (two slung low at `y = 1.98 m` to duck under, with hazard trim), paired with four beveled floor pipe crossings to step over without jumping, overhead cable looms and dangling iron chains.
+- **Walls and recycler bay:** leaning at the foot and top, with big panels in the upright bays and heavy frames into the ceiling beams. All locker panels are gone: behind and beside the oxygen recycler on the starboard wall sit ribbed dark-metal scrubber casings, pleated air filter grilles, pressure gauges and flanged air-pipe manifold headers tying straight into the recycler's intake ducts (`oxygen_recycler_v2.tscn`). High-contrast cream framing, soft status markers and a warm bulkhead lamp keep the recycler easy to spot both from the main door and in a red alarm.
+- **The gas column:** a heavy bilge sump pedestal from `y = -0.60` with bolted collars for seven glowing under-grate fuel conduits, pressure dials, a curved warning band, an iron cage round three fuel cells (`gas_tank_v2.gd`, swirling with `gas_glow.gdshader`), and a stepped double-cone brass and sand turbine cap up to the ceiling.
+- **Catwalks:** open gratings go on from the observation deck round the gas column, 1.3 m wide, with an arm to a platform along each side wall. To starboard on its platform is a station with two screens, to port are gear cabinets. All edges have railings.
+- **The stern wall and bigger, stranger drives (`engine_bay_v2.gd`):** each drive sits in a thick eight-sided housing flanking a central trunk with glowing windows and valved drive feeds. Fitted drives have wide bolted bell mouths, protruding iron bar intake cages, deep incandescent furnace throats behind spinning turbine blades, curled external feed pipes and thick umbilical hoses plugging into the stern wall — distinct silhouettes for `scrap`, `standard`, `efficient` and `heavy`. Empty bays show bolted octagonal blast covers with dangling cut wires and `NO UNIT` plates. All moving shafts, fans, glowing throats and venting steam (`engine_steam.gdshader`) cast no shadows.
+- **Hose rack (`hose_rack_v2.gd`):** worn reels and hoses at `(0, 0, 20.6)` whose paths climb cleanly up the central stern ramp onto the `+0.24 m` drive deck without clipping any machinery.
 - **Workbench:** in the fore corner to starboard, with a tool board over it.
 
-`tools/ship_shots.sh --world=jerry_rig_v2 --views=engine,engine-stern,engine-deck,engine-walk,engine-station,observation` shows it. A view takes 1.9 to 2.2 ms to draw at 1600×900 on the Windows PC. `tools/engine_test.sh --world=jerry_rig_v2` (including all four bays on foot and in zero-g) and `tools/emergency_test.sh --world=jerry_rig_v2` check the engines and the recycler emergency aboard this ship.
+`tools/ship_shots.sh --world=jerry_rig_v2 --views=engine,engine-stern,engine-deck,engine-walk,engine-station,observation` shows it. At 1600×900 on the Windows PC with all four drives fitted (`--engine-preset=fitted`), views draw in **2.13 to 2.78 ms** (under the 3 ms cap). `tools/engine_test.sh --world=jerry_rig_v2` (including all four bays on foot and in zero-g) and `tools/emergency_test.sh --world=jerry_rig_v2` check the engines and the recycler emergency aboard this ship.
 
 ## The gun rooms
 
@@ -557,7 +576,7 @@ Seven store rooms — six on the main deck (`parts`, `tools`, `air`, `filters`, 
 
 - **Parts** (`store_parts_room.gd`): bins, tins and coils along the hull, and a spare fan in a bolted ring.
 - **Tools** (`store_tools.gd`): a bench with a vise and a grinder, a tool board, a drill press and a rack of prybars.
-- **Air** (`store_air.gd`): the four working air tanks on their shelf (top y 0.9), under plates `AIR 01` to `04`. Reserve bottles behind bars, and a filling station with four gauges.
+- **Air** (`store_air.gd`): the four working air tanks in [racks](#the-tank-racks) on their shelf (top y 0.9), under one plate, `AIR TANKS`. A tank stands in a floor rack aft of the door. Reserve bottles behind bars, and a filling station with four gauges.
 - **Filters** (`store_filters.gd`): clean cartridges on the outer wall, glowing softly, and a crooked pile of spent ones: `SPENT - DO NOT BREATHE`, `RINSE ME :(`.
 - **Gas hoses** (`store_gas.gd`): three spare fuel cells in a locked cage, hose drums and a windlass. It gave the aft half of its length to [the stabilizer room](#the-stabilizer-room).
 - **Pantry** (`store_pantry.gd`): sacks, jars and ration boxes, nets of odd fruit and a cold box. Warmer and cleaner than the others.
@@ -591,7 +610,7 @@ The main deck's starboard passage (`starboard_passage.gd`), sister to the port p
 The main deck's two cross-passages (`cross_passage.gd`), 11 m wide and 1.9 m deep, linking the port and starboard sides at the bow and the stern.
 
 - **Eight-sided bays, not one flat box:** heavy stepped gun-gray frames across the passages divide them into short octagonal segments centered on the doors, with low corner slopes, an inner upper slope (and flat band behind the inner wall's grab rail), and three overhead pipes along the outer corner ending in flanged end-wall boxes.
-- **Wayfinding:** lit `door_sign()`s over the doors (with the aft hold sign on its upper slope), bolted floor plates at the open turns into the port and starboard passages, and steel-framed `FORE LOOP` / `AFT LOOP` direction boards: on both end walls fore, and on the hold's wall aft, whose ends have the doors to the cable store and the crew breakers.
+- **Wayfinding:** lit `door_sign()`s over the doors (with the aft hold sign on its upper slope), bolted floor plates at the open turns into the port and starboard passages, and steel-framed `FORE LOOP` / `AFT LOOP` direction boards: on both end walls fore, and on the hold's wall aft, whose ends have the doors to the cable store and the coolant room.
 - **Fore passage:** centered on the suit room and workshop crossing with a flat bordered steel deck plate, an `AIRLOCK LOG` terminal to port, and a framed `MAIN DECK MAP` loop schematic on the fore wall.
 - **Aft passage:** warmer, darker and grimy toward the engine room (`umber`, `alloy`, `oxide`), with a grated floor, an `ENGINE LOG` terminal, and thick flanged pipes punching through the engine bulkhead into a brass `ENGINE FEED` crossover manifold with twin pressure gauges, a warm amber warning lamp and a red shutoff valve wheel.
 - **Light:** three warm ceiling trays in each passage (two shadow lights, one center fill light), shifting deeper amber in the aft passage, plus a red alarm light each.
@@ -605,15 +624,15 @@ The crew-deck landing (`landing_v2.gd`), where the fore ladder comes up between 
 - **Fore ladder opening:** the deck is grated across the hold overlook and cut cleanly around the fore ladder hole, trimmed with a steel coaming, hazard stripes, flat wall plates behind the uprights and an enamel `FORE LADDER` plaque centered above it.
 - **Light:** two warm ceiling trays (one dead tray in the middle), a warm fill light from the hold side, and a red alarm light.
 
-### The breaker closets
+### The system rooms
 
-Two breaker closets (`starboard_breakers.gd`), sisters to the port passage's (`breaker_closet.gd`), mirrored cleanly to starboard so every sign and label stays readable.
+`breakers_port` (`breaker_closet.gd`) stays the ship's one breaker room. The other three small technical rooms were rebuilt from scratch so a player tells them apart at a glance by shape, light and machinery. Nothing inside offers an interaction yet (controls sit behind glass, guards or bolted covers); each keeps one clear `RepairSpot` (`Marker3D`, about 0.6 × 0.6 m at 1.2 m height with clear floor in front) for a later repair game, one upright grab rail beside its door, and moving or blinking parts that run locally in `_process()`/shaders with shadows off and stop still in an alarm.
 
-- **Breakers, starboard (`breakers_starboard`):** locked breaker banks on three walls under cold green light, overhead conduits and a hanging cable loom. The fore bank has a breaker switch taped over with crossed masking tape and a crooked `DO NOT FLIP` sticker; the outer cabinet opens at waist height into a warm-lit `STBD FEED` inspection niche holding a wrapped double-decker sandwich on wax paper, a thermos and a chipped petrol mug.
-- **Breakers, crew deck (`breakers_crew`):** the crew deck's electrical room, on the main deck under cabin 6, 3 m high with upright walls, off the aft passage. The outer cabinet holds three analog power meters and a main-bus disconnect under a compact breaker strip, four conduits climb from it to the ceiling; the side cabinet splits into twin banks flanking a brass `CREW BUS` chase; the fore wall pairs a locked breaker bank with a warm amber-lit open junction box overflowing with a tangled bird's nest of jumper cables (`TEMP JUMPER - LEAVE`).
-- **Rails and alarms:** flat plates beside both doorways keep the upright grab rails clear, and each closet has a red alarm light.
+- **Comms (`comms`, `comms_room.gd`):** the radio room off the suit room (2.0 × 1.9 m, narrow at the outer hull), in warm amber light. Everything mounts on the walls so two players can turn round: stacked receiver racks with backlit tuning scales, guarded knobs and analog meters along the angled starboard wall over a slim padded operator's ledge, a big round cathode-ray oscilloscope with a live green carrier trace, a hand microphone on a cradle, a heavy coaxial `ANTENNA FEED` trunk with ceramic standoffs rising through a bolted ceiling collar, a fore-wall `PATCH BAY` with plugged cords and spares, a headset on a hook, and a bolted transceiver service hatch (`RepairSpot`) on the aft wall.
+- **Computer (`computer`, `computer_room.gd`):** the ship's mainframe room off the starboard passage (3.15 × 2.4 m), in cool pale light — the only tidy room aboard. Along the starboard wall stand three tall cabinets: two glazed tape drives with four slowly turning magnetic tape reels flanking one warm-lit open `CORE BAY` (`RepairSpot`) with pulled-out circuit boards and a gooseneck work lamp. The fore wall carries a recessed smoked-glass `MAINFRAME` lamp matrix blinking in calm binary and shift patterns, the aft wall holds an operator console with a tube screen, guarded keys, a round padded stool and a high shelf of spare tape spools and punched-card trays, and slotted cooling channels run along the floor.
+- **Coolant (`coolant`, `coolant_room.gd`):** the heat-dump plant off the aft passage right against the engine room bulkhead (3.15 × 1.9 m), dim in teal and frost. Against the outer wall stand two fat vertical pressure tanks with vertical sight glasses flanking a bolted octagonal window of glowing swirling coolant; along the aft wall sit a centrifugal pump with a spinning spoked cast-iron flywheel, a ribbed heat exchanger and thick lagged pipes with locked hand wheels running into the engine bulkhead; on the fore wall sit a four-gauge `MANIFOLD` and a frosted filter service hatch (`RepairSpot`); a recessed drain grate lies in the damp floor under frost collars and slow condensation drips.
 
-Pictures of all of them: `tools/ship_shots.sh --world=jerry_rig_v2 --views=gun,shells,gun-starboard,shells-starboard,cabin-1,cabin-2,cabin-3,cabin-4,cabin-5,cabin-6,wash,shower,starboard,starboard-mending,cross-fore,cross-aft,landing,landing-wall,breakers-starboard,breakers-crew,store-parts,store-tools,store-air,store-filters,store-gas,store-pantry,store-cables`. A view takes 1.2 to 2.2 ms to draw at 1600×900 on the Windows PC, with at most 3 ms allowed.
+Pictures of all of them: `tools/ship_shots.sh --world=jerry_rig_v2 --views=gun,shells,gun-starboard,shells-starboard,cabin-1,cabin-2,cabin-3,cabin-4,cabin-5,cabin-6,wash,shower,starboard,starboard-mending,cross-fore,cross-aft,landing,landing-wall,comms,computer,coolant,store-parts,store-tools,store-air,store-filters,store-gas,store-pantry,store-cables`. A view takes 1.2 to 2.2 ms to draw at 1600×900 on the Windows PC, with at most 3 ms allowed.
 
 ## Windows
 

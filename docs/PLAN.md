@@ -422,6 +422,18 @@ What to look at, then and next time:
 - **Signs on the floor go,** for now, and signs on walls should hang where they make sense.
 - **Four breaker rooms are too many.** One stays (`breakers_port`), and the others become rooms for other work on the ship: `comms`, `computer` and `coolant`. They're only looks until stage 5.
 
+**More from the same evening,** two players on foot:
+
+- **All windows should be real:** clear glass with the outside and each other in it, instead of a picture on the pane. The glass nose should be part of the hull's shape.
+- **The guns belong outside.** Each gun room gets a ball turret: a player sits down in it, it rides out through the ship's side, and they aim and fire it. Damage, ammunition and targets still wait for M5.
+- **The engine room** should make people squeeze round machinery, with a floor on several levels. The lockers beside the recycler go.
+- **The bridge** is empty: desks to sit at instead of terminals against the back wall, rails, more things, no switch panel on the ceiling, and a star map that looks like a hologram.
+- **The suit room's** starboard lockers look out of place.
+- **Loose pipes** stood in the air in the hold, in front of the workshop's door.
+- The new body wasn't seen, because only `--look=species:moss` shows it.
+
+**The first whole job on the new ship, later the same evening,** two players over the internet: the drums from the berth to the depot, a course plotted by hand, six minutes on the way with four knocks, docked, handed in and paid 1,100 cr, and 500 cr spent at the depot. No errors in the log. The owner: "everything's fine for now", so the old ship can go (#231) once this round of work is merged. Not tried: the recycler emergency, an old save, four drives, and more than two players.
+
 **Stage 5: Make the small rooms matter**
 
 - [ ] 5A: Decide how a fault works, for two players as well as three.

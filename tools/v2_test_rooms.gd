@@ -2,7 +2,8 @@ extends SceneTree
 ## Checks the Jerry-Rig v2's room scenes against its layout, without a session. Run by
 ## tools/v2_test.sh in parts at once (after `--`): --gaps for gaps to the outside alone,
 ## --dressing=I/N for how every Nth finished room from the Ith is dressed, and --no-dressing for
-## the rest. --room=NAME,... checks only how those are dressed, and --hull only the outside. Everything is measured with rays and shapes in the built ship, not read
+## the rest. --room=NAME,... checks only how those are dressed, --hull only the outside, and --strays
+## only for things out of place (also part of the rest). Everything is measured with rays and shapes in the built ship, not read
 ## back from the scripts that build it.
 
 const ROOMS_DIR := "res://scenes/ship/v2/"
@@ -19,6 +20,7 @@ const TOLERANCE := 0.011
 const HEADROOM := 2.4  # Under a rail that people walk under.
 const DIRECTIONS := 500
 const HALF_WALL := 0.15
+const STRAY := 0.35  # How far past its outline, floor and ceiling a room may draw.
 const DRESSED := 0.12  # How far a finished room's dressing may reach into a player.
 const SOFT := 0.65  # How far strings of lamps may hang under a ceiling of 3.5 m.
 const COLUMN_ROOM := 1.0  # Between the gas column and the railing of the catwalk round it.
@@ -52,7 +54,8 @@ func _run() -> void:
 			_shown = 5000
 			dressing_alone = true
 	var hull_alone := "--hull" in OS.get_cmdline_user_args()
-	if "--gaps" not in OS.get_cmdline_user_args() and not dressing_alone and not hull_alone:
+	var strays_alone := "--strays" in OS.get_cmdline_user_args()
+	if "--gaps" not in OS.get_cmdline_user_args() and not dressing_alone and not hull_alone and not strays_alone:
 		_check_files()
 	_ship = load(SHIP).instantiate()
 	root.add_child(_ship)
@@ -69,6 +72,11 @@ func _run() -> void:
 		_check_gaps()
 		if _failures == 0:
 			print("PASS: no gap to the outside from any of %d rooms" % _layout.rooms().size())
+	elif strays_alone:
+		_check_strays()
+		await _check_back_inside()
+		if _failures == 0:
+			print("PASS: nothing is out of its room, and the ship looks the same after a look from outside")
 	elif hull_alone:
 		_check_hull()
 		if _failures == 0:
@@ -89,6 +97,8 @@ func _run() -> void:
 		_check_starts()
 		_check_items()
 		_check_hull()
+		_check_strays()
+		await _check_back_inside()
 		if "--no-dressing" not in OS.get_cmdline_user_args():
 			_check_dressing(part, only)
 		await _check_hold()
@@ -97,6 +107,89 @@ func _run() -> void:
 			print("PASS: %d rooms load and are in the ship, as big as the layout says, with %d doorways open and clear start points" % [
 				_layout.rooms().size(), _layout.data.doors.size()])
 	quit(1 if _failures else 0)
+
+
+## A part built without its place lands at the ship's origin, in the middle of the hold. So no room
+## draws anything beyond its own walls, and the air round the origin is empty.
+func _check_strays() -> void:
+	var middle := AABB(Vector3(-0.5, 0.15, -0.5), Vector3(1.0, 1.05, 1.0))
+	for room: V2Room in _ship.get_node("Rooms").get_children():
+		var around := _bounds(room.room).grow(STRAY)
+		var low: float = _layout.floor_y(room.room) - STRAY
+		var high: float = _layout.top_y(room.room) + STRAY
+		# The bridge's nose with the pit under it, the gun blisters and the engine's stern reach
+		# further, and the observation deck has the engine room's catwalks.
+		if room.room == "bridge":
+			around = around.grow(5.0)
+			low -= 2.0
+		elif room.room.begins_with("gun_"):
+			around = around.grow(2.5)
+		elif room.room in ["engine", "observation"]:
+			around = around.merge(_bounds("engine")).grow(1.0)
+			low = minf(low, _layout.floor_y("engine") - STRAY)
+		# The galleries stand over the hold and are part of it.
+		if room.room == "hold":
+			high += STRAY
+		for mesh: MeshInstance3D in room.find_children("*", "MeshInstance3D", true, false):
+			var worst := Vector3.INF
+			var count := 0
+			for at in _vertices(mesh):
+				if not around.has_point(Vector2(at.x, at.z)) or at.y < low or at.y > high or middle.has_point(at):
+					worst = at
+					count += 1
+			_check(count == 0, "%s draws %s out of place: %d points, one at %s" % [room.room, mesh.name, count, worst.snapped(Vector3.ONE * 0.01)])
+	# Nor does anything else aboard: doors, rails, the lift, the ship's systems.
+	for mesh: MeshInstance3D in _ship.find_children("*", "MeshInstance3D", true, false):
+		if _ship.get_node("Rooms").is_ancestor_of(mesh) or _ship.get_node("Exterior").is_ancestor_of(mesh):
+			continue
+		for at in _vertices(mesh):
+			if middle.has_point(at):
+				_check(false, "%s draws in the middle of the hold, at %s" % [_ship.get_path_to(mesh), at.snapped(Vector3.ONE * 0.01)])
+				break
+
+
+func _vertices(mesh: MeshInstance3D) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if mesh.mesh == null:
+		return out
+	for i in mesh.mesh.get_surface_count():
+		for at: Vector3 in mesh.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+			out.append(mesh.global_transform * at)
+	return out
+
+
+## The menu looks at the ship from outside, which hides what's inside. Back inside, everything is
+## as it was before: rooms, doors, rails, lamps and the cargo lift's parts.
+func _check_back_inside() -> void:
+	var camera := Camera3D.new()
+	_ship.add_child(camera)
+	camera.make_current()
+	for door: Node3D in _ship.get_node("Doors").doors:
+		door.jump(false)
+	var from: Array[Vector3] = [Vector3(0, 1.65, 0), Vector3(0, 1.65, -10), Vector3(-4.65, 1.65, 4.4), Vector3(0, 5.15, -5)]
+	var before: Array[Dictionary] = []
+	for at in from:
+		before.append(await _shown_from(camera, at))
+	for i in from.size():
+		await _shown_from(camera, Vector3(60, 20, 60))
+		var after := await _shown_from(camera, from[i])
+		var wrong: Array = before[i].keys().filter(func(path: String) -> bool: return after[path] != before[i][path])
+		_check(wrong.is_empty(), "after a look from outside, seen from %s: %d things are shown or hidden that weren't, such as %s" % [
+			from[i], wrong.size(), wrong.slice(0, 3)])
+	for door: Node3D in _ship.get_node("Doors").doors:
+		door.jump(true)
+	camera.free()
+
+
+func _shown_from(camera: Camera3D, at: Vector3) -> Dictionary:
+	camera.global_position = at
+	for i in 4:
+		await process_frame
+	var out := {}
+	for node: Node3D in _ship.find_children("*", "Node3D", true, false):
+		if not node is CollisionShape3D and not _ship.get_node("Exterior").is_ancestor_of(node):
+			out[String(_ship.get_path_to(node))] = node.visible
+	return out
 
 
 func _check(ok: bool, what: String) -> bool:
@@ -938,7 +1031,8 @@ func _is_in_rooms(at: Vector3) -> bool:
 	var blister: Dictionary = _layout.data.blister
 	if absf(at.x) > _gun_wall() - HALF_WALL and absf(at.x) < blister.reaches_x and Vector2(at.z - blister.z, at.y - blister.y).length() < blister.opening / 2.0 + 0.02:
 		return true
-	if at.y < -0.02 or at.y > _layout.data.tall.values().max() + 0.02:
+	var min_y: float = _layout.ENGINE_BILGE_Y - 0.05 if _layout.in_engine_pit(Vector2(at.x, at.z)) else -0.02
+	if at.y < min_y or at.y > _layout.data.tall.values().max() + 0.02:
 		return false
 	var flat := Vector2(at.x, at.z)
 	for room: String in _layout.rooms():
@@ -1012,7 +1106,8 @@ func _check_hull() -> void:
 ## of the bridge's glass.
 func _is_in_room_air(at: Vector3) -> bool:
 	var flat := Vector2(at.x, at.z)
-	if at.y < -0.02:
+	var min_y: float = _layout.ENGINE_BILGE_Y - 0.05 if _layout.in_engine_pit(flat) else -0.02
+	if at.y < min_y:
 		return false
 	if not _is_in_rooms(at):
 		return false

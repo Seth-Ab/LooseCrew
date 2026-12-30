@@ -17,7 +17,7 @@ const RIBS: Array[float] = [-11.69, -9.31]
 const SIDES := {"port": ["patched", "moulded"], "starboard": ["steel", "bone"]}
 ## Enamel plates over the spares sockets on the fore wall: [x, label, width, tint].
 const SHELF_PLATES := {
-	"ShelfPort": [[-2.70, "AIR TANKS", 0.94, "petrol"], [-1.66, "SPARE TANK", 0.78, "olive"]],
+	"ShelfPort": [[-2.70, "AIR TANKS", 0.94, "petrol"], [-1.66, "TANKS", 0.6, "olive"]],
 	"ShelfStarboard": [[1.87, "CARTRIDGES", 0.96, "petrol"], [2.90, "HOOK", 0.62, "oxide"]],
 }
 const WORKTOP := 0.05
