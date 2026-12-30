@@ -340,9 +340,9 @@ The hold, both galleries and the crew deck's aft passage are finished as one spa
 
 | View | Finished |
 | --- | --- |
-| `hold`, the picture's, from up at the fore end | 2.83 ms |
-| `hold-fore`, from the workshop's door | 2.17 ms |
-| `hold-aft`, from the aft end | 2.02 ms |
+| `hold`, the picture's, from up at the fore end | 2.96 ms |
+| `hold-fore`, from the workshop's door | 2.31 ms |
+| `hold-aft`, from the aft end | 2.12 ms |
 | `gallery`, down the port one | 2.76 ms |
 | `gallery-starboard`, down the other one to the bow | 2.33 ms |
 | `crew-aft`, across the aft passage | 1.81 ms |
@@ -395,7 +395,7 @@ The bridge (`bridge_deck.gd`, #221), after [`v2_cockpit.jpg`](./design/jerry-rig
 - **To starboard,** against the wall under a board of notes, is a second desk with two screens, which only look, and a mug. It's new and solid. It stood out in the room first, where it was in the way of whoever floated aft along that side.
 - **Aft** are the door to the mess, a maintenance terminal and, to port, a locked rack of breakers.
 
-`tools/ship_shots.sh --world=jerry_rig_v2 --views=bridge,bridge-desk,bridge-aft` shows it. A view takes about as long to draw as the mess hall's: measured side by side at 1600×900 on the Windows PC, about 3 ms for both while other games ran on it.
+`tools/ship_shots.sh --world=jerry_rig_v2 --views=bridge,bridge-desk,bridge-aft` shows it. A view takes 1.15 to 1.70 ms to draw at 1600×900 on the Windows PC.
 
 ## The mess hall
 
@@ -415,13 +415,13 @@ The mess and rec hall (`mess_hall.gd`, with rounded shapes in `soft_parts.gd`, 4
 
 | View | Windows PC (RTX 3060), gray blocks | Finished |
 | --- | --- | --- |
-| `mess`, to the bridge's door | 1.02 ms | 2.53 ms |
-| `mess-port`, the table and the galley | | 2.54 ms |
-| `mess-starboard`, the couches | | 2.73 ms |
-| `workshop`, from its aft end | | 1.73 ms |
-| `spares`, the shelves | 1.01 ms | 1.42 ms |
-| `rinse`, the counter with the pump | 1.00 ms | 1.44 ms |
-| `tools`, the wall of tools | | 1.35 ms |
+| `mess`, to the bridge's door | 1.02 ms | 1.80 ms |
+| `mess-port`, the table and the galley | | 1.68 ms |
+| `mess-starboard`, the couches | | 1.81 ms |
+| `workshop`, from its aft end | | 1.79 ms |
+| `spares`, the shelves | 1.01 ms | 1.55 ms |
+| `rinse`, the counter with the pump | 1.00 ms | 1.49 ms |
+| `tools`, the wall of tools | | 1.50 ms |
 | **At most** | | **3 ms** |
 
 The whole game, hosted at 1920×1080 on the same PC with no limit on its frame rate, before and after these two rooms:
@@ -443,6 +443,8 @@ The engine room and the observation deck (`engine_room_v2.gd`, `observation_v2.g
 - **Drive bays** (`engine_bay_v2.gd`): round drives with a fan behind a bolted ring, hoops and pipes. The core glows in the kind's color while it runs. An empty bay has a striped lid with its number. What's solid, the ports and the levers are where the current ship's are.
 - **Recycler and hose rack:** new looks (`oxygen_recycler_v2.tscn`, `hose_rack_v2.gd`) round the same collision, socket, lamp and reels.
 - **Workbench:** in the fore corner to starboard, with a tool board over it.
+
+`tools/ship_shots.sh --world=jerry_rig_v2 --views=engine,engine-stern,observation` shows it. A view takes 2.0 to 2.1 ms to draw at 1600×900 on the Windows PC.
 
 ## Where this differs from the pictures
 
