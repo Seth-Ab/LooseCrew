@@ -119,14 +119,16 @@ Gear isn't part of a look. It shows what the player has right now.
 | State | Read | Limbs |
 | --- | --- | --- |
 | Stand, walk | Upright, slight bounce | Arms hang and lag behind turns |
-| Grip | One arm locked to the rail or surface | Body and legs trail from that hand |
+| Grip | One arm locked to the rail or surface | Body and legs trail from that hand, differently overhead, beside, below and in front |
+| Slide, climb | One arm reaches ahead, grabs, and pulls the body past its fist, over and over. Not hand over hand (owner) | The other arm and the legs trail. On a ladder with gravity on, the feet step from rung to rung |
+| Push off | The arm straightens | Legs trail |
 | Drift | Starfish, slowly turning | All four limbs loose |
 | Catch | One arm shoots out | The arm stretches and thins, then snaps back |
 | Carry | Item held in front | Elbows out |
 | Jetpack | Body follows the look direction | Legs trail behind the thrust |
 | Blacked out | Head down, eyes shut, slowly tumbling | Fully limp |
 
-**Hands that are doing something are exact. Everything else is loose.** A gripping glove sits on the grip point. A carrying glove sits on the item. The free limbs run on springs. If looseness ever makes it unclear where someone is holding on, looseness loses.
+**Hands that are doing something are exact. Everything else is loose.** A gripping glove sits on the grip point, or while sliding on a point of the rail near it, where it stays until it lets go. A carrying glove sits on the item. The free limbs run on springs. If looseness ever makes it unclear where someone is holding on, looseness loses.
 
 **Arms stretch.** This is a rule, not a flourish. With the eyes held 0.75 m from a surface (`HOLD_DISTANCE`), the hand needs about 1.25× the arm's length to touch a point at eye height. A catch starts up to 1.8 m away (`REACH`), about 3× the arm. Cap the stretch at 2.2×. Beyond that, the glove points at the target until the body closes the gap.
 

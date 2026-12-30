@@ -27,6 +27,8 @@ const MAX_TWIST := 0.75
 const SHRUG := 0.075
 ## How long a hand takes to get from where it was to what it reaches for.
 const REACH_S := 0.15
+## How long a foot takes onto a ladder.
+const STEP_ON_S := 0.2
 ## The stride CrewBody gets at a walk.
 const FULL_STRIDE := 0.26
 ## How far a head turns on its neck, and how fast it follows the eyes.
@@ -49,6 +51,23 @@ const POSES := {
 		"exact": [&"hand_r"],
 		"hand_r": Vector3(-0.32, 1.6, 0.4), "hand_l": Vector3(0.44, 1.0, 0.2),
 		"foot_r": Vector3(-0.15, 0.3, -0.3), "foot_l": Vector3(0.15, 0.2, -0.16)},
+	# Holding on to something overhead, beside, below or in front, with the right hand.
+	# CrewHold mixes them by where it is. With gravity on, the feet and the free hand hang.
+	"grip_over": {"lift": 0.0, "turn": Vector3(0.06, 0, -0.12), "chest": Vector3(-0.05, 0, -0.1), "head": Vector3(-0.3, 0, 0), "toes": 0.85,
+		"hand_r": Vector3(-0.3, 1.9, 0.1), "hand_l": Vector3(0.4, 0.92, 0.12),
+		"foot_r": Vector3(-0.12, 0.12, -0.12), "foot_l": Vector3(0.13, 0.22, -0.02)},
+	"grip_beside": {"lift": 0.0, "turn": Vector3(0.12, 0, 0.42), "chest": Vector3(0, 0, -0.1), "head": Vector3(-0.05, 0, -0.2), "toes": 0.6,
+		"hand_r": Vector3(-0.6, 1.4, 0.1), "hand_l": Vector3(0.5, 1.12, 0.22),
+		"foot_r": Vector3(-0.1, 0.36, -0.2), "foot_l": Vector3(0.24, 0.16, -0.06)},
+	"grip_below": {"lift": 0.0, "turn": Vector3(0.95, 0, 0.1), "chest": Vector3(-0.15, 0, 0), "head": Vector3(-0.5, 0, 0), "toes": 0.8,
+		"hand_r": Vector3(-0.3, 0.9, 0.3), "hand_l": Vector3(0.5, 1.15, 0.25),
+		"foot_r": Vector3(-0.16, 0.2, -0.1), "foot_l": Vector3(0.17, 0.34, -0.26)},
+	"grip_front": {"lift": 0.0, "turn": Vector3(0.36, 0, 0.04), "chest": Vector3(-0.05, 0, 0), "head": Vector3(-0.2, 0, 0), "toes": 0.65,
+		"hand_r": Vector3(-0.3, 1.5, 0.5), "hand_l": Vector3(0.42, 1.02, 0.24),
+		"foot_r": Vector3(-0.15, 0.36, -0.28), "foot_l": Vector3(0.16, 0.22, -0.1)},
+	"grip_weight": {"toes": 0.2,
+		"hand_r": Vector3(-0.35, 0.86, 0.1), "hand_l": Vector3(0.35, 0.86, 0.1),
+		"foot_r": Vector3(-0.14, 0.11, -0.02), "foot_l": Vector3(0.14, 0.13, 0.04)},
 	"drift": {"lift": 0.36, "turn": Vector3(0.12, 0.2, 0.1), "chest": Vector3(0.06, 0, 0), "head": Vector3(-0.1, 0, -0.05), "toes": 0.6,
 		"hand_r": Vector3(-0.5, 1.18, 0.3), "hand_l": Vector3(0.46, 1.02, 0.31),
 		"foot_r": Vector3(-0.17, 0.2, -0.16), "foot_l": Vector3(0.18, 0.3, 0.06)},
@@ -108,11 +127,15 @@ class Hand:
 	# Where things ended up, for tests: shoulder, elbow, wrist.
 	var joints := PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
 	var grip := Vector3.ZERO
+	# How far that ended from what it works on.
+	var missed := INF
 
 
 class Foot:
 	var side: float
 	var spring := CrewBody.Spring.new()
+	# How far onto a rung, 0 to 1.
+	var on := 0.0
 	var turn := Quaternion.IDENTITY
 	var joints := PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
 
@@ -217,11 +240,10 @@ func chest_turn() -> Transform3D:
 
 # --- Posing --------------------------------------------------------------------------------
 
-## Poses the figure for this frame. `body` has what's going on (reach, holds, stride and so
+## Poses the figure for this frame, toward the pose `now`. `body` has what's going on (reach, holds, stride and so
 ## on), `travel` is how far it moved in the world since the last one, and `at_once` skips
 ## easing. The body has already leaned this node.
-func pose(body: CrewBody, pose_name: String, delta: float, travel: Vector3, at_once: bool, open: float) -> void:
-	var now: Dictionary = POSES[pose_name]
+func pose(body: CrewBody, now: Dictionary, pose_name: String, delta: float, travel: Vector3, at_once: bool, open: float) -> void:
 	var standing: bool = now.get("feet", false)
 	var limp := pose_name == "out" or pose_name == "collapsed"
 	var ease_ := 1.0 if at_once else 1.0 - exp(-7.0 * delta)
@@ -256,7 +278,7 @@ func pose(body: CrewBody, pose_name: String, delta: float, travel: Vector3, at_o
 	for id in HANDS:
 		_pose_hand(hands[id], id, body, now, pose_name, delta, travel, at_once, into)
 	for id in FEET:
-		_pose_foot(feet[id], hips, body, now, now[id], delta, travel, at_once, standing, gait)
+		_pose_foot(feet[id], id, hips, body, now, now[id], delta, travel, at_once, standing, gait)
 	_pose_head(body, now, delta, travel, at_once, limp, open)
 
 	var blast := body.thrust * (0.8 + 0.25 * sin(body.time * 40.0))
@@ -297,6 +319,7 @@ func _pose_hand(hand: Hand, id: StringName, body: CrewBody, now: Dictionary, pos
 		turn = _grasp(hand, hold, into.basis.orthonormalized(), rest_shoulder.direction_to(target))
 		offset = SuitRig.PALM if hold.has("facing") else SuitRig.FIST
 		curl = CURLS.fist if not hold.has("facing") else CURLS.hold if hold.get("round", false) else CURLS.flat
+		curl = curl.lerp(CURLS.open, hold.get("loose", 0.0))
 		wrist = target - turn * offset
 	else:
 		wrist = now[id]
@@ -369,6 +392,7 @@ func _pose_hand(hand: Hand, id: StringName, body: CrewBody, now: Dictionary, pos
 	hand.curl = curl if at_once else hand.curl.lerp(curl, 1.0 - exp(-18.0 * delta))
 	hand.joints = PackedVector3Array([shoulder, elbow, wrist])
 	hand.grip = wrist + turn * offset
+	hand.missed = hand.grip.distance_to(into * (body.reach[id] as Vector3)) if working else INF
 
 	var up := SuitRig.limb_basis(elbow - shoulder, out)
 	var down := SuitRig.limb_basis(wrist - elbow, out)
@@ -414,7 +438,7 @@ func _grasp(hand: Hand, hold: Dictionary, into: Basis, way: Vector3) -> Basis:
 	return SuitRig.hand_basis(bent, palm)
 
 
-func _pose_foot(foot: Foot, hips: Transform3D, body: CrewBody, now: Dictionary, ankle: Vector3, delta: float,
+func _pose_foot(foot: Foot, id: StringName, hips: Transform3D, body: CrewBody, now: Dictionary, ankle: Vector3, delta: float,
 		travel: Vector3, at_once: bool, standing: bool, gait: float) -> void:
 	var s := foot.side
 	var pitch := 0.0
@@ -436,6 +460,10 @@ func _pose_foot(foot: Foot, hips: Transform3D, body: CrewBody, now: Dictionary, 
 	else:
 		foot.spring.position += travel * 0.85
 		foot.spring.follow(goal, 60.0, 7.0, delta)
+	var step: Dictionary = body.steps.get(id, {})
+	foot.on = move_toward(foot.on, 0.0 if step.is_empty() else 1.0, 1.0 if at_once else delta / STEP_ON_S)
+	if not step.is_empty():
+		foot.spring.stop(foot.spring.position.lerp(step.at, smoothstep(0.0, 1.0, foot.on)))
 	var hip := hips * (SuitRig.on_side(SuitRig.HIP_AT, s) - SuitRig.WAIST)
 	var thigh := SuitRig.HIP_AT.distance_to(SuitRig.KNEE_AT)
 	var shin := SuitRig.KNEE_AT.distance_to(SuitRig.ANKLE_AT)
@@ -450,6 +478,10 @@ func _pose_foot(foot: Foot, hips: Transform3D, body: CrewBody, now: Dictionary, 
 	var down := SuitRig.limb_basis(ankle - knee, out)
 	var turn := Basis.from_euler(Vector3(pitch, s * 0.2 * (1.0 - 0.7 * gait), 0)) if standing \
 		else down * Basis(Vector3.RIGHT, now.get("toes", 0.5))
+	if not step.is_empty():
+		var toes := (global_basis.inverse() * (step.facing as Vector3)).normalized()
+		var up_ := (global_basis.inverse() * Vector3.UP).slide(toes).normalized()
+		turn = Basis(up_.cross(toes), up_, toes)
 	foot.turn = turn.get_rotation_quaternion() if at_once else foot.turn.slerp(turn.get_rotation_quaternion(), 1.0 - exp(-(30.0 if standing else 12.0) * delta))
 	var thigh_rest := SuitRig.limb_basis(SuitRig.on_side(SuitRig.KNEE_AT - SuitRig.HIP_AT, s), Vector3.BACK)
 	_place(SuitRig.HIP, s, hips.basis.slerp((up * thigh_rest.inverse()).orthonormalized(), 0.5), hip)

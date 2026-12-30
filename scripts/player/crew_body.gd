@@ -118,6 +118,12 @@ class Limb:
 var reach := {}
 ## How each of them holds it, for a figure with fingers: see CrewGrip.
 var holds := {}
+## A figure's feet on a ladder: limb name -> {"at": the ankle in the world, "facing": where the
+## toes point}. And its pose while it holds on, instead of POSES' "grip": see CrewHold.
+var steps := {}
+var grip_pose := {}
+## How far a figure's body swings about its eyes, as an axis times an angle in its own space.
+var swing_goal := Vector3.ZERO
 ## Which way the head looks in the world, or null to take it from the pose.
 var look_basis: Variant = null
 ## Walking: how far through a two-step stride, in radians, and how big a step.
@@ -150,6 +156,7 @@ var _closed := false
 var _tank_on := false
 var _jetpack_on := false
 var _lift := 0.0
+var _swing := Spring.new()
 var _turn := Vector3.ZERO
 var _head_turn := Vector3.ZERO
 var _settled := false
@@ -456,6 +463,8 @@ func is_painted() -> bool:
 ## this node and setting `reach`, `look_basis` and the rest.
 func tick(delta: float, pose_name: String) -> void:
 	var pose: Dictionary = (SuitFigure.POSES if figure else POSES)[pose_name]
+	if figure and pose_name == "grip" and not grip_pose.is_empty():
+		pose = grip_pose
 	_pose_name = pose_name
 	var standing: bool = pose.get("feet", false)
 	var limp := pose_name == "out" or pose_name == "collapsed"
@@ -477,6 +486,13 @@ func tick(delta: float, pose_name: String) -> void:
 
 	_tilt.basis = Basis.from_euler(_turn + Vector3(sway * 0.05 * sin(t * 0.7 + _phase), 0.0,
 		sway * 0.06 * sin(t * 0.6 + _phase)), EULER_ORDER_XYZ)
+	if figure:
+		if _settled:
+			_swing.follow(swing_goal, 38.0, 4.2, delta)
+		else:
+			_swing.stop(swing_goal)
+		if _swing.position.length() > 0.0001:
+			_tilt.basis = Basis(_swing.position.normalized(), _swing.position.length()) * _tilt.basis
 	var bob := sway * 0.05 * sin(t * 0.9 + _phase) if floats and pose_name != "grip" else 0.0
 	if figure == null:
 		bob += absf(sin(stride)) * stride_size * 0.12
@@ -484,7 +500,7 @@ func tick(delta: float, pose_name: String) -> void:
 	var blink := 0.12 if fmod(t + _phase, 3.7) < 0.13 else 1.0
 	if figure:
 		var moved := _travel()
-		figure.pose(self, pose_name, delta, moved, not _settled, blink)
+		figure.pose(self, pose, pose_name, delta, moved, not _settled, blink)
 		_settled = true
 		return
 
