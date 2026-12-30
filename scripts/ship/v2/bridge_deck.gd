@@ -170,11 +170,6 @@ func _side_walls(kit: WornKit) -> void:
 					V2Panels.railed(kit, inner, "steel", PAINT)
 			_:
 				V2Panels.railed(kit, inner, "steel", PAINT)
-				if port:  # A locked rack of breakers, and what comes out of it.
-					V2Fittings.breakers(kit, inner.at(inner.length * 0.5, 1.56, 0.018), Vector2(1.14, 0.7), 6, 17)
-					for i in 3:
-						var x := inner.length * 0.5 - 0.14 + i * 0.14
-						kit.tube(WornKit.WIRES[i + 2], 0.016, [inner.at(x, 1.9, 0.05).origin, inner.at(x + 0.03 * i, on.height - 0.01, 0.05).origin], Transform3D.IDENTITY, false, 0.6, 0.0, 6)
 		_above(kit, wall)
 
 
