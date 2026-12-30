@@ -124,6 +124,12 @@ const V2 := {
 	"store-gas": [Vector3(7.15, 1.6, 5.2), Vector3(7.4, 1.32, 10.1), 78.0, Vector3(0, 0, 2), 0.0],
 	"store-pantry": [Vector3(-7.2, 5.1, -8.95), Vector3(-7.75, 4.9, -7.2), 82.0, Vector3(0, 0, 2), 0.0],
 	"store-cables": [Vector3(-5.95, 5.1, 11.65), Vector3(-8.95, 4.85, 11.65), 82.0, Vector3(0, 0, 2), 0.0],
+	"out-hero": [Vector3(-31, 11, -40), Vector3(0, 2.6, -3), 38.0, Vector3(0, 0, 2), 0.0],
+	"out-side": [Vector3(-73, 3.6, -0.7), Vector3(0, 3.6, -0.7), 33.0, Vector3(0, 0, 2), 0.0],
+	"out-stern": [Vector3(-25, 10, 48), Vector3(0, 3, 12), 36.0, Vector3(0, 0, 2), 0.0],
+	"out-top": [Vector3(0, 76, -0.6), Vector3(0.01, 0, -0.6), 36.0, Vector3(0, 0, 2), 0.0],
+	"out-nose": [Vector3(-13, 8, -37), Vector3(0, 3.5, -21), 45.0, Vector3(0, 0, 2), 0.0],
+	"out-low": [Vector3(-30, -9, -24), Vector3(0, 2, 0), 45.0, Vector3(0, 0, 2), 0.0],
 }
 ## Name: [degrees round the ship from the stern, degrees up, distance, what it looks at].
 ## From VIEWS in docs/design/jerry-rig-exterior/view.js, but for the starboard side.
@@ -141,7 +147,7 @@ const SETTLE_FRAMES := 40
 const PERF_VIEWS: Array[String] = ["engine", "corridor", "menu"]
 const V2_PERF_VIEWS: Array[String] = ["pass", "term", "closet", "passage-fore", "passage-aft", "suit", "suit-door", "suit-aft", "breakers-bow",
 	"hold", "hold-fore", "hold-aft", "gallery", "gallery-starboard", "crew-aft", "workshop", "spares", "rinse", "tools", "mess", "mess-port", "mess-starboard", "engine", "engine-stern", "observation",
-	"gun", "shells", "gun-starboard", "shells-starboard", "cabin-1", "cabin-2", "cabin-3", "cabin-4", "cabin-5", "cabin-6", "wash", "shower", "starboard", "starboard-mending", "cross-fore", "cross-aft", "landing", "landing-wall", "breakers-starboard", "breakers-crew", "store-parts", "store-tools", "store-air", "store-filters", "store-gas", "store-pantry", "store-cables"]
+	"gun", "shells", "gun-starboard", "shells-starboard", "cabin-1", "cabin-2", "cabin-3", "cabin-4", "cabin-5", "cabin-6", "wash", "shower", "starboard", "starboard-mending", "cross-fore", "cross-aft", "landing", "landing-wall", "breakers-starboard", "breakers-crew", "store-parts", "store-tools", "store-air", "store-filters", "store-gas", "store-pantry", "store-cables", "out-hero", "out-stern"]
 ## Doors that are open in these pictures. All others are closed.
 const V2_OPEN: Array[Array] = [["port", "breakers_port"], ["suit", "breakers_bow"],
 	["crew_aft", "breakers_crew"], ["crew_aft", "cables"], ["gun_starboard", "shells_starboard"], ["mess", "pantry"], ["port", "air"], ["port", "filters"], ["port", "gun_port"], ["port", "parts"], ["starboard", "breakers_starboard"], ["starboard", "gas"], ["starboard", "gun_starboard"], ["starboard", "tools"]]

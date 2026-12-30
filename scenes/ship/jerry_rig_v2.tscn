@@ -57,6 +57,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/cables.tscn" id="room_cables"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/breakers_crew.tscn" id="room_breakers_crew"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/observation.tscn" id="room_observation"]
+[ext_resource type="PackedScene" path="res://scenes/ship/jerry_rig_v2_exterior.tscn" id="exterior"]
 
 [node name="JerryRigV2" type="Node3D"]
 
@@ -335,3 +336,8 @@ position = Vector3(0.7, 3.6, -11.5)
 [node name="MenuView" type="Marker3D" parent="."]
 position = Vector3(-4.8, 5.4, -6.4)
 rotation_degrees = Vector3(-22, -160, 0)
+
+[node name="Exterior" parent="." instance=ExtResource("exterior")]
+
+[node name="ExteriorView" type="Marker3D" parent="."]
+transform = Transform3D(-0.79388, 0.12562, -0.59496, 0.00000, 0.97843, 0.20658, 0.60808, 0.16400, -0.77675, -36.00000, 15.00000, -50.00000)

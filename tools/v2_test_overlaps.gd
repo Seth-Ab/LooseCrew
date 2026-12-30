@@ -90,6 +90,8 @@ func _run() -> void:
 			skip_doors = true
 	var start_ms := Time.get_ticks_msec()
 	_ship = load(SHIP).instantiate()
+	# Only the inside is looked at, and the closed hull would answer every point query.
+	_ship.get_node("Exterior").free()
 	root.add_child(_ship)
 	for i in 3:
 		await physics_frame

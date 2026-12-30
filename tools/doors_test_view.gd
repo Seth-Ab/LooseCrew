@@ -33,6 +33,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_ship = load(SHIP).instantiate()
+	_ship.get_node("Exterior").free()  # Closed round the rooms: it would answer every point query.
 	root.add_child(_ship)
 	_view = _ship.get_node("View")
 	_view.set_process(false)  # This says where the eyes are.

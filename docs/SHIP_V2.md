@@ -1,6 +1,6 @@
 # Jerry-Rig v2: the layout
 
-Status: chosen on 2026-12-29. Both decks stand in the game as a second ship, `godot --path . -- --host --world=jerry_rig_v2`: every room is finished, but the ship has no outside and no gravity stabilizer yet. [Every working system](#the-working-systems) of today's ship is aboard, so a whole job can be flown, but the ship isn't saved yet. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The ship in the game today is in [SHIP.md](./SHIP.md).
+Status: chosen on 2026-12-29. Both decks stand in the game as a second ship, `godot --path . -- --host --world=jerry_rig_v2`: every room is finished and it has [its hull](#the-hull), but no gravity stabilizer yet. [Every working system](#the-working-systems) of today's ship is aboard, so a whole job can be flown, but the ship isn't saved yet. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The ship in the game today is in [SHIP.md](./SHIP.md).
 
 The pictures are on the [Jerry-Rig v2 page](https://claude.ai/artifact/Ehf7UJHF5HQpbgxG69Xkkp), with a pinned copy in [design/jerry-rig-v2/](./design/jerry-rig-v2/README.md). **Where a picture and this page differ, this page wins:** the pictures were made first, and [some of their rooms didn't fit](#where-this-differs-from-the-pictures).
 
@@ -544,6 +544,21 @@ Two breaker closets (`starboard_breakers.gd`), sisters to the port passage's (`b
 
 Pictures of all of them: `tools/ship_shots.sh --world=jerry_rig_v2 --views=gun,shells,gun-starboard,shells-starboard,cabin-1,cabin-2,cabin-3,cabin-4,cabin-5,cabin-6,wash,shower,starboard,starboard-mending,cross-fore,cross-aft,landing,landing-wall,breakers-starboard,breakers-crew,store-parts,store-tools,store-air,store-filters,store-gas,store-pantry,store-cables`. A view takes 1.2 to 2.2 ms to draw at 1600×900 on the Windows PC, with at most 3 ms allowed.
 
+## The hull
+
+The outside is built in code by `scripts/ship/v2/v2_hull.gd`, in `scenes/ship/jerry_rig_v2_exterior.tscn`, from the layout's `hull` stations, its nose and the rooms' windows. After [`v2hero.jpg`](./design/jerry-rig-v2/img/v2hero.jpg) and the other outside pictures:
+
+- **A closed skin in big plates,** with riveted frames round it, round the rooms and in none of them. At the engine room's two stern corners it stands a little past the layout's shape, because the floor there does.
+- **The nose** has the same flat panes as inside, so the pilots' pit shows through, with a heavy frame and a hood where the hull goes on.
+- **A pod on each side** round the gun's blister, with a bare ring shut by a plate until there's a gun. The dish's mount on the fore hump is bare too (#47).
+- **Four cowls** round the nozzles at the drive bays. They burn as the engines do, like today's ship's.
+- **The airlock's round door** is on the port side, lit windows are where the cabins and the mess have theirs, and the name is painted low on both sides.
+- **The belly doors** under the hold are two leaves, shut. `show_open(0..1)` draws them and moves what's solid with them, for the cargo lift (#233).
+- **The paint is data:** bone and oxide is `BONE_AND_OXIDE`, a color for each part, and `repaint()` takes another (#234). The worn paint's shader is today's ship's.
+- **It's only outside:** its own sun and fill light the exterior's visual layer, the rooms' lamps don't reach it, and the haze inside doesn't either. `ExteriorView` frames it for the menu.
+
+`tools/v2_test_rooms.gd -- --hull` checks that it's in no room, that every line from outside to a place in a room meets it, and that the doors open and shut.
+
 ## Where this differs from the pictures
 
 The pictures were drawn by eye. Measured against each other and the hull, some things had to move:
@@ -551,7 +566,7 @@ The pictures were drawn by eye. Measured against each other and the hull, some t
 | What | Change | Why |
 | --- | --- | --- |
 | Engine room | 1 m shorter and 1 m lower, floor narrower | Its stern corners and its ceiling reached out of the hull |
-| The hull's nose | Fore of z −21.1, everything over y 3.75 is glass in flat panes instead of a band of windows, over a low chin, with a heavy frame where the hull goes on. Not built yet: the ship has no outside until stage 5 | The bridge's bigger windows and lower pit (owner, 2026-12-30) |
+| The hull's nose | Fore of z −21.1, everything over y 3.75 is glass in flat panes instead of a band of windows, over a low chin, with a heavy frame where the hull goes on. See [The hull](#the-hull) | The bridge's bigger windows and lower pit (owner, 2026-12-30) |
 | Suit room and airlock | One room across the bow, as wide as two in the picture | The airlock on its own was cramped, and suiting up and bringing things in belong together (owner, 2026-12-29) |
 | Parts and tool stores, shell lockers | Outer walls follow the hull | They reached out of it |
 | Pit | None: a cargo lift's place instead, flush with the floor | The owner wants a big way in for cargo there (2026-12-29), and the stabilizer gets a room of its own |

@@ -2,7 +2,7 @@ extends SceneTree
 ## Checks the Jerry-Rig v2's room scenes against its layout, without a session. Run by
 ## tools/v2_test.sh in parts at once (after `--`): --gaps for gaps to the outside alone,
 ## --dressing=I/N for how every Nth finished room from the Ith is dressed, and --no-dressing for
-## the rest. --room=NAME,... checks only how those are dressed. Everything is measured with rays and shapes in the built ship, not read
+## the rest. --room=NAME,... checks only how those are dressed, and --hull only the outside. Everything is measured with rays and shapes in the built ship, not read
 ## back from the scripts that build it.
 
 const ROOMS_DIR := "res://scenes/ship/v2/"
@@ -49,7 +49,8 @@ func _run() -> void:
 			only = arg.trim_prefix("--room=").split(",")
 			_shown = 5000
 			dressing_alone = true
-	if "--gaps" not in OS.get_cmdline_user_args() and not dressing_alone:
+	var hull_alone := "--hull" in OS.get_cmdline_user_args()
+	if "--gaps" not in OS.get_cmdline_user_args() and not dressing_alone and not hull_alone:
 		_check_files()
 	_ship = load(SHIP).instantiate()
 	root.add_child(_ship)
@@ -66,6 +67,10 @@ func _run() -> void:
 		_check_gaps()
 		if _failures == 0:
 			print("PASS: no gap to the outside from any of %d rooms" % _layout.rooms().size())
+	elif hull_alone:
+		_check_hull()
+		if _failures == 0:
+			print("PASS: the hull is all round the rooms and in none of them")
 	elif dressing_alone:
 		var checked := _check_dressing(part, only)
 		if _failures == 0:
@@ -81,6 +86,7 @@ func _run() -> void:
 		_check_blocks()
 		_check_starts()
 		_check_items()
+		_check_hull()
 		if "--no-dressing" not in OS.get_cmdline_user_args():
 			_check_dressing(part, only)
 		await _check_hold()
@@ -647,6 +653,7 @@ func _is_blocked(at: Vector3) -> bool:
 	var query := PhysicsPointQueryParameters3D.new()
 	query.position = at
 	query.collision_mask = 1
+	query.exclude = _outside_rids()
 	return not _space.intersect_point(query, 1).is_empty()
 
 
@@ -892,7 +899,7 @@ func _is_in_air(at: Vector3, room: String, skip: Array[RID] = []) -> bool:
 		return false
 	var query := PhysicsPointQueryParameters3D.new()
 	query.position = at
-	query.exclude = skip
+	query.exclude = skip + _outside_rids()
 	query.collision_mask = 1
 	return _space.intersect_point(query, 1).is_empty()
 
@@ -933,7 +940,110 @@ func _is_in_rooms(at: Vector3) -> bool:
 	return false
 
 
+## The outside (v2_hull.gd): nothing of it reaches into a room, a look at the ship from
+## outside always meets it first, and the belly doors open and shut.
+func _check_hull() -> void:
+	var hull: Node3D = _ship.get_node("Exterior/Hull")
+	var inside := 0
+	var where := Vector3.ZERO
+	var meshes: Array[Node] = hull.find_children("*", "MeshInstance3D", true, false)
+	for node: MeshInstance3D in meshes:
+		var faces := node.mesh.get_faces()
+		for i in range(0, faces.size(), 3):
+			var a := node.global_transform * faces[i]
+			var b := node.global_transform * faces[i + 1]
+			var c := node.global_transform * faces[i + 2]
+			var steps := ceili(maxf(a.distance_to(b), maxf(b.distance_to(c), c.distance_to(a))) / 0.3)
+			steps = maxi(steps, 1)
+			for u in steps + 1:
+				for v in steps + 1 - u:
+					var at := a + (b - a) * (float(u) / steps) + (c - a) * (float(v) / steps)
+					if _is_in_room_air(at):
+						inside += 1
+						where = at
+	_check(meshes.size() == 3 and inside == 0, "%d places of the hull are in a room, the last at %s" % [inside, where.snappedf(0.01)])
+	# Whether the line to a place in a room's air meets the hull, with all else taken away.
+	var bodies: Array[Node] = _ship.get_node("Exterior").find_children("*", "StaticBody3D", true, false)
+	var rest: Array[RID] = []
+	for body: CollisionObject3D in _ship.find_children("*", "CollisionObject3D", true, false):
+		if body not in bodies:
+			rest.append(body.get_rid())
+	var through := 0
+	var rays := 0
+	var seen_from := Vector3.ZERO
+	for node: Node3D in _ship.get_node("Rooms").get_children():
+		var room: String = node.room
+		var outline: PackedVector2Array = _layout.outline(room)
+		var middle := Vector2.ZERO
+		for point in outline:
+			middle += point / outline.size()
+		var places := PackedVector2Array([middle])
+		for point in outline:
+			places.append(point.lerp(middle, 0.15))
+		for place in places:
+			for y: float in [0.2, 1.6, 2.9]:
+				var to := Vector3(place.x, _layout.floor_y(room) + y, place.y)
+				if not _is_in_room_air(to):
+					continue
+				for i in DIRECTIONS / 2:
+					var up := 1.0 - 2.0 * (i + 0.5) / (DIRECTIONS / 2)
+					var way := Vector3(cos(i * 2.39996) * sqrt(1.0 - up * up), up, sin(i * 2.39996) * sqrt(1.0 - up * up))
+					rays += 1
+					if _ray(to + way * 70.0, -way, 70.0, rest).is_empty():
+						through += 1
+						seen_from = to + way * 70.0
+	_check(through == 0, "%d looks from outside get past the hull, the last to %s" % [through, seen_from.snappedf(0.01)])
+	var door: Node3D = hull.get_node("BellyDoorPort")
+	hull.show_open(1.0)
+	_check(absf(door.rotation.z) > 1.0, "the belly doors open")
+	hull.show_open(0.0)
+	_check(is_zero_approx(door.rotation.z), "the belly doors shut")
+	print("  %d rays looked at the hull from outside" % rays)
+
+
+## In a room, over its floor: the hull may run through the hidden slab under one, and in front
+## of the bridge's glass.
+func _is_in_room_air(at: Vector3) -> bool:
+	var flat := Vector2(at.x, at.z)
+	if at.y < -0.02:
+		return false
+	if not _is_in_rooms(at):
+		return false
+	if absf(at.x) > _gun_wall() - HALF_WALL and absf(at.x) < _layout.data.blister.reaches_x \
+			and Vector2(at.z - _layout.data.blister.z, at.y - _layout.data.blister.y).length() < _layout.data.blister.opening / 2.0 + 0.02:
+		return true
+	# Not behind a wall that leans in, nor in a slope that cuts off a corner.
+	for node: Node3D in _ship.get_node("Rooms").get_children():
+		var room: String = node.room
+		if at.y > _layout.floor_at(room, flat) - 0.02 and at.y < _layout.ceiling_y(room, at.z) and Geometry2D.is_point_in_polygon(flat, _layout.outline(room)) \
+				and (room != "bridge" or _is_behind_glass(at)) \
+				and not _is_behind_lean(node, flat, at.y):
+			var query := PhysicsPointQueryParameters3D.new()
+			query.position = at
+			query.collision_mask = 1
+			query.exclude = _outside_rids()
+			if _space.intersect_point(query, 1).is_empty():
+				return true
+	return false
+
+
+func _is_behind_lean(node: Node3D, at: Vector2, y: float) -> bool:
+	var outline: PackedVector2Array = _layout.outline(node.room)
+	for wall: int in node.wall_count():
+		var local: Vector2 = node.to_wall(wall, at, y)
+		if local.y < 0.0 and local.y > -1.5 and local.x > 0.0 and local.x < outline[wall].distance_to(outline[(wall + 1) % outline.size()]):
+			return true
+	return false
+
+
 # --- Measuring --------------------------------------------------------------------------
+
+## The hull's bodies. It's closed round the ship, so every point query must skip them.
+func _outside_rids() -> Array[RID]:
+	var out: Array[RID] = []
+	for body: CollisionObject3D in _ship.get_node("Exterior").find_children("*", "StaticBody3D", true, false):
+		out.append(body.get_rid())
+	return out
 
 func _furniture_rids() -> Array[RID]:
 	var out: Array[RID] = []
