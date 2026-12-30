@@ -320,7 +320,7 @@ func _trunk(kit: WornKit, z: float) -> void:
 					var on := Vector2.from_angle(k * PI / 4.0) * 0.27
 					kit.bolt(face * ShipKit.at(on.x, on.y, 0.05), 0.018, 0.01)
 				kit.block("gun", Vector3(0.035, 0.44, 0.02), face * ShipKit.at(0, 0, 0.03))
-				kit.name_plate("MAIN TRUNK" if y < 3.0 else "HOT", face * ShipKit.at(0, -0.72, 0), 0.56, "oxide")
+				kit.name_plate("TRUNK 1" if y < 3.0 else "HOT", face * ShipKit.at(0, -0.72, 0), 0.56, "oxide")
 			else:
 				kit.vent("ash", Vector2(0.5, 0.75), face)
 				kit.dials("ash", Vector2(0.5, 0.26), face * ShipKit.at(0, -0.72, 0))
@@ -526,4 +526,4 @@ func _bench(kit: WornKit, block: GrayBlock) -> void:
 		kit.bolt(board * ShipKit.at(x, 0.23, 0.02), 0.012, 0.03)
 	kit.block("vinyl", Vector3(0.05, 0.16, 0.03), board * ShipKit.at(0.25, -0.02, 0.04))
 	kit.block("iron", Vector3(0.14, 0.06, 0.035), board * ShipKit.at(0.25, 0.09, 0.042), 0.42, 0.45)
-	kit.name_plate("PUT IT BACK", board * ShipKit.at(0, -0.25, 0.02), 0.6, "oxide")
+	kit.name_plate("TOOLS", board * ShipKit.at(0, -0.25, 0.02), 0.6, "oxide")

@@ -830,13 +830,13 @@ static func fridge_1950s(kit: WornKit, block: GrayBlock, turn := 0.0) -> void:
 	kit.prism("alloy", _rounded_rect_2d(0.32, 0.020, 0.008, 4), 0.004, badge_at * ShipKit.at(0, 0, 0.002), PackedVector2Array(), 0.55)
 	kit.prism("alloy", _rounded_rect_2d(0.25, 0.068, 0.026, 5), 0.004, badge_at * ShipKit.at(0, 0, 0.006), PackedVector2Array(), 0.55)
 	kit.prism("cream", _rounded_rect_2d(0.225, 0.050, 0.020, 5), 0.004, badge_at * ShipKit.at(0, 0, 0.010), PackedVector2Array(), 0.45)
-	kit._letters("COLDER", WornKit.STENCIL_FONT, 0.028, 0.18, badge_at * ShipKit.at(0, 0, 0.015), "ink")
+	kit._letters("COLDER", Haul.YARD, 0.028, 0.18, badge_at * ShipKit.at(0, 0, 0.015), "ink")
 	# Crew notes held by chunky domed magnets (following the door curve with >= 4 mm clearance).
 	var notes: Array = [
-		[0.06, upper_y - 0.04, 0.16, 0.10, "NOT YOURS", "warning", upper_y, upper_h],
+		[0.06, upper_y - 0.04, 0.16, 0.10, "Ink", "warning", upper_y, upper_h],
 		[0.17, lower_y + 0.17, 0.12, 0.14, "", "petrol", lower_y, lower_h],
-		[-0.02, lower_y + 0.05, 0.19, 0.11, "EAT ME FIRST", "sand", lower_y, lower_h],
-		[0.14, lower_y - 0.14, 0.11, 0.10, "MILK?", "oxide", lower_y, lower_h],
+		[-0.02, lower_y + 0.05, 0.19, 0.11, "use first", "sand", lower_y, lower_h],
+		[0.14, lower_y - 0.14, 0.11, 0.10, "milk", "oxide", lower_y, lower_h],
 	]
 	for n: Array in notes:
 		var nx: float = n[0]

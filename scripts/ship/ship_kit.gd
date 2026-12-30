@@ -505,7 +505,7 @@ func sign_plate(text: String, place: Transform3D, size := Vector2(1.3, 0.24)) ->
 static func lettering(text: String, place: Transform3D, size: Vector2, tint := "ink", weight := 900) -> Label3D:
 	var label := Label3D.new()
 	label.text = text
-	label.font = CrewSuit.font(weight)
+	label.font = Haul.SIGN if weight >= 700 else Haul.TEXT
 	label.font_size = 64
 	label.outline_size = 0
 	label.modulate = color(tint)

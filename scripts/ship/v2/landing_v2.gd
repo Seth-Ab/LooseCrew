@@ -82,8 +82,8 @@ func _dress() -> void:
 	_deck(kit)
 	_hold_edge_beam(kit)
 	_dress_doorways(kit, _top - _low - CUT)
+	_sign_boards(kit, "wash")
 	_mess_slope_signs(kit)
-	_wash_door_header(kit)
 	_terminal(kit)
 	_clock(kit)
 	_ship_map(kit)
@@ -310,15 +310,6 @@ func _mess_slope_signs(kit: WornKit) -> void:
 			_sign(kit, V2Layout.title("mess"), place, 1.55, WornKit.SIGN_HIGH, 0.018)
 
 
-## Add the WASHROOM door sign over the starboard doorway (since _dress_doorways stopped at top - CUT).
-func _wash_door_header(kit: WornKit) -> void:
-	for door in V2Layout.doorways(room):
-		if door.to == "wash":
-			var place := Transform3D(Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT), Vector3(_area.end.x, _low + door.height + DOOR_SIDE + 0.24, door.at.y))
-			kit.plate("ash", Vector2(door.width + 2.0 * DOOR_SIDE - WornKit.GAP, 0.44), place, 0.02, 0.85)
-			_sign(kit, V2Layout.title("wash"), place * ShipKit.at(0, 0, 0.02), 1.15, WornKit.SIGN_HIGH)
-
-
 # --- Lookout fittings and storytelling -------------------------------------------------------
 
 func _terminal(kit: WornKit) -> void:
@@ -341,7 +332,7 @@ func _clock(kit: WornKit) -> void:
 	kit.block("ink", Vector3(0.014, 0.10, 0.003), at * ShipKit.at(0, 0, 0.029, Vector3(0, 0, -0.85)) * ShipKit.at(0, 0.040, 0))
 	kit.block("ink", Vector3(0.009, 0.145, 0.003), at * ShipKit.at(0, 0, 0.034, Vector3(0, 0, 1.35)) * ShipKit.at(0, 0.060, 0))
 	kit.turned("brass", [Vector2(0.016, 0.036), Vector2(0.016, 0.042), Vector2(0.0, 0.042)], at, 0.38, 0.45, 12)
-	kit.name_plate("SHIP TIME", at * ShipKit.at(0, 0.33, 0.0), 0.56, "navy")
+	kit.name_plate("TIME", at * ShipKit.at(0, 0.33, 0.0), 0.56, "navy")
 
 
 ## Big old framed cutaway deck map of the Jerry-Rig v2 above the lookout bench.
@@ -369,8 +360,8 @@ func _ship_map(kit: WornKit) -> void:
 	kit.plate("oxide", Vector2(0.11, 0.16), at * ShipKit.at(0.26, 0.01, 0.048), 0.004)
 	# Glowing amber "you are here" indicator right between Mess and Hold.
 	kit.lamp("screen", Vector3(0.026, 0.026, 0.008), at * ShipKit.at(-0.04, 0.01, 0.056), 0.24)
-	kit.sticker(Vector2(0.46, 0.07), at * ShipKit.at(0.0, -0.23, 0.032), "paper", "JERRY-RIG II  CREW DECK")
-	kit.name_plate("DECK PLAN", at * ShipKit.at(0.0, 0.48, 0.0), 0.66, "navy")
+	kit.sticker(Vector2(0.46, 0.07), at * ShipKit.at(0.0, -0.23, 0.032), "paper", "JR-2, plate 14")
+	kit.name_plate("CREW DECK", at * ShipKit.at(0.0, 0.48, 0.0), 0.66, "navy")
 
 
 ## Padded lookout bench strictly inside the solid Bench GrayBlock (0.82, 3.74, -8.86; 0.92 x 0.48 x 0.48).
@@ -395,7 +386,7 @@ func _fire_point(kit: WornKit) -> void:
 	var at := ShipKit.at(block.position.x, block.position.y, _fore + V2Panels.DEPTH + 0.004)
 	kit.plate("oxide", Vector2(0.56, 1.06), at, 0.018)
 	kit.hazard(Vector2(0.52, 0.055), at * ShipKit.at(0, -0.47, 0.020))
-	kit.name_plate("FIRE POINT", at * ShipKit.at(0, 0.64, 0.0), 0.64, "oxide")
+	kit.name_plate("FIRE", at * ShipKit.at(0, 0.64, 0.0), 0.64, "oxide")
 	var ext_at := ShipKit.at(block.position.x - 0.06, block.position.y - 0.34, _fore + 0.13, Vector3(-PI / 2.0, 0, 0))
 	kit.turned("warning", [
 		Vector2(0.0, 0.0), Vector2(0.082, 0.0), Vector2(0.084, 0.03),
@@ -423,4 +414,4 @@ func _fire_point(kit: WornKit) -> void:
 func _wayfinding(kit: WornKit) -> void:
 	var ladder_wall := flat_wall("port", _area.position.x, _fore, _hole.end.y, _low, _top)
 	kit.name_plate("FORE LADDER", ladder_wall.at(ladder_wall.length * 0.5, 2.34, 0.020), 0.76, "olive")
-	kit.name_plate("HOLD LOOKOUT", ShipKit.at(4.72, _low + 2.48, _fore + V2Panels.DEPTH + 0.005), 0.88, "petrol")
+	kit.name_plate("HOLD", ShipKit.at(4.72, _low + 2.48, _fore + V2Panels.DEPTH + 0.005), 0.88, "petrol")

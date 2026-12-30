@@ -383,6 +383,22 @@ func _dress_doorways(kit: WornKit, top: float) -> void:
 			_sign_on_slope(kit, V2Layout.title(door.to), at, into, column)
 
 
+## A board with the sign over the doorways to `to`, where the wall's panels stop at the frame but
+## the wall goes on.
+func _sign_boards(kit: WornKit, to: String) -> void:
+	for door in V2Layout.doorways(room):
+		if door.to != to:
+			continue
+		for wall in wall_count():
+			var on := to_wall(wall, door.at, 0.0)
+			if absf(on.y + V2Layout.HALF_WALL) < 0.02 and on.x > 0.0 and on.x < wall_length(wall):
+				var into := Vector3(wall_faces(wall).x, 0, wall_faces(wall).y)
+				var at := Vector3(door.at.x, V2Layout.floor_y(room) + door.height + DOOR_SIDE + 0.24, door.at.y)
+				var board := Transform3D(Basis(Vector3.UP.cross(into), Vector3.UP, into), at + into * V2Layout.HALF_WALL)
+				kit.plate("ash", Vector2(door.width + 2.0 * DOOR_SIDE - WornKit.GAP, 0.44), board, 0.02, 0.85)
+				_sign(kit, V2Layout.title(to), board * ShipKit.at(0, 0, 0.02), 1.15)
+
+
 ## Dark behind all of a slope, also under the frames across it, and a strip along its foot, where
 ## the wall's panels end.
 func slope_seams(kit: WornKit) -> void:

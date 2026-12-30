@@ -292,7 +292,7 @@ func _outer_door(kit: WornKit) -> void:
 	for i in 4:
 		var on := Vector2.from_angle((i + 0.5) * TAU / 4.0)
 		kit.tube("iron", 0.015, [Vector3(on.x * (PORTHOLE + 0.1), on.y * (PORTHOLE + 0.1), 0.23), Vector3(on.x * WHEEL, on.y * WHEEL, 0.272)], place, false, 0.42, 0.45, 8)
-	kit.sticker(Vector2(0.5, 0.1), place * ShipKit.at(0, -0.74, 0.225), "warning", "SHUT - LOCKED")
+	kit.sticker(Vector2(0.5, 0.1), place * ShipKit.at(0, -0.74, 0.225), "warning", "LOCKED")
 	# Red says shut, and the lamp for open is dark.
 	var wall := flat_wall("port", wall_at("port"), _area.position.y, _area.end.y, 0.0, _top)
 	kit.bulkhead_lamp(wall.at(wall.length / 2.0 + 1.3, 2.35, 0.005), "failed", true, 0.045)

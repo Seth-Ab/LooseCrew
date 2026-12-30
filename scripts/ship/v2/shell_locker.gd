@@ -113,7 +113,7 @@ func _outer(kit: WornKit, on: ShipKit.Wall, port: bool) -> void:
 	var middle := on.length * 0.52
 	var board := on.at(middle, 1.62, 0.035)
 	kit.plate("gun", Vector2(0.82, 0.66), board, 0.02)
-	kit.name_plate("SHOTS FIRED", board * ShipKit.at(0, 0.21, 0.02), 0.7)
+	kit.name_plate("TALLY", board * ShipKit.at(0, 0.21, 0.02), 0.7)
 	kit.plate("paper", Vector2(0.66, 0.32), board * ShipKit.at(0, -0.09, 0.02), 0.005)
 	for i in 4:
 		kit.stencil("0", board * ShipKit.at(-0.21 + i * 0.14, -0.09, 0.027), 0.17, "ink")
@@ -137,7 +137,7 @@ func _inner(kit: WornKit, port: bool) -> void:
 	V2Panels.bay(kit, flat_wall(names, side * INNER, FORE, AFT, 0.0, EAVES + 0.02), "patched" if port else "cables")
 	var on := wall.at(wall.length / 2.0, 1.45, 0.054)
 	kit.dials("gun", Vector2(0.55, 0.4), on)
-	kit.sticker(Vector2(0.42, 0.24), wall.at(wall.length / 2.0, 0.9, 0.04), "paper", "COUNT TWICE")
+	kit.sticker(Vector2(0.42, 0.24), wall.at(wall.length / 2.0, 0.9, 0.04), "paper", "48, counted")
 
 
 func _hoist(kit: WornKit) -> void:

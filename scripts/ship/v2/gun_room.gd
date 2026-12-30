@@ -240,8 +240,8 @@ func _seat(kit: WornKit) -> void:
 	# The tag, on a string.
 	for z: float in [-0.14, 0.14]:
 		kit.tube("wire_brown", 0.004, [back * Vector3(z * 0.3, 0.83, 0.004), back * Vector3(z, 0.75, 0.012)], Transform3D.IDENTITY, false)
-	kit.sticker(Vector2(0.4, 0.085), back * ShipKit.at(0, 0.72, 0.008), "paper", "NO AMMO ORDER")
-	kit.sticker(Vector2(0.4, 0.085), back * ShipKit.at(0, 0.62, 0.008), "paper", "NO SHOOTING")
+	kit.sticker(Vector2(0.4, 0.085), back * ShipKit.at(0, 0.72, 0.008), "paper", "belt feed off")
+	kit.sticker(Vector2(0.4, 0.085), back * ShipKit.at(0, 0.62, 0.008), "paper", "tagged out, Fern")
 	# Arm rests with a grip each, chained together so nobody gets ideas.
 	for z: float in [-1.0, 1.0]:
 		kit.block("iron", Vector3(0.05, 0.3, 0.05), _still(9.12, 0.65, ZC + z * 0.29), 0.45, 0.4)
@@ -376,7 +376,7 @@ func _inner_wall(kit: WornKit, port: bool) -> void:
 	var board := Transform3D(Basis(Vector3.UP.cross(into), Vector3.UP, into), _at(INNER, 0.0, -7.3))
 	# The tally: nothing has been fired.
 	kit.plate("gun", Vector2(0.76, 0.56), board * ShipKit.at(0, 1.78, 0.03), 0.02)
-	kit.name_plate("SHOTS FIRED", board * ShipKit.at(0, 1.93, 0.052), 0.68)
+	kit.name_plate("TALLY", board * ShipKit.at(0, 1.93, 0.052), 0.68)
 	for i in 4:
 		var on := board * ShipKit.at(-0.21 + i * 0.14, 1.68, 0.05)
 		kit.plate("paper", Vector2(0.11, 0.17), on, 0.006)

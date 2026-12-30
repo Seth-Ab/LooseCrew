@@ -33,7 +33,7 @@ static func terminal(kit: WornKit, place: Transform3D, tint := "screen") -> void
 		kit.block("alloy", Vector3(0.492, 0.034, 0.014), shutter * ShipKit.at(0, (i - 2) * 0.036, 0.012), 0.5)
 	for side: float in [-1.0, 1.0]:
 		kit.block("gun", Vector3(0.03, 0.2, 0.03), shutter * ShipKit.at(side * 0.262, 0, 0.008))
-	kit.sticker(Vector2(0.2, 0.06), shutter * ShipKit.at(0.08, -0.018, 0.02), "paper", "KEYS LOCKED")
+	kit.sticker(Vector2(0.2, 0.06), shutter * ShipKit.at(0.08, -0.018, 0.02), "paper", "keys jam")
 	# The monitor.
 	var case := place * ShipKit.at(0, 1.25, 0.135, Vector3(-0.13, 0, 0))
 	var outer := SCREEN + Vector2(0.11, 0.12)
@@ -87,7 +87,7 @@ static func bins(kit: WornKit, on: ShipKit.Wall, area: Rect2, deep: float, colum
 					var box := Vector3(free.x * 0.92, free.y * (0.8 if number % 2 else 0.95), deep * 0.72)
 					kit.block(tint, box, foot * ShipKit.at(0, box.y / 2.0, 0))
 					kit.block("iron", Vector3(minf(0.14, box.x * 0.5), 0.018, 0.014), foot * ShipKit.at(0, box.y * 0.7, box.z / 2.0 + 0.007), 0.42, 0.45)
-					kit.sticker(Vector2(minf(0.16, box.x * 0.6), 0.05), foot * ShipKit.at(0, box.y * 0.35, box.z / 2.0), "paper", ["GASKETS", "FUSES", "FILTERS", "CLAMPS"][number / 2 % 4])
+					kit.sticker(Vector2(minf(0.16, box.x * 0.6), 0.05), foot * ShipKit.at(0, box.y * 0.35, box.z / 2.0), "paper", ["gaskets", "fuses", "filters", "clamps"][number / 2 % 4])
 				2:  # Tins.
 					var radius := minf(free.x / 4.3, deep * 0.3)
 					for k in 2:
@@ -143,5 +143,5 @@ static func breakers(kit: WornKit, place: Transform3D, size: Vector2, tripped :=
 	var lock := place * ShipKit.at(size.x / 2.0 - RIM * 0.5, 0, GRILLE_REACH - 0.015)
 	kit.plate("iron", Vector2(0.05, 0.09), lock * ShipKit.at(0, 0.04, 0), 0.006, 0.42, 0.45)
 	kit.plate("brass", Vector2(0.042, 0.04), lock * ShipKit.at(0, -0.03, 0), 0.014, 0.4, 0.45)
-	kit.sticker(Vector2(0.2, 0.05), place * ShipKit.at(size.x * 0.22, (size.y - RIM) / 2.0, GRILLE_REACH - 0.014), "paper", "LOCKED")
+	kit.sticker(Vector2(0.2, 0.05), place * ShipKit.at(size.x * 0.22, (size.y - RIM) / 2.0, GRILLE_REACH - 0.014), "warning", "LOCKED")
 	kit.hazard(Vector2(size.x - 0.2, 0.05), place * ShipKit.at(0, (RIM - size.y) / 2.0, GRILLE_REACH - 0.015))

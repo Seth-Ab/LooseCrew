@@ -62,7 +62,7 @@ func _mount(kit: WornKit, type: String) -> void:
 	for y: float in [-0.34, 0.34]:
 		kit.hazard(Vector2(0.9, 0.12), _bow(-0.13) * ShipKit.at(0, y, 0))
 	kit.name_plate("BAY %d" % number, _bow(-0.13) * ShipKit.at(0, 0.11, 0), 0.62)
-	kit.name_plate("NO DRIVE", _bow(-0.13) * ShipKit.at(0, -0.12, 0), 0.62, "gun")
+	kit.name_plate("EMPTY", _bow(-0.13) * ShipKit.at(0, -0.12, 0), 0.62, "gun")
 
 
 func _collide_round(kit: WornKit, radius: float, long: float, z: float) -> void:
@@ -162,7 +162,7 @@ func _drive_port(kit: WornKit, type: String, hose: bool, on: bool, running: bool
 		kit.plate("ash", Vector2(0.06, 0.06), face.call(0.15, 0.12, 0.022), 0.012)
 	# The lever: up when it's on, across when it's off.
 	kit.block("grip", Vector3(0.045, 0.19, 0.012), face.call(0.15, -0.06, 0.015) * ShipKit.at(0, 0, 0, Vector3(0, 0, 0.0 if on else 1.35)), 0.7)
-	kit.sticker(Vector2(0.34, 0.07), face.call(-0.02 if upper else 0.1, 0.16, 0.019), "paper", "THRUSTER %d" % number)
+	kit.sticker(Vector2(0.34, 0.07), face.call(-0.02 if upper else 0.1, 0.16, 0.019), "paper", "drive %d" % number)
 
 
 ## The glowing core at the back of the mouth, and the fan that turns in front of it.

@@ -604,7 +604,7 @@ func _seat(kit: WornKit, name: String) -> void:
 		for turn: float in [0.55, -0.6]:
 			kit.plate("ash", Vector2(0.3, 0.045), behind * ShipKit.at(0.01, -0.06, 0.034 + 0.003 * signf(turn), Vector3(0, 0, turn)), 0.003)
 	else:
-		kit.sticker(Vector2(0.2, 0.065), behind * ShipKit.at(0, -0.07, 0.039, Vector3(0, 0, -0.04)), "paper", "PILOT")
+		kit.sticker(Vector2(0.2, 0.065), behind * ShipKit.at(0, -0.07, 0.039, Vector3(0, 0, -0.04)), "paper", "Moss")
 
 
 ## The star projector, eight-sided, inside the round block. The chart floats over it (StarMapProjection).
@@ -631,7 +631,7 @@ func _projector(kit: WornKit) -> void:
 			_:
 				kit.plate("ash", Vector2(0.34, 0.44), face, 0.015)
 				kit.bolts(face * ShipKit.at(0, 0, 0.015), Vector2(0.34, 0.44), 0.03, 0.01)
-				kit.sticker(Vector2(0.24, 0.085), face * ShipKit.at(0, 0.04, 0.016, Vector3(0, 0, 0.06)), "paper", "NEW BULB")
+				kit.sticker(Vector2(0.24, 0.085), face * ShipKit.at(0, 0.04, 0.016, Vector3(0, 0, 0.06)), "paper", "bulb out")
 	var deck := up * ShipKit.at(0, 0, 0.815)
 	kit.turned("iron", [Vector2(0.34, 0), Vector2(0.32, 0.035), Vector2(0.24, 0.045), Vector2(0.23, 0.02), Vector2(0, 0.02)], deck, 0.42, 0.45, 32)
 	kit.lamp("cool", Vector3(0.3, 0.3, 0.03), deck * ShipKit.at(0, 0, 0.035), 0.9)
@@ -695,8 +695,8 @@ static func desk_of_screens(kit: WornKit, desk: GrayBlock, screens: GrayBlock) -
 	kit.turned("sand", [Vector2(0.034, 0), Vector2(0.038, 0.09), Vector2(0.032, 0.09), Vector2(0.03, 0.02), Vector2(0, 0.02)], mug, 0.5, 0.0, 14)
 	kit.tube("sand", 0.007, [Vector3(0.034, 0, 0.025), Vector3(0.064, 0, 0.035), Vector3(0.064, 0, 0.066), Vector3(0.034, 0, 0.075)], mug, true, 0.5, 0.0, 6)
 	kit.turned("oxide", [Vector2(0.045, 0), Vector2(0.045, 0.06), Vector2(0.04, 0.066), Vector2(0, 0.066)], on * ShipKit.at(-0.56, SURFACE + 0.01, 0.05, up), 0.45, 0.3, 16)
-	kit.sticker(Vector2(0.13, 0.1), on * ShipKit.at(-0.55, SURFACE + 0.012, 0.21, Vector3(-PI / 2.0, 0.3, 0)), "paper", "BURN LOG")
-	kit.sticker(Vector2(0.11, 0.09), stand * ShipKit.at(0.53, 0.09, 0.0965, Vector3(-0.08, 0, -0.08)), "letters", "DON'T")
+	kit.sticker(Vector2(0.13, 0.1), on * ShipKit.at(-0.55, SURFACE + 0.012, 0.21, Vector3(-PI / 2.0, 0.3, 0)), "paper", "burn log")
+	kit.sticker(Vector2(0.11, 0.09), stand * ShipKit.at(0.53, 0.09, 0.0965, Vector3(-0.08, 0, -0.08)), "letters", "sticks")
 
 
 ## A chunky old monitor, its glass at 0.078 before its middle and `screen` big.
@@ -724,7 +724,7 @@ func _on_walls(kit: WornKit) -> void:
 		var board := on.at(on.length / 2.0, 1.58, V2Panels.DEPTH + 0.002)
 		kit.plate("alloy", Vector2(1.1, 0.62), board, 0.016)
 		kit.plate("pad", Vector2(1.02, 0.54), board * ShipKit.at(0, 0, 0.016), 0.006)
-		for note: Array in [[-0.34, 0.09, 0.2, 0.26, "FUEL\nAT DEPOT"], [-0.08, -0.08, 0.22, 0.14, "WHO TOOK\nMY MUG"], [0.2, 0.1, 0.26, 0.2, ""], [0.38, -0.13, 0.14, 0.16, "PAY DAY"]]:
+		for note: Array in [[-0.34, 0.09, 0.2, 0.26, "depot 0611\nfull tank"], [-0.08, -0.08, 0.22, 0.14, "call yard\nre bay 3"], [0.2, 0.1, 0.26, 0.2, ""], [0.38, -0.13, 0.14, 0.16, "Ink: 40"]]:
 			var place := board * ShipKit.at(note[0], note[1], 0.025, Vector3(0, 0, note[0] * 0.18 - 0.02))
 			kit.sticker(Vector2(note[2], note[3]), place, "paper" if note[4] else "letters", note[4])
 			kit.turned("warning", [Vector2(0.011, 0), Vector2(0.009, 0.009), Vector2(0, 0.009)], place * ShipKit.at(0, note[3] * 0.4, 0.002), 0.5, 0.0, 8)

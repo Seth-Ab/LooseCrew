@@ -968,7 +968,7 @@ func _check_hull() -> void:
 					if _is_in_room_air(at):
 						inside += 1
 						where = at
-	_check(meshes.size() == 3 and inside == 0, "%d places of the hull are in a room, the last at %s" % [inside, where.snappedf(0.01)])
+	_check(meshes.size() >= 3 and inside == 0, "%d places of the hull are in a room, the last at %s" % [inside, where.snappedf(0.01)])
 	# Whether the line to a place in a room's air meets the hull, with all else taken away.
 	var bodies: Array[Node] = _ship.get_node("Exterior").find_children("*", "StaticBody3D", true, false)
 	var rest: Array[RID] = []

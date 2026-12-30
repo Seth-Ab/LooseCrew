@@ -87,7 +87,7 @@ func _controls(kit: WornKit) -> void:
 			var way := Vector2.from_angle(PI / 4.0 + turn * PI / 2.0) * 0.115
 			kit.bolt(at * ShipKit.at(way.x, way.y, 0.034), 0.014, 0.012)
 		kit.sticker(Vector2(0.24, 0.06), at * ShipKit.at(0, -0.215, 0.004), "paper", names[i])
-	kit.name_plate("SERVICE: NOT FITTED", on * ShipKit.at(0, 0.24, 0.03), 0.86, "olive")
+	kit.name_plate("SERVICE", on * ShipKit.at(0, 0.24, 0.03), 0.86, "olive")
 
 
 ## The trunk on the wall behind the machine.

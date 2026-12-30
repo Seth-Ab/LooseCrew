@@ -92,8 +92,8 @@ const NAME_Z := 1.9
 const NAME_SIZE := Vector2(10.4, 2.234)
 const NAME_PIXELS := Vector2i(2048, 440)
 const NAME_LINES: Array[Array] = [
-	["JERRY-RIG", preload("res://assets/fonts/saira_stencil_one/SairaStencilOne-Regular.ttf"), 306, 12, 128],
-	["LC-01   LOOSECREW FREIGHT", preload("res://assets/fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf"), 62, 8, 377],
+	["JERRY-RIG", preload("res://assets/fonts/haul/HaulSign.ttf"), 306, 12, 128],
+	["LC-01   LOOSECREW FREIGHT", preload("res://assets/fonts/haul/HaulSign.ttf"), 62, 8, 377],
 ]
 
 var _kit := ShipKit.new()

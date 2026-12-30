@@ -390,4 +390,4 @@ rotation_degrees = Vector3(-22, -160, 0)
 script = ExtResource("cargo_lift")
 
 [node name="ExteriorView" type="Marker3D" parent="."]
-transform = Transform3D(-0.79388, 0.12562, -0.59496, 0.00000, 0.97843, 0.20658, 0.60808, 0.16400, -0.77675, -30.15000, 11.26000, -28.21000)
+transform = Transform3D(-0.76290, 0.11516, -0.63618, 0.00000, 0.98400, 0.17813, 0.64652, 0.13590, -0.75069, -25.50000, 9.80000, -32.00000)

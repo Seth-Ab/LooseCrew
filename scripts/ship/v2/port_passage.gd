@@ -335,4 +335,4 @@ func _terminal(kit: WornKit) -> void:
 	var place := Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(_port, 0, block.position.z))
 	V2Fittings.terminal(kit, place)
 	kit.bulkhead_lamp(place * ShipKit.at(0.16, 1.68, 0.015), "amber", true, 0.035)
-	kit.sticker(Vector2(0.22, 0.08), place * ShipKit.at(-0.16, 1.68, 0.066), "paper", "CHECK ME")
+	kit.sticker(Vector2(0.22, 0.08), place * ShipKit.at(-0.16, 1.68, 0.066), "paper", "seal weeps")

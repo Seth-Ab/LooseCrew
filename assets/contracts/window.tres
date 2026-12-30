@@ -6,13 +6,13 @@
 script = ExtResource("1_def")
 id = "window"
 kind = "Fragile"
-title = "One very large window"
-client_line = "It's for a wall that's already been removed."
+title = "Glass sheet, 4 by 3"
+client_line = "Ring B. The frame is up and waiting."
 place = "relay"
 pay = 650
 danger = 2
 awkwardness = 4
 handling_minutes = 5.0
-cargo = "1 sheet, two people"
+cargo = "1 sheet, two to carry"
 rule = "Every hard knock costs 50"
 reward_pool = "General"

@@ -101,7 +101,7 @@ func _dress() -> void:
 		StoreParts.populate_general_cell(things, cells[i], 310 + i * 29, 0.28)
 	# Hero spare thruster fan on the fore back wall.
 	StoreParts.thruster_fan(things, ShipKit.at(-6.30, 1.84, -13.735), 0.38, 0.31)
-	things.name_plate("PARTS STORE", ShipKit.at(-6.30, 2.54, -13.695), 0.78, "oxide")
+	things.name_plate("PARTS", ShipKit.at(-6.30, 2.54, -13.695), 0.78, "oxide")
 	# Low 2-tier parts rack tucked beneath the thruster fan, with a stenciled crate 41!
 	var fore_rack: GrayBlock = get_node("ForeRack")
 	var f_cells := StoreParts.open_rack(things, fore_rack, 0.0, [0.07, 0.52], "oxide", "umber", 1, true)

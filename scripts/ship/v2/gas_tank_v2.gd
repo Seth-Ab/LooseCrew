@@ -24,7 +24,7 @@ func show_level(fitted: bool, level: float, text: String) -> void:
 	# The plate goes round the column's foot, facing away from its middle.
 	var out := (position - COLUMN).normalized()
 	var face := Transform3D(Basis(Vector3.UP.cross(out), Vector3.UP, out), COLUMN + Vector3.UP * 0.72 - position)
-	SoftParts.curved_plate(kit, text if fitted else "NO CELL", FOOT, face, 0.62, "navy" if fitted else "gun")
+	SoftParts.curved_plate(kit, text if fitted else "EMPTY", FOOT, face, 0.62, "navy" if fitted else "gun")
 	if fitted:
 		for y: float in [LOW + 0.04, HIGH - 0.04]:
 			kit.turned("brass", [Vector2(RADIUS, -0.07), Vector2(RADIUS + 0.045, -0.05), Vector2(RADIUS + 0.045, 0.05), Vector2(RADIUS, 0.07)],

@@ -6,13 +6,13 @@
 script = ExtResource("1_def")
 id = "goats"
 kind = "Live cargo"
-title = "Eleven goats"
-client_line = "Count them again when you arrive."
+title = "Livestock, 11 goats"
+client_line = "Nine crates. The kids share."
 place = "relay"
 pay = 800
 danger = 2
 awkwardness = 5
 handling_minutes = 8.0
 cargo = "11 goats, 9 crates"
-rule = "They get out"
+rule = "Crates won't hold them"
 reward_pool = "General"
