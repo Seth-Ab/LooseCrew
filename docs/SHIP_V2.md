@@ -1,6 +1,6 @@
 # Jerry-Rig v2: the layout
 
-Status: chosen on 2026-12-29. Both decks stand in the game as a second ship, `godot --path . -- --host --world=jerry_rig_v2`: [the port passage and its breaker closet](#the-port-passage) and [the hold with its galleries](#the-hold) are finished, and the rest is plain gray blocks. Only the doors and the two gravity switches work aboard. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The ship in the game today is in [SHIP.md](./SHIP.md).
+Status: chosen on 2026-12-29. Both decks stand in the game as a second ship, `godot --path . -- --host --world=jerry_rig_v2`: [the port passage and its breaker closet](#the-port-passage), [the hold with its galleries](#the-hold) and [the suit room, airlock and bow breaker closet](#the-suit-room-and-airlock) are finished, and the rest is plain gray blocks. Only the doors and the two gravity switches work aboard. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The ship in the game today is in [SHIP.md](./SHIP.md).
 
 The pictures are on the [Jerry-Rig v2 page](https://claude.ai/artifact/Ehf7UJHF5HQpbgxG69Xkkp), with a pinned copy in [design/jerry-rig-v2/](./design/jerry-rig-v2/README.md). **Where a picture and this page differ, this page wins:** the pictures were made first, and [some of their rooms didn't fit](#where-this-differs-from-the-pictures).
 
@@ -324,6 +324,26 @@ The hold, both galleries and the crew deck's aft passage are finished as one spa
 | `crew-aft`, across the aft passage | 1.75 ms |
 
 `tools/ship_shots.sh` measured too much before #222: its extra views had fewer shadow slots than the game's own, so lamps redrew their shadows all the time.
+
+## The suit room and airlock
+
+The bow's suit room (`suit_room.gd`), airlock (`airlock_room.gd`) and breaker closet (`bow_breakers.gd`) are finished to the same worn standard (4H, #228), based on [`v2_airlock.jpg`](./design/jerry-rig-v2/img/v2_airlock.jpg):
+
+- **Nothing moved.** The shell and every `GrayBlock` (`Hooks1`–`Hooks6`, `Bench`, `Terminal`, `OuterDoor` and `Breakers`) stay solid in place, undrawn.
+- **Six empty suit places** along the starboard wall (`01`–`06`), each with a steel backing plate, iron hanger hook, dial, lower peg and boot tray. Across from them stands a worn oxide-topped bench under petrol and putty plates, with grating underfoot and a locked maintenance terminal on the aft wall.
+- **The airlock** has its inner door to the suit room (opened with E and closing by itself) and a heavy round outer door in the angled hull wall. Because orange is kept for ways through and yellow for grab rails, the outer door's collar is weathered pale steel and gun metal (not yellow like the concept picture), with an oxide locking wheel, padlock, `OUTSIDE` and `SHUT - LOCKED` markings, a red sealed lamp and an unlit green lamp. It stays shut until #13 and #184 are decided.
+- **The bow breaker closet** off the starboard side mirrors the port passage's breaker closet, with locked breaker banks in cold green light and a door that stays as it was left.
+- **Light and alarm:** warm recessed ceiling tubes in the suit room and airlock, a cool porthole glow and red seal lamp in the airlock, and cold green light in the breaker closet. In an alarm the room lamps dim and a pulsing red alarm light comes on in each of the three rooms.
+
+**How long a view takes to draw,** at 1600×900, from `tools/ship_shots.sh --world=jerry_rig_v2 --perf`:
+
+| View | Windows PC (RTX 3060), finished |
+| --- | --- |
+| `suit`, six suit bays and bow breaker closet | 1.61 ms |
+| `airlock`, inside facing the shut round outer door | 1.17 ms |
+| `suit-airlock`, across the suit room through the open airlock door | 1.67 ms |
+| `breakers-bow`, into the bow breaker closet | 1.56 ms |
+| **At most** | **3 ms** |
 
 ## Where this differs from the pictures
 
