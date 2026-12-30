@@ -9,19 +9,19 @@ script = ExtResource("1_room")
 room = "cables"
 
 [node name="OuterShelf" type="StaticBody3D" parent="."]
-position = Vector3(-9.2, 4.5, 11.65)
+position = Vector3(-8.7, 1, 11.65)
 script = ExtResource("2_block")
 size = Vector3(0.5, 2, 1.9)
 tint = "slate"
 
 [node name="SideShelf" type="StaticBody3D" parent="."]
-position = Vector3(-7.62, 4.5, 12.35)
+position = Vector3(-7.37, 1, 12.35)
 script = ExtResource("2_block")
-size = Vector3(2.66, 2, 0.5)
+size = Vector3(2.16, 2, 0.5)
 tint = "slate"
 
 [node name="Light" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(-7.6, 6.55, 11.65)
+position = Vector3(-7.35, 2.55, 11.65)
 light_color = Color(0.96, 0.88, 0.70, 1)
 light_energy = 1.45
 shadow_enabled = true
@@ -33,7 +33,7 @@ omni_range = 5.2
 omni_attenuation = 0.7
 
 [node name="FillLight" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(-8.35, 4.95, 11.65)
+position = Vector3(-7.9, 1.45, 11.65)
 light_color = Color(1.0, 0.86, 0.66, 1)
 light_energy = 0.65
 shadow_enabled = false
@@ -41,7 +41,7 @@ omni_range = 3.2
 omni_attenuation = 0.9
 
 [node name="AlarmLight" type="OmniLight3D" parent="."]
-position = Vector3(-6.45, 6.65, 11.65)
+position = Vector3(-6.45, 2.65, 11.65)
 light_color = Color(1, 0.1, 0.05, 1)
 shadow_enabled = false
 omni_range = 4.5

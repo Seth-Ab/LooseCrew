@@ -194,7 +194,7 @@ func _client() -> void:
 
 	# The next job, from the terminal: soup, which doesn't say what it pays.
 	await _until(func() -> bool: return _docket() == null and _board.state.showing == "soup", "soup on the terminal")
-	await _shows("pays in soup")
+	await _shows("pays in meals")
 	await _print()
 	await _aim_docket(_at_terminal)
 	await _tap()

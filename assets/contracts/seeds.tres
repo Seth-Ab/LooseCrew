@@ -6,13 +6,13 @@
 script = ExtResource("1_def")
 id = "seeds"
 kind = "Cold cargo"
-title = "Seeds for the first field"
-client_line = "If they thaw, we wait another year."
+title = "Frozen seed, 2 units"
+client_line = "Planting starts in twelve days."
 place = "colony"
 pay = 1800
 danger = 3
 awkwardness = 3
 handling_minutes = 8.0
 cargo = "2 freezers"
-rule = "The freezers need power all trip"
+rule = "Keep the freezers powered"
 reward_pool = "Colony"

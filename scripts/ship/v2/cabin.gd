@@ -7,15 +7,15 @@ extends WornRoom
 ## to the outer wall (DEEP), `h` is over the floor, and `b` goes along the ship from the middle,
 ## toward the end with the door. Signs and letters are never mirrored.
 ##
-## The wall at the door end, beyond the frame, stays empty for what players buy (DecorWall).
+## The wall at the door end stays empty for what players buy (DecorWall). The eight sides are in
+## the ends, the ceiling and the ribs flat on them, so the whole room is in sight from the door.
 
 const SoftParts := preload("res://scripts/ship/v2/soft_parts.gd")
 
 const FLOOR := 3.5
 ## The inside of the room: from wall to wall, the half of its length, and its height.
 const INNER := 5.8  # |x| of the gallery wall's face.
-const DEEP := 4.1
-const HALF := 2.75
+const DEEP := 4.4
 const HIGH := 3.5
 ## Where the outer wall starts to lean in, and how far it gets.
 const BEND := 2.6
@@ -23,12 +23,20 @@ const LEAN := 0.9
 ## What's cut off the corners at the floor and at the ceiling, at both ends.
 const FOOT := 0.4
 const TOP := 0.5
-## The frame one walks through: how far from the gallery wall, how deep and how wide.
-const FRAME_AT := 1.35
-const FRAME_DEEP := 0.2
-const FRAME_WIDE := 0.27
-## The bunk's alcove, from here to the outer wall.
-const ALCOVE := 3.2
+## The ribs flat on the two end walls and over the ceiling: how far from the gallery wall.
+const RIBS: Array[float] = [1.263, 3.263]
+## The bunk's side housings and the box over it, from here to the outer wall.
+const ALCOVE := DEEP - 0.5
+## How high the punching bag's chain is fixed, under the leaning wall.
+const HANG := 3.22
+## The cloth of each cabin's colors.
+const CLOTH := {"petrol": "wool_blue", "oxide": "rug", "sand": "wool", "vinyl": "vinyl", "navy": "pad_dark", "olive": "leaf_dark"}
+## The belongings along the far wall were laid out for a room half this long, and are drawn this
+## much bigger, about a place on the floor that was at WAS_A and is now at NOW_A.
+const WAS := 2.75
+const WAS_A := 2.5
+const NOW_A := 2.62
+const GROW := 1.13
 
 const LOOKS := {
 	"cabin_1": {"number": "1", "accent": "petrol", "lower": "olive", "main": "putty", "glow": "working", "nook": ["vent", "cables"], "desk": "seeds"},
@@ -45,6 +53,11 @@ var _m := -1.0  # Which side of the ship.
 var _s := 1.0  # Which way along the ship the door is.
 var _zc := 0.0
 var _door_b := 1.9
+## Half the room's length.
+var _half := 3.1
+## Added to every place (into the room, along it), for parts laid out somewhere else.
+var _shift := Vector2.ZERO
+var _growing := false
 var _random := RandomNumberGenerator.new()
 
 
@@ -53,6 +66,7 @@ func _dress() -> void:
 	var area := inner()
 	_m = signf(area.get_center().x)
 	_zc = area.get_center().y
+	_half = area.size.y / 2.0
 	var door: Dictionary = V2Layout.doorways(room)[0]
 	_s = signf(door.at.y - _zc)
 	_door_b = (door.at.y - _zc) * _s
@@ -67,14 +81,21 @@ func _dress() -> void:
 	_end_walls()
 	_outer_wall()
 	_slants()
-	_frame_through()
+	_ribs()
 	_alcove()
+	_shift = Vector2(0.3, 0.0)
 	_bunk()
+	_shift = Vector2.ZERO
 	_locker()
+	_shift = Vector2(0.0, 0.71)
 	_desk()
+	_shift = Vector2.ZERO
+	_coat()
 	_rug()
 	_decor_wall()
-	call("_props_%s" % _look.number)
+	_sitting()
+	_belongings()
+	call("_more_%s" % _look.number)
 	_dress_doorways(_worn, 2.95)
 	add_child(_worn.build())
 
@@ -82,7 +103,7 @@ func _dress() -> void:
 # --- The cabin's own terms ---------------------------------------------------------------------
 
 func _at(a: float, h: float, b: float) -> Vector3:
-	return Vector3(_m * (INNER + a), FLOOR + h, _zc + _s * b)
+	return Vector3(_m * (INNER + a + _shift.x), FLOOR + h, _zc + _s * (b + _shift.y))
 
 
 ## A way, as far into the room's depth, up and along as given.
@@ -101,11 +122,11 @@ func _stand(a: float, h: float, b: float) -> Transform3D:
 
 
 func _cube(tint: String, a: Vector2, h: Vector2, b: Vector2, rough := 0.55, metal := 0.0) -> void:
-	_worn.block(tint, Vector3(a.y - a.x, h.y - h.x, b.y - b.x), ShipKit.at(_m * (INNER + (a.x + a.y) / 2.0), FLOOR + (h.x + h.y) / 2.0, _zc + _s * (b.x + b.y) / 2.0), rough, metal)
+	_worn.block(tint, Vector3(a.y - a.x, h.y - h.x, b.y - b.x), Transform3D(Basis.IDENTITY, _at((a.x + a.y) / 2.0, (h.x + h.y) / 2.0, (b.x + b.y) / 2.0)), rough, metal)
 
 
 func _lamp(tint: String, a: Vector2, h: Vector2, b: Vector2, power := 0.4) -> void:
-	_worn.lamp(tint, Vector3(a.y - a.x, h.y - h.x, b.y - b.x), ShipKit.at(_m * (INNER + (a.x + a.y) / 2.0), FLOOR + (h.x + h.y) / 2.0, _zc + _s * (b.x + b.y) / 2.0), power)
+	_worn.lamp(tint, Vector3(a.y - a.x, h.y - h.x, b.y - b.x), Transform3D(Basis.IDENTITY, _at((a.x + a.y) / 2.0, (h.x + h.y) / 2.0, (b.x + b.y) / 2.0)), power)
 
 
 ## What's solid where the dressing sticks out, undrawn.
@@ -119,6 +140,9 @@ func _solid_box(name: String, size: Vector3, place: Transform3D) -> void:
 	block.size = size
 	block.tint = "bone"
 	block.drawn = false
+	if _growing:  # As its belongings are drawn.
+		block.size = size * GROW
+		place.origin = _grown() * place.origin
 	block.transform = place
 	add_child(block, true)
 
@@ -131,7 +155,7 @@ func _side(which: String, from: float, to: float, low: float, high: float) -> Sh
 		var z0 := _zc + _s * from
 		var z1 := _zc + _s * to
 		return flat_wall(outer if which == "outer" else gallery, _m * (INNER + (DEEP if which == "outer" else 0.0)), minf(z0, z1), maxf(z0, z1), FLOOR + low, FLOOR + high)
-	var b := -HALF if which == "far" else HALF
+	var b := -_half if which == "far" else _half
 	var side := "fore" if _s * b < 0.0 else "aft"
 	var x0 := _m * (INNER + from)
 	var x1 := _m * (INNER + to)
@@ -166,36 +190,36 @@ func _floor_and_top() -> void:
 	for i in 2:
 		var off: float = [0.09, 0.055][i]
 		var high: float = [3.38, 3.27][i]
-		_worn.duct([_at(off, high, -2.5), _at(off, high, 2.5)], [0.045, 0.03][i], pipe_tints[i])
+		_worn.duct([_at(off, high, 0.25 - _half), _at(off, high, _half - 0.25)], [0.045, 0.03][i], pipe_tints[i])
 	for i in 2:
-		var cable_at := Vector2(0.16 + i * 0.045, 3.455 - i * 0.012)
-		_worn.tube(["rubber", "vinyl"][i], 0.012, [_at(cable_at.x, cable_at.y, -2.45), _at(cable_at.x, cable_at.y, 2.45)], Transform3D.IDENTITY, false, 0.6, 0.0, 6)
+		var cable_at := Vector2(0.16 + i * 0.045, 3.43 - i * 0.012)
+		_worn.tube(["rubber", "vinyl"][i], 0.012, [_at(cable_at.x, cable_at.y, 0.3 - _half), _at(cable_at.x, cable_at.y, _half - 0.3)], Transform3D.IDENTITY, false, 0.6, 0.0, 6)
 
 
 func _gallery_wall() -> void:
 	var column := Vector2(_door_b - 0.825, _door_b + 0.825)
-	for free: Vector2 in between(-HALF, HALF, [column]):
+	for free: Vector2 in between(-_half, _half, [column]):
 		flat_plates(_worn, _side("gallery", free.x, free.y, 0.0, 0.3), ["gun"], 1.4)
 		flat_plates(_worn, _side("gallery", free.x, free.y, 0.3, 1.2), [_look.lower], 1.0)
 		flat_plates(_worn, _side("gallery", free.x, free.y, 1.2, 2.4), [_look.main, "umber"], 0.9)
 		flat_plates(_worn, _side("gallery", free.x, free.y, 2.4, HIGH), ["umber"], 1.3)
-	flat_plates(_worn, _side("gallery", column.x, minf(column.y, HALF), 2.95, HIGH), ["umber"], 1.0)
+	flat_plates(_worn, _side("gallery", column.x, minf(column.y, _half), 2.95, HIGH), ["umber"], 1.0)
 
 
 func _end_walls() -> void:
 	var flat := DEEP - LEAN
-	V2Panels.calm(_worn, _side("far", 0.0, FRAME_AT, 0.0, HIGH - TOP), "steel")
-	V2Panels.calm(_worn, _side("far", FRAME_AT, flat, 0.0, HIGH - TOP), "steel")
-	_worn.duct([_at(FRAME_AT + 0.09, 2.84, -HALF + 0.07), _at(flat - 0.02, 2.84, -HALF + 0.07), _at(flat - 0.02, 2.6, -HALF + 0.07), _at(flat - 0.02, 2.6, -HALF + 0.02)], 0.035, _look.accent)
-	_worn.vent("gun", Vector2(0.7, 0.26), _face(2.15, 2.78, -HALF + 0.06, _way(0, 0, 1)))
-	V2Panels.calm(_worn, _side("door", 0.0, FRAME_AT, 0.0, HIGH - TOP), "steel")
-	V2Panels.calm(_worn, _side("door", FRAME_AT, flat, 0.0, HIGH - TOP), _look.main, _look.lower)
+	V2Panels.calm(_worn, _side("far", 0.0, 1.25, 0.0, HIGH - TOP), "steel")
+	V2Panels.calm(_worn, _side("far", 1.25, flat, 0.0, HIGH - TOP), "steel")
+	V2Panels.calm(_worn, _side("door", 0.0, 1.25, 0.0, HIGH - TOP), "steel")
+	V2Panels.calm(_worn, _side("door", 1.25, flat, 0.0, HIGH - TOP), _look.main, _look.lower)
 	for end: float in [-1.0, 1.0]:
-		var b := end * HALF
+		var b := end * _half
 		var out := _way(0, 0, -end)
 		# Behind the slant at the top, and in the corner under the leaning wall.
 		_piece("umber", [Vector3(0, HIGH - TOP, b), Vector3(flat, HIGH - TOP, b), Vector3(flat, HIGH, b), Vector3(0, HIGH, b)], out)
 		_piece("gun", [Vector3(flat, 0, b), Vector3(DEEP, 0, b), Vector3(DEEP, 0.294, b), Vector3(flat, 0.294, b)], out, 0.045)
+		var back := end * (_half + 0.025)  # Behind the seam, so nothing shows through it.
+		_piece("soot", [Vector3(flat, 0.27, back), Vector3(DEEP, 0.27, back), Vector3(DEEP, 0.33, back), Vector3(flat, 0.33, back)], out, 0.008, false)
 		_piece(_look.lower, [Vector3(flat, 0.3, b), Vector3(DEEP, 0.3, b), Vector3(DEEP, 1.12, b), Vector3(flat, 1.12, b)], out)
 		_piece("umber", [Vector3(flat, 1.12, b), Vector3(DEEP, 1.12, b), Vector3(DEEP, BEND, b), Vector3(flat, BEND, b)], out)
 		_piece("umber", [Vector3(flat, BEND, b), Vector3(DEEP, BEND, b), Vector3(flat, HIGH, b)], out)
@@ -203,8 +227,8 @@ func _end_walls() -> void:
 
 func _outer_wall() -> void:
 	# The two nooks beside the alcove, with a bay each.
-	V2Panels.bay(_worn, _side("outer", -HALF, -1.35, 0.0, BEND), _look.nook[0], {"main": _look.main, "lower": _look.lower, "kick": "gun", "header": "umber", "accent": _look.accent})
-	V2Panels.bay(_worn, _side("outer", 1.35, HALF, 0.0, BEND), _look.nook[1], {"main": _look.main, "lower": _look.lower, "kick": "gun", "header": "umber", "accent": _look.accent})
+	V2Panels.bay(_worn, _side("outer", -_half, -1.35, 0.0, BEND), _look.nook[0], {"main": _look.main, "lower": _look.lower, "kick": "gun", "header": "umber", "accent": _look.accent})
+	V2Panels.bay(_worn, _side("outer", 1.35, _half, 0.0, BEND), _look.nook[1], {"main": _look.main, "lower": _look.lower, "kick": "gun", "header": "umber", "accent": _look.accent})
 	var on := _side("outer", -1.35, 1.35, 0.0, BEND)
 	var window: Dictionary = windows[0]
 	var middle := on.length / 2.0
@@ -219,7 +243,7 @@ func _outer_wall() -> void:
 	_worn.prism("soot", WornKit.octagon(hole.size + Vector2.ONE * 0.012, 0.002), 0.008,
 		on.at(middle, (window.sill + window.top) / 2.0, 0.006), WornKit.octagon(size - Vector2.ONE * 0.012, 0.24), 0.8)
 	# The window's eight-sided frame, which reaches back to the glass.
-	const BACK := 0.125
+	const BACK := 0.118  # Under 0.12, or the hole check takes it for one.
 	const FRONT := 0.075
 	var ring := size + Vector2.ONE * 0.28
 	var place := on.at(middle, (window.sill + window.top) / 2.0, (FRONT - BACK) / 2.0)
@@ -232,11 +256,11 @@ func _outer_wall() -> void:
 			_worn.bolt(place * ShipKit.at(x * (ring.x / 2.0 - 0.05), y * 0.12, (FRONT + BACK) / 2.0), 0.018, 0.012)
 	# The leaning part over it all, which is the ceiling over the bunk.
 	var out := _way(-1, -1, 0)
-	const CUTS: Array[float] = [-HALF, -1.35, 0.0, 1.35, HALF]
+	var cuts: Array[float] = [-_half, -1.35, 0.0, 1.35, _half]
 	var tints: Array[String] = ["umber", _look.main, "umber", "ash"]
 	for i in 4:
-		var b0 := CUTS[i]
-		var b1 := CUTS[i + 1]
+		var b0 := cuts[i]
+		var b1 := cuts[i + 1]
 		var mid := BEND + LEAN * 0.5
 		var a_mid := DEEP - LEAN * 0.5
 		_piece(tints[i], [Vector3(DEEP, BEND, b0), Vector3(DEEP, BEND, b1), Vector3(a_mid, mid, b1), Vector3(a_mid, mid, b0)], out)
@@ -244,7 +268,7 @@ func _outer_wall() -> void:
 		for corner: Vector2 in [Vector2(b0 + 0.08, 0.1), Vector2(b1 - 0.08, 0.1), Vector2(b0 + 0.08, 0.9), Vector2(b1 - 0.08, 0.9)]:
 			var up := corner.y * LEAN
 			_worn.bolt(_face(DEEP - up, BEND + up, corner.x, out, _way(-1, 1, 0)) * ShipKit.at(0, 0, 0.03), 0.014)
-	_worn.tube("gun", 0.035, [_at(DEEP - 0.02, BEND - 0.01, -HALF), _at(DEEP - 0.02, BEND - 0.01, HALF)], Transform3D.IDENTITY, false, 0.55, 0.0, 8)
+	_worn.tube("gun", 0.035, [_at(DEEP - 0.02, BEND - 0.01, -_half), _at(DEEP - 0.02, BEND - 0.01, _half)], Transform3D.IDENTITY, false, 0.55, 0.0, 8)
 
 
 ## A slant across a corner between a wall and the floor or the ceiling: from (b0, h0) to (b1, h1),
@@ -274,64 +298,28 @@ func _slant(from: float, to: float, p0: Vector2, p1: Vector2, tint: String, name
 func _slants() -> void:
 	var flat := DEEP - LEAN
 	for end: float in [-1.0, 1.0]:
-		_slant(0.0, flat + 0.05, Vector2(end * HALF, HIGH - TOP), Vector2(end * (HALF - TOP), HIGH), _look.main, "TopSlant")
-	_slant(0.42, FRAME_AT - FRAME_DEEP / 2.0, Vector2(-HALF, FOOT), Vector2(-HALF + FOOT, 0), "gun", "FootSlant")
-	_slant(FRAME_AT + FRAME_DEEP / 2.0, DEEP, Vector2(HALF, FOOT), Vector2(HALF - FOOT, 0), "gun", "FootSlant")
+		_slant(0.0, flat + 0.05, Vector2(end * _half, HIGH - TOP), Vector2(end * (_half - TOP), HIGH), _look.main, "TopSlant")
+	# At the floor only where nothing stands against the wall.
+	_slant(0.62, 1.38, Vector2(-_half, FOOT), Vector2(-_half + FOOT, 0), "gun", "FootSlant")
+	_slant(0.42, 3.4, Vector2(_half, FOOT), Vector2(_half - FOOT, 0), "gun", "FootSlant")
 
 
-## The heavy eight-sided frame one walks through.
-func _frame_through() -> void:
-	const IN := 0.08
-	var sill := 0.035
-	var side := HALF - FRAME_WIDE
-	var outline := PackedVector2Array([Vector2(-HALF + FOOT, 0), Vector2(HALF - FOOT, 0), Vector2(HALF, FOOT), Vector2(HALF, HIGH - TOP),
-		Vector2(HALF - TOP, HIGH), Vector2(-HALF + TOP, HIGH), Vector2(-HALF, HIGH - TOP), Vector2(-HALF, FOOT)])
-	var hole := PackedVector2Array([Vector2(-HALF + FOOT + IN, sill), Vector2(HALF - FOOT - IN, sill), Vector2(side, FOOT + IN), Vector2(side, HIGH - TOP - IN),
-		Vector2(HALF - TOP - IN, HIGH - FRAME_WIDE), Vector2(-HALF + TOP + IN, HIGH - FRAME_WIDE), Vector2(-side, HIGH - TOP - IN), Vector2(-side, FOOT + IN)])
-	var x := _way(0, 0, 1)
-	var place := Transform3D(Basis(x, Vector3.UP, x.cross(Vector3.UP)), _at(FRAME_AT, 0, 0))
-	_worn.prism("gun", outline, FRAME_DEEP - 0.012, place, hole)
-	for way: float in [-1.0, 1.0]:
-		var face := _face(FRAME_AT + way * (FRAME_DEEP / 2.0 - 0.006), 0, 0, _way(way, 0, 0))
-		var flip := signf(face.basis.x.dot(x))
-		for spot: Vector2 in [Vector2(side + 0.14, 0.7), Vector2(side + 0.14, 1.5), Vector2(side + 0.14, 2.3), Vector2(1.2, HIGH - 0.14), Vector2(0.0, HIGH - 0.14)]:
-			for b: float in ([0.0] if spot.x == 0.0 else [-spot.x, spot.x]):
-				_worn.bolt(face * ShipKit.at(b * flip, spot.y, 0.0), 0.022, 0.012)
-	# A raised band on both faces.
-	var wide_of := PackedVector2Array()
-	var near_of := PackedVector2Array()
-	for i in hole.size():
-		wide_of.append(hole[i].lerp(outline[i], 0.68))
-		near_of.append(hole[i].lerp(outline[i], 0.22))
-	for way: float in [-1.0, 1.0]:
-		_worn.prism("alloy", wide_of, 0.008, place.translated_local(Vector3(0, 0, way * (FRAME_DEEP / 2.0 - 0.004))), near_of)
-	# A lip round its mouth, and a band in the middle of its inner face.
-	for way: float in [-1.0, 1.0]:
-		_worn.tube("iron", 0.02, _closed(hole, place.translated_local(Vector3(0, 0, way * (FRAME_DEEP / 2.0 - 0.012)))), Transform3D.IDENTITY, false, 0.45, 0.35, 6)
-	_worn.tube("umber", 0.03, _closed(hole, place), Transform3D.IDENTITY, false, 0.55, 0.1, 6)
-	# Its solids, which reach over the lip.
-	const OVER := 0.035
-	for end: float in [-1.0, 1.0]:
-		_solid("FramePost", Vector2(FRAME_AT - FRAME_DEEP / 2.0, FRAME_AT + FRAME_DEEP / 2.0), Vector2(FOOT, HIGH - TOP), Vector2(minf(end * (side - OVER), end * HALF), maxf(end * (side - OVER), end * HALF)))
-		for slant: Array in [[hole[2 if end > 0 else 7], hole[1 if end > 0 else 0]], [hole[3 if end > 0 else 6], hole[4 if end > 0 else 5]]]:
-			var p0: Vector2 = slant[0]
-			var p1: Vector2 = slant[1]
-			var span := p1 - p0
-			var normal := Vector2(-span.y, span.x).normalized()
-			if normal.dot(Vector2(0, HIGH / 2.0) - (p0 + p1) / 2.0) < 0.0:
-				normal = -normal
-			var out := _way(0, normal.y, normal.x)
-			var face := _face(FRAME_AT, (p0.y + p1.y) / 2.0, (p0.x + p1.x) / 2.0, out, out.cross(_way(1, 0, 0)).normalized())
-			_solid_box("FrameCorner", Vector3(FRAME_DEEP, span.length() + OVER, 0.2 + OVER), face * ShipKit.at(0, 0, (OVER - 0.2) / 2.0))
-	_solid("FrameTop", Vector2(FRAME_AT - FRAME_DEEP / 2.0, FRAME_AT + FRAME_DEEP / 2.0), Vector2(HIGH - FRAME_WIDE - OVER, HIGH), Vector2(-HALF + TOP, HALF - TOP))
-
-
-func _closed(outline: PackedVector2Array, place: Transform3D) -> PackedVector3Array:
-	var out := PackedVector3Array()
-	for point in outline:
-		out.append(place * Vector3(point.x, point.y, 0))
-	out.append(out[0])
-	return out
+## Shallow eight-sided ribs, flat on the end walls and the ceiling. On the far wall the outer one
+## starts over what stands there.
+func _ribs() -> void:
+	for a: float in RIBS:
+		for end: String in ["far", "door"]:
+			# Just under the ceiling plates, whose faces would otherwise flicker through.
+			var on := _side(end, 0.0, DEEP, 0.0, HIGH - 0.006)
+			var x := absf(_at(a, 0, 0).x - on.at(0, 0).origin.x)
+			var foot := FOOT
+			if end == "far":
+				foot = 2.92 if a > 2.0 else 0.0
+			WornRoom.frame(_worn, on, x, _half, TOP, foot)
+		for end: float in [-1.0, 1.0]:  # Where a rib hangs under the slant, it's as solid as it.
+			var out := _way(0, -1, -end)
+			var on_slant := _face(a, HIGH - TOP / 2.0, end * (_half - TOP / 2.0), out, out.cross(_way(1, 0, 0)).normalized())
+			_solid_box("RibCorner", Vector3(0.29, TOP * sqrt(2.0) + 0.2, 0.085), on_slant * ShipKit.at(0, 0, 0.0425))
 
 
 ## The two housings beside the bunk and the box over it, with a light strip underneath.
@@ -340,7 +328,7 @@ func _alcove() -> void:
 	for end: float in [-1.0, 1.0]:
 		var b := Vector2(minf(end * 1.0, end * 1.35), maxf(end * 1.0, end * 1.35))
 		_solid("Housing", Vector2(ALCOVE - 0.045, DEEP), Vector2(0, 2.25), b)
-		_cube("umber", Vector2(ALCOVE + 0.02, DEEP - 0.01), Vector2(0.0, 2.256), Vector2(b.x + 0.004, b.y - 0.004))
+		_cube("umber", Vector2(ALCOVE + 0.02, DEEP - 0.01), Vector2(0.0, 2.256), Vector2(b.x + 0.013, b.y - 0.013))
 		var mid := end * 1.175
 		var front := _face(ALCOVE + 0.02, 0, mid, into)
 		for part: Array in [[0.02, 0.45, "gun"], [0.47, 1.25, _look.accent], [1.27, 2.24, _look.main]]:
@@ -351,7 +339,7 @@ func _alcove() -> void:
 			_worn.plate("soot", Vector2(0.22, 0.016), front * ShipKit.at(0, 0.1 + i * 0.055, 0.02), 0.004, 0.8)
 		if end < 0.0:
 			_worn.dial(0.07, front * ShipKit.at(0, 1.75, 0.02), 0.6)
-			_worn.sticker(Vector2(0.2, 0.08), front * ShipKit.at(0, 1.55, 0.022), "paper", "AIR")
+			_worn.sticker(Vector2(0.2, 0.08), front * ShipKit.at(0, 1.55, 0.022), "paper", "air")
 		else:
 			for i in 3:
 				_worn.plate("soot", Vector2(0.05, 0.08), front * ShipKit.at((i - 1) * 0.08, 1.7, 0.02), 0.004, 0.8)
@@ -370,9 +358,9 @@ func _alcove() -> void:
 		_worn.plate("soot", Vector2(0.4, 0.09), front * ShipKit.at(x, 2.43, 0.016), 0.004, 0.8)
 		for i in 4:
 			_worn.block("gun", Vector3(0.36, 0.008, 0.006), front * ShipKit.at(x, 2.4 + i * 0.022, 0.022))
-	_lamp("amber", Vector2(3.5, 3.62), Vector2(2.249, 2.262), Vector2(-0.65, 0.65), 0.16)
-	_cube("iron", Vector2(3.46, 3.66), Vector2(2.252, 2.262), Vector2(-0.72, -0.655), 0.42, 0.45)
-	_cube("iron", Vector2(3.46, 3.66), Vector2(2.252, 2.262), Vector2(0.655, 0.72), 0.42, 0.45)
+	_lamp("amber", Vector2(ALCOVE + 0.18, ALCOVE + 0.3), Vector2(2.249, 2.262), Vector2(-0.65, 0.65), 0.16)
+	_cube("iron", Vector2(ALCOVE + 0.14, ALCOVE + 0.34), Vector2(2.252, 2.262), Vector2(-0.72, -0.655), 0.42, 0.45)
+	_cube("iron", Vector2(ALCOVE + 0.14, ALCOVE + 0.34), Vector2(2.252, 2.262), Vector2(0.655, 0.72), 0.42, 0.45)
 
 
 func _bunk() -> void:
@@ -385,18 +373,17 @@ func _bunk() -> void:
 		_worn.bolts(front * ShipKit.at(x, 0.13, 0.012), Vector2(0.9, 0.19), 0.035, 0.01)
 	var wear := _worn.wear
 	_worn.wear = 0.25
-	SoftParts.rounded_box(_worn, "cream", Vector3(0.84, 0.14, 1.95), 0.05, ShipKit.at(_at(3.65, 0.355, 0).x, FLOOR + 0.355, _zc), 0.9, 0.0, 3, Vector3(0.0, 0.008, 0.0))
-	var blanket := {"petrol": "wool_blue", "oxide": "rug", "sand": "wool", "vinyl": "vinyl", "navy": "pad_dark", "olive": "leaf_dark"}
-	SoftParts.rounded_box(_worn, blanket[_look.accent], Vector3(0.855, 0.075, 1.33), 0.035, Transform3D(Basis.IDENTITY, _at(3.648, 0.425, -0.3)), 0.95, 0.0, 3, Vector3(0.004, 0.012, 0.004))
+	SoftParts.rounded_box(_worn, "cream", Vector3(0.84, 0.14, 1.95), 0.05, Transform3D(Basis.IDENTITY, _at(3.65, 0.355, 0)), 0.9, 0.0, 3, Vector3(0.0, 0.008, 0.0))
+	SoftParts.rounded_box(_worn, CLOTH[_look.accent], Vector3(0.855, 0.075, 1.33), 0.035, Transform3D(Basis.IDENTITY, _at(3.648, 0.425, -0.3)), 0.95, 0.0, 3, Vector3(0.004, 0.012, 0.004))
 	SoftParts.rounded_box(_worn, "wool", Vector3(0.862, 0.035, 0.17), 0.015, Transform3D(Basis.IDENTITY, _at(3.648, 0.462, 0.31)), 0.95, 0.0, 2)
 	SoftParts.rounded_box(_worn, "letters", Vector3(0.62, 0.11, 0.4), 0.05, Transform3D(Basis(Vector3.UP, 0.05 * _s), _at(3.69, 0.44, 0.73)), 0.95, 0.0, 3, Vector3(0.02, 0.022, 0.02))
 	_worn.wear = wear
 	_worn.tube("iron", 0.012, [_at(3.215, 0.31, -0.95), _at(3.215, 0.47, -0.9), _at(3.215, 0.47, -0.45), _at(3.215, 0.31, -0.4)], Transform3D.IDENTITY, false, 0.42, 0.45, 8)
 	# The step up to it.
-	_cube("gun", Vector2(2.82, ALCOVE), Vector2(0.0, 0.075), Vector2(-0.98, 0.98))
-	_cube("deck", Vector2(2.85, ALCOVE - 0.02), Vector2(0.075, 0.087), Vector2(-0.95, 0.95), 0.5)
+	_cube("gun", Vector2(2.86, 3.2), Vector2(0.0, 0.075), Vector2(-0.98, 0.98))
+	_cube("deck", Vector2(2.89, 3.18), Vector2(0.075, 0.087), Vector2(-0.95, 0.95), 0.5)
 	for i in 7:
-		_cube("iron", Vector2(2.9, ALCOVE - 0.08), Vector2(0.087, 0.092), Vector2(-0.86 + i * 0.27, -0.76 + i * 0.27), 0.42, 0.45)
+		_cube("iron", Vector2(2.93, 3.14), Vector2(0.087, 0.092), Vector2(-0.86 + i * 0.27, -0.76 + i * 0.27), 0.42, 0.45)
 
 
 func _locker() -> void:
@@ -519,24 +506,23 @@ func _rock(at: Vector3, size: float, tint: String) -> void:
 
 
 func _rug() -> void:
-	var tints := {"petrol": "wool_blue", "oxide": "rug", "sand": "wool", "vinyl": "vinyl", "navy": "pad_dark", "olive": "leaf_dark"}
-	var at := _at(2.17, 0.0, 0.0)
+	var at := _at(2.15, 0.0, 0.0)
 	var flat := Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), at)
-	var size := Vector2(1.25, 2.884)
+	var size := Vector2(1.7, 3.1)
 	var outer := WornKit.octagon(size, 0.2)
 	var inner_of := WornKit.octagon(size - Vector2.ONE * 0.16, 0.16)
 	_worn.prism("rug_dark", outer, 0.016, flat * ShipKit.at(0, 0, 0.012), inner_of, 0.95)
-	_worn.prism(tints[_look.accent], inner_of, 0.012, flat * ShipKit.at(0, 0, 0.01), PackedVector2Array(), 0.95)
+	_worn.prism(CLOTH[_look.accent], inner_of, 0.012, flat * ShipKit.at(0, 0, 0.01), PackedVector2Array(), 0.95)
 	_worn.prism("wool", WornKit.octagon(size - Vector2.ONE * 0.42, 0.11), 0.004, flat * ShipKit.at(0, 0, 0.018), WornKit.octagon(size - Vector2.ONE * 0.52, 0.08), 0.95)
 	for end: float in [-1.0, 1.0]:
-		for i in 16:
-			var x := -0.42 + i * 0.056
-			_worn.tube("wool", 0.005, [at + Vector3(x, 0.012, end * 1.44), at + Vector3(x + 0.008, 0.01, end * 1.52)], Transform3D.IDENTITY, false, 0.95, 0.0, 4)
+		for i in 22:
+			var x := -0.6 + i * 0.056
+			_worn.tube("wool", 0.005, [at + Vector3(x, 0.012, end * 1.548), at + Vector3(x + 0.008, 0.01, end * 1.63)], Transform3D.IDENTITY, false, 0.95, 0.0, 4)
 
 
 ## The empty wall: a calm frame with hooks, for what players will buy.
 func _decor_wall() -> void:
-	var on := _face(2.3, 0, HALF, _way(0, 0, -1))
+	var on := _face(2.25, 0, _half, _way(0, 0, -1))
 	_worn.plate("pad", Vector2(1.43, 1.265), on * ShipKit.at(0, 1.65, 0.05), 0.012, 0.95)
 	for side: float in [-1.0, 1.0]:
 		_worn.block("brass", Vector3(1.53, 0.065, 0.035), on * ShipKit.at(0, 1.65 + side * 0.65, 0.065), 0.42, 0.45)
@@ -547,18 +533,87 @@ func _decor_wall() -> void:
 			_worn.tube("brass", 0.008, [on * Vector3(x, h, 0.06), on * Vector3(x, h - 0.02, 0.095), on * Vector3(x, h + 0.015, 0.11)], Transform3D.IDENTITY, true, 0.4, 0.4, 6)
 
 
+## A coat on a row of hooks, on the gallery wall between the locker and the desk.
+func _coat() -> void:
+	var on := _face(0.0, 0, -2.0, _way(1, 0, 0))
+	_worn.block("gun", Vector3(0.6, 0.09, 0.022), on * ShipKit.at(0, 1.82, 0.03))
+	for x: float in [-0.22, 0.0, 0.22]:
+		_worn.tube("brass", 0.009, [on * Vector3(x, 1.81, 0.04), on * Vector3(x, 1.79, 0.09), on * Vector3(x, 1.83, 0.1)], Transform3D.IDENTITY, true, 0.4, 0.4, 6)
+	var tint: String = CLOTH[_look.accent]
+	SoftParts.rounded_box(_worn, tint, Vector3(0.44, 0.66, 0.07), 0.034, on * ShipKit.at(0.11, 1.43, 0.066), 0.95, 0.0, 3, Vector3(0.012, 0.01, 0.01))
+	for x: float in [-0.14, 0.36]:
+		SoftParts.rounded_box(_worn, tint, Vector3(0.11, 0.56, 0.06), 0.028, on * ShipKit.at(x, 1.42, 0.056, Vector3(0, 0, 0.09 * signf(x - 0.11))), 0.95, 0.0, 2)
+	_worn.tube(tint, 0.028, [on * Vector3(0.0, 1.73, 0.08), on * Vector3(0.11, 1.81, 0.08), on * Vector3(0.22, 1.73, 0.08)], Transform3D.IDENTITY, true, 0.95, 0.0, 8)
+
+
+## The corner to sit in, by the outer wall at the door end: a padded chair, a small round table
+## and a lamp on the wall.
+func _sitting() -> void:
+	var tint: String = CLOTH[_look.accent]
+	var toward := _way(-1.0, 0, -0.45)
+	var seat := Transform3D(Basis.looking_at(toward), _at(3.92, 0.0, 2.3))
+	_solid_box("Chair", Vector3(0.66, 1.02, 0.66), seat * ShipKit.at(0, 0.51, 0))
+	_worn.turned("gun", [Vector2(0.24, 0), Vector2(0.24, 0.03), Vector2(0.06, 0.07), Vector2(0.05, 0.24), Vector2(0.14, 0.28)], _stand(3.92, 0.0, 2.3), 0.5, 0.2, 16)
+	var wear := _worn.wear
+	_worn.wear = 0.3
+	SoftParts.rounded_box(_worn, "umber", Vector3(0.6, 0.08, 0.6), 0.035, seat * ShipKit.at(0, 0.31, 0), 0.6)
+	SoftParts.rounded_box(_worn, tint, Vector3(0.48, 0.13, 0.52), 0.06, seat * ShipKit.at(0, 0.41, -0.02), 0.95, 0.0, 3, Vector3(0.0, 0.015, 0.0))
+	SoftParts.rounded_box(_worn, tint, Vector3(0.54, 0.6, 0.14), 0.065, seat * ShipKit.at(0, 0.7, 0.22, Vector3(0.14, 0, 0)), 0.95, 0.0, 3, Vector3(0.0, 0.0, 0.016))
+	for side: float in [-1.0, 1.0]:
+		SoftParts.rounded_box(_worn, tint, Vector3(0.12, 0.1, 0.5), 0.048, seat * ShipKit.at(side * 0.26, 0.57, 0.0), 0.95, 0.0, 3)
+		SoftParts.rounded_box(_worn, "umber", Vector3(0.05, 0.24, 0.36), 0.022, seat * ShipKit.at(side * 0.27, 0.41, 0.03), 0.6)
+	SoftParts.rounded_box(_worn, "letters", Vector3(0.3, 0.24, 0.09), 0.043, seat * ShipKit.at(0.04, 0.6, 0.11, Vector3(0.22, 0, 0.12)), 0.95, 0.0, 3, Vector3(0.0, 0.0, 0.02))
+	_worn.wear = wear
+	# The table.
+	var at := _stand(3.62, 0.0, 1.66)
+	_solid("Table", Vector2(3.37, 3.87), Vector2(0, 0.72), Vector2(1.41, 1.91))
+	_worn.turned("gun", [Vector2(0.18, 0), Vector2(0.17, 0.025), Vector2(0.04, 0.06), Vector2(0.035, 0.54), Vector2(0.09, 0.56)], at, 0.5, 0.2, 18)
+	_worn.turned("umber", [Vector2(0.09, 0.555), Vector2(0.235, 0.562), Vector2(0.25, 0.576), Vector2(0.246, 0.596), Vector2(0.23, 0.6), Vector2(0, 0.6)], at, 0.4, 0.0, 28)
+	_worn.turned("brass", [Vector2(0.248, 0.566), Vector2(0.256, 0.573), Vector2(0.256, 0.588), Vector2(0.249, 0.594)], at, 0.4, 0.4, 28)
+	_cup(3.55, 0.6, 1.62, "sand" if _look.accent != "sand" else "petrol")
+	# The lamp over the chair.
+	_worn.bulkhead_lamp(_face(DEEP - 0.055, 1.82, 2.2, _way(-1, 0, 0)), "amber", true, 0.06)
+	_solid("Sconce", Vector2(DEEP - 0.2, DEEP), Vector2(1.7, 1.94), Vector2(2.08, 2.32))
+
+
+## What stands along the far wall, laid out for WAS and drawn GROW times as big.
+func _belongings() -> void:
+	var room_kit := _worn
+	_worn = WornKit.new(room.hash() % 1000 + 1)
+	_worn.handles = false
+	_worn.wear = 0.75
+	# Laid out in a room of the old length, whose far wall is this room's.
+	_shift = Vector2(0.0, WAS - _half)
+	_growing = true
+	call("_props_%s" % _look.number)
+	_growing = false
+	_shift = Vector2.ZERO
+	var mesh := _worn.build("Belongings")
+	mesh.transform = _grown()
+	add_child(mesh)
+	_worn = room_kit
+
+
+## From where the belongings are laid out to where they're drawn: bigger, about the floor at the
+## far wall.
+func _grown() -> Transform3D:
+	var from := Vector3(_m * (INNER + WAS_A), FLOOR, _zc - _s * _half)
+	var to := Vector3(_m * (INNER + NOW_A), FLOOR, _zc - _s * _half)
+	return Transform3D(Basis.from_scale(Vector3.ONE * GROW), to - from * GROW)
+
+
 # --- Who lives where -------------------------------------------------------------------------
 
 ## A shelf unit on the far wall: two posts and boards at `levels`, `out` off the wall.
 func _shelves(a: Vector2, levels: Array[float], out: float, tint: String) -> void:
-	var b := -HALF + 0.07
+	var b := -WAS + 0.07
 	for x: float in [a.x + 0.03, a.y - 0.03]:
 		_cube("gun", Vector2(x - 0.03, x + 0.03), Vector2(0.0, levels[-1] + 0.1), Vector2(b, b + 0.06))
 	for h in levels:
-		_cube(tint, Vector2(a.x, a.y), Vector2(h - 0.03, h), Vector2(b + 0.062, -HALF + out))
-		_cube("iron", Vector2(a.x, a.y), Vector2(h - 0.045, h - 0.031), Vector2(-HALF + out - 0.02, -HALF + out + 0.004), 0.42, 0.45)
+		_cube(tint, Vector2(a.x, a.y), Vector2(h - 0.03, h), Vector2(b + 0.062, -WAS + out))
+		_cube("iron", Vector2(a.x, a.y), Vector2(h - 0.045, h - 0.031), Vector2(-WAS + out - 0.02, -WAS + out + 0.004), 0.42, 0.45)
 		for x: float in [a.x + 0.03, a.y - 0.03]:
-			_worn.tube("iron", 0.012, [_at(x, h - 0.2, b + 0.06), _at(x, h - 0.04, -HALF + out - 0.05)], Transform3D.IDENTITY, false, 0.42, 0.45, 6)
+			_worn.tube("iron", 0.012, [_at(x, h - 0.2, b + 0.06), _at(x, h - 0.04, -WAS + out - 0.05)], Transform3D.IDENTITY, false, 0.42, 0.45, 6)
 
 
 func _pot(a: float, h: float, b: float, size: float, tint: String, stems := 5, reach := 1.0) -> void:
@@ -576,7 +631,7 @@ func _pot(a: float, h: float, b: float, size: float, tint: String, stems := 5, r
 
 ## Moss: plants, and lamps to grow them.
 func _props_1() -> void:
-	_solid("Plants", Vector2(1.5, 3.55), Vector2(0, 2.45), Vector2(-HALF, -2.27))
+	_solid("Plants", Vector2(1.5, 3.55), Vector2(0, 2.45), Vector2(-WAS, -2.27))
 	var levels: Array[float] = [0.5, 1.22, 1.92]
 	_shelves(Vector2(1.52, 3.53), levels, 0.44, "umber")
 	for h: float in [1.22, 1.92]:
@@ -595,13 +650,27 @@ func _props_1() -> void:
 			_leaf(trail[1].lerp(trail[2], k / 4.0), 0.035, 0.4)
 	_solid("BigPlant", Vector2(3.36, 4.02), Vector2(0, 1.35), Vector2(-2.25, -1.38))
 	_pot(3.72, 0.0, -1.8, 0.2, "oxide", 8, 0.95)
-	_solid("Pot", Vector2(1.45, 2.07), Vector2(0, 0.85), Vector2(2.0, 2.62))
-	_pot(1.75, 0.0, 2.3, 0.14, "sand", 6, 0.9)
+
+
+func _more_1() -> void:
+	# A pot hanging over the sitting corner, and a seedling on the table.
+	for x: float in [-0.09, 0.09]:
+		_worn.tube("iron", 0.005, [_at(3.3 + x, 2.55, 2.45), _at(3.3, HIGH - 0.01, 2.45)], Transform3D.IDENTITY, false, 0.4, 0.45, 5)
+	_pot(3.3, 2.4, 2.45, 0.1, "sand", 7, 0.7)
+	_solid("Hanging", Vector2(3.13, 3.5), Vector2(2.04, 2.85), Vector2(2.23, 2.67))
+	_solid("TablePot", Vector2(3.62, 3.86), Vector2(0.7, 0.92), Vector2(1.6, 1.84))
+	for i in 4:
+		var from := _at(3.3, 2.52, 2.45) + Vector3(cos(i * 1.7), 0, sin(i * 1.7)) * 0.11
+		var down := from + Vector3(0, -0.3 - 0.07 * (i % 3), 0)
+		_worn.tube("leaf_dark", 0.006, [from, down], Transform3D.IDENTITY, false, 0.8, 0.0, 5)
+		for k in 4:
+			_leaf(from.lerp(down, 0.3 + k * 0.23), 0.032, 0.5)
+	_pot(3.74, 0.6, 1.72, 0.05, "oxide", 5, 0.8)
 
 
 ## Burp: a bath big enough to live in, towels and a stool.
 func _props_2() -> void:
-	_solid("Tub", Vector2(1.55, 3.6), Vector2(0, 0.72), Vector2(-HALF, -1.65))
+	_solid("Tub", Vector2(1.55, 3.6), Vector2(0, 0.72), Vector2(-WAS, -1.65))
 	var mid := _at(2.575, 0.0, -2.175)
 	var flat := Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), mid)
 	var outer := _oval(Vector2(1.98, 1.02))
@@ -622,24 +691,27 @@ func _props_2() -> void:
 	SoftParts.rounded_box(_worn, "vinyl", Vector3(0.14, 0.05, 0.09), 0.022, flat * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(0.55, 0.1, 0.56)), 0.4)
 	_worn.tube("brass", 0.03, [_at(2.0, 0.64, -2.64), _at(2.0, 1.12, -2.64), _at(2.0, 1.2, -2.5), _at(2.0, 1.06, -2.38)], Transform3D.IDENTITY, true, 0.35, 0.45, 10)
 	for a: float in [1.85, 2.15]:
-		_worn.tube("brass", 0.025, [_at(a, 0.82, -HALF + 0.012), _at(a, 0.82, -2.66)], Transform3D.IDENTITY, false, 0.4, 0.4, 10)
+		_worn.tube("brass", 0.025, [_at(a, 0.82, -WAS + 0.012), _at(a, 0.82, -2.66)], Transform3D.IDENTITY, false, 0.4, 0.4, 10)
 		_worn.turned("oxide" if a < 2.0 else "petrol", [Vector2(0.012, 0), Vector2(0.05, 0.02), Vector2(0.045, 0.035), Vector2(0, 0.04)], _face(a, 0.82, -2.64, _way(0, 0, 1)), 0.4, 0.3, 8)
 	# Towels on a rail on the wall.
+	_solid("Towels", Vector2(1.58, 3.12), Vector2(1.22, 1.9), Vector2(-WAS, -2.63))
 	_worn.tube("brass", 0.018, [_at(1.6, 1.85, -2.665), _at(3.1, 1.85, -2.665)], Transform3D.IDENTITY, false, 0.35, 0.45, 8)
 	for a: float in [1.63, 3.07]:
-		_worn.duct([_at(a, 1.85, -HALF + 0.04), _at(a, 1.85, -2.665)], 0.015, "brass")
+		_worn.tube("brass", 0.014, [_at(a, 1.85, -WAS + 0.04), _at(a, 1.85, -2.665)], Transform3D.IDENTITY, false, 0.4, 0.4, 8)
 	var towels: Array[String] = ["wool_blue", "rug", "wool"]
 	for i in 3:
 		var a := 1.92 + i * 0.44
 		SoftParts.rounded_box(_worn, towels[i], Vector3(0.33, 0.6 - i * 0.05, 0.035), 0.016, Transform3D(Basis.IDENTITY, _at(a, 1.56 + i * 0.025, -2.657)), 0.95, 0.0, 2)
 		for k in 2:
 			_cube("letters", Vector2(a - 0.165, a + 0.165), Vector2(1.37 + i * 0.05 + k * 0.05, 1.39 + i * 0.05 + k * 0.05), Vector2(-2.641, -2.6345), 0.9)
-	_solid("Tap", Vector2(1.78, 2.22), Vector2(0.72, 1.25), Vector2(-HALF, -2.33))
+	_solid("Tap", Vector2(1.78, 2.22), Vector2(0.72, 1.25), Vector2(-WAS, -2.33))
 	_solid("Stool", Vector2(3.5, 4.0), Vector2(0, 0.66), Vector2(-1.75, -1.4))
 	_stool(3.75, -1.575)
 	_cup(3.75, 0.47, -1.575, "sand")
-	_pot(3.72, 0.0, 2.2, 0.1, "umber", 4, 0.7)
-	_solid("Pot", Vector2(3.55, 3.9), Vector2(0, 0.55), Vector2(2.03, 2.37))
+
+
+func _more_2() -> void:
+	SoftParts.rounded_box(_worn, "wool_blue", Vector3(0.16, 0.05, 0.24), 0.022, Transform3D(Basis(Vector3.UP, 0.3), _at(3.68, 0.626, 1.74)), 0.95)
 
 
 func _oval(size: Vector2) -> PackedVector2Array:
@@ -659,7 +731,7 @@ func _stool(a: float, b: float) -> void:
 
 ## Dot: rocks from everywhere, a punching bag and a dumbbell.
 func _props_3() -> void:
-	_solid("Rocks", Vector2(1.5, 3.5), Vector2(0, 2.45), Vector2(-HALF, -2.28))
+	_solid("Rocks", Vector2(1.5, 3.5), Vector2(0, 2.45), Vector2(-WAS, -2.28))
 	var levels: Array[float] = [0.35, 0.95, 1.55, 2.12]
 	_shelves(Vector2(1.52, 3.48), levels, 0.43, "umber")
 	var tints: Array[String] = ["oxide", "ash", "sand", "husk", "bone", "petrol", "pad_dark"]
@@ -669,34 +741,37 @@ func _props_3() -> void:
 			var size := _random.randf_range(0.17, 0.26) * (1.0 - row * 0.08)
 			_rock(_at(a + size * 0.6, levels[row] + size * 0.42, -2.48), size, tints[_random.randi() % tints.size()])
 			a += size * 1.5 + 0.07
+
+
+func _more_3() -> void:
 	# The bag, on its chain.
-	_solid("Bag", Vector2(2.14, 2.56), Vector2(0.68, 2.05), Vector2(-1.46, -1.04))
-	_solid("BagChain", Vector2(2.3, 2.4), Vector2(2.05, HIGH), Vector2(-1.3, -1.2))
-	_worn.turned("vinyl", [Vector2(0.001, 0.7), Vector2(0.13, 0.71), Vector2(0.19, 0.78), Vector2(0.2, 1.1), Vector2(0.2, 1.55), Vector2(0.185, 1.84), Vector2(0.11, 1.92), Vector2(0.001, 1.93)], _stand(2.35, 0.0, -1.25), 0.55, 0.0, 24, true)
+	_solid("Bag", Vector2(3.51, 3.93), Vector2(0.68, 2.05), Vector2(-2.01, -1.59))
+	_solid("BagChain", Vector2(3.67, 3.77), Vector2(2.05, HANG), Vector2(-1.85, -1.75))
+	_worn.turned("vinyl", [Vector2(0.001, 0.7), Vector2(0.13, 0.71), Vector2(0.19, 0.78), Vector2(0.2, 1.1), Vector2(0.2, 1.55), Vector2(0.185, 1.84), Vector2(0.11, 1.92), Vector2(0.001, 1.93)], _stand(3.72, 0.0, -1.8), 0.55, 0.0, 24, true)
 	for h: float in [0.84, 1.76]:
-		_worn.turned("gun", [Vector2(0.19, h), Vector2(0.208, h), Vector2(0.208, h + 0.035), Vector2(0.19, h + 0.035)], _stand(2.35, 0.0, -1.25), 0.5, 0.2, 24)
+		_worn.turned("gun", [Vector2(0.19, h), Vector2(0.208, h), Vector2(0.208, h + 0.035), Vector2(0.19, h + 0.035)], _stand(3.72, 0.0, -1.8), 0.5, 0.2, 24)
 	for x: float in [-0.12, 0.12]:
-		_worn.tube("iron", 0.008, [_at(2.35 + x, 1.86, -1.25), _at(2.35, 2.1, -1.25)], Transform3D.IDENTITY, false, 0.4, 0.45, 6)
-	for i in 17:
+		_worn.tube("iron", 0.008, [_at(3.72 + x, 1.86, -1.8), _at(3.72, 2.1, -1.8)], Transform3D.IDENTITY, false, 0.4, 0.45, 6)
+	for i in 14:
 		var h := 2.1 + i * 0.079
 		var across := Vector3.RIGHT if i % 2 else Vector3.BACK
-		var at := _at(2.35, h, -1.25)
+		var at := _at(3.72, h, -1.8)
 		_worn.tube("iron", 0.007, [at + Vector3.UP * 0.05, at + across * 0.022 + Vector3.UP * 0.025, at + across * 0.022 - Vector3.UP * 0.025,
 			at - Vector3.UP * 0.05, at - across * 0.022 - Vector3.UP * 0.025, at - across * 0.022 + Vector3.UP * 0.025, at + Vector3.UP * 0.05], Transform3D.IDENTITY, false, 0.4, 0.45, 5)
-	_worn.turned("gun", [Vector2(0.09, 0), Vector2(0.09, 0.02), Vector2(0.03, 0.05)], Transform3D(Basis(Vector3.RIGHT, PI / 2.0), _at(2.35, HIGH, -1.25)), 0.5, 0.2, 14)
-	# The dumbbell.
-	_solid("Dumbbell", Vector2(3.45, 3.95), Vector2(0, 0.34), Vector2(-2.3, -1.45))
-	_worn.tube("iron", 0.028, [_at(3.7, 0.16, -2.2), _at(3.7, 0.16, -1.55)], Transform3D.IDENTITY, false, 0.4, 0.45, 10)
-	for b: float in [-2.16, -1.59]:
-		_worn.turned("gun", [Vector2(0.13, -0.06), Vector2(0.16, -0.035), Vector2(0.16, 0.035), Vector2(0.13, 0.06), Vector2(0, 0.065)], _face(3.7, 0.16, b, _way(0, 0, 1)), 0.55, 0.2, 8)
-		_worn.turned("gun", [Vector2(0.13, -0.06), Vector2(0, -0.065)], _face(3.7, 0.16, b, _way(0, 0, 1)), 0.55, 0.2, 8)
-	_solid("Ball", Vector2(3.5, 3.95), Vector2(0, 0.45), Vector2(1.85, 2.3))
-	_worn.turned("sand", [Vector2(0.001, 0), Vector2(0.14, 0.05), Vector2(0.2, 0.2), Vector2(0.14, 0.36), Vector2(0.001, 0.41)], _stand(3.72, 0.0, 2.07), 0.7, 0.0, 18, true)
+	_worn.turned("gun", [Vector2(0.09, 0), Vector2(0.09, 0.02), Vector2(0.03, 0.05)], Transform3D(Basis(Vector3.RIGHT, PI / 2.0), _at(3.72, HANG, -1.8)), 0.5, 0.2, 14)
+	_solid("ChainMount", Vector2(3.6, 3.84), Vector2(HANG - 0.08, HANG + 0.1), Vector2(-1.92, -1.68))
+	# The dumbbell, under it.
+	_solid("Dumbbell", Vector2(3.47, 3.97), Vector2(0, 0.34), Vector2(-2.18, -1.42))
+	_worn.tube("iron", 0.028, [_at(3.72, 0.16, -2.13), _at(3.72, 0.16, -1.47)], Transform3D.IDENTITY, false, 0.4, 0.45, 10)
+	for b: float in [-2.08, -1.51]:
+		_worn.turned("gun", [Vector2(0.13, -0.06), Vector2(0.16, -0.035), Vector2(0.16, 0.035), Vector2(0.13, 0.06), Vector2(0, 0.065)], _face(3.72, 0.16, b, _way(0, 0, 1)), 0.55, 0.2, 8)
+		_worn.turned("gun", [Vector2(0.13, -0.06), Vector2(0, -0.065)], _face(3.72, 0.16, b, _way(0, 0, 1)), 0.55, 0.2, 8)
+	_rock(_at(3.73, 0.66, 1.73), 0.11, "bone")
 
 
 ## Fern: an aquarium as long as the wall, and what keeps it alive.
 func _props_4() -> void:
-	_solid("Tank", Vector2(1.5, 3.45), Vector2(0, 2.2), Vector2(-HALF, -2.2))
+	_solid("Tank", Vector2(1.5, 3.45), Vector2(0, 2.2), Vector2(-WAS, -2.2))
 	_cube("gun", Vector2(1.52, 3.43), Vector2(0.0, 0.74), Vector2(-2.68, -2.22))
 	var front := _face(2.475, 0, -2.22, _way(0, 0, 1))
 	for x: float in [-0.47, 0.47]:
@@ -745,14 +820,17 @@ func _props_4() -> void:
 	for i in 4:
 		var high := 0.09 + 0.02 * (i % 2)
 		_worn.turned(["sand", "vinyl", "husk", "petrol"][i], [Vector2(0.05, 0), Vector2(0.05, high), Vector2(0.03, high + 0.015), Vector2(0, high + 0.015)], _stand(1.7 + i * 0.16, 2.0, -2.42), 0.5, 0.0, 12)
-	_solid("Shell", Vector2(3.5, 3.95), Vector2(0, 0.55), Vector2(1.85, 2.3))
-	_stool(3.72, 2.07)
+
+
+func _more_4() -> void:
+	_rock(_at(3.73, 0.64, 1.73), 0.09, "vinyl")
+	_rock(_at(3.66, 0.625, 1.8), 0.055, "cream")
 
 
 ## Ink: a record player with a big horn, records, and curtains round the bunk.
 func _props_5() -> void:
-	_solid("Player", Vector2(1.55, 3.0), Vector2(0, 0.95), Vector2(-HALF, -2.12))
-	_solid("Horn", Vector2(2.0, 3.1), Vector2(0.95, 2.05), Vector2(-HALF, -2.0))
+	_solid("Player", Vector2(1.55, 3.0), Vector2(0, 0.95), Vector2(-WAS, -2.12))
+	_solid("Horn", Vector2(2.0, 3.1), Vector2(0.95, 2.05), Vector2(-WAS, -2.0))
 	SoftParts.rounded_box(_worn, "umber", Vector3(1.38, 0.72, 0.52), 0.05, Transform3D(Basis.IDENTITY, _at(2.27, 0.46, -2.415)), 0.4)
 	for a: float in [1.72, 2.82]:
 		_worn.turned("gun", [Vector2(0.045, 0), Vector2(0.03, 0.11)], _stand(a, 0.0, -2.42), 0.5, 0.2, 10)
@@ -772,6 +850,7 @@ func _props_5() -> void:
 	var mouth := _face(2.56, 1.36, -2.5, _way(-0.35, 0.45, 0.45), _way(0, 0.7, -0.7))
 	_worn.turned("brass", [Vector2(0.036, -0.02), Vector2(0.06, 0.12), Vector2(0.11, 0.22), Vector2(0.21, 0.3), Vector2(0.33, 0.35), Vector2(0.3, 0.335), Vector2(0.19, 0.28), Vector2(0.09, 0.2), Vector2(0.03, 0.04), Vector2(0, 0.04)], mouth, 0.3, 0.45, 26)
 	# Records on a shelf over it, and round things on the wall.
+	_solid("RecordShelf", Vector2(1.55, 3.05), Vector2(2.07, 2.42), Vector2(-WAS, -2.635))
 	_cube("gun", Vector2(1.55, 3.05), Vector2(2.07, 2.1), Vector2(-2.69, -2.64))
 	var x := 1.6
 	var tints: Array[String] = ["navy", "cream", "oxide", "petrol", "sand", "ink", "olive", "vinyl"]
@@ -780,7 +859,7 @@ func _props_5() -> void:
 		_cube(tints[_random.randi() % tints.size()], Vector2(x, x + wide - 0.003), Vector2(2.101, 2.41), Vector2(-2.69, -2.642), 0.8)
 		x += wide + (0.09 if _random.randf() < 0.06 else 0.0)
 	for spot: Vector3 in [Vector3(1.62, 1.55, 0.19), Vector3(3.2, 2.4, 0.14), Vector3(3.14, 1.45, 0.17)]:
-		var on := _face(spot.x, spot.y, -HALF + 0.055, _way(0, 0, 1))
+		var on := _face(spot.x, spot.y, -WAS + 0.055, _way(0, 0, 1))
 		_worn.turned("gun", [Vector2(spot.z, 0), Vector2(spot.z, 0.03), Vector2(spot.z * 0.8, 0.045), Vector2(spot.z * 0.74, 0.03), Vector2(0, 0.03)], on, 0.45, 0.25, 24)
 		for r: float in [0.55, 0.35]:
 			_worn.turned("brass", [Vector2(spot.z * r, 0.03), Vector2(spot.z * r + 0.012, 0.038), Vector2(spot.z * r + 0.022, 0.03)], on, 0.35, 0.4, 24)
@@ -793,6 +872,9 @@ func _props_5() -> void:
 	while b < -1.85:
 		_cube(tints[_random.randi() % tints.size()], Vector2(3.53, 3.87), Vector2(0.05, _random.randf_range(0.4, 0.5)), Vector2(b, b + 0.022), 0.8)
 		b += 0.042
+
+
+func _more_5() -> void:
 	# Curtains tied back beside the window.
 	for end: float in [-1.0, 1.0]:
 		for i in 6:
@@ -800,13 +882,13 @@ func _props_5() -> void:
 			_worn.tube("pad_dark" if i % 2 else "navy", 0.028, [_at(DEEP - 0.07, 2.18, at), _at(DEEP - 0.075 - 0.012 * (i % 2), 1.45, at), _at(DEEP - 0.07, 1.1, end * (0.96 - i * 0.012)), _at(DEEP - 0.075, 0.55, end * (0.97 - i * 0.018))], Transform3D.IDENTITY, true, 0.95, 0.0, 8)
 		_cube("brass", Vector2(DEEP - 0.115, DEEP - 0.03), Vector2(1.08, 1.12), Vector2(minf(end * 0.865, end * 0.995), maxf(end * 0.865, end * 0.995)), 0.4, 0.4)
 	_worn.tube("brass", 0.012, [_at(DEEP - 0.07, 2.19, -1.0), _at(DEEP - 0.07, 2.19, 1.0)], Transform3D.IDENTITY, false, 0.4, 0.4, 8)
-	_solid("Cushion", Vector2(3.5, 3.95), Vector2(0, 0.55), Vector2(1.85, 2.3))
-	_stool(3.72, 2.07)
+	for i in 3:
+		_cube(["navy", "cream", "oxide"][i], Vector2(3.63, 3.84), Vector2(0.6 + i * 0.012, 0.612 + i * 0.012), Vector2(1.66 + i * 0.012, 1.88 + i * 0.012), 0.8)
 
 
 ## Tick: a wall of six-sided cells, with something glowing in most.
 func _props_6() -> void:
-	_solid("Comb", Vector2(1.44, 3.62), Vector2(0, 2.5), Vector2(-HALF, -2.3))
+	_solid("Comb", Vector2(1.44, 3.62), Vector2(0, 2.5), Vector2(-WAS, -2.3))
 	const R := 0.2
 	var hex := PackedVector2Array()
 	var hole := PackedVector2Array()
@@ -814,7 +896,7 @@ func _props_6() -> void:
 		var way := Vector2.from_angle(PI / 2.0 + i * PI / 3.0)
 		hex.append(way * R)
 		hole.append(way * (R - 0.028))
-	var on := _face(2.52, 0, -HALF + 0.06, _way(0, 0, 1))
+	var on := _face(2.52, 0, -WAS + 0.06, _way(0, 0, 1))
 	var step := R * sqrt(3.0) + 0.006
 	for row in 7:
 		var h := 0.28 + row * R * 1.53
@@ -838,8 +920,10 @@ func _props_6() -> void:
 		var r := spot.z
 		_worn.turned("sand", [Vector2(r * 0.6, 0), Vector2(r, r * 0.9), Vector2(r * 0.85, r * 2.0), Vector2(r * 0.45, r * 2.3), Vector2(r * 0.55, r * 2.55)], _stand(spot.x, 0.0, spot.y), 0.25, 0.2, 18, true)
 		_worn.turned("brass", [Vector2(r * 0.56, r * 2.55), Vector2(r * 0.56, r * 2.75), Vector2(0, r * 2.8)], _stand(spot.x, 0.0, spot.y), 0.3, 0.45, 18)
-	_solid("Seat", Vector2(3.5, 3.95), Vector2(0, 0.55), Vector2(1.85, 2.3))
-	_stool(3.72, 2.07)
+
+
+func _more_6() -> void:
+	_worn.turned("brass", [Vector2(0.06, 0), Vector2(0.075, 0.1), Vector2(0.04, 0.13), Vector2(0, 0.13)], _stand(3.72, 0.6, 1.74), 0.3, 0.4, 14)
 	# A lamp like a ball by the bunk, on a stalk from the nook.
 	_worn.tube("iron", 0.012, [_at(DEEP - 0.02, 1.35, 1.55), _at(DEEP - 0.06, 1.55, 1.55)], Transform3D.IDENTITY, false, 0.4, 0.45, 8)
 	_worn._add(WornKit.LAMP, WornKit._lathe([Vector2(0.001, 0), Vector2(0.04, 0.012), Vector2(0.054, 0.056), Vector2(0.04, 0.1), Vector2(0.001, 0.112)], 16, true), _stand(DEEP - 0.06, 1.55, 1.55), "screen", 0.0, 0.0, 0.1)

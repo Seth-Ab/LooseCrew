@@ -231,11 +231,21 @@ func _end_walls(kit: WornKit) -> void:
 	var z1 := maxf(_outer_z, _open_z)
 	for side: String in ["port", "starboard"]:
 		var x := _port if side == "port" else _starboard
-		var wall := flat_wall(side, x, z0, z1, 0.06, _top)
-		V2Panels.calm(kit, wall, "steel")
-		# Solid gun-gray baseboard closing the floor-wall seam cleanly along the entire end wall.
+		var doors := door_spans(side)
 		var in_x := 1.0 if side == "port" else -1.0
-		kit.block("gun", Vector3(0.036, 0.072, z1 - z0 - 0.12), ShipKit.at(x + in_x * 0.018, 0.024, (z0 + z1) / 2.0))
+		for free in between(z0, z1, doors.duplicate()):
+			var wall := flat_wall(side, x, free.x, free.y, 0.06, _top)
+			if doors.is_empty():
+				V2Panels.calm(kit, wall, "steel")
+			else:  # Narrow strips beside the store's door.
+				backing(kit, flat_wall(side, x, free.x, free.y, 0.0, _top))
+				flat_plates(kit, wall, ["putty"], 0.6, false)
+		# Over a doorway, up to the ceiling.
+		for door in doors:
+			flat_plates(kit, flat_wall(side, x, door.x, door.y, _top - SLOPE, _top), ["gun"], 0.8)
+		# Solid gun-gray baseboard closing the floor-wall seam cleanly along the end wall.
+		for free in between(z0 + 0.06, z1 - 0.06, doors.duplicate()):
+			kit.block("gun", Vector3(0.036, 0.072, free.y - free.x), ShipKit.at(x + in_x * 0.018, 0.024, (free.x + free.y) / 2.0))
 		# Corner trim posts stop cleanly below the overhead pipe manifold box on the outer corner.
 		var post_x := x + in_x * 0.03
 		kit.block("gun", Vector3(0.06, _top - 0.28, 0.06), ShipKit.at(post_x, (_top - 0.28) / 2.0, _outer_z + (-0.03 if _aft else 0.03)))
@@ -461,8 +471,8 @@ func _overhead_pipes(kit: WornKit) -> void:
 	# Flanged manifold boxes on both end walls where the overhead pipes enter (proud of corner posts).
 	for sx: float in [-1.0, 1.0]:
 		var ex := _port if sx < 0.0 else _starboard
-		var box_z := _outer_z + out_dir * 0.14
-		kit.block("gun", Vector3(0.095, 0.28, 0.26), ShipKit.at(ex - sx * 0.0475, _top - 0.14, box_z))
+		var box_z := _outer_z + out_dir * 0.125
+		kit.block("gun", Vector3(0.095, 0.28, 0.21), ShipKit.at(ex - sx * 0.0475, _top - 0.14, box_z))
 
 
 ## Hold doorway in aft is 2.5 m tall, so its door sign sits on the inner upper slope.
@@ -482,23 +492,27 @@ func _terminal(kit: WornKit) -> void:
 	var place := Transform3D(Basis(Vector3.UP, turn), Vector3(block.position.x, 0.0, _outer_z))
 	V2Fittings.terminal(kit, place)
 	kit.bulkhead_lamp(place * ShipKit.at(0.16, 1.68, 0.018), "amber", true, 0.035)
-	kit.sticker(Vector2(0.24, 0.08), place * ShipKit.at(-0.16, 1.68, 0.020), "paper", "ENGINE LOG" if _aft else "AIRLOCK LOG")
+	kit.sticker(Vector2(0.24, 0.08), place * ShipKit.at(-0.16, 1.68, 0.020), "paper", "log, engine" if _aft else "log, lock")
 
 
-## Steel-framed direction boards on both end walls so crew rounding the loop see where each way leads.
+## Steel-framed direction boards so crew rounding the loop see where each way leads: on both end
+## walls of the fore passage, and on the hold's wall in the aft one, whose ends have doors.
 func _direction_boards(kit: WornKit) -> void:
 	for side: String in ["port", "starboard"]:
 		var x := _port if side == "port" else _starboard
 		var wall := flat_wall(side, x, minf(_outer_z, _open_z), maxf(_outer_z, _open_z), 0.0, _top)
 		var at := wall.at(wall.length * 0.5, 1.66, V2Panels.DEPTH + 0.005)
+		if _aft:
+			var at_x := -3.12 if side == "port" else 3.12
+			at = flat_wall("fore", _fore, at_x - 0.5, at_x + 0.5, 0.0, _top).at(0.5, 1.66, V2Panels.DEPTH + 0.012)
 		kit.plate("gun", Vector2(1.06, 0.72), at, 0.022)
 		kit.plate("umber", Vector2(0.98, 0.64), at * ShipKit.at(0, 0, 0.022), 0.008)
 		kit.bolts(at * ShipKit.at(0, 0, 0.030), Vector2(0.98, 0.64), 0.035, 0.01)
-		var header := "AFT LOOP" if _aft else "FORE LOOP"
+		var header := "AFT" if _aft else "FORE"
 		kit.name_plate(header, at * ShipKit.at(0, 0.22, 0.032), 0.86, "oxide" if _aft else "navy")
 		var rows: Array[String]
 		if _aft:
-			rows = ["ENGINE ROOM ->" if side == "port" else "<- ENGINE ROOM", "HOLD ->" if side == "port" else "<- HOLD"]
+			rows = ["HOLD ->" if side == "port" else "<- HOLD", "ENGINE ROOM ->" if side == "port" else "<- ENGINE ROOM"]
 		else:
 			rows = ["SUIT ROOM ->" if side == "port" else "<- SUIT ROOM", "WORKSHOP ->" if side == "port" else "<- WORKSHOP"]
 		for k in rows.size():
@@ -519,8 +533,8 @@ func _fore_loop_board(kit: WornKit) -> void:
 	kit.plate("sand", Vector2(0.24, 0.16), at * ShipKit.at(-0.14, 0.0, 0.030), 0.004)
 	kit.plate("petrol", Vector2(0.28, 0.16), at * ShipKit.at(0.16, 0.0, 0.030), 0.004)
 	kit.lamp("screen", Vector3(0.026, 0.026, 0.008), at * ShipKit.at(-0.37, 0.0, 0.034), 0.22)
-	kit.name_plate("MAIN DECK MAP", at * ShipKit.at(0, 0.44, 0.0), 0.84, "navy")
-	kit.sticker(Vector2(0.36, 0.07), at * ShipKit.at(0, -0.22, 0.031), "paper", "YOU ARE AT FORE")
+	kit.name_plate("MAIN DECK", at * ShipKit.at(0, 0.44, 0.0), 0.84, "navy")
+	kit.sticker(Vector2(0.36, 0.07), at * ShipKit.at(0, -0.22, 0.031), "paper", "here")
 
 
 ## Aft passage: thick flanged pipes emerging through the engine bulkhead, with gauges and shutoff valve.
@@ -560,5 +574,5 @@ func _engine_wall_pipes(kit: WornKit) -> void:
 	for k in 2:
 		kit.block("warning", Vector3(0.18, 0.014, 0.014), valve * ShipKit.at(0, 0, 0, Vector3(0, 0, k * PI / 2.0)))
 	kit.turned("brass", [Vector2(0.024, -0.04), Vector2(0.024, 0.016), Vector2(0.0, 0.016)], valve, 0.4, 0.45, 10)
-	kit.name_plate("ENGINE FEED", panel.at(0.47, 2.38, 0.040), 0.58, "oxide")
+	kit.name_plate("FEED 2", panel.at(0.47, 2.38, 0.040), 0.58, "oxide")
 	kit.hazard(Vector2(0.84, 0.055), panel.at(0.47, 0.36, 0.040))

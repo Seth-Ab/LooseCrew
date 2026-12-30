@@ -86,8 +86,8 @@ const DECAL_SHADER := preload("res://scripts/ship/worn_decal.gdshader")
 const LAMP_SHADER := preload("res://scripts/ship/worn_lamp.gdshader")
 const NOISE := preload("res://assets/worn/worn_paint.png")
 const DENTS := preload("res://assets/worn/worn_dents.png")
-const STENCIL_FONT := preload("res://assets/fonts/saira_stencil_one/SairaStencilOne-Regular.ttf")
-const LABEL_FONT := preload("res://assets/fonts/barlow_condensed/BarlowCondensed-SemiBold.ttf")
+const STENCIL_FONT := Haul.SIGN
+const LABEL_FONT := Haul.SIGN
 
 ## Nothing on a plate reaches further off its wall than this.
 const PLATE_REACH := 0.12
@@ -867,9 +867,9 @@ func bulkhead_lamp(place: Transform3D, tint := "amber", lit := true, radius := 0
 # --- Lettering, stripes and stickers ------------------------------------------------------------------
 
 ## Letters sprayed on through a stencil, centered, their capitals `height` high. They wear off
-## with the wall.
-func stencil(text: String, place: Transform3D, height := 0.2, tint := "letters") -> void:
-	_letters(text, STENCIL_FONT, height, INF, place * ShipKit.at(0, 0, LIFT), tint)
+## with the wall. In the `yard`'s script it's a mark, like a maker's on a crate.
+func stencil(text: String, place: Transform3D, height := 0.2, tint := "letters", yard := false) -> void:
+	_letters(text, Haul.YARD if yard else STENCIL_FONT, height, INF, place * ShipKit.at(0, 0, LIFT), tint)
 
 
 ## Black and ochre stripes, for edges to fall over and things to stay out of. It's duller
@@ -878,14 +878,15 @@ func hazard(size: Vector2, place: Transform3D) -> void:
 	_add(DECAL, _flat(size), place * ShipKit.at(0, 0, LIFT), "hazard", 0.55, 0.0, 1.0, PATTERN_HAZARD)
 
 
-## A label, never quite straight. Its text shrinks to fit.
+## A label, never quite straight. Its text shrinks to fit. The crew writes on theirs by hand,
+## and a "warning" is printed.
 func sticker(size: Vector2, place: Transform3D, tint := "paper", text := "") -> void:
 	var worn_by := wear
 	wear *= 0.45
 	var on := place * ShipKit.at(0, 0, LIFT, Vector3(0, 0, _random.randf_range(-0.03, 0.03)))
 	_add(DECAL, _flat(size), on, tint, 0.6)
 	if text:
-		_letters(text, LABEL_FONT, size.y * 0.5, size.x * 0.86, on * ShipKit.at(0, 0, LIFT), "ink")
+		_letters(text, LABEL_FONT if tint == "warning" else Haul.HAND, size.y * 0.55, size.x * 0.86, on * ShipKit.at(0, 0, LIFT), "ink")
 	wear = worn_by
 
 
@@ -898,7 +899,9 @@ const SIGN_RIM := 0.01
 const SIGN_EDGE := 0.026  # How wide the rim is.
 ## How high a door sign's capitals are, and how bright, beside the brightest lamp: enough to
 ## read across a room, not so much that they glare.
-const SIGN_LETTERS := 0.125
+const SIGN_LETTERS := 0.1
+## The same in the yard's script over it, smaller and dimmer.
+const SIGN_YARD := 0.052
 const SIGN_GLOW := 0.22
 ## A name plate is this high, and a floor plate this deep.
 const NAME_PLATE_HIGH := 0.2
@@ -938,8 +941,10 @@ func door_sign(text: String, place: Transform3D, width := 1.2, high := SIGN_HIGH
 	var strip := _flat(Vector2(width - 2.0 * SIGN_EDGE - 0.12, 0.009))
 	strip.uv2s.fill(Vector2(NO_CREASE, -1.0))
 	_add(DECAL, strip, place * ShipKit.at(0, -face * 0.36, front + 0.004 + LIFT), "door", 0.6)
-	_letters(text.to_upper(), LABEL_FONT, minf(SIGN_LETTERS, face * 0.55), width - 2.0 * SIGN_EDGE - 0.08,
-		place * ShipKit.at(0, face * 0.07, front + 0.004 + LIFT), "amber", LAMP, SIGN_GLOW)
+	_letters(text.to_upper(), LABEL_FONT, minf(SIGN_LETTERS, face * 0.44), width - 2.0 * SIGN_EDGE - 0.08,
+		place * ShipKit.at(0, face * -0.1, front + 0.004 + LIFT), "amber", LAMP, SIGN_GLOW)
+	_letters(text, Haul.YARD, minf(SIGN_YARD, face * 0.25), width - 2.0 * SIGN_EDGE - 0.1,
+		place * ShipKit.at(0, face * 0.29, front + 0.004 + LIFT), "amber", LAMP, SIGN_GLOW * 0.6)
 	wear = worn_by
 	rust = rusty_by
 
@@ -987,7 +992,8 @@ func name_plate(text: String, place: Transform3D, width := 0.9, tint := "navy") 
 		_add(DECAL, vert, place * ShipKit.at(side * (line.x - 0.005) / 2.0, 0, face + LIFT), "letters", 0.4)
 	for side: float in [-1.0, 1.0]:
 		bolt(place * ShipKit.at(side * screw, 0, face, Vector3(0, 0, _random.randf() * PI)), 0.009, 0.004)
-	_letters(text.to_upper(), LABEL_FONT, high * 0.56, width - 0.17, place * ShipKit.at(0, 0, face + LIFT), "letters")
+	_letters(text.to_upper(), LABEL_FONT, high * 0.38, width - 0.17, place * ShipKit.at(0, -0.026, face + LIFT), "letters")
+	_letters(text, Haul.YARD, high * 0.19, width - 0.17, place * ShipKit.at(0, 0.042, face + LIFT), "letters")
 	wear = worn_by
 	rust = rusty_by
 
@@ -1008,7 +1014,8 @@ func floor_plate(text: String, place: Transform3D, width := 1.4) -> void:
 			bolt(place * ShipKit.at(x * (width / 2.0 - 0.07), y * (size.y / 2.0 - BORDER / 2.0), THICK, Vector3(0, 0, _random.randf() * PI)), 0.009, 0.002)
 	var worn_by := wear
 	wear = minf(wear, 0.5)
-	_letters(text.to_upper(), STENCIL_FONT, minf(0.16, size.y * 0.5), width - 0.16, place * ShipKit.at(0, 0, THICK - 0.002 + LIFT), "letters")
+	_letters(text.to_upper(), STENCIL_FONT, minf(0.13, size.y * 0.4), width - 0.16, place * ShipKit.at(0, -0.035, THICK - 0.002 + LIFT), "letters")
+	_letters(text, Haul.YARD, 0.045, width - 0.16, place * ShipKit.at(0, 0.09, THICK - 0.002 + LIFT), "letters")
 	wear = worn_by
 
 

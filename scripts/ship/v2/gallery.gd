@@ -7,21 +7,21 @@ extends WornRoom
 ## What the bays and the slopes over them are, by the middle of each along the ship. Each side has
 ## its own, and its color.
 const BAYS := {
-	"port": {-6.2: "vent", -4.4: "locker", -3.0: "blank", 2.4: "patched", 4.7: "padded", 7.1: "service", 8.5: "blank"},
-	"starboard": {-6.2: "blank", -4.4: "cables", -3.0: "blank", 2.4: "padded", 4.7: "pipes", 7.1: "patched", 8.5: "blank"},
+	"port": {-6.2: "vent", -4.4: "locker", -3.0: "blank", 2.8: "patched", 4.7: "padded", 7.1: "service", 9.4: "vent"},
+	"starboard": {-6.2: "blank", -4.4: "cables", -3.0: "blank", 2.8: "padded", 4.7: "pipes", 7.1: "patched", 9.4: "locker"},
 }
 const SLOPES: Array[String] = ["plain", "ribbed", "vent", "plain", "ribbed", "plain", "vent", "ribbed"]
 const CEILING_TINTS: Array[String] = ["ash", "ash", "putty"]
 ## Both ends are plain plates, for the names on them.
 const NAMED := 1.05
 ## Lamps in the ceiling, inboard of the rail, and those that burn. Each of these has a light.
-const LAMPS: Array[float] = [-2.1, 2.41, 7.05]
+const LAMPS: Array[float] = [-2.1, 0.92, 7.05]
 const LIT: Array[float] = [-2.1, 7.05]
 const LAMP_X := 4.2
 ## How much of the starboard slope is panels.
 const PIPED := 0.62
 ## The small lamps beside the cabins' doors, in the gaps to the frames.
-const DOOR_LAMPS: Array[float] = [-1.08, -0.62, 8.5]
+const DOOR_LAMPS: Array[float] = [-0.65, 0.01]
 const DOOR_LAMP_Y := 1.95
 
 
@@ -51,7 +51,15 @@ func _dress() -> void:
 			framed.append(Vector2(z - BANDS[0].x / 2.0, z + BANDS[0].x / 2.0))
 		for free in between(cuts[i], cuts[i + 1], door_spans(side) + framed):
 			var middle := (free.x + free.y) / 2.0
-			V2Panels.bay(kit, flat_wall(side, wall, free.x, free.y, low, top - cut), V2Hold.nearest(BAYS[side], middle), V2Hold.PAINTS[side])
+			var bay := flat_wall(side, wall, free.x, free.y, low, top - cut)
+			if bay.length < 0.65:  # A sliver between a frame and a doorway.
+				flat_plates(kit, bay, ["ash"])
+			else:
+				V2Panels.bay(kit, bay, V2Hold.nearest(BAYS[side], middle), V2Hold.PAINTS[side])
+		for span: Vector2 in framed:  # Nothing shows past a frame's edges.
+			var behind := Vector2(maxf(span.x, cuts[i]), minf(span.y, cuts[i + 1]))
+			if behind.y > behind.x:
+				backing(kit, flat_wall(side, wall, behind.x, behind.y, low, top - cut))
 		var sheets := between(maxf(cuts[i], slope.from), cuts[i + 1], framed.duplicate())
 		for j in sheets.size():
 			_slope_bay(kit, slope_face(slope, sheets[j].x, sheets[j].y), SLOPES[(i * 4 + j) % SLOPES.size()], side == "starboard")

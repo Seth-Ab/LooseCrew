@@ -304,7 +304,7 @@ diff <(heard "$H" | from_first late | sed '/^user nobody/{x;s/^/n/;/^n\{4\}$/{x;
 screens() { sed -n 's/^\[main\] terminal user [0-9]* page [a-z]*: //p' "$1" | uniq; }
 for name in host2 client2 late2; do
 	screens "$LOG_DIR/$name.log" >"$LOG_DIR/$name.screens"
-	awk '!alarm && /^Contracts .* 3 of 4 .* A voice on the beacon/ { before = $0 }
+	awk '!alarm && /^Contracts .* 3 of 4 .* Beacon 12, no reply/ { before = $0 }
 		/^ALARM .* Oxygen recycler failed .* Engine room: cartridge spent/ { alarm = 1 }
 		alarm && /^Contracts/ { after = $0; exit }
 		END { exit !(alarm && before != "" && before == after) }' "$LOG_DIR/$name.screens" \
@@ -391,7 +391,7 @@ done
 L="$LOG_DIR/clip3.log"
 diff <(where "$H" | from_line "Docket2 for goats secured in DocketClip") <(where "$L") || fail "the late joiner's dockets aren't the host's (<)"
 diff <(takes "$H" | from_line "taken goats") <(takes "$L") || fail "the late joiner's taken contracts aren't the host's (<)"
-grep -q "^\[bot\] sees Docket4 .*secured in DocketClip, A voice on the beacon" "$L" || fail "the late joiner's docket doesn't say what it's for"
+grep -q "^\[bot\] sees Docket4 .*secured in DocketClip, Beacon 12, no reply" "$L" || fail "the late joiner's docket doesn't say what it's for"
 
 echo "PASS: contracts match on every peer:"
 echo "      stepped through the offers, twice at once and round both ends; took goats, gave it up, took inspector; refused one not on offer, a second one and a client's own"

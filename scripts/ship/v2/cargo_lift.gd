@@ -357,7 +357,7 @@ func _process(delta: float) -> void:
 			beacon.rotate_y(delta * 5.0)
 	# The bay is only drawn, and only lit, when it can be seen.
 	var camera := get_viewport().get_camera_3d()
-	_bay.visible = mode != Mode.TOP or camera != null and camera.global_position.y < BELOW_Y
+	_bay.visible = mode != Mode.TOP or camera != null and LoadingBay.holds(camera.global_position)
 
 
 # --- Building ------------------------------------------------------------------------
@@ -400,7 +400,7 @@ func _build_platform() -> void:
 			var corner := Vector2(x, z) * (Vector2(w, d) / 2.0 - Vector2(0.17, 0.17))
 			kit.plate("gun", Vector2(0.24, 0.24), ShipKit.at(corner.x, 0.004, corner.y, Vector3(-PI / 2.0, 0, 0)), 0.008)
 			kit.bolts(ShipKit.at(corner.x, 0.012, corner.y, Vector3(-PI / 2.0, 0, 0)), Vector2(0.24, 0.24), 0.05, 0.014)
-	kit.stencil("CARGO LIFT", ShipKit.at(0, 0.001, 0, Vector3(-PI / 2.0, PI, 0)), 0.26)
+	kit.stencil("LIFT", ShipKit.at(0, 0.001, 0, Vector3(-PI / 2.0, PI, 0)), 0.26)
 	_look.add_child(kit.build("Deck"))
 
 

@@ -408,6 +408,13 @@ What to look at, then and next time:
 - **Paint:** are the prices right, does everyone find "Hold E to paint the ship", and does it matter that it only shows from outside, which is only in the menu for now?
 - **Starting the game** takes about 11 s to the menu on the Windows PC, and took 4.5 s with the first ship. Is that a bother?
 
+**Walk on 2026-12-30, one player alone, after 4J:** nobody flew a job, so the list above is still open for playtest 3 with two or more. Everything looks fine for now, but for:
+
+- **Lettering and wording** looked machine-made. The ship has its own typeface now, with the shipyard's script beside it, signs are plain nouns, the crew's notes are short and by hand, and contracts read like freight listings ([the lettering](./SHIP_V2.md#the-lettering)).
+- **The hull** had far fewer details than the pictures. It gets a second pass.
+- **The cabins** still felt small. They're longer and deeper now, without the frame that cut them in two, and the cable store and the crew breakers went down a deck to make room.
+- **For later: outside.** The cargo lift and the airlock should take players outside the ship. Nobody can see the hull in the game until then, only in the menu. It belongs with #13 and #184.
+
 **Stage 5: Make the small rooms matter**
 
 - [ ] 5A: Decide how a fault works, for two players as well as three.
@@ -444,7 +451,7 @@ What to look at, then and next time:
 | #47 (guns and dish) | Waits for 4G and 4I. |
 | #44, #45, #183 (gravity wear, torn panels) | Wait for stage 5, and become the next faults to use terminals, stores and breakers. |
 | #128 to #137 (launch games, terminal, flying) | M4, after the switch. |
-| #13, #184 (outside, places to visit) | Still to decide. |
+| #13, #184 (outside, places to visit) | Players go outside by the cargo lift and the airlock (wanted by the owner, 2026-12-30), later. How is still to decide. |
 | #49 (new upgrades) | Decide after playtest 3. |
 
 **Still open:**

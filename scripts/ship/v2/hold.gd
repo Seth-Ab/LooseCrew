@@ -11,7 +11,7 @@ extends WornRoom
 ## their frames stand in line with these. Their railings are V2Room's.
 
 ## The frames' places along the ship: clear of the cabins' doors, the side doors and the switch.
-const FRAMES: Array[float] = [-5.6, -3.3, -0.85, 1.3, 3.49, 5.9, 8.2]
+const FRAMES: Array[float] = [-5.6, -3.3, -0.32, 2.15, 3.49, 5.9, 8.2]
 ## What the bays between the frames are, by the wall and the middle of each along it. No two
 ## beside each other or across from each other are the same.
 const BAYS := {
@@ -20,7 +20,7 @@ const BAYS := {
 	"fore": {-2.4: "patched", 2.4: "cables"},
 	"aft": {-2.5: "service", 2.2: "steel"},
 }
-const TEXTS := {"port": {7.1: "HOLD"}, "starboard": {9.2: "2 T MAX"}}
+const TEXTS := {"port": {7.1: "HOLD"}, "starboard": {9.2: "2 T"}}
 ## Each side has a color of its own, to tell them apart.
 const PAINTS := {
 	"port": {"main": "bone", "lower": "putty", "kick": "alloy", "header": "ash", "accent": "petrol"},
@@ -36,7 +36,7 @@ const UPRIGHT := 0.3
 const LADDER_SIDE := 2.6
 const SWITCH := Vector2(3.63, 4.15)
 ## Lamps in the ceiling (x, z), and those that burn. Each of these has a light in the scene.
-const LAMPS: Array[Vector2] = [Vector2(-1.4, -4.45), Vector2(1.4, 0.225), Vector2(-1.4, 4.71), Vector2(1.4, 7.05)]
+const LAMPS: Array[Vector2] = [Vector2(-1.4, -4.45), Vector2(1.4, 0.92), Vector2(-1.4, 4.71), Vector2(1.4, 7.05)]
 const LIT: Array[int] = [0, 1, 3]
 ## Bars instead of plates along the side walls' feet.
 const GRATE := 0.4
@@ -134,6 +134,9 @@ func _side(kit: WornKit, side: String, fore: float, aft: float) -> void:
 
 
 func _bay(kit: WornKit, side: String, on: ShipKit.Wall, middle: float) -> void:
+	if on.length < 0.65:  # A sliver between a frame and a doorway.
+		flat_plates(kit, on, ["ash"])
+		return
 	V2Panels.bay(kit, on, nearest(BAYS[side], middle), PAINTS.get(side, PAINTS.port), TEXTS.get(side, {}).get(nearest_key(BAYS[side], middle), ""))
 
 
@@ -293,7 +296,7 @@ func _customers(kit: WornKit) -> void:
 			kit.plate("letters", MARK, on * ShipKit.at(corner.x - x * MARK.x / 2.0, corner.y - y * MARK.y / 2.0, 0), 0.003)
 			kit.plate("letters", Vector2(MARK.y, MARK.x - MARK.y), on * ShipKit.at(corner.x - x * MARK.y / 2.0, corner.y - y * (MARK.x + MARK.y) / 2.0, 0), 0.003)
 	var turned := on * ShipKit.at(0, 0, 0, Vector3(0, 0, PI / 2.0))
-	kit.stencil("CUSTOMER'S", turned * ShipKit.at(0, 0.1, 0), 0.12)
+	kit.stencil("CONSIGNED", turned * ShipKit.at(0, 0.1, 0), 0.12)
 	kit.stencil("CARGO", turned * ShipKit.at(0, -0.1, 0), 0.12)
 
 
@@ -315,7 +318,7 @@ func _crates(kit: WornKit, block: GrayBlock, tint: String, text: String) -> void
 			kit.block(STRAP, Vector3(0.008, size.y, 0.06), on * ShipKit.at(x * (size.x / 2.0 + 0.003), 0, 0), 0.8)
 			kit.block("iron", Vector3(0.014, 0.1, 0.085), on * ShipKit.at(x * (size.x / 2.0 + 0.004), -size.y * 0.08, 0), 0.42, 0.45)
 			if block.position.y - size.y / 2.0 < 0.05:
-				kit.plate("iron", Vector2(0.1, 0.12), on * ShipKit.at(x * (size.x / 2.0 + 0.04), -size.y / 2.0, 0, Vector3(-PI / 2.0, 0, 0)), 0.02, 0.42, 0.45)
+				kit.plate("iron", Vector2(0.1, 0.108), on * ShipKit.at(x * (size.x / 2.0 + 0.04), -size.y / 2.0, 0, Vector3(-PI / 2.0, 0, 0)), 0.02, 0.42, 0.45)
 
 
 ## A box in a frame, with its name on all four sides.
@@ -336,7 +339,7 @@ func _crate(kit: WornKit, size: Vector3, place: Transform3D, tint: String, text:
 		var clear := size.y - 2.0 * FRAME
 		for y: float in [-0.36, 0.36]:
 			kit.plate(tint, Vector2(wide - 2.0 * FRAME, clear * 0.13), face * ShipKit.at(0, y * clear, 0), 0.016)
-		kit.stencil(text, face, minf(clear * 0.3, wide * 0.6 / (text.length() * 0.78)))
+		kit.stencil(text, face, minf(clear * 0.3, wide * 0.6 / (text.length() * 0.78)), "letters", true)
 
 
 ## An overhead travelling crane: two runways along the hold, a bridge that rolls along them on a
@@ -458,7 +461,7 @@ func _hoist(kit: WornKit, block: GrayBlock, flange: float) -> void:
 	kit.block("oxide", Vector3(0.55, 0.2, 0.3), top * ShipKit.at(0, -0.14, 0))
 	kit.block("gun", Vector3(0.1, 0.16, 0.24), top * ShipKit.at(0.23, -0.15, 0))
 	for z: float in [-1.0, 1.0]:
-		kit.sticker(Vector2(0.2, 0.06), top * ShipKit.at(-0.06, -0.13, z * 0.15, Vector3(0, 0.0 if z > 0.0 else PI, 0)), "paper", "OUT OF ORDER")
+		kit.sticker(Vector2(0.2, 0.06), top * ShipKit.at(-0.06, -0.13, z * 0.15, Vector3(0, 0.0 if z > 0.0 else PI, 0)), "paper", "motor gone")
 	for x: float in [-0.05, 0.05]:
 		kit.tube("iron", 0.008, [Vector3(x, -0.24, 0), Vector3(x, -0.3, 0)], top, false, 0.42, 0.45, 6)
 	kit.block("gun", Vector3(0.2, 0.09, 0.1), top * ShipKit.at(0, -0.34, 0))

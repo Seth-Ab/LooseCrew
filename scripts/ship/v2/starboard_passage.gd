@@ -314,10 +314,10 @@ func _notice_board(kit: WornKit) -> void:
 	kit.plate("umber", Vector2(0.96, 0.64), board, 0.022)
 	kit.plate("wool", Vector2(0.88, 0.56), board * ShipKit.at(0, 0, 0.022), 0.005, 0.92)
 	var notes: Array = [
-		[Vector2(-0.27, 0.13), 0.04, "FIX DRIP BY GUN"],
-		[Vector2(0.27, 0.13), -0.05, "TOOLS BACK"],
-		[Vector2(-0.27, -0.13), -0.03, "NO CRATES HERE"],
-		[Vector2(0.27, -0.13), 0.06, "SHIFT B CHECK"],
+		[Vector2(-0.27, 0.13), 0.04, "drip, stbd gun"],
+		[Vector2(0.27, 0.13), -0.05, "9 mm missing"],
+		[Vector2(-0.27, -0.13), -0.03, "hatch sticks"],
+		[Vector2(0.27, -0.13), 0.06, "B: rails ok"],
 	]
 	for n: Array in notes:
 		var at := board * ShipKit.at(n[0].x, n[0].y, 0.031, Vector3(0, 0, n[1]))
@@ -368,7 +368,7 @@ func _repair_spot(kit: WornKit) -> void:
 	# Small glowing status lamps and work sticker.
 	kit.lamp("screen", Vector3(0.028, 0.022, 0.012), box * ShipKit.at(0.20, 0.27, 0.038), 0.22)
 	kit.lamp("failed", Vector3(0.024, 0.018, 0.012), box * ShipKit.at(0.13, 0.27, 0.038), 0.18)
-	kit.sticker(Vector2(0.32, 0.09), door_at * ShipKit.at(0, 0.12, 0.031), "paper", "LIVE - MENDING")
+	kit.sticker(Vector2(0.32, 0.09), door_at * ShipKit.at(0, 0.12, 0.031), "paper", "live! Dot")
 	kit.hazard(Vector2(0.46, 0.05), box * ShipKit.at(0, -bsize.y / 2.0 - 0.06, 0.002))
 	# Mounted recessed into the steel panel (<= 0.111 m total reach off wall).
 	kit.bulkhead_lamp(on.at(0.76, 1.48 + bsize.y / 2.0 + 0.12, 0.022), "amber", true, 0.028)
@@ -406,4 +406,4 @@ func _terminal(kit: WornKit) -> void:
 	var place := Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(_starboard, 0, block.position.z))
 	V2Fittings.terminal(kit, place)
 	kit.bulkhead_lamp(place * ShipKit.at(-0.16, 1.68, 0.018), "amber", true, 0.035)
-	kit.sticker(Vector2(0.24, 0.08), place * ShipKit.at(0.16, 1.68, 0.020), "paper", "LOG FAULTS")
+	kit.sticker(Vector2(0.24, 0.08), place * ShipKit.at(0.16, 1.68, 0.020), "paper", "log")

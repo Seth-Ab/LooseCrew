@@ -13,7 +13,7 @@ extends ContractScript
 
 const FAILS_AT := 0.5
 const USED_SHARE := 0.5
-const USED_LINE := "Yours broke, so ours is used. Half pay."
+const USED_LINE := "Seal broken, part used. Half pay."
 const RECYCLER_SOCKET := "RecyclerSocket"
 
 var _crate: Crate

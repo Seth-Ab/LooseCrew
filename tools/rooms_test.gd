@@ -1834,6 +1834,12 @@ func _v2_has_tint(node: MeshInstance3D, tint: Color) -> bool:
 	return false
 
 
+## Whether one of the Jerry-Rig v2's stern nozzles glows inside, in that color.
+func _burns(nozzle: Node3D, tint: String) -> bool:
+	var paint := (nozzle.get_node("Throat") as MeshInstance3D).material_override as ShaderMaterial
+	return paint != null and paint.get_shader_parameter("glow") == ShipKit.color(tint)
+
+
 func _check_v2_engines() -> void:
 	const HOSE_IN_ON: Array = [[true, true], [true, false], [false, true], [false, false]]
 	var ship: Node3D = await _v2_ship()
@@ -1863,10 +1869,10 @@ func _check_v2_engines() -> void:
 						var lit: Color = (core.material_override as StandardMaterial3D).albedo_color
 						var glow := ShipKit.color(kinds[type].glow)
 						_check(lit.is_equal_approx(glow) == runs or not runs and lit.v < 0.5, "bay %d's core is wrong %s" % [i + 1, what])
-						_check(_has_tint(outside, kinds[type].glow) == runs, "nozzle %d's glow is wrong %s" % [i + 1, what])
+						_check(_burns(outside, kinds[type].glow) == runs, "nozzle %d's glow is wrong %s" % [i + 1, what])
 					for body in inside.find_children("*", "VisualInstance3D", true, false):
 						_check(body.layers == 1, "bay %d draws outside" % [i + 1])
-					for body in [outside] + outside.find_children("*", "VisualInstance3D", true, false):
+					for body in outside.find_children("*", "VisualInstance3D", true, false):
 						_check(body.layers == 2, "nozzle %d draws %s inside" % [i + 1, body.name])
 					var box: AABB = (inside as MeshInstance3D).global_transform * (inside as MeshInstance3D).get_aabb()
 					_check(box.end.z < 24.35 and box.position.x > -6.95 and box.end.x < 6.95, "bay %d reaches through the engine room's walls %s: %s" % [i + 1, what, box])

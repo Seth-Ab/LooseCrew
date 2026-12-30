@@ -54,7 +54,7 @@ static func slope_bay(kit: WornKit, wall: ShipKit.Wall, cut: float, tint: String
 		for i in n:
 			var gx := mid_x + (i - (n - 1) * 0.5) * step
 			kit.dial(0.056, face.at(gx, mid_y + 0.015, 0.032), fmod(0.28 + 0.23 * (i + seed), 0.82) + 0.1)
-		kit.sticker(Vector2(minf(0.36, face.length * 0.5), 0.06), face.at(mid_x, mid_y - 0.12, 0.032), "paper", "PRESSURE")
+		kit.sticker(Vector2(minf(0.36, face.length * 0.5), 0.06), face.at(mid_x, mid_y - 0.12, 0.032), "paper", "bled 12th")
 	elif detail == "vent" and face.length > 0.55:
 		var vw := minf(face.length * 0.52, 0.9)
 		if face.length - vw > 0.14:
@@ -863,7 +863,7 @@ static func cold_box(kit: WornKit, block: GrayBlock, front_turn := 0.0) -> void:
 	kit.dial(0.052, on * ShipKit.at(w * 0.22, upper_y + 0.03, face_z - 0.006), 0.22)
 	kit.lamp("cool", Vector3(0.048, 0.018, 0.010), on * ShipKit.at(w * 0.22, upper_y - 0.09, face_z - 0.002), 0.28)
 	kit.name_plate("COLD BOX", on * ShipKit.at(0.0, lower_y + lower_h * 0.28, face_z), minf(0.46, w * 0.55), "petrol")
-	kit.sticker(Vector2(0.24, 0.13), on * ShipKit.at(0.14, lower_y - 0.04, face_z), "paper", "CREW LUNCH - HANDS OFF")
+	kit.sticker(Vector2(0.24, 0.13), on * ShipKit.at(0.14, lower_y - 0.04, face_z), "paper", "lunch, Burp")
 	kit.wear = w_by
 
 

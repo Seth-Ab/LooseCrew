@@ -305,6 +305,19 @@ func _worn_leaf(side: float, size: Vector3, title: String) -> Node3D:
 
 
 ## The frame's sides, which V2Room draws, with a dark plate to show where E works.
+## A post stops at the inner corner of the room it stands in: a door close to one would
+## otherwise reach past it, into the way into the next passage.
+func _post_wide(side: float, face: float) -> float:
+	var near := transform * Vector3(0, 0, face * (V2Layout.HALF_WALL + 0.1))
+	var room := V2Layout.room_at(V2Layout.deck(from), Vector2(near.x, near.z))
+	if room == "":
+		return POST
+	var ends := 0.0
+	for point in V2Layout.outline(room):
+		ends = maxf(ends, side * (transform.affine_inverse() * Vector3(point.x, position.y, point.y)).x)
+	return minf(POST, ends - V2Layout.HALF_WALL - width / 2.0)
+
+
 func _build_posts() -> void:
 	var kit := ShipKit.new()
 	var worn_kit := WornKit.new((from + to).hash() % 1000)
@@ -312,10 +325,11 @@ func _build_posts() -> void:
 		for face: float in [-1.0, 1.0]:
 			var z := face * (V2Layout.HALF_WALL + POST_DEPTH / 2.0)
 			var box := BoxShape3D.new()
-			box.size = Vector3(POST, height, POST_DEPTH)
+			var wide := _post_wide(side, face)
+			box.size = Vector3(wide, height, POST_DEPTH)
 			var solid := CollisionShape3D.new()
 			solid.shape = box
-			solid.position = Vector3(side * (width + POST) / 2.0, height / 2.0, z)
+			solid.position = Vector3(side * (width + wide) / 2.0, height / 2.0, z)
 			body.add_child(solid)
 			var plate := Vector3(side * (width / 2.0 + 0.06), PLATE_Y, face * (V2Layout.HALF_WALL + POST_DEPTH))
 			if worn:

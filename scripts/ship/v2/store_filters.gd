@@ -3,7 +3,7 @@ extends "res://scripts/ship/v2/store_base.gd"
 ## cradles behind locked bars and a central wire cage (several glowing softly), a scrubber
 ## conditioning manifold above the back wall, clean filter supplies on the fore rack, and a
 ## quarantine rack on the aft wall with a crooked stack of dirty, rusted spent cartridges and
-## a sad label ("RINSE ME :(" / "SPENT - DO NOT BREATHE").
+## a sad label ("rinse" / "spent, rinsed 2x").
 
 const SLOPE_CUT := 0.44
 
@@ -89,7 +89,7 @@ func _dress_scrubber_hood(kit: WornKit, block: GrayBlock) -> void:
 	for sx: float in [-1.0, 1.0]:
 		kit.dial(0.064, on * ShipKit.at(sx * 0.42, 0.10, face_z), 0.65 if sx < 0 else 0.38)
 		kit.lamp("working" if sx < 0 else "cool", Vector3(0.055, 0.020, 0.010), on * ShipKit.at(sx * 0.42, -0.06, face_z + 0.002), 0.24)
-	kit.name_plate("FILTER STORE", on * ShipKit.at(0, -0.195, face_z), 0.88, "olive")
+	kit.name_plate("FILTERS", on * ShipKit.at(0, -0.195, face_z), 0.88, "olive")
 	# Exhaust ducts hugging the outer back wall (<= 0.10 m off wall!) up into the ceiling.
 	var duct_z := -d * 0.5 + 0.064
 	for sz: float in [-0.36, 0.36]:
@@ -160,14 +160,14 @@ func _dress_dirty_shelf(kit: WornKit, block: GrayBlock) -> void:
 				StoreParts.cartridge(kit, p * ShipKit.at(0.02, 0, -0.02, Vector3(0, -0.26, 0)), Vector3(0.20, 0.33, 0.20), "umber", false, true)
 				# One lying sideways on top of a drip cloth!
 				StoreParts.cartridge(kit, p * ShipKit.at(0.30, 0.11, 0.0, Vector3(0, 0.12, PI * 0.5)), Vector3(0.19, 0.31, 0.19), "umber", false, true)
-				kit.sticker(Vector2(0.36, 0.10), p * ShipKit.at(-0.08, 0.06, cell.lip_z + StoreParts.LIP_D * 0.5 + 0.002), "paper", "RINSE ME :(")
+				kit.sticker(Vector2(0.36, 0.10), p * ShipKit.at(-0.08, 0.06, cell.lip_z + StoreParts.LIP_D * 0.5 + 0.002), "paper", "rinse")
 			else:
 				# More spent dirty ones + sad hazard label!
 				for k in 3:
 					var cx := lerpf(-0.28, 0.28, float(k) / 2.0)
 					StoreParts.cartridge(kit, p * ShipKit.at(cx, 0, 0.01 * (k - 1), Vector3(0, 0.22 * (k - 1), 0)),
 						Vector3(0.20, 0.34, 0.20), "umber", false, true)
-				kit.sticker(Vector2(0.42, 0.09), p * ShipKit.at(0.0, 0.06, cell.lip_z + StoreParts.LIP_D * 0.5 + 0.002), "warning", "USED - NEEDS RINSE")
+				kit.sticker(Vector2(0.42, 0.09), p * ShipKit.at(0.0, 0.06, cell.lip_z + StoreParts.LIP_D * 0.5 + 0.002), "warning", "SPENT")
 			StoreParts.retaining_bar(kit, cell, 0.22, "iron")
 		elif cell.level == 2:
 			if cell.bay == 0:
@@ -175,7 +175,7 @@ func _dress_dirty_shelf(kit: WornKit, block: GrayBlock) -> void:
 				StoreParts.cartridge(kit, p * ShipKit.at(-0.28, 0, 0.01, Vector3(0, 0.22, 0)), Vector3(0.20, 0.33, 0.20), "umber", false, true)
 				StoreParts.cartridge(kit, p * ShipKit.at(0.02, 0, -0.02, Vector3(0, -0.18, 0)), Vector3(0.20, 0.33, 0.20), "umber", false, true)
 				StoreParts.cartridge(kit, p * ShipKit.at(0.32, 0.11, 0.02, Vector3(0, -0.25, PI * 0.5)), Vector3(0.19, 0.30, 0.19), "umber", false, true)
-				kit.sticker(Vector2(0.42, 0.08), p * ShipKit.at(0.0, 0.02, cell.lip_z + StoreParts.LIP_D * 0.5 + 0.002), "paper", "SPENT - DO NOT BREATHE")
+				kit.sticker(Vector2(0.42, 0.08), p * ShipKit.at(0.0, 0.02, cell.lip_z + StoreParts.LIP_D * 0.5 + 0.002), "paper", "spent, rinsed 2x")
 			else:
 				# Rinse jugs, scrub tins, and dirty rags.
 				for k in 4:
@@ -185,4 +185,4 @@ func _dress_dirty_shelf(kit: WornKit, block: GrayBlock) -> void:
 		else:
 			StoreParts.populate_general_cell(kit, cell, 377 + cell.bay * 13, 0.2)
 	# Clear unobstructed SPENT FILTERS enamel plate mounted on the aft wall above AftShelf!
-	kit.name_plate("SPENT FILTERS", ShipKit.at(-7.35, 2.22, 10.345, Vector3(0, PI, 0)), 1.05, "oxide")
+	kit.name_plate("SPENT", ShipKit.at(-7.35, 2.22, 10.345, Vector3(0, PI, 0)), 1.05, "oxide")
