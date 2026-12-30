@@ -17,6 +17,6 @@ python3 docs/design/jerry-rig-v2/layout.py          # check, then write both JSO
 python3 docs/design/jerry-rig-v2/layout.py --check  # only check
 ```
 
-It fails when rooms overlap, a doorway isn't in a wall its two rooms share, a room can't be reached, a loop isn't closed, something reaches out of the hull, or a doorway opens onto a ladder's hole or the pit. `tools/v2_test.sh` then measures the ship the game builds from it.
+It fails when rooms overlap, a doorway isn't in a wall its two rooms share, a room can't be reached, a loop isn't closed, something reaches out of the hull, or a doorway opens onto a ladder's hole or the cargo lift's place. `tools/v2_test.sh` then measures the ship the game builds from it.
 
 The `.gdignore` in the folder above keeps Godot from importing any of this.

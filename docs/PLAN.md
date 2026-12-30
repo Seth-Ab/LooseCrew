@@ -368,7 +368,7 @@ What to look at, then and next time:
 - [x] 4A, first half: every working ship system aboard, in today's looks, so that a whole job can be flown ([where they are](./SHIP_V2.md#the-working-systems), #220). A session aboard leaves the crew's save alone until 4J.
 - [ ] 4A, second half: Bridge. Console, star chart, flight lever, contract terminal and the glass nose (#221).
 - [ ] 4B: Engine room and observation deck. Four drive bays, hoses, gas tanks and the recycler (#223).
-- [ ] 4C: Hold. Cargo, galleries and crane (#222). The gravity stabilizer gets a room of its own (#232), and a cargo lift through the belly takes the pit's place (#233).
+- [x] 4C: Hold, with its galleries, the crew deck's aft passage, cargo and a crane that is only looks ([the hold](./SHIP_V2.md#the-hold), #222). It has no pit (owner, 2026-12-29): a cargo lift goes there (#233), and the gravity stabilizer gets a room of its own (#232).
 - [ ] 4D: Workshop. Spares, bench and rinse pump (#224).
 - [ ] 4E: Six cabins from one scene. The ones nobody lives in are locked (#225).
 - [ ] 4F: Mess and rec hall (#226).

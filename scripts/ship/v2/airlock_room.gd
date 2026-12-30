@@ -10,7 +10,7 @@ extends WornRoom
 const WALL_MIX := {"ash": 6, "putty": 5, "olive": 3, "gun": 4}
 const CEILING_MIX := {"gun": 4, "ash": 3, "putty": 1}
 const LAMP_LONG := 1.1
-const TRAY := Vector2(0.32, 1.35)
+const LAMP_TRAY := Vector2(0.32, 1.35)
 const OUTER_RADIUS := 1.0
 const WHEEL_RADIUS := 0.42
 const PORTHOLE_RADIUS := 0.23
@@ -194,21 +194,21 @@ func _dress_ceiling(kit: WornKit, top: float) -> void:
 	var wedge := PackedVector2Array([Vector2(b.rect_x0, b.fore_z), Vector2(b.rect_x0, b.aft_z), b.aft_port])
 	kit.prism("gun", _ceiling_poly(wedge), 0.024, ShipKit.at(0, top + 0.012, 0, Vector3(PI / 2.0, 0, 0)), PackedVector2Array(), 0.55)
 	var lamp: Light3D = get_node("Light")
-	var lx := clampf(lamp.position.x, b.rect_x0 + TRAY.x / 2.0 + 0.1, b.star_x - TRAY.x / 2.0 - 0.1)
-	var lz := clampf(lamp.position.z, b.fore_z + TRAY.y / 2.0 + 0.1, b.aft_z - TRAY.y / 2.0 - 0.1)
+	var lx := clampf(lamp.position.x, b.rect_x0 + LAMP_TRAY.x / 2.0 + 0.1, b.star_x - LAMP_TRAY.x / 2.0 - 0.1)
+	var lz := clampf(lamp.position.z, b.fore_z + LAMP_TRAY.y / 2.0 + 0.1, b.aft_z - LAMP_TRAY.y / 2.0 - 0.1)
 	const DEEP := 0.055
-	var x0 := lx - TRAY.x / 2.0
-	var x1 := lx + TRAY.x / 2.0
-	var z0 := lz - TRAY.y / 2.0
-	var z1 := lz + TRAY.y / 2.0
+	var x0 := lx - LAMP_TRAY.x / 2.0
+	var x1 := lx + LAMP_TRAY.x / 2.0
+	var z0 := lz - LAMP_TRAY.y / 2.0
+	var z1 := lz + LAMP_TRAY.y / 2.0
 	kit.plates(ceiling_wall(Rect2(b.rect_x0, b.fore_z, b.star_x - b.rect_x0, z0 - b.fore_z), top), 0.0, CEILING_MIX)
 	kit.plates(ceiling_wall(Rect2(b.rect_x0, z1, b.star_x - b.rect_x0, b.aft_z - z1), top), 0.0, CEILING_MIX)
-	kit.plates(ceiling_wall(Rect2(b.rect_x0, z0, x0 - b.rect_x0, TRAY.y), top), 0.0, CEILING_MIX)
-	kit.plates(ceiling_wall(Rect2(x1, z0, b.star_x - x1, TRAY.y), top), 0.0, CEILING_MIX)
-	backing(kit, ceiling_wall(Rect2(x0, z0, TRAY.x, TRAY.y), top + DEEP))
+	kit.plates(ceiling_wall(Rect2(b.rect_x0, z0, x0 - b.rect_x0, LAMP_TRAY.y), top), 0.0, CEILING_MIX)
+	kit.plates(ceiling_wall(Rect2(x1, z0, b.star_x - x1, LAMP_TRAY.y), top), 0.0, CEILING_MIX)
+	backing(kit, ceiling_wall(Rect2(x0, z0, LAMP_TRAY.x, LAMP_TRAY.y), top + DEEP))
 	for side: float in [-1.0, 1.0]:
-		kit.block("gun", Vector3(0.014, DEEP + 0.025, TRAY.y), ShipKit.at(lx + side * (TRAY.x / 2.0 - 0.007), top + DEEP / 2.0 - 0.012, lz))
-		kit.block("gun", Vector3(TRAY.x, DEEP + 0.025, 0.014), ShipKit.at(lx, top + DEEP / 2.0 - 0.012, lz + side * (TRAY.y / 2.0 - 0.007)))
+		kit.block("gun", Vector3(0.014, DEEP + 0.025, LAMP_TRAY.y), ShipKit.at(lx + side * (LAMP_TRAY.x / 2.0 - 0.007), top + DEEP / 2.0 - 0.012, lz))
+		kit.block("gun", Vector3(LAMP_TRAY.x, DEEP + 0.025, 0.014), ShipKit.at(lx, top + DEEP / 2.0 - 0.012, lz + side * (LAMP_TRAY.y / 2.0 - 0.007)))
 	kit.tube_lamp(ShipKit.at(lx, top + DEEP, lz, Vector3(PI / 2.0, PI / 2.0, 0)), LAMP_LONG, "amber", true)
 
 

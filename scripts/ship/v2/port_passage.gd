@@ -7,12 +7,10 @@ extends WornRoom
 ## The pictures' passage is 2.5 m wide and this one is 1.7, so its slopes and ribs are small
 ## enough for a player's shoulders not to notice: nothing here collides.
 
-## What the slopes take off the corners.
-const SLOPE := 0.26
 ## Clear of the doorways on both sides, of the ladder and of the terminal.
 const RIBS: Array[float] = [-13.72, -12.22, -9.29, -7.5, -5.72, -2.9, -0.02, 3.62, 6.65, 10.38]
 ## The rib's wide band and the narrow one on it: along the passage, and off the wall.
-const BANDS: Array[Vector2] = [Vector2(0.32, 0.05), Vector2(0.2, 0.08)]
+const RIB_BANDS: Array[Vector2] = [Vector2(0.32, 0.05), Vector2(0.2, 0.08)]
 ## The wall behind the rail along the inner side stays flat between these heights.
 const RAIL_BAND := Vector2(0.86, 1.14)
 ## What's between the fore ladder and the ribs beside it stays flat too.
@@ -22,10 +20,6 @@ const TERMINAL := Vector2(-6.95, -6.25)
 const LAMPS: Array[float] = [-11.2, -6.6, -4.3, -1.5, 1.9, 5.1, 8.5]
 const LIT: Array[float] = [-11.2, -6.6, -1.5, 1.9, 8.5]
 const LAMP_X := -4.76
-const LAMP_LONG := 1.1
-const TRAY := Vector2(0.3, 1.4)
-const PIPES: Array[String] = ["petrol", "oxide", "putty"]
-const PIPE := 0.05
 const MIX := {"bone": 6, "putty": 9, "ash": 3}
 const DARK_MIX := {"putty": 5, "ash": 4, "gun": 3}
 
@@ -62,8 +56,7 @@ func _dress() -> void:
 			_terminal(kit)
 			_dress_doorways(kit, _top - SLOPE)
 		add_child(kit.build("Dressing%d" % (i + 1)))
-	for light: Light3D in find_children("AlarmLight*", "Light3D", false):
-		_alarm_lens(light)
+	_alarm_lenses()
 
 
 func _piece(kit: WornKit, fore: float, aft: float) -> void:
@@ -94,22 +87,6 @@ func _doors(on_port: bool) -> Array[Vector3]:
 	return out
 
 
-## What's left of a stretch of wall beside some others.
-static func _between(fore: float, aft: float, taken: Array[Vector2]) -> Array[Vector2]:
-	var out: Array[Vector2] = []
-	var from := fore
-	taken.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
-	for one in taken:
-		if one.x >= aft or one.y <= from:
-			continue
-		if one.x > from + 0.02:
-			out.append(Vector2(from, one.x))
-		from = one.y
-	if aft > from + 0.02:
-		out.append(Vector2(from, aft))
-	return out
-
-
 static func _spans(doors: Array[Vector3]) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for door in doors:
@@ -122,22 +99,22 @@ func _outer_side(kit: WornKit, fore: float, aft: float) -> void:
 	var doors := _doors(true)
 	var taken := _spans(doors)
 	taken.append(LADDER)
-	for free in _between(fore, aft, taken + ([TERMINAL] as Array[Vector2])):
+	for free in between(fore, aft, taken + ([TERMINAL] as Array[Vector2])):
 		_slope(kit, "port_low", free)
-	for free in _between(fore, aft, taken):
+	for free in between(fore, aft, taken):
 		var low := 0.0 if free.x < TERMINAL.y and free.y > TERMINAL.x else SLOPE
 		kit.plates(flat_wall("port", _port, free.x, free.y, low, _top - SLOPE), 0.4, MIX)
 	for door in doors:
 		_over(kit, "port", _port, door, fore, aft)
 	# Behind the pipes it's dark.
-	for free in _between(fore, aft, [LADDER] as Array[Vector2]):
+	for free in between(fore, aft, [LADDER] as Array[Vector2]):
 		backing(kit, flat_wall("port", _port, free.x, free.y, _top - SLOPE, _top))
 
 
 ## To starboard: the same with a flat band behind the rail, and a slope under the ceiling.
 func _inner_side(kit: WornKit, fore: float, aft: float) -> void:
 	var doors := _doors(false)
-	var free_spans := _between(fore, aft, _spans(doors))
+	var free_spans := between(fore, aft, _spans(doors))
 	for free in free_spans:
 		_slope(kit, "starboard_low", free)
 		kit.plates(flat_wall("starboard", _starboard, free.x, free.y, SLOPE, RAIL_BAND.x), 0.25, DARK_MIX)
@@ -183,7 +160,7 @@ func _rib(kit: WornKit, z: float) -> void:
 	kit.wear = 1.0
 	kit.rust = 0.8
 	var outer := _hall.outline(-0.02)
-	for band in BANDS:
+	for band in RIB_BANDS:
 		var inner := _hall.outline(band.y)
 		var place := ShipKit.at(_hall.at.x, 0, z)
 		for i in 8:
@@ -202,11 +179,11 @@ func _rib(kit: WornKit, z: float) -> void:
 				_:
 					kit.prism("gun", [outer[i], outer[j], inner[j], inner[i]], band.x, place)
 	# On the floor it's a strip that nobody trips over.
-	kit.plate("gun", Vector2(_starboard - _port - 2.0 * SLOPE, BANDS[0].x), ShipKit.at(_hall.at.x, 0, z, Vector3(-PI / 2.0, 0, 0)), 0.014)
+	kit.plate("gun", Vector2(_starboard - _port - 2.0 * SLOPE, RIB_BANDS[0].x), ShipKit.at(_hall.at.x, 0, z, Vector3(-PI / 2.0, 0, 0)), 0.014)
 	for y: float in [0.4, 0.75, 1.3, 1.8, 2.3, 2.62]:
 		for along: float in [-0.13, 0.13]:
-			kit.bolt(Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(_starboard - BANDS[0].y, y, z + along)), 0.012)
-			kit.bolt(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(_port + BANDS[0].y, y, z + along)), 0.012)
+			kit.bolt(Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(_starboard - RIB_BANDS[0].y, y, z + along)), 0.012)
+			kit.bolt(Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(_port + RIB_BANDS[0].y, y, z + along)), 0.012)
 	kit.wear = worn_by
 	kit.rust = rusty_by
 
@@ -219,7 +196,7 @@ func _ceiling(kit: WornKit, fore: float, aft: float) -> void:
 	var taken: Array[Vector2] = [Vector2(_hole.position.y, _hole.end.y)]
 	for z in LAMPS:
 		taken.append(Vector2(z - TRAY.y / 2.0, z + TRAY.y / 2.0))
-	for free in _between(fore, aft, taken):
+	for free in between(fore, aft, taken):
 		kit.plates(ceiling_wall(Rect2(_port, free.x, inside - _port, free.y - free.x), _top), 0.25, DARK_MIX)
 	for z in LAMPS:
 		var from := maxf(z - TRAY.y / 2.0, fore)
@@ -229,19 +206,10 @@ func _ceiling(kit: WornKit, fore: float, aft: float) -> void:
 		for x: Vector2 in [Vector2(_port, LAMP_X - TRAY.x / 2.0), Vector2(LAMP_X + TRAY.x / 2.0, inside)]:
 			kit.plates(ceiling_wall(Rect2(x.x, from, x.y - x.x, to - from), _top), 0.2, DARK_MIX)
 		if z >= fore and z < aft:
-			_lamp_tray(kit, z)
+			lamp_tray(kit, Vector3(LAMP_X, _top, z), z in LIT)
 	if fore < _hole.position.y and aft > _hole.end.y or fore < _hole.end.y and aft > _hole.end.y:
 		var beside := ceiling_wall(Rect2(_hole.end.x, _hole.position.y, inside - _hole.end.x, _hole.size.y), _top)
 		kit.plates(beside, 0.0, DARK_MIX)
-
-
-func _lamp_tray(kit: WornKit, z: float) -> void:
-	const DEEP := 0.06
-	backing(kit, ceiling_wall(Rect2(LAMP_X - TRAY.x / 2.0, z - TRAY.y / 2.0, TRAY.x, TRAY.y), _top + DEEP))
-	for side: float in [-1.0, 1.0]:
-		kit.block("gun", Vector3(0.012, DEEP + 0.03, TRAY.y), ShipKit.at(LAMP_X + side * (TRAY.x / 2.0 - 0.006), _top + DEEP / 2.0 - 0.015, z))
-		kit.block("gun", Vector3(TRAY.x, DEEP + 0.03, 0.012), ShipKit.at(LAMP_X, _top + DEEP / 2.0 - 0.015, z + side * (TRAY.y / 2.0 - 0.006)))
-	kit.tube_lamp(ShipKit.at(LAMP_X, _top + DEEP, z, Vector3(PI / 2.0, PI / 2.0, 0)), LAMP_LONG, "amber", z in LIT)
 
 
 func _deck(kit: WornKit, fore: float, aft: float) -> void:
@@ -258,12 +226,11 @@ func _deck(kit: WornKit, fore: float, aft: float) -> void:
 
 ## Three pipes in the corner over the outer wall. They end in the ribs beside the ladder.
 func _pipes(kit: WornKit, fore: float, aft: float) -> void:
-	var spots: Array[Vector2] = [Vector2(0.065, 0.19), Vector2(0.065, 0.075), Vector2(0.185, 0.07)]
-	for free in _between(fore, aft, [Vector2(RIBS[2], RIBS[3])] as Array[Vector2]):
+	for free in between(fore, aft, [Vector2(RIBS[2], RIBS[3])] as Array[Vector2]):
 		for i in PIPES.size():
-			var x := _port + spots[i].x
-			var y := _top - spots[i].y
-			kit.duct([Vector3(x, y, free.x), Vector3(x, y, free.y)], PIPE, PIPES[i])
+			var x := _port + PIPES[i].x
+			var y := _top - PIPES[i].y
+			kit.duct([Vector3(x, y, free.x), Vector3(x, y, free.y)], PIPE, PIPE_TINTS[i])
 
 
 # --- The ladder and the terminal ------------------------------------------------------------------
@@ -296,12 +263,3 @@ func _terminal(kit: WornKit) -> void:
 	V2Fittings.terminal(kit, place)
 	kit.bulkhead_lamp(place * ShipKit.at(0.16, 1.68, 0.015), "amber", true, 0.035)
 	kit.sticker(Vector2(0.22, 0.08), place * ShipKit.at(-0.16, 1.68, 0.066), "paper", "CHECK ME")
-
-
-## A lamp that's dark until the alarm light it belongs to comes on, which shows and hides it.
-func _alarm_lens(light: Light3D) -> void:
-	var kit := WornKit.new(5)
-	kit.bulkhead_lamp(ShipKit.at(0, _top + 0.05 - light.position.y, 0, Vector3(PI / 2.0, 0, 0)), "failed", true, 0.06)
-	var lens := kit.build("Lens")
-	lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	light.add_child(lens)

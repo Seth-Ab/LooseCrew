@@ -10,7 +10,7 @@
 #   main, crew, ways
 #            tools/v2_test_walk.gd: the host's player walks through every doorway of each
 #            deck and back, round both loops both ways, up and down the three ladders, and
-#            into the pit and out, and never leaves the ship.
+#            across the cargo lift's place, and never leaves the ship.
 #   session  tools/v2_test_session.gd: a client shuts off a thruster, takes a tank and turns
 #            gravity off, and a late joiner sees it. In the end all three have the same ship,
 #            and the same items in the same places.

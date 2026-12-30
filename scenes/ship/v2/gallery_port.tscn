@@ -1,31 +1,41 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/ship/v2/v2_room.gd" id="1_room"]
+[ext_resource type="Script" path="res://scripts/ship/v2/gallery.gd" id="1_room"]
+[ext_resource type="Script" path="res://scripts/ship/alarm_light.gd" id="3_alarm"]
 
 [node name="GalleryPort" type="Node3D"]
 script = ExtResource("1_room")
 room = "gallery_port"
 
 [node name="Light1" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(-4.8, 6.65, -1.9)
-light_color = Color(0.72, 1, 0.8, 1)
-light_energy = 1
+position = Vector3(-4.2, 6.72, -2.1)
+light_color = Color(1, 0.76, 0.48, 1)
+light_energy = 1.9
 shadow_enabled = true
 distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 6
-omni_attenuation = 0.5
+omni_range = 5.0
+omni_attenuation = 0.9
 
 [node name="Light2" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(-4.8, 6.65, 6.6)
-light_color = Color(0.72, 1, 0.8, 1)
-light_energy = 1
+position = Vector3(-4.2, 6.72, 7.05)
+light_color = Color(1, 0.76, 0.48, 1)
+light_energy = 1.9
 shadow_enabled = true
 distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 6
-omni_attenuation = 0.5
+omni_range = 5.0
+omni_attenuation = 0.9
+
+[node name="AlarmLight1" type="OmniLight3D" parent="."]
+position = Vector3(-4.2, 6.75, 4.2)
+light_color = Color(1, 0.1, 0.05, 1)
+shadow_enabled = true
+omni_range = 7.5
+omni_attenuation = 1.0
+script = ExtResource("3_alarm")
+strength = 1.0

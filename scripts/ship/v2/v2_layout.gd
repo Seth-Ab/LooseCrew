@@ -90,7 +90,7 @@ static func tall_at(at: Vector2) -> String:
 static func room_of(at: Vector3) -> String:
 	var flat := Vector2(at.x, at.z)
 	if at.y < data.floors.crew - 0.25:
-		return room_at("main", flat) if at.y > data.pit.bottom else ""
+		return room_at("main", flat) if at.y > -0.25 else ""
 	var up := room_at("crew", flat)
 	if up == "":
 		up = tall_at(flat)
@@ -144,8 +144,7 @@ static func lean(room: String, y: float) -> float:
 ## between two, and not below any floor.
 static func holds(feet: Vector3) -> bool:
 	var at := Vector2(feet.x, feet.z)
-	var pit: Dictionary = data.pit
-	if feet.y < -0.05 and not (feet.x > pit.x0 and feet.x < pit.x1 and feet.z > pit.z0 and feet.z < pit.z1 and feet.y > pit.bottom - 0.05):
+	if feet.y < -0.05:
 		return false
 	var tall := tall_at(at)
 	if tall != "":
