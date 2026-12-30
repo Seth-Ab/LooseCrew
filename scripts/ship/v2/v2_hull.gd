@@ -38,9 +38,6 @@ const HEEL_X := 5.86
 const HEEL_Z: Array[float] = [20.6, 24.45]
 const STRIPE := 2.6
 const STRIPE_HIGH := 0.42
-const BULGE_X := 11.35  # The pods stand out over this.
-const BULGE_R := 1.7
-const BULGE_FADE := 2.6
 const POD_X := 9.9
 const POD_R := 2.2
 const POD_FACE := 12.75
@@ -265,10 +262,7 @@ func skin_x(z: float, y: float) -> float:
 	var x := _round_x(z, y)
 	if z >= HEEL_Z[0] and z <= HEEL_Z[1] and y < 1.0:
 		x = maxf(x, HEEL_X)
-	var off := Vector2(z - GUN_MOUNT.z, y - GUN_MOUNT.y).length()
-	if off >= BULGE_FADE:
-		return x
-	return lerpf(x, maxf(x, BULGE_X), 1.0 - smoothstep(BULGE_R, BULGE_FADE, off))
+	return x
 
 
 ## The roof's height (or the belly's) `x` from the middle.
@@ -1402,7 +1396,18 @@ func _guns() -> void:
 				var mid := a.lerp(b, 0.5)
 				var inward := Vector3(0, -mid.y, -mid.x)
 				var facing: Vector3 = [inward, Vector3(side, 0, 0), -inward][n]
-				_quad_col(quad, facing, paint[from[3]], n == 0)
+				var tint: Color = paint[from[3]]
+				if n == 0:  # Bare worn plate inside, in staves, so it reads as metal all round.
+					tint = paint.trim.darkened(0.32 if i % 4 < 2 else 0.42)
+				_quad_col(quad, facing, tint, n == 0)
+			# Two hoops that stiffen the well.
+			for x: float in [9.75, 10.4]:
+				_quad_col(PackedVector3Array([
+					Vector3(side * x, GUN_MOUNT.y + a.y * (MOUTH - 0.035), GUN_MOUNT.z + a.x * (MOUTH - 0.035)),
+					Vector3(side * x, GUN_MOUNT.y + b.y * (MOUTH - 0.035), GUN_MOUNT.z + b.x * (MOUTH - 0.035)),
+					Vector3(side * (x + 0.09), GUN_MOUNT.y + b.y * (MOUTH - 0.035), GUN_MOUNT.z + b.x * (MOUTH - 0.035)),
+					Vector3(side * (x + 0.09), GUN_MOUNT.y + a.y * (MOUTH - 0.035), GUN_MOUNT.z + a.x * (MOUTH - 0.035))]),
+					Vector3(0, -(a.y + b.y), -(a.x + b.x)), paint.trim, false)
 		for i in 20:
 			var turn := (i + 0.5) * TAU / 20.0
 			var y := sin(turn) * (MOUTH + 0.065)

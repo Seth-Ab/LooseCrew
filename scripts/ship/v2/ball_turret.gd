@@ -85,6 +85,9 @@ var _frame := -1
 var _shown_amount := -1.0
 var _recoil := [0.0, 0.0]
 var _flash_left := 0.0
+var _heat := 0.0  # For the panel's dial only.
+var _cockpit: OmniLight3D
+var _heat_needle: Node3D
 var _tracers: Array[Dictionary] = []
 var _cases: Array[Dictionary] = []
 
@@ -96,6 +99,7 @@ var _flashes: Array[MeshInstance3D] = []
 var _flash_light: OmniLight3D
 var _ball_body: AnimatableBody3D
 var _iris: MeshInstance3D
+var _hub: Node3D
 var _belts: Array[MultiMeshInstance3D] = []
 var _beacon: MeshInstance3D
 var _beacon_light: OmniLight3D
@@ -510,6 +514,7 @@ func _show_shot(barrel: int, at: Vector2) -> void:
 	node.global_basis = Basis.looking_at(muzzle[1], Vector3.UP if absf(muzzle[1].y) < 0.99 else Vector3.RIGHT)
 	_tracers.append({"node": node, "at": muzzle[0], "way": muzzle[1], "gone": 0.0})
 	_recoil[barrel] = 0.14
+	_heat = minf(_heat + 0.05, 1.0)
 	_flashes[barrel].visible = true
 	_flashes[barrel].rotation.z = shots * 1.3
 	_flash_left = 0.05
@@ -553,6 +558,9 @@ func _tick_effects(delta: float) -> void:
 		for flash in _flashes:
 			flash.visible = false
 	_flash_light.visible = _flash_left > 0.0
+	_cockpit.visible = user != 0
+	_heat = move_toward(_heat, 0.0, delta * 0.12)
+	_heat_needle.rotation.z = lerpf(0.9, -0.9, _heat)
 	for barrel in 2:
 		_recoil[barrel] = move_toward(_recoil[barrel], 0.0, delta * 1.6)
 		_guns[barrel].position.z = _recoil[barrel]
@@ -609,6 +617,16 @@ func _box(under: Node3D, material: Material, size: Vector3, at: Vector3, turn :=
 	return _part(under, mesh, material, Transform3D(Basis.from_euler(turn), at))
 
 
+## A rounded upright slab: `half` wide to each side, `high` overall and `deep` through.
+func _slab(under: Node3D, material: Material, half: float, high: float, deep: float, at: Vector3) -> void:
+	var mesh := CapsuleMesh.new()
+	mesh.radius = half
+	mesh.height = high
+	mesh.radial_segments = 16
+	mesh.rings = 4
+	_part(under, mesh, material, Transform3D(Basis.from_scale(Vector3(1, 1, deep / half / 2.0)), at))
+
+
 ## A round bar from `from` to `to`.
 func _rod(under: Node3D, material: Material, radius: float, from: Vector3, to: Vector3, sides := 10) -> MeshInstance3D:
 	var mesh := CylinderMesh.new()
@@ -644,7 +662,8 @@ func _build() -> void:
 	var vinyl := _paint("vinyl", 0.8, 0.0)
 	var oxide := _paint("oxide")
 	var olive := _paint("olive")
-	var brass := _paint("brass", 0.4, 0.7)
+	var brass := _paint("brass", 0.65, 0.5)
+	var held := _paint("grip", 0.7, 0.1)
 	_slide.name = "Slide"
 	add_child(_slide)
 	_yaw.name = "Yaw"
@@ -652,7 +671,7 @@ func _build() -> void:
 	_pitch.name = "Pitch"
 	_yaw.add_child(_pitch)
 	_build_ball(iron, gun)
-	_build_seat(gun, iron, pad, vinyl, oxide)
+	_build_seat(gun, iron, pad, _paint("umber", 0.8, 0.0), held)
 	_build_guns(gun, iron, soot, olive, brass)
 
 	# The fork: from a pivot on the carriage's top post, down to the trunnion at each side.
@@ -711,11 +730,10 @@ func _build() -> void:
 
 func _build_ball(iron: Material, gun: Material) -> void:
 	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.55, 0.72, 0.72, 0.07)
+	glass.albedo_color = Color(0.5, 0.7, 0.72, 0.018)
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
-	glass.roughness = 0.08
-	glass.metallic_specular = 0.6
+	glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var open := acos(BACK / RADIUS)  # The back's rim, as an angle from straight behind.
 	var skin := SurfaceTool.new()
 	skin.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -745,21 +763,50 @@ func _build_ball(iron: Material, gun: Material) -> void:
 		_sphere_at(_pitch, iron, 0.028, _on_ball(rim - 0.01, TAU * (i + 0.5) / 16.0, RADIUS + 0.05))
 
 
-func _build_seat(gun: Material, iron: Material, pad: Material, vinyl: Material, oxide: Material) -> void:
+func _build_seat(gun: Material, iron: Material, pad: Material, vinyl: Material, held: Material) -> void:
 	# The floor of the ball, the chair on it, and what the hands and feet go on.
 	_box(_pitch, gun, Vector3(0.6, 0.05, 0.76), Vector3(0, -0.965, -0.02))
 	_rod(_pitch, iron, 0.08, Vector3(0, -0.95, 0.12), Vector3(0, -0.86, 0.12))
 	_box(_pitch, gun, Vector3(0.52, 0.05, 0.46), Vector3(0, -0.86, 0.12))
-	_box(_pitch, pad, Vector3(0.48, 0.09, 0.42), Vector3(0, -0.8, 0.11))
-	_box(_pitch, gun, Vector3(0.5, 0.7, 0.07), Vector3(0, -0.45, 0.43), Vector3(0.12, 0, 0))
-	_box(_pitch, pad, Vector3(0.42, 0.62, 0.07), Vector3(0, -0.43, 0.37), Vector3(0.12, 0, 0))
-	_box(_pitch, vinyl, Vector3(0.3, 0.17, 0.12), Vector3(0, -0.02, 0.44), Vector3(0.12, 0, 0))
+	_box(_pitch, pad, Vector3(0.44, 0.09, 0.38), Vector3(0, -0.8, 0.12))
+	_rod(_pitch, pad, 0.045, Vector3(-0.22, -0.8, -0.07), Vector3(0.22, -0.8, -0.07))
 	for way: float in [-1.0, 1.0]:
-		_box(_pitch, pad, Vector3(0.07, 0.06, 0.34), Vector3(way * 0.33, -0.66, 0.14))
+		_rod(_pitch, pad, 0.055, Vector3(way * 0.22, -0.785, -0.07), Vector3(way * 0.22, -0.785, 0.31))
+		_sphere_at(_pitch, pad, 0.055, Vector3(way * 0.22, -0.785, -0.07))
+	var back := Node3D.new()
+	back.position = Vector3(0, -0.45, 0.4)
+	back.rotation.x = 0.12
+	_pitch.add_child(back)
+	_slab(back, gun, 0.27, 0.78, 0.07, Vector3(0, 0, 0.035))
+	_slab(back, pad, 0.21, 0.66, 0.08, Vector3(0, -0.01, -0.025))
+	for way: float in [-1.0, 1.0]:
+		var low := Vector3(way * 0.23, -0.29, -0.03)
+		var high := Vector3(way * 0.23, 0.2, -0.03)
+		_rod(back, pad, 0.05, low, high)
+		_sphere_at(back, pad, 0.05, low)
+		_sphere_at(back, pad, 0.05, high)
+		# Behind: an air bottle each side of the spine, strapped on.
+		_rod(back, iron, 0.065, Vector3(way * 0.12, -0.24, 0.12), Vector3(way * 0.12, 0.2, 0.12), 12)
+		_sphere_at(back, iron, 0.065, Vector3(way * 0.12, -0.24, 0.12))
+		_sphere_at(back, iron, 0.065, Vector3(way * 0.12, 0.2, 0.12))
+		_rod(back, gun, 0.022, Vector3(way * 0.12, 0.25, 0.12), Vector3(way * 0.12, 0.31, 0.12), 8)
+		_rod(back, gun, 0.014, Vector3(way * 0.12, 0.31, 0.12), Vector3(0, 0.34, 0.09), 6)
+	for y: float in [-0.13, 0.09]:
+		_box(back, vinyl, Vector3(0.42, 0.045, 0.02), Vector3(0, y, 0.19))
+		_box(back, iron, Vector3(0.06, 0.06, 0.03), Vector3(0, y, 0.195))
+	_rod(back, iron, 0.025, Vector3(0, -0.38, 0.08), Vector3(0, 0.44, 0.08), 8)
+	# The headrest: a roll on two stems.
+	for way: float in [-1.0, 1.0]:
+		_rod(back, iron, 0.016, Vector3(way * 0.08, 0.33, 0.02), Vector3(way * 0.08, 0.45, 0.02), 8)
+	_rod(back, pad, 0.075, Vector3(-0.13, 0.45, 0.01), Vector3(0.13, 0.45, 0.01), 14)
+	for way: float in [-1.0, 1.0]:
+		_sphere_at(back, pad, 0.075, Vector3(way * 0.13, 0.45, 0.01))
+	for way: float in [-1.0, 1.0]:
+		_box(_pitch, vinyl, Vector3(0.07, 0.06, 0.34), Vector3(way * 0.33, -0.66, 0.14))
 		var grip := GRIP_AT * Vector3(way, 1, 1)
 		_rod(_pitch, iron, 0.025, Vector3(way * 0.3, -0.95, -0.4), grip + Vector3(0, -0.13, 0.02))
-		_rod(_pitch, vinyl, 0.032, grip + Vector3(0, -0.13, 0.01), grip + Vector3(0, 0.08, -0.01))
-		_sphere_at(_pitch, oxide, 0.032, grip + Vector3(0, 0.095, -0.012))
+		_rod(_pitch, held, 0.032, grip + Vector3(0, -0.13, 0.01), grip + Vector3(0, 0.08, -0.01))
+		_sphere_at(_pitch, held, 0.032, grip + Vector3(0, 0.095, -0.012))
 		_box(_pitch, iron, Vector3(0.16, 0.03, 0.13), Vector3(way * FOOT_AT.x, -0.955, -0.4))
 	_rod(_pitch, iron, 0.02, GRIP_AT * Vector3(-1, 1, 1) + Vector3(0, -0.13, 0.02), GRIP_AT + Vector3(0, -0.13, 0.02))
 	# A warm lamp by the feet.
@@ -771,6 +818,16 @@ func _build_seat(gun: Material, iron: Material, pad: Material, vinyl: Material, 
 	lamp.omni_range = 1.7
 	lamp.light_cull_mask = 1
 	_pitch.add_child(lamp)
+	# The gunner's own light, over their knees: it reaches them and the seat, little else.
+	_cockpit = OmniLight3D.new()
+	_cockpit.position = Vector3(0, 0.3, -0.6)
+	_cockpit.light_color = Color("#e6e2b0")
+	_cockpit.light_energy = 0.55
+	_cockpit.omni_range = 1.45
+	_cockpit.light_cull_mask = 1
+	_cockpit.visible = false
+	_pitch.add_child(_cockpit)
+	_build_panel(gun, iron, vinyl)
 	# The sight on the glass: two rings and a cross with its middle left open.
 	var light := _glow(Color("#ffb347"), 1.6)
 	for ring: float in [0.11, 0.055]:
@@ -778,6 +835,39 @@ func _build_seat(gun: Material, iron: Material, pad: Material, vinyl: Material, 
 			_rod(_pitch, light, 0.0022, _sight(ring, TAU * i / 40.0), _sight(ring, TAU * (i + 1) / 40.0), 5)
 	for i in 4:
 		_rod(_pitch, light, 0.0022, _sight(0.02, TAU * i / 4.0), _sight(0.085, TAU * i / 4.0), 5)
+
+
+## The panel under the sight: two dials, a small green screen and a row of lamps, on a post.
+func _build_panel(gun: Material, iron: Material, trim: Material) -> void:
+	_rod(_pitch, iron, 0.022, Vector3(0, -0.95, -0.62), Vector3(0, -0.53, -0.75), 8)
+	var panel := Node3D.new()
+	panel.position = Vector3(0, -0.47, -0.76)
+	panel.rotation.x = -0.55  # Its face turned up to the eyes.
+	_pitch.add_child(panel)
+	_box(panel, gun, Vector3(0.46, 0.17, 0.05), Vector3.ZERO)
+	_box(panel, trim, Vector3(0.48, 0.025, 0.07), Vector3(0, 0.095, 0))
+	var face := _glow(Color("#c9a86a"), 0.55)
+	var dark := _paint("soot", 0.9, 0.0)
+	for way: float in [-1.0, 1.0]:
+		var at := Vector3(way * 0.15, 0.005, 0.025)
+		_rod(panel, iron, 0.062, at, at + Vector3(0, 0, 0.012), 16)
+		_rod(panel, face, 0.05, at + Vector3(0, 0, 0.012), at + Vector3(0, 0, 0.015), 16)
+		var needle := Node3D.new()
+		needle.position = at + Vector3(0, 0, 0.018)
+		needle.rotation.z = 0.7
+		panel.add_child(needle)
+		_box(needle, dark, Vector3(0.007, 0.042, 0.003), Vector3(0, 0.018, 0))
+		_rod(panel, dark, 0.008, at + Vector3(0, 0, 0.015), at + Vector3(0, 0, 0.022), 8)
+		if way > 0.0:
+			_heat_needle = needle
+	var screen := _glow(Color("#1d3a2a"), 1.0)
+	var lines := _glow(Color("#7fd69a"), 1.0)
+	_box(panel, screen, Vector3(0.12, 0.085, 0.006), Vector3(0, 0.012, 0.027))
+	for i in 3:
+		_box(panel, lines, Vector3(0.09 - i * 0.022, 0.006, 0.002), Vector3(-i * 0.011, 0.034 - i * 0.022, 0.031))
+	for i in 7:
+		var lamp := _glow(Color("#ffb347") if i != 5 else Color("#7fd69a"), 1.2 if i % 3 != 2 else 0.25)
+		_box(panel, lamp, Vector3(0.018, 0.012, 0.008), Vector3((i - 3) * 0.045, -0.062, 0.027))
 
 
 static func _sight(radius: float, turn: float) -> Vector3:
@@ -804,23 +894,48 @@ func _build_guns(gun: Material, iron: Material, soot: Material, olive: Material,
 		_rod(gun_node, gun, 0.085, at + Vector3(0, 0, -MUZZLE + 0.2), at + Vector3(0, 0, -MUZZLE), 12)
 		_rod(gun_node, soot, 0.045, at + Vector3(0, 0, -MUZZLE + 0.01), at + Vector3(0, 0, -MUZZLE - 0.004), 12)
 		_rod(gun_node, brass, 0.018, at + Vector3(way * -0.09, -0.06, -0.3), at + Vector3(way * -0.09, -0.06, -1.2), 8)
-		# The flash: a star of two flat blades and a bright middle.
-		var flash := MeshInstance3D.new()
-		var star := SphereMesh.new()
-		star.radius = 0.11
-		star.height = 0.22
-		star.radial_segments = 8
-		star.rings = 4
-		flash.mesh = star
-		flash.material_override = _glow(Color("#ffd27a"), 3.0)
-		flash.position = at + Vector3(0, 0, -MUZZLE - 0.14)
-		flash.scale = Vector3(1, 1, 1.9)
-		flash.layers = 3
-		flash.visible = false
+		var flash := _flash()
+		flash.position = at + Vector3(0, 0, -MUZZLE - 0.06)
 		gun_node.add_child(flash)
-		for turn in 2:
-			_box(flash, flash.material_override, Vector3(0.52, 0.03, 0.04), Vector3.ZERO, Vector3(0, 0, turn * PI / 2.0))
 		_flashes.append(flash)
+
+
+## A muzzle flash: a small hot core, a soft round glow and a few sparks thrown forward.
+func _flash() -> MeshInstance3D:
+	var flash := MeshInstance3D.new()
+	var core := SphereMesh.new()
+	core.radius = 0.045
+	core.height = 0.09
+	core.radial_segments = 10
+	core.rings = 5
+	flash.mesh = core
+	flash.material_override = _glow(Color("#fff0c4"), 4.0)
+	flash.scale = Vector3(1, 1, 2.4)
+	flash.layers = 3
+	flash.visible = false
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.3, 1.0])
+	fade.colors = PackedColorArray([Color(1.0, 0.82, 0.45, 0.85), Color(1.0, 0.55, 0.18, 0.32), Color(1.0, 0.4, 0.1, 0.0)])
+	var round_fade := GradientTexture2D.new()
+	round_fade.gradient = fade
+	round_fade.fill = GradientTexture2D.FILL_RADIAL
+	round_fade.fill_from = Vector2(0.5, 0.5)
+	round_fade.fill_to = Vector2(0.5, 0.0)
+	var soft := StandardMaterial3D.new()
+	soft.albedo_texture = round_fade
+	soft.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	soft.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	soft.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	soft.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.42, 0.42)
+	_part(flash, quad, soft, Transform3D.IDENTITY)
+	var spark := _glow(Color("#ffc25e"), 3.0)
+	for i in 6:
+		var way := Vector3(cos(TAU * i / 6.0 + i), sin(TAU * i / 6.0 + i), -1.3 - 0.4 * (i % 3)).normalized()
+		var from := way * (0.09 + 0.025 * (i % 3))
+		_rod(flash, spark, 0.004, from, from + way * (0.07 + 0.03 * (i % 2)), 4)
+	return flash
 
 
 ## What stays in the room's wall: the iris, the belts, the beacon and the steam.
@@ -831,6 +946,23 @@ func _build_surround(iron: Material, gun: Material, soot: Material, olive: Mater
 	_iris.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_iris.position = Vector3(0, 0, REST_X - 9.12)
 	add_child(_iris)
+	_hub = Node3D.new()
+	_hub.position = _iris.position + Vector3(0, 0, -0.12)
+	add_child(_hub)
+	_rod(_hub, gun, 0.27, Vector3(0, 0, -0.02), Vector3(0, 0, 0.03), 16)
+	_rod(_hub, iron, 0.19, Vector3(0, 0, 0.03), Vector3(0, 0, 0.06), 16)
+	_rod(_hub, gun, 0.06, Vector3(0, 0, 0.06), Vector3(0, 0, 0.1), 10)
+	for i in 8:
+		var spot := Vector2.from_angle(TAU * (i + 0.5) / 8.0) * 0.23
+		_sphere_at(_hub, iron, 0.022, Vector3(spot.x, spot.y, 0.03))
+	# A soft lamp in the pod's well, so that it never looks like a hole. It doesn't reach the room.
+	var well := OmniLight3D.new()
+	well.position = Vector3(0, 0.55, -0.9)
+	well.light_color = Color("#ffd9a8")
+	well.light_energy = 0.7
+	well.omni_range = 2.6
+	well.light_cull_mask = 2
+	add_child(well)
 	# A shoe round the rim for the iris to seat in.
 	for i in 40:
 		var a := Vector2.from_angle(TAU * i / 40.0) * (OPENING - 0.03)
@@ -884,7 +1016,7 @@ func _cartridge() -> Mesh:
 	brass.rings = 0
 	tool.append_from(brass, 0, Transform3D.IDENTITY)
 	var mesh := tool.commit()
-	mesh.surface_set_material(0, _paint("brass", 0.4, 0.7))
+	mesh.surface_set_material(0, _paint("brass", 0.65, 0.5))
 	var head := CylinderMesh.new()
 	head.top_radius = 0.0
 	head.bottom_radius = 0.02
@@ -954,44 +1086,56 @@ func _build_effects() -> void:
 		_steam.append(steam)
 
 
-## The iris: eight blades that close over the opening, each a slice from its own inner edge to
-## the rim.
+## The iris: eight armor blades that close over the opening, dished, with a hub over their
+## points once they've met.
 func _draw_iris(shut: float) -> void:
 	var mesh := ImmediateMesh.new()
 	# Open, it sits round the ball's back rim, so there's never a gap to the well.
 	var inner := (sqrt(RADIUS * RADIUS - BACK * BACK) + 0.03) * (1.0 - shut)
 	var rim := OPENING - 0.04
+	var plates: Array[Material] = [_paint("iron", 0.5, 0.5), _paint("alloy", 0.55, 0.45)]
+	var rib := _paint("iron", 0.6, 0.4)
+	var stud := _paint("alloy", 0.95, 0.1)
 	for i in 8:
 		# Each lies a hair behind the one before, so no two share a plane.
 		var deep := (i % 2) * 0.008
 		var from := TAU * i / 8.0 + shut * 0.5
-		var to := from + TAU / 8.0
-		var points: Array[Vector3] = []
-		for n in 4:
-			var at := Vector2.from_angle(lerpf(from, to, n / 3.0))
-			points.append(Vector3(at.x * rim, at.y * rim, deep))
-		for n in range(3, -1, -1):
-			var at := Vector2.from_angle(lerpf(from, to, n / 3.0))
-			points.append(Vector3(at.x * inner, at.y * inner, deep))
-		var material := _paint("iron" if i % 2 else "gun", 0.55, 0.45)
-		material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES, material)
-		for n in 3:
-			for corner: Vector3 in [points[n], points[n + 1], points[6 - n], points[n], points[6 - n], points[7 - n]]:
-				mesh.surface_set_normal(Vector3.BACK)
-				mesh.surface_add_vertex(corner)
-		mesh.surface_end()
-		# A raised seam along the blade's leading edge.
+		# Rings from the inner edge out, each with its depth.
+		var rings: Array[Vector2] = [Vector2(inner, deep - 0.14 * shut), Vector2(lerpf(inner, rim, 0.5), deep - 0.09 * shut),
+			Vector2(lerpf(inner, rim, 0.56), deep - 0.04 * shut), Vector2(rim, deep)]
+		for r in rings.size() - 1:
+			for n in 3:
+				var a := Vector2.from_angle(from + TAU / 8.0 * n / 3.0)
+				var b := Vector2.from_angle(from + TAU / 8.0 * (n + 1) / 3.0)
+				_quad(mesh, plates[(i + int(r == 1)) % 2], Vector3(a.x * rings[r].x, a.y * rings[r].x, rings[r].y),
+					Vector3(a.x * rings[r + 1].x, a.y * rings[r + 1].x, rings[r + 1].y),
+					Vector3(b.x * rings[r + 1].x, b.y * rings[r + 1].x, rings[r + 1].y), Vector3(b.x * rings[r].x, b.y * rings[r].x, rings[r].y))
+		# A raised rib along the blade's leading edge.
 		var edge := Vector2.from_angle(from)
-		mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _paint("alloy", 0.5, 0.5))
-		var across := Vector3(-edge.y, edge.x, 0) * 0.022
-		var a := Vector3(edge.x * inner, edge.y * inner, deep + 0.011)
-		var b := Vector3(edge.x * rim, edge.y * rim, deep + 0.011)
-		for corner: Vector3 in [a, b, b + across, a, b + across, a + across]:
-			mesh.surface_set_normal(Vector3.BACK)
-			mesh.surface_add_vertex(corner)
-		mesh.surface_end()
+		var across := Vector3(-edge.y, edge.x, 0) * 0.04
+		for r in rings.size() - 1:
+			var a := Vector3(edge.x * rings[r].x, edge.y * rings[r].x, rings[r].y + 0.014)
+			var b := Vector3(edge.x * rings[r + 1].x, edge.y * rings[r + 1].x, rings[r + 1].y + 0.014)
+			_quad(mesh, rib, a, b, b + across, a + across)
+		# Rivets: small raised squares near the rim.
+		for n in 3:
+			var spot := Vector2.from_angle(from + TAU / 8.0 * (n + 0.7) / 3.2) * (rim - 0.13)
+			var at := Vector3(spot.x, spot.y, deep + 0.012)
+			_quad(mesh, stud, at + Vector3(-0.022, 0, 0), at + Vector3(0, 0.022, 0), at + Vector3(0.022, 0, 0), at + Vector3(0, -0.022, 0))
 	_iris.mesh = mesh
+	_hub.visible = shut > 0.99
+
+
+static func _quad(mesh: ImmediateMesh, material: Material, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	var normal := (c - a).cross(d - b).normalized()
+	if normal.z < 0.0:
+		normal = -normal
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES, material)
+	for corner: Vector3 in [a, b, c, a, c, d]:
+		mesh.surface_set_normal(normal)
+		mesh.surface_add_vertex(corner)
+	mesh.surface_end()
 
 
 ## The belts: from each ammunition box into the port on the ring, and behind the iris from

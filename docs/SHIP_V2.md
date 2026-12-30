@@ -247,6 +247,7 @@ Each gun room has a round opening 3.2 m across in its outer wall, at z −3.8 an
 
 - **At rest** it's drawn in: its open back sits in an iris behind the opening's ring, with the seat in sight from the room, and the barrels point out past the skin. A solid plug stays in the opening at all times, so nothing can get into the well or be shut outside. E at it gets in.
 - **Riding out** takes 1.5 s: the ball runs 3.25 m out on two rails until all of it is clear of the hull, the iris closes behind it, steam hisses from the ring and a lamp blinks. Holding E points the guns straight, brings it back and puts the gunner where they got in.
+- **In the seat:** an instrument panel under the sight (two dials, one of which climbs as the guns fire, a small screen and a row of lamps), yellow grips, and a soft lamp over the gunner that comes on when someone is in.
 - **Aiming:** the mouse turns ball and guns, 70° to each side and 65° up and down, at 70° a second, with a sight on the glass. The gunner's eyes are at the ball's middle, so the view only turns. No shot can reach the own ship.
 - **Firing:** LMB fires the barrels by turns: tracers that end on whatever is solid or after 300 m, flashes, recoil and cases. The belts from the ammunition boxes run to the breeches. There is no damage, ammunition or targets yet (M5).
 - **One gunner a turret.** Who gets in keeps what they held, which shows on an ammunition box meanwhile, and can't be grabbed. A blackout or leaving the game brings it in empty, and it also comes back when the air runs out.
