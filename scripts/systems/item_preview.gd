@@ -5,7 +5,8 @@ extends Node3D
 ##
 ## Left and Right go from item to item, Up and Down closer and back, and dragging with the
 ## right mouse button turns everything. O swaps the crewmates' bodies, and L raises the alarm.
-## The items are ITEM_SCENES in scripts/main.gd, so a new one shows up here by itself.
+## The items are ITEM_SCENES in scripts/main.gd, so a new one shows up here by itself. One
+## that looks different by its own state has a view for each in VARIANTS (--view=Crate-open).
 ## tools/crew_shots.sh --scene=items takes pictures of it.
 ##
 ## The items are real ones that stand still: no session places or changes them here.
@@ -17,6 +18,11 @@ const FOV := 34.0
 ## Where each state is shown.
 const PLACES := {Item.State.LOOSE: -1.5, Item.State.SECURED: -0.62, Item.State.HELD: 0.4, Item.State.WORN: 1.5}
 const SHELF := 0.75
+## What an item's own state can be, besides how its scene starts: the values to set for it.
+const VARIANTS := {
+	"Cartridge": {"spent": {"spent": true}, "rinsed": {"spent": true, "rinsed": 5}, "customers": {"customers": true}},
+	"Crate": {"open": {"sealed": false}, "empty": {"sealed": false}},
+}
 const SUITS := {Item.State.HELD: "teal", Item.State.WORN: "brick"}
 
 ## Name: [where the camera is, what it looks at, its field of view up and down].
@@ -40,6 +46,8 @@ var _back := 0.0
 func _init() -> void:
 	for kind: String in Main.ITEM_SCENES:
 		VIEWS[kind] = [FROM, AT, FOV]
+		for variant: String in VARIANTS.get(kind, {}):
+			VIEWS["%s-%s" % [kind, variant]] = [FROM, AT, FOV]
 
 
 func _ready() -> void:
@@ -70,17 +78,23 @@ func show_view(to: String) -> void:
 	_crew.clear()
 	shown.clear()
 	_stand.rotation.y = _yaw
+	var kind := to.get_slice("-", 0)
+	var values: Dictionary = VARIANTS[kind][to.get_slice("-", 1)] if to.contains("-") else {}
 	for state: Item.State in PLACES:
-		var item: Item = Main.ITEM_SCENES[to].instantiate()
+		var item: Item = Main.ITEM_SCENES[kind].instantiate()
 		if state == Item.State.WORN and not item.wearable:
 			item.free()
 			continue
-		item.name = "%s%d" % [to, state + 1]
+		item.name = "%s%d" % [kind, state + 1]
+		for value: String in values:
+			item.set(value, values[value])
 		_stand.add_child(item)
 		item.process_mode = Node.PROCESS_MODE_DISABLED
 		item.freeze = true
 		shown[state] = item
 		_place(item, state)
+		if to == "Crate-open":
+			_fill(item)
 	_place_camera()
 	_text.text = "%s\nLeft/Right: item   Up/Down: closer, back   right mouse: turn   O: body   L: alarm" % to
 
@@ -117,6 +131,20 @@ func _place(item: Item, state: Item.State) -> void:
 		label.modulate = color
 	label.text = Item.STATE_NAMES[state].to_upper()
 	label.visible = true
+
+
+## Puts the customer's cartridge in an open crate.
+func _fill(crate: Crate) -> void:
+	var part: RecyclerCartridge = Main.ITEM_SCENES["Cartridge"].instantiate()
+	part.customers = true
+	_stand.add_child(part)
+	part.process_mode = Node.PROCESS_MODE_DISABLED
+	part.freeze = true
+	part.net_state = Item.State.SECURED
+	part.transform = crate.transform * crate.socket.transform * (crate.socket.get_node("Mount") as Node3D).transform
+	part._process(0.0)
+	part.visible = true
+	part.get_node("StateLabel").visible = false
 
 
 func _add_crewmate(at: Transform3D, suit: String, wears: bool) -> CrewBody:

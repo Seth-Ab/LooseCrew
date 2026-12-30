@@ -30,10 +30,12 @@ func _run() -> void:
 		print("  %s: %d parts" % [kind, _meshes(item).size()])
 		item.free()
 	_check_tanks(scenes)
+	_check_cartridge(scenes["Cartridge"])
+	_check_crate(scenes["Crate"])
 	_check_catches(scenes["Tank"])
 	await _check_preview(scenes)
 	if _failures == 0:
-		print("PASS: %d items build, fit their collision shape and show their band from every side, the tanks can be told apart, the gauge follows the air, bad ones are caught, the preview shows them all" % scenes.size())
+		print("PASS: %d items build, fit their collision shape and show their band from every side, the tanks can be told apart, the gauge follows the air, the cartridge shows whether it's fresh and how clean, the crate whether it's sealed, bad ones are caught, the preview shows them all" % scenes.size())
 	quit(1 if _failures else 0)
 
 
@@ -159,6 +161,57 @@ func _check_tanks(scenes: Dictionary) -> void:
 	plain.free()
 
 
+## Its filter shines when it's fresh and only then, a spent one has a clean row for each good
+## stroke, and a customer's has pale caps. It fits its shape and shows its band in all of them.
+func _check_cartridge(scene: PackedScene) -> void:
+	var item := _made(scene)
+	for part: String in ["Looks", "Handle", "Filter", "Band"]:
+		_check(item._parts.has(item.get_node(part)), "the cartridge's %s isn't drawn between ticks" % part)
+	var filter: MeshInstance3D = item.get_node("Filter")
+	_check(_has_tint(filter, "working") and not _has_tint(filter, "soot"), "a fresh cartridge doesn't shine")
+	var seen := [filter.mesh]
+	for rinsed in item.RINSES:
+		item.spent = true
+		item.rinsed = rinsed
+		item._update_visuals()
+		_check(not _has_tint(filter, "working"), "a cartridge rinsed %d times shines" % rinsed)
+		_check(_has_tint(filter, "filter") == (rinsed > 0) and _has_tint(filter, "soot"), "a cartridge rinsed %d times has the wrong rows" % rinsed)
+		_check(not filter.mesh in seen, "a cartridge rinsed %d times looks like another" % rinsed)
+		seen.append(filter.mesh)
+		var problems := _problems(item, Vector3.UP)
+		_check(problems.is_empty(), "a cartridge rinsed %d times: %s" % [rinsed, ", ".join(problems)])
+	var looks: MeshInstance3D = item.get_node("Looks")
+	for customers: bool in [true, false]:
+		item.customers = customers
+		item._update_visuals()
+		_check(_has_tint(looks, "letters") == customers and _has_tint(looks, "bone") != customers, "whose cartridge it is doesn't show")
+		var problems := _problems(item, Vector3.UP)
+		_check(problems.is_empty(), "a cartridge, a customer's %s: %s" % [customers, ", ".join(problems)])
+	item.free()
+
+
+## Sealed and open it fits its shape and shows its band, and an open one has nothing where the
+## cartridge lies: neither its lid nor its band may fill it.
+func _check_crate(scene: PackedScene) -> void:
+	var item := _made(scene)
+	for sealed: bool in [true, false]:
+		item.sealed = sealed
+		item._show_lid()
+		_check(item.get_node("LidClosed").visible == sealed and item.get_node("LidOpen").visible != sealed, "the lid is wrong with sealed %s" % sealed)
+		var problems := _problems(item, Vector3.UP)
+		_check(problems.is_empty(), "a crate with sealed %s: %s" % [sealed, ", ".join(problems)])
+	var highest := -INF
+	for mesh in _meshes(item):
+		var solid := TriangleMesh.new()
+		solid.create_from_faces(_faces(item, mesh))
+		for x: float in [-0.2, 0.0, 0.2]:
+			var hit := solid.intersect_ray(Vector3(x, 1.0, 0.03), Vector3.DOWN)
+			if not hit.is_empty():
+				highest = maxf(highest, hit.position.y)
+	_check(absf(highest - (item.WALL - item.SIZE.y / 2.0)) < 0.002, "an open crate is filled up to %.3f" % highest)
+	item.free()
+
+
 ## A good tank has no problems (above), and spoiling it gives the one expected.
 func _check_catches(scene: PackedScene) -> void:
 	var spoil := {
@@ -191,7 +244,12 @@ func _ball(radius: float, at: Vector3) -> MeshInstance3D:
 func _check_preview(scenes: Dictionary) -> void:
 	var preview: Node3D = load(PREVIEW).instantiate()
 	root.add_child(preview)
-	_check(preview.VIEWS.keys() == scenes.keys(), "the preview doesn't have every item")
+	var expected: Array[String] = []
+	for kind: String in scenes:
+		expected.append(kind)
+		for variant: String in preview.VARIANTS.get(kind, {}):
+			expected.append("%s-%s" % [kind, variant])
+	_check(preview.VIEWS.keys() == expected, "the preview doesn't have every item")
 	for kind: String in preview.VIEWS:
 		preview.show_view(kind)
 		await process_frame

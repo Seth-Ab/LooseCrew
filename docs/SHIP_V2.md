@@ -311,11 +311,14 @@ The preview's passage is 2.5 m wide and 2.7 m high, like the picture's. The ship
 
 ## The items
 
-What players carry is built with the same kit, in the item's own script (`dress()` in [`item.gd`](../scripts/systems/item.gd)). Run `godot --path . scenes/items/item_preview.tscn` to see every item loose, secured, in a hand and on a back. So far the two tanks are done ([`tank_looks.gd`](../scripts/systems/tank_looks.gd)), after [`cast.jpg`](./design/jerry-rig-v2/img/cast.jpg) and [`store.jpg`](./design/jerry-rig-v2/img/store.jpg):
+What players carry is built with the same kit, in the item's own script (`dress()` in [`item.gd`](../scripts/systems/item.gd)). Run `godot --path . scenes/items/item_preview.tscn` to see every item loose, secured, in a hand and on a back. So far the two tanks ([`tank_looks.gd`](../scripts/systems/tank_looks.gd)), the recycler cartridge ([`cartridge_looks.gd`](../scripts/systems/cartridge_looks.gd)) and the customer's crate ([`crate_looks.gd`](../scripts/systems/crate_looks.gd)) are done, after [`cast.jpg`](./design/jerry-rig-v2/img/cast.jpg) and [`store.jpg`](./design/jerry-rig-v2/img/store.jpg):
 
 - **Air tank:** a blue bottle with a domed shoulder, two rubber straps, a brass valve and `O2` on three sides. A gauge on its front follows its air. The blue is `air` in `WornKit.COLORS` and means a tank to breathe from. The bottles that are only scenery are petrol and navy, and have no band.
 - **Plain tank:** olive and blunt, with rolled ribs instead of straps, a guard round its valve, and `TANK` on it. No gauge.
-- **The band** shows the item's state, as [on the first ship](./SHIP.md#colors). It glows, so it's also what tells a tank from scenery in red light. It sits between two dark rims, like a lamp let into the tank, at the same height on both.
+- **Recycler cartridge:** two worn eight-sided caps, a brass handle and a filter behind bars. A fresh filter glows green, so it also shows in red light. A spent one is black, and each good stroke of the pump cleans one of its ten rows, from the top down. Clean rows are green but don't glow: only a fresh cartridge does. The green is `filter` in `WornKit.COLORS`. The filter is over the band, so that it's in sight in your own hand too.
+- **The customer's cartridge** has pale, nearly new caps and bars with `DEPOT` on them. The ship's are old, with dark bars and `FILTER`. Once the crew has paid for it, it looks like theirs.
+- **Customer's crate:** worn boards in a dark frame, two woven straps, `HALFWAY DEPOT`, and `IF USED: HALF PAY` in red. Paper tape with a red seal goes over the lid. Opened, the lid hangs folded behind it, the straps are loose, and the tape is torn with half a seal on it. The inside is padded, and bare when it's empty.
+- **The band** shows the item's state, as [on the first ship](./SHIP.md#colors). It glows, so it's also what tells a tank from scenery in red light. It sits between two dark rims, like a lamp let into the item, at the same height on both tanks.
 - **The front** faces whoever holds it, and on a back it faces away, so a crewmate can read the gauge. In the air store the tanks face the room.
 - **Only looks:** they stay within 3 cm of what collides, but for valves, handles and ports. The round foot of an air tank sinks into the rubber of its rack.
 
