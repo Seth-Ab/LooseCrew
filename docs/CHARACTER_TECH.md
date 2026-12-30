@@ -39,7 +39,7 @@ First match wins (`Player._pose_crew`).
 
 | Condition | Pose |
 | --- | --- |
-| `LifeSupport.breathing` says `BLACKOUT` | Limp: floating, or flat on the floor with gravity on |
+| `LifeSupport.breathing` says `BLACKOUT` | Limp: floating, or flat on the floor with gravity on. The species' body [really falls](#going-limp) |
 | `sync_gripping` | Grip. The nearer hand locks to `sync_grip_point` |
 | `sync_free` | Jetpack |
 | Gravity off | Drift |
@@ -61,6 +61,7 @@ A look with a `species` (`CrewLook.SPECIES`, so far only `moss`) gets another bo
 | `scripts/player/crew_grip.gd` | `CrewGrip`: how a working hand holds what it's on |
 | `scripts/player/crew_hold.gd` | `CrewHold`: how the body holds on to the ship, slides along rails, climbs and pushes off |
 | `scripts/player/crew_bump.gd` | `CrewBump`: how the body shows that it touched a crewmate |
+| `scripts/player/suit_limp.gd` | `SuitLimp`: the body while nobody holds it up |
 | `scripts/player/crew_suit.gdshader`, `crew_skin.gdshader`, `crew_worn.gdshaderinc` | Worn cloth, leather, rubber and skin, with the ship's own noise, dirt and dust |
 | `scenes/player/crew_preview.tscn`, `tools/crew_shots.sh` | Every pose on a stage, and pictures of them |
 
@@ -104,7 +105,7 @@ A look with a `species` (`CrewLook.SPECIES`, so far only `moss`) gets another bo
 - **Bracing:** 0.28 s before a contact ahead, a free hand comes up between the two.
 - **Free hands and feet** stay 0.27 m from the middle of a crewmate's torso.
 - **Working hands** stay exactly on their target. The body gives less if a hand would otherwise lose what it's on.
-- **Who doesn't react:** a blacked-out player, and two who hold each other (`CrewGrab`), to each other. A third one still bumps into them. Nobody reacts to someone lying on the floor.
+- **Who doesn't react:** a blacked-out player, and two who hold each other (`CrewGrab`), to each other. A third one still bumps into them. Nobody reacts to someone who's out cold on the floor.
 
 All the numbers are at the top of `crew_bump.gd`, and are guesses to tune in play. The views `bump`, `brush` and `bump-drift` of `crew_preview.tscn` play them, and the same with `-steps` show four moments side by side. `tools/look_test.sh` compares each bump with the same moves without one.
 
@@ -140,6 +141,21 @@ The host is authoritative, and a client's player gets no spawn state from the ho
 
 `Player.crew_name()` returns the look's name and `crew_color()` the suit color, for item labels and hints. Logs use `Player.peer_label()` ("host", "crew 123"), which never changes, so tests can rely on it.
 
+### Going limp
+
+When a player blacks out, `SuitFigure` gets a `SuitLimp` (`limp`, null when awake). It starts from the pose and the speed the body had, and drops, slumps and drifts from there. It's for the species' body only, and only looks: each peer works it out by itself, **nothing is sent, and the player's capsule, blackout and own view don't know about it**. So limbs lie a little differently on every screen.
+
+- **What it is:** 19 points (waist, shoulders, hips, head, elbows, wrists, palms, knees, ankles, toes and the pack) and a few for the head's feelers, which keep their distances and stop at the ship. It isn't made of Jolt bodies. This way it starts from any pose, its limits are exact, it surely comes to rest, no ray or shape query can find it, and it fits beside the springs the figure already has. It's also cheaper ([Cost](#cost)).
+- **Joint limits** are constants at the top of `suit_limp.gd`, and all apply in `_limb()` and the functions beside it. The points keep to them loosely. What's drawn is put together from the chest outward by the same limits, so it keeps to them exactly.
+- **It touches only the ship** (layer 1): no players and no items, and it pushes nothing.
+- **Near the player:** the waist stays within 0.4 m of the player's middle to the side, and up to 0.85 m below it. In zero-g it's drawn back softly, and turns slowly.
+- **At rest:** with gravity on, what still moves after 0.8 s is slowed down, and by 2 s it lies still. It then costs nothing until gravity goes or the player is moved.
+- **Moved to the bridge:** it starts again there from standing (or drifting), like for someone who's first seen while blacked out. A late joiner sees that too.
+- **Waking up** takes 0.5 s (`WAKE_S`). The limbs turn about their shoulders and hips from where they lay to the normal pose, and working hands are exact again after it.
+- **Worn gear** stays on the back, and the tank keeps the back off the floor.
+
+Going limp for another reason needs only another pose name for `SuitFigure.pose()` that calls `_go_limp()`. The views `limp`, `limp-run`, `limp-wall`, `limp-crate` and `limp-drift` of `crew_preview.tscn` play it in a loop, and with `-steps` show five moments side by side. `tools/look_test.sh` blacks one out all over the Jerry-Rig.
+
 ## Cost
 
 | Item | Measured |
@@ -154,6 +170,16 @@ Six of each body side by side, with the stage they're on (`tools/crew_shots.sh -
 | --- | --- | --- | --- |
 | Six Mosses | 2.1 ms | 0.34 ms | 52 |
 | Six of today's | 1.6 ms | 0.11 ms | 352 |
+
+Going limp (#240), on the development Mac, one run with `--views=six,six-limp,six-limp-drift`:
+
+| | Draw | Pose all six | Draw calls |
+| --- | --- | --- | --- |
+| Six standing | 2.3 ms | 0.21 ms | 52 |
+| Six limp on the floor, falling and at rest | 2.1 ms | 0.48 ms | 52 |
+| Six limp in zero-g | 2.1 ms | 1.28 ms | 52 |
+
+For comparison, six plain Jolt ragdolls of 11 bodies and 10 joints each took roughly 3 ms a physics tick while falling, without drawing or posing anything.
 
 A Moss is 75,000 triangles up close in 5 surfaces, and takes about 5 ms to build (33 ms for the first).
 
@@ -171,6 +197,8 @@ Today's body is well over the 8,000 triangles and 8 draw calls first aimed for. 
 
 | Risk | Mitigation |
 | --- | --- |
-| Loose limbs clip through walls | Accept it for free limbs. The capsule keeps the torso out |
+| Loose limbs clip through walls | Accept it for free limbs. The capsule keeps the torso out. Limp ones are kept out by `SuitLimp`, but for up to about 3 cm of cloth |
+| A limp body jitters, folds the wrong way or never lies still | Exact limits on what's drawn, joint friction, and everything is stilled by 2 s. `tools/look_test.sh` checks each frame |
+| A limp body reaches through a crewmate or an item | Accept it: it touches only the ship |
 | Too many part combinations to check | `tools/look_test.gd` builds every hairstyle with every hat, and every other part. Looking right still needs eyes |
 | The big head blocks the view at close range | A crewmate within 0.4 m of the camera is hidden |

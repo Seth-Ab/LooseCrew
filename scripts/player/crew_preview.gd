@@ -10,6 +10,11 @@ extends Node3D
 ## "cast" and "face" are seen from the same place, and in much the same light, as the
 ## concept pictures docs/design/jerry-rig-v2/img/cast.jpg and face_moss.jpg.
 ##
+## "limp", "limp-run", "limp-wall", "limp-crate" and "limp-drift" play a blackout over and
+## over with SuitLimp: standing, running, into a wall, onto a crate and without gravity, and
+## then waking up. The same with "-steps" show five moments of it, and "six-limp" and
+## "six-limp-drift" are for timing six of them.
+##
 ## `-- --view=NAME` starts with that view, and `-- --view=moves` goes through the ones that
 ## move, each played once, in a loop:
 ##
@@ -26,12 +31,17 @@ const NEAR := [Vector3(0.0, 1.35, 4.2), Vector3(0, 1.08, 0), 34.0]
 const HIGH := [Vector3(0, 2.0, 7.6), Vector3(0, 1.95, 0), 34.0]
 const FAR := [Vector3(0, 1.7, 6.4), Vector3(0, 1.6, 0), 34.0]
 const PAIRS := [Vector3(0, 1.5, 11.0), Vector3(0, 1.1, 0), 22.0]
+const LOW := [Vector3(1.2, 1.7, 4.2), Vector3(0, 0.75, 0), 34.0]
+const ROW := [Vector3(0, 2.2, 10.5), Vector3(0, 0.85, 0), 24.0]
 const VIEWS := {
 	"cast": [Vector3(0, 1.4, 7.6), Vector3(0, 1.12, 0), 23.8],
 	"face": [Vector3(0, 1.72, 2.3), Vector3(0, 1.62, 0), 28.8],
 	"stand": NEAR, "back": NEAR, "walk": NEAR, "carry": NEAR, "docket": NEAR, "rail": NEAR, "ladder": NEAR, "wall": NEAR,
 	"drift": NEAR, "jetpack": NEAR, "control": NEAR, "crewmate": NEAR, "out": NEAR,
-	"collapsed": [Vector3(1.6, 1.9, 3.4), Vector3(0, 0.25, 0.7), 34.0],
+	"collapsed": [Vector3(1.6, 1.9, 3.4), Vector3(0, 0.25, 0.2), 34.0],
+	"limp": LOW, "limp-run": LOW, "limp-wall": LOW, "limp-crate": LOW, "limp-drift": NEAR,
+	"limp-steps": ROW, "limp-run-steps": ROW, "limp-wall-steps": ROW, "limp-crate-steps": ROW, "limp-drift-steps": ROW,
+	"six-limp": NEAR, "six-limp-drift": NEAR,
 	"hand": [Vector3(-1.25, 2.05, 0.95), Vector3(-0.36, 1.6, 0.4), 26.0],
 	"mark": [Vector3(0.3, 1.6, 2.0), Vector3(0, 1.25, 0), 28.0],
 	"six": NEAR, "six-today": NEAR,
@@ -50,6 +60,9 @@ const SCENES := {
 	"slide": ["grip", 0.0], "slide-item": ["grip", 0.0], "ring": ["grip", 0.0], "climb": ["grip", -2.2], "climb-drift": ["grip", -2.2],
 	"slide-steps": ["grip", 0.0], "climb-steps": ["grip", -2.2],
 	"bump": ["stand", 0.0], "brush": ["stand", 0.0], "bump-drift": ["drift", 0.0],
+	"limp": ["collapsed", 0.4], "limp-run": ["collapsed", 0.9], "limp-wall": ["collapsed", 2.7], "limp-crate": ["collapsed", 0.5], "limp-drift": ["out", 0.5],
+	"limp-steps": ["collapsed", 0.4], "limp-run-steps": ["collapsed", 0.9], "limp-wall-steps": ["collapsed", 2.7], "limp-crate-steps": ["collapsed", 0.5],
+	"limp-drift-steps": ["out", 0.5], "six-limp": ["collapsed", 0.0], "six-limp-drift": ["out", 0.0],
 	"bump-steps": ["stand", 0.0], "brush-steps": ["stand", 0.0], "bump-drift-steps": ["drift", 0.0],
 }
 ## What a still grip is on: where the rail is from the feet, and which way it runs.
@@ -68,9 +81,17 @@ const MOVES := {
 ## how close they get before they stop, or 0 to go on.
 const BUMPS := {"bump": [3.0, 0.1, 0.5], "brush": [2.5, 0.5, 0.0], "bump-drift": [2.0, 0.1, 0.45]}
 const BUMP_LOOP_S := 2.6
+## The views with a blackout: the pose before it, how fast they move then, and how far in
+## front of the wall they are. It starts after a moment and lasts as long as in the game.
+const LIMPS := {"limp": ["stand", 0.0, 1.6], "limp-run": ["stand", 3.5, 1.6], "limp-wall": ["stand", 2.5, 0.55], "limp-crate": ["stand", 0.0, 1.6], "limp-drift": ["drift", 0.6, 1.6]}
+const LIMP_FROM_S := 0.6
+const LIMP_LOOP_S := 5.0
+const LIMP_MOMENTS: Array[float] = [0.25, 0.5, 0.9, 2.9, 3.25]
+const LIMP_APART := 1.9
+const CRATE := Vector3(0.55, 0.5, 0.55)
 const STRETCHES: Array[float] = [0.6, 1.0, 0.0]
 const REST_S := 1.0
-const TOUR: Array[String] = ["slide", "ring", "climb", "climb-drift", "slide-item", "bump", "brush", "bump-drift"]
+const TOUR: Array[String] = ["slide", "ring", "climb", "climb-drift", "slide-item", "bump", "brush", "bump-drift", "limp", "limp-run", "limp-wall", "limp-crate", "limp-drift"]
 const RING := 0.9
 ## The moments in the side by side views, in seconds, and the space between them.
 const MOMENTS := {"slide-steps": [0.35, 0.5, 0.65, 0.74, 0.85], "climb-steps": [0.3, 0.45, 0.6, 0.72, 0.85]}
@@ -111,6 +132,8 @@ func _ready() -> void:
 	kit.deck(Rect2(-7, -1.6, 14, 9), 0.0)
 	add_child(kit.build("Stage"))
 	add_child(_props)
+	_add_solid(Vector3(14, 1, 9), Vector3(0, -0.5, 2.9))
+	_add_solid(Vector3(14, 4, 1), Vector3(0, 2, -2.05))
 	for spec: Array in [[Vector3(-3.5, 4.2, 4.5), Vector3(-0.3, 1.2, 0), "#ffe0bc", 7.0, true], [Vector3(5, 2.2, 3.5), Vector3(0, 1.3, 0), "#7fb8c8", 2.2, false],
 			[Vector3(0.6, 3.3, -1.1), Vector3(0, 1.4, 0), "#ffb468", 2.4, false]]:
 		var lamp := SpotLight3D.new()
@@ -135,6 +158,17 @@ func _ready() -> void:
 	show_view(view)
 
 
+## Something for a limp body to lie on.
+func _add_solid(size: Vector3, at: Vector3, under: Node = self) -> void:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = size
+	body.add_child(shape)
+	body.position = at
+	under.add_child(body)
+
+
 func show_view(to: String) -> void:
 	view = to
 	_yaw = SCENES[to][1]
@@ -149,7 +183,7 @@ func show_view(to: String) -> void:
 	for prop in _props.get_children():
 		prop.queue_free()
 	var many := to == "cast" or to.begins_with("six")
-	for i in 6 if many else 2 if to == "crewmate" or BUMPS.has(to) else 2 * BUMP_MOMENTS.size() if _bump_kind() else 5 if MOMENTS.has(to) else 1:
+	for i in 6 if many else 2 if to == "crewmate" or BUMPS.has(to) else 2 * BUMP_MOMENTS.size() if _bump_kind() else 5 if MOMENTS.has(to) or to.begins_with("limp") and to.ends_with("-steps") else 1:
 		var body := CrewBody.new()
 		var who := i % 2 if _bump_kind() else i
 		var look := {"number": [7, 23, 4, 88, 12, 51][who], "name": ["Moss", "Burp", "Tick", "Fern", "Dot", "Ink"][who], "suit_color": SUITS[who], "trim_color": "white"}
@@ -173,6 +207,8 @@ func show_view(to: String) -> void:
 	_set_stage()
 	if _bump_kind():
 		_start_bumps()
+	if _limp_kind():
+		_start_limps()
 	_place_camera()
 
 
@@ -180,6 +216,9 @@ func show_view(to: String) -> void:
 func _set_stage() -> void:
 	var body := _crew[0]
 	if _bump_kind():
+		return
+	if _limp_kind():
+		_set_limp_stage()
 		return
 	if not (view == "cast" or view.begins_with("six")):
 		body.rotation.y = _yaw
@@ -423,6 +462,55 @@ func _bump_pair(pair: int, delta: float) -> void:
 		body.tick(delta, pose_name)
 
 
+## Which of LIMPS the view shows, or "".
+func _limp_kind() -> String:
+	var kind := view.trim_suffix("-steps")
+	return kind if LIMPS.has(kind) else ""
+
+
+func _set_limp_stage() -> void:
+	if _limp_kind() != "limp-crate":
+		return
+	var kit := WornKit.new(5)
+	for i in _crew.size():
+		var at := Vector3((i - (_crew.size() - 1) / 2.0) * LIMP_APART, CRATE.y / 2.0, 0) + Basis(Vector3.UP, _yaw) * Vector3(0.1, 0, 0.5)
+		kit.block("putty", CRATE, ShipKit.at(at.x, at.y, at.z))
+		_add_solid(CRATE, at, _props)
+	_props.add_child(kit.build("Crates"))
+
+
+## Plays each to its moment, once what's solid is really there.
+func _start_limps() -> void:
+	var shown := view
+	_clock = 0.0
+	for body in _crew:
+		body.settle()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if view != shown or _crew.size() == 1:
+		return
+	for i in _crew.size():
+		_clock = 0.0
+		while _clock < LIMP_FROM_S + LIMP_MOMENTS[i]:
+			_limp(i, 1.0 / 60.0)
+
+
+## One frame of someone who blacks out and wakes up.
+func _limp(i: int, delta: float) -> void:
+	_clock += delta
+	var how: Array = LIMPS[_limp_kind()]
+	var body := _crew[i]
+	var out := _clock >= LIMP_FROM_S and _clock < LIMP_FROM_S + LifeSupport.BLACKOUT_S
+	var turn := Basis(Vector3.UP, _yaw)
+	var speed: float = how[1] if _clock < LIMP_FROM_S else 0.0
+	body.rotation.y = _yaw
+	body.position = Vector3((i - (_crew.size() - 1) / 2.0) * LIMP_APART, 0, how[2] - 1.55) + turn * Vector3.BACK * minf(_clock - LIMP_FROM_S, 0.0) * how[1]
+	body.stride = fmod(body.stride + speed / Player.STRIDE_LENGTH * TAU * delta, TAU) if how[0] == "stand" else 0.0
+	body.stride_size = 0.26 if speed > Player.WALK_POSE_SPEED and how[0] == "stand" else 0.0
+	body.look_basis = body.global_basis
+	body.tick(delta, SCENES[view][0] if out else how[0])
+
+
 func _hold_on(body: CrewBody, hold: CrewHold, delta: float, busy: bool, gravity: bool) -> void:
 	var point := hold.rail.closest_point(body.to_global(EYES))
 	if body.figure:
@@ -497,7 +585,9 @@ func _process(delta: float) -> void:
 	pose(delta)
 	if BUMPS.has(view) and _clock >= BUMP_LOOP_S and not _touring:
 		_start_bumps()
-	if _touring and _clock >= (BUMP_LOOP_S if BUMPS.has(view) else _loop_s()):
+	if LIMPS.has(view) and _clock >= LIMP_LOOP_S and not _touring:
+		_start_limps()
+	if _touring and _clock >= (LIMP_LOOP_S if LIMPS.has(view) else BUMP_LOOP_S if BUMPS.has(view) else _loop_s()):
 		show_view(TOUR[(TOUR.find(view) + 1) % TOUR.size()])
 
 
@@ -506,6 +596,10 @@ func pose(delta: float) -> void:
 	if _bump_kind():
 		if BUMPS.has(view):
 			_bump_pair(0, delta)
+		return
+	if _limp_kind():
+		if LIMPS.has(view):
+			_limp(0, delta)
 		return
 	if MOVES.has(view):
 		if not MOMENTS.has(view):

@@ -8,6 +8,7 @@ Status: built in Godot, not yet playtested. [CHARACTER_TECH.md](./CHARACTER_TECH
 > - **Changes:** the round head, the human faces, hair and skin, the hose arms and the proportions in [The body](#the-body).
 > - **Built (3D, #211):** the new body, with Moss's head. Only `--look=species:moss` shows it so far. [How it works](./CHARACTER_TECH.md#the-species-body).
 > - **Built (#239):** two who touch show it. They bring a hand up, rock away with limbs swinging on, and turn their shoulders to squeeze past. [How it works](./CHARACTER_TECH.md#bumping-into-each-other).
+> - **Built (#240):** a blacked-out crewmate goes limp. They fold up from whatever they were doing and slump on the floor, against a wall or over a crate, or drift slack without gravity. [How it works](./CHARACTER_TECH.md#going-limp).
 > - **Until the other heads and the locker are built (6A, 6B),** everybody else in the game stays as described here, so fix and test them by this page.
 
 The crew are chunky, soft-edged people in work suits: big round heads, long hose arms and oversized gloves. They look like people from across the engine room and move like they're only just in charge of their limbs. Detail goes into the face, the hands and the silhouette, and nowhere else.

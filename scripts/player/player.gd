@@ -1699,7 +1699,16 @@ func _on_body(high: float) -> Vector3:
 ## on the near side of the chest.
 func harness_toward(shoulder: Vector3) -> Vector3:
 	var chest := _on_body(HARNESS)
+	if _crew.figure and _crew.figure.limp:
+		chest = _crew.body_transform() * Vector3(0, HARNESS, 0)  # Wherever that ended up.
 	return chest + chest.direction_to(shoulder) * CHEST_DEPTH
+
+
+## Whether a crewmate is drawn limp, and how far their waist is from their middle, for logs.
+func describe_limp() -> String:
+	if _crew.figure == null or _crew.figure.limp == null:
+		return "no"
+	return "yes %.2f m off" % _crew.figure.limp.points[SuitLimp.WAIST].distance_to(_crew.to_global(CrewBody.MIDDLE))
 
 
 ## Where the right palm goes to hold `item`.

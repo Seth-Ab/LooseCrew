@@ -6,6 +6,10 @@ extends Node3D
 
 const SHADER := preload("res://scripts/player/crew_skin.gdshader")
 
+## While its player is out cold: how far each of the feelers() is bent, as an axis times an
+## angle in the head's space.
+var droop: Array[Vector3] = []
+
 static var _materials := {}
 
 
@@ -23,6 +27,12 @@ static func make(species: String) -> SpeciesHead:
 ## `open` is 1 for open eyes and close to 0 in a blink, and `limp` is a player who's out cold.
 func pose(_delta: float, _look: Quaternion, _speed: Vector3, _open: float, _limp: bool) -> void:
 	pass
+
+
+## What hangs off the head and flops about when its player is out cold (SuitLimp): {"base",
+## "tip": places on the head at rest, "size": how big the tip is, "bend": how far it bends}.
+func feelers() -> Array[Dictionary]:
+	return []
 
 
 ## The mask worn along with an air tank.

@@ -7,6 +7,7 @@ extends SceneTree
 ## player has each species' body in turn (SuitFigure), whose elbows and knees it watches all
 ## the while, and otherwise today's. PART=bumps, which needs --fixed-fps, has two of them run
 ## into each other (CrewBump), each time with and without the reaction to tell them apart.
+## PART=limp, which needs it too, blacks one out all over the Jerry-Rig (SuitLimp).
 
 ## How far a working palm may be from its target.
 const PALM_TOLERANCE := 0.02
@@ -22,7 +23,7 @@ var _sliding := 0  # How many are still at it.
 
 
 func _initialize() -> void:
-	create_timer(OVERALL_TIMEOUT_S * (5.0 if OS.get_environment("PART") == "bumps" else 1.0)).timeout.connect(func() -> void:
+	create_timer(OVERALL_TIMEOUT_S * (5.0 if OS.get_environment("PART") in ["bumps", "limp"] else 1.0)).timeout.connect(func() -> void:
 		_check(false, "timed out")
 		quit(1))
 	var main: Node = load("res://scenes/main.tscn").instantiate()
@@ -46,6 +47,8 @@ func _run(main: Node) -> void:
 		print("PASS: a species' body holds on by where the grip is, and reaches, grabs and pulls along rails, rings and ladders")
 	elif not _failed and OS.get_environment("PART") == "bumps":
 		print("PASS: two of a species who touch rock away and settle, their working hands stay put and nobody moves for it")
+	elif not _failed and OS.get_environment("PART") == "limp":
+		print("PASS: a blacked-out body goes limp within its joints' limits, stays out of the ship, comes to rest and wakes up without a jump")
 	elif not _failed:
 		print("PASS: %s" % ("a species' hands stay on target, its elbows and knees bend the right way and its eyes follow the look" \
 			if OS.get_environment("BODY") == "species" else "looks are cleaned up, every part builds, working hands stay on target"))
@@ -140,6 +143,11 @@ func _check_body(main: Node) -> void:
 			process_frame.disconnect(_watch_joints)
 			_report_joints()
 			continue
+		if OS.get_environment("PART") == "limp":
+			await _check_limp(main, mate, body, home)
+			process_frame.disconnect(_watch_joints)
+			_report_joints()
+			continue
 		if OS.get_environment("PART") == "rails":
 			await _check_still_grips(mate, body, home)
 			await _check_slides(main, home)
@@ -220,10 +228,13 @@ func _check_blackout(mate: Node3D, body: Node3D) -> void:
 		await create_timer(1.4).timeout
 		var low := INF
 		var high := -INF
+		# From the floor: the start points are a bit above it.
+		var ray := PhysicsRayQueryParameters3D.create(body.global_position + Vector3.UP * 0.5, body.global_position + Vector3.DOWN, 1)
+		var ground: float = body.get_world_3d().direct_space_state.intersect_ray(ray).position.y
 		for at in _skinned(body.figure):
-			low = minf(low, at.y - body.global_position.y)
-			high = maxf(high, at.y - body.global_position.y)
-		_check(low > -0.06 and low < 0.05 and high < 0.75, "blacked out on the floor from %.2f to %.2f m" % [low, high])
+			low = minf(low, at.y - ground)
+			high = maxf(high, at.y - ground)
+		_check(low > -0.06 and low < 0.05 and high < 1.0, "blacked out on the floor from %.2f to %.2f m" % [low, high])
 		print("  blacked out from %.2f to %.2f m above the floor" % [low, high])
 	await create_timer(0.3).timeout
 
@@ -794,6 +805,331 @@ func _check_same_end(main: Node, pair: Array[Node3D], far: Vector3, home: Vector
 	print("  a walker ends at %s with the reaction and at %s without" % [ends["reacts"], ends["doesn't"]])
 
 
+# --- Blackouts ------------------------------------------------------------------------------
+
+## What's drawn keeps to SuitLimp's limits exactly, so this is for rounding.
+const LIMP_SLACK := 0.02
+## How far a joint moves in a frame at the most, falling or getting up.
+const LIMP_STEP := 0.32
+## A limb may cut this much off a corner, and be this deep in something.
+const LIMP_CORNER := 0.16
+const LIMP_DEEP := 0.03
+
+var _limp_was := PackedVector3Array()
+var _limp_seen := {}
+
+
+func _black_out(mate: Node3D, on: bool) -> void:
+	var air: Node = get_first_node_in_group("life_support")
+	if on:
+		# --fixed-fps runs faster than the clock that counts.
+		air._blackout_until_ms[mate.peer_id()] = Time.get_ticks_msec() + 1000000
+	else:
+		air._blackout_until_ms[mate.peer_id()] = 0
+
+
+## Puts a crewmate somewhere at once, as if they had been there for long.
+func _put_mate(mate: Node3D, at: Vector3, speed := Vector3.ZERO) -> void:
+	mate.sync_position = at
+	mate.sync_velocity = speed
+	mate.global_position = at
+	mate._placed = at
+	mate._slip = Vector3.ZERO
+	mate._sample_ms = Time.get_ticks_msec()
+
+
+## Where someone fits whose chest is about `far` from `point`, with nothing between.
+func _room_by(mate: Node3D, point: Vector3, far: float, down: float) -> Vector3:
+	var space := mate.get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = CapsuleShape3D.new()
+	query.shape.radius = 0.33
+	query.shape.height = 1.76
+	query.collision_mask = 1
+	for i in 16:
+		var at := point + Basis(Vector3.UP, i * TAU / 16.0) * Vector3(0, -down, far)
+		query.transform = Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.92)
+		var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * down, point.move_toward(at + Vector3.UP * down, 0.08), 1)
+		if space.intersect_shape(query, 1).is_empty() and space.intersect_ray(ray).is_empty():
+			return at
+	_check(false, "nobody fits by %s" % point)
+	return point
+
+
+## Blackouts standing, running, on a rail, on a ladder and drifting, then what may happen
+## during one.
+func _check_limp(main: Node, mate: Node3D, body: Node3D, home: Vector3) -> void:
+	var state := root.get_node("GameState")
+	var rails := main.find_child("Rails", true, false)
+	var bridge: Vector3 = main.find_child("Spawn4", true, false).global_position
+	var hall := Vector3(0, 0.1, -2.0)
+	var ladder: Vector3 = (rails.get_node("LadderLeft").global_position + rails.get_node("LadderRight").global_position) / 2.0
+	var ceiling: Vector3 = rails.get_node("CorridorRailCeiling").global_position
+	var port: Vector3 = rails.get_node("CorridorRailPort").global_position
+	for gravity: bool in [true, false]:
+		state.request_gravity(gravity)
+		var places := [["standing", home, Vector3.ZERO, null], ["standing in the hall", hall, Vector3.ZERO, null],
+			["on a ladder", _room_by(mate, ladder, 0.62, 1.3), Vector3.ZERO, ladder],
+			["on a rail", _room_by(mate, port, 0.6, 1.2) if gravity else _room_by(mate, ceiling + Vector3.DOWN * 0.3, 0.3, 1.75), Vector3.ZERO, port if gravity else ceiling]]
+		for way: Vector3 in [Vector3.FORWARD, Vector3.RIGHT, Vector3.BACK, Vector3.LEFT]:
+			places.append(["running" if gravity else "drifting", home if way.z else hall, way * (5.0 if gravity else 2.0), null])
+		for place: Array in places:
+			await _black_out_at(mate, body, place, gravity, bridge)
+	await _check_limp_changes(main, mate, body, home, hall, bridge)
+
+
+func _black_out_at(mate: Node3D, body: Node3D, place: Array, gravity: bool, bridge: Vector3) -> void:
+	var what := "%s, %s" % [place[0], "with gravity" if gravity else "in zero-g"]
+	_limp_was.clear()
+	_limp_seen = {}
+	mate.sync_yaw = atan2(-place[2].x, -place[2].z) if place[2] != Vector3.ZERO else 0.7
+	mate.sync_gripping = place[3] != null
+	if place[3] != null:
+		mate.sync_grip_point = place[3]
+		var to: Vector3 = place[3] - place[1]
+		mate.sync_yaw = atan2(-to.x, -to.z)
+	for f in 45:
+		# The last bit of a run, which ends there.
+		_put_mate(mate, place[1] + place[2] * minf(f - 44, 0.0) / 60.0 * 0.4, place[2])
+		mate.sync_position = mate.global_position
+		await process_frame
+	mate.sync_gripping = false
+	_put_mate(mate, place[1])
+	_black_out(mate, true)
+	await _watch_limp(mate, body, what, 150, gravity)
+	if gravity:
+		_check(_limp_seen.still, "%s: not at rest after 2.5 s, still moving at %.2f m/s" % [what, _limp_seen.speed])
+	else:
+		_check(_limp_seen.turned > 20.0 and _limp_seen.turned < 400.0, "%s: it turned by %.0f degrees" % [what, _limp_seen.turned])
+	print("  %s: at most %.2f m from the player, %.2f m in a frame, %.3f m deep, %.2f rad past a limit, turned %.0f degrees" % [
+		what, _limp_seen.off, _limp_seen.step, _limp_seen.deep, _limp_seen.past, _limp_seen.turned])
+
+	# Off to the bridge, as Player does it, where it falls again.
+	mate.sync_yaw = 0.0
+	_put_mate(mate, bridge)
+	_limp_was.clear()
+	await process_frame
+	await process_frame
+	_check(body.figure.limp != null and body.figure.limp.age < 0.1, "%s: moved to the bridge, it didn't go limp again" % what)
+	_check(body.figure.limp.points[5].y > bridge.y + 1.2, "%s: on the bridge it doesn't start upright" % what)
+	await _watch_limp(mate, body, what + ", on the bridge", 120, gravity)
+	await _wake(mate, body, what)
+
+
+## Runs `frames` of a blackout and checks each of them.
+func _watch_limp(mate: Node3D, body: Node3D, what: String, frames: int, gravity: bool) -> void:
+	_limp_seen = {"off": 0.0, "step": 0.0, "deep": 0.0, "past": 0.0, "turned": 0.0, "still": false, "speed": 0.0}
+	var turn: Variant = null
+	for f in frames:
+		await process_frame
+		if f < 2:
+			continue
+		var figure: Node3D = body.figure
+		_check(figure.limp != null, "%s: not limp" % what)
+		if figure.limp == null:
+			return
+		var now := _limp_joints(figure)
+		var middle: Vector3 = mate.global_position + Vector3.UP * 0.95
+		_check(_all_finite(now), "%s: a joint is nowhere" % what)
+		_limp_seen.off = maxf(_limp_seen.off, now[0].distance_to(middle))
+		_step_from(now, what)
+		if figure._change >= 1.0:
+			_limp_seen.past = maxf(_limp_seen.past, _past_limits(figure))
+			_limp_seen.deep = maxf(_limp_seen.deep, _in_the_ship(mate, middle, now))
+		var chest: Quaternion = (figure.global_transform * figure._chest).basis.get_rotation_quaternion()
+		if turn != null:
+			_limp_seen.turned += rad_to_deg(2.0 * acos(minf(absf(chest.dot(turn)), 1.0)))
+		turn = chest
+	_limp_seen.still = _limp_seen.speed < 0.02
+	_check(_limp_seen.off < 1.0, "%s: the hips are %.2f m from the player's middle" % [what, _limp_seen.off])
+	_check(_limp_seen.step < LIMP_STEP, "%s: a joint jumped %.2f m" % [what, _limp_seen.step])
+	_check(_limp_seen.past < LIMP_SLACK, "%s: a joint is %.2f rad past its limit" % [what, _limp_seen.past])
+	_check(_limp_seen.deep < LIMP_DEEP, "%s: a bone is %.3f m in the ship" % [what, _limp_seen.deep])
+	_check(gravity or not body.figure.limp.asleep, "%s: it stopped drifting" % what)
+
+
+func _all_finite(points: PackedVector3Array) -> bool:
+	for point in points:
+		if not point.is_finite():
+			return false
+	return true
+
+
+## Notes how far the joints went since the last frame, and how fast the last of them does.
+func _step_from(now: PackedVector3Array, _what: String) -> void:
+	if not _limp_was.is_empty():
+		var most := 0.0
+		for i in now.size():
+			most = maxf(most, now[i].distance_to(_limp_was[i]))
+		_limp_seen.step = maxf(_limp_seen.step, most)
+		_limp_seen.speed = most * 60.0
+	_limp_was = now
+
+
+## The bones as drawn, in the world: waist, neck, head, and for the right and then the left
+## side shoulder, elbow, wrist, fingers, hip, knee and ankle.
+func _limp_joints(figure: Node3D) -> PackedVector3Array:
+	var rig: GDScript = load("res://scripts/player/suit_rig.gd")
+	var bones: Skeleton3D = figure._bones
+	var out := PackedVector3Array([bones.get_bone_pose(rig.HIPS).origin, bones.get_bone_pose(rig.CHEST).origin, figure._neck.transform * Vector3(0, 0.178, 0)])
+	for s: float in [-1.0, 1.0]:
+		for part: int in [rig.UPPER, rig.FORE, rig.HAND, rig.FINGERS, rig.THIGH, rig.SHIN, rig.FOOT]:
+			out.append(bones.get_bone_pose(rig.bone(part, s)).origin)
+	return figure.global_transform * out
+
+
+## How far, in radians, the worst joint is past what it can do.
+func _past_limits(figure: Node3D) -> float:
+	var limp: GDScript = load("res://scripts/player/suit_limp.gd")
+	var rig: GDScript = load("res://scripts/player/suit_rig.gd")
+	var chest: Basis = figure._chest.basis
+	var hips: Basis = figure._hips.basis
+	var worst := 0.0
+	var waist := (chest.transposed() * hips).get_euler(EULER_ORDER_XYZ)
+	worst = maxf(worst, maxf(waist.x - limp.ARCH, -waist.x - limp.FOLD))
+	worst = maxf(worst, maxf(absf(waist.y) - limp.TWIST, absf(waist.z) - limp.TILT))
+	var head := chest.transposed() * Basis(figure._neck.quaternion).y
+	worst = maxf(worst, maxf(atan2(head.z, head.y) - limp.NOD, -atan2(head.z, head.y) - limp.NOD_BACK))
+	worst = maxf(worst, absf(asin(clampf(head.x, -1.0, 1.0))) - limp.NOD_SIDE)
+	for id: StringName in figure.hands:
+		var arm: PackedVector3Array = figure.hands[id].joints
+		var upper := chest.transposed() * arm[0].direction_to(arm[1])
+		worst = maxf(worst, maxf(-upper.z - limp.ARM_BACK, -upper.x * figure.hands[id].side - limp.ARM_ACROSS) - 0.03)
+		worst = maxf(worst, arm[0].direction_to(arm[1]).angle_to(arm[1].direction_to(arm[2])) - limp.ELBOW_BEND)
+		_check(absf(arm[0].distance_to(arm[1]) - rig.UPPER_LENGTH) + absf(arm[1].distance_to(arm[2]) - rig.FORE_LENGTH) < 0.004, "a limp arm is stretched")
+	for id: StringName in figure.feet:
+		var leg: PackedVector3Array = figure.feet[id].joints
+		var thigh := hips.transposed() * leg[0].direction_to(leg[1])
+		var up := atan2(thigh.z, -thigh.y)
+		if Vector2(thigh.y, thigh.z).length() > 0.3:
+			worst = maxf(worst, maxf(up - limp.THIGH_UP, -up - limp.THIGH_BACK))
+		var out := asin(clampf(thigh.x * figure.feet[id].side, -1.0, 1.0))
+		worst = maxf(worst, maxf(out - limp.THIGH_OUT, -out - limp.THIGH_IN))
+		worst = maxf(worst, leg[0].direction_to(leg[1]).angle_to(leg[1].direction_to(leg[2])) - limp.KNEE_BEND)
+		_check(absf(leg[0].distance_to(leg[1]) - rig.HIP_AT.distance_to(rig.KNEE_AT)) + absf(leg[1].distance_to(leg[2]) - rig.KNEE_AT.distance_to(rig.ANKLE_AT)) < 0.004, "a limp leg is stretched")
+	return worst
+
+
+## How deep the worst bone is in the ship. The middle of the player is outside of it, and from
+## there on so must be each joint that the one before it sees, but for a corner cut short.
+func _in_the_ship(mate: Node3D, middle: Vector3, now: PackedVector3Array) -> float:
+	var space := mate.get_world_3d().direct_space_state
+	var links: Array[Array] = [[middle, now[0]], [now[0], now[1]], [now[1], now[2]]]
+	for i in 2:
+		var at := 3 + 7 * i
+		links.append_array([[now[1], now[at]], [now[at], now[at + 1]], [now[at + 1], now[at + 2]], [now[at + 2], now[at + 3]],
+			[now[0], now[at + 4]], [now[at + 4], now[at + 5]], [now[at + 5], now[at + 6]]])
+	var worst := 0.0
+	for link in links:
+		var there := PhysicsRayQueryParameters3D.create(link[0], link[1], 1)
+		there.hit_back_faces = false
+		var hit := space.intersect_ray(there)
+		if hit.is_empty():
+			continue
+		var back := PhysicsRayQueryParameters3D.create(link[1], link[0], 1)
+		back.hit_back_faces = false
+		var other := space.intersect_ray(back)
+		if not other.is_empty() and hit.position.distance_to(other.position) < LIMP_CORNER:
+			continue
+		worst = maxf(worst, hit.position.distance_to(link[1]))
+	return worst
+
+
+## The end of a blackout: up again within half a second, and then hands are exact.
+func _wake(mate: Node3D, body: Node3D, what: String) -> void:
+	_black_out(mate, false)
+	_limp_seen.step = 0.0
+	for f in 40:
+		await process_frame
+		_step_from(_limp_joints(body.figure), what)
+	_check(body.figure.limp == null and body.figure._change >= 1.0, "%s: still limp after waking up" % what)
+	_check(_limp_seen.step < LIMP_STEP, "%s: a joint jumped %.2f m waking up" % [what, _limp_seen.step])
+	_check(body.limb_position(&"foot_r").y < mate.global_position.y + 0.8 and _limp_joints(body.figure)[2].y > mate.global_position.y + 1.3, "%s: not upright after waking up" % what)
+	mate.sync_grip_point = mate.global_position + Vector3(0.3, 1.8, -0.4)
+	mate.sync_gripping = true
+	await create_timer(0.8).timeout
+	var off: float = body.limb_position(mate._grip_hand).distance_to(body.reach[mate._grip_hand])
+	_check(off <= PALM_TOLERANCE, "%s: after waking up a hand is %.3f m off" % [what, off])
+	mate.sync_gripping = false
+	await create_timer(0.2).timeout
+
+
+## Two blackouts in a row, gravity going and coming during one, someone who wakes up holding
+## on, one who has a tank on and one who leaves.
+func _check_limp_changes(main: Node, mate: Node3D, body: Node3D, home: Vector3, hall: Vector3, bridge: Vector3) -> void:
+	var state := root.get_node("GameState")
+	state.request_gravity(true)
+	_put_mate(mate, home)
+	await create_timer(0.5).timeout
+	for i in 2:
+		_limp_was.clear()
+		_black_out(mate, true)
+		await _watch_limp(mate, body, "blackout %d in a row" % (i + 1), 100, true)
+		_black_out(mate, false)
+		for f in 9:  # Not even up yet.
+			await process_frame
+			_step_from(_limp_joints(body.figure), "")
+		_check(_limp_seen.step < LIMP_STEP, "two in a row: a joint jumped %.2f m" % _limp_seen.step)
+
+	_black_out(mate, true)
+	await _watch_limp(mate, body, "gravity, before", 150, true)
+	var low: float = body.figure.limp.points[0].y
+	state.request_gravity(false)
+	await _watch_limp(mate, body, "gravity goes", 120, false)
+	var high: float = body.figure.limp.points[0].y
+	_check(high > low + 0.3, "without gravity it stays on the floor: from %.2f to %.2f m" % [low, high])
+	state.request_gravity(true)
+	await _watch_limp(mate, body, "gravity comes back", 150, true)
+	_check(body.figure.limp.points[0].y < high - 0.3 and _limp_seen.still, "with gravity back it doesn't fall and lie still")
+
+	# Waking up with a hand already on something.
+	mate.sync_grip_point = mate.global_position + Vector3(0.3, 1.8, -0.4)
+	mate.sync_gripping = true
+	_black_out(mate, false)
+	_limp_seen.step = 0.0
+	for f in 60:
+		await process_frame
+		_step_from(_limp_joints(body.figure), "")
+	_check(_limp_seen.step < LIMP_STEP, "waking up on a grip: a joint jumped %.2f m" % _limp_seen.step)
+	_check(body.limb_position(mate._grip_hand).distance_to(body.reach[mate._grip_hand]) <= PALM_TOLERANCE, "waking up on a grip, the hand is off it")
+	mate.sync_gripping = false
+
+	# What's worn stays on the back, and off the floor.
+	var tank: Node = get_nodes_in_group("items").filter(func(i: Node) -> bool: return i.item_type == &"air_tank")[0]
+	_hold(tank, 3)
+	mate.has_jetpack = true
+	for at: Vector3 in [home, hall, bridge]:
+		_put_mate(mate, at)
+		await create_timer(0.4).timeout
+		_limp_was.clear()
+		_black_out(mate, true)
+		await _watch_limp(mate, body, "with a tank on", 150, true)
+		var on_back: Vector3 = body.body_transform().affine_inverse() * tank.global_position
+		_check(on_back.distance_to(Vector3(0, 1.2, -0.42)) < 0.05, "the tank is off the back, at %s" % on_back)
+		_check(tank.global_position.y > at.y - 0.1 + 0.05, "the tank is in the floor, at %.2f m" % tank.global_position.y)
+		_check(_limp_seen.still, "with a tank on it doesn't lie still")
+		_black_out(mate, false)
+		await create_timer(0.7).timeout
+	_host_drop(tank, home)
+
+	# Someone else, who leaves in the middle of it.
+	main._spawn_player(3)
+	await process_frame
+	var other: Node3D = main.get_node("Players/3")
+	other.look = mate.look.merged({"number": 23}, true)
+	other._show_look()
+	_put_mate(other, hall)
+	_black_out(other, true)
+	for f in 20:
+		await process_frame
+	_check(other.get_node("Body/CrewBody").figure.limp != null, "a second one doesn't go limp")
+	other.queue_free()
+	for f in 20:
+		await process_frame
+	_check(not main.has_node("Players/3"), "the one who left is still there")
+	print("  two in a row, gravity going and coming, a tank and leaving")
+
+
 ## Each frame: elbows and knees bend one way only, elbows don't point forward from an arm
 ## that hangs, knees do, and arms don't stretch, but for a hand that works.
 func _watch_joints() -> void:
@@ -807,13 +1143,15 @@ func _watch(body: Node3D) -> void:
 	var rig: GDScript = load("res://scripts/player/suit_rig.gd")
 	var bones: Skeleton3D = figure._bones
 	var chest := bones.get_bone_pose(rig.CHEST).basis
+	# On its way down, lying or getting up it's turned any way, so "up" is the body's own.
+	var limp: bool = figure.limp != null or figure._change < 1.0
 	var hips := bones.get_bone_pose(rig.HIPS).basis
 	for id: StringName in figure.hands:
 		var hand: RefCounted = figure.hands[id]
 		var arm: PackedVector3Array = hand.joints
 		_note(body, "elbow bent backward, degrees", -_bend(bones, rig.bone(rig.UPPER, hand.side), rig.bone(rig.FORE, hand.side)))
 		var out := _sticks_out(arm)
-		if out.length() > 0.04 and arm[0].direction_to(arm[2]).y < 0.3:
+		if not limp and out.length() > 0.04 and arm[0].direction_to(arm[2]).y < 0.3:
 			_note(body, "elbow pointing forward, m", out.dot(chest.z))
 		var length := arm[0].distance_to(arm[1]) + arm[1].distance_to(arm[2])
 		if hand.reached == 0.0 or hand.reached == 1.0:
@@ -821,7 +1159,7 @@ func _watch(body: Node3D) -> void:
 	for id: StringName in figure.feet:
 		var foot: RefCounted = figure.feet[id]
 		_note(body, "knee bent forward, degrees", -_bend(bones, rig.bone(rig.THIGH, foot.side), rig.bone(rig.SHIN, foot.side)))
-		if foot.joints[0].direction_to(foot.joints[2]).dot(hips.y) < -0.2:  # Not with the foot up at the hip.
+		if figure._change >= 1.0 and foot.joints[0].direction_to(foot.joints[2]).dot(hips.y) < -0.2:  # Not with the foot up at the hip.
 			_note(body, "knee pointing backward, m", -_sticks_out(foot.joints).dot(hips.z))
 
 
