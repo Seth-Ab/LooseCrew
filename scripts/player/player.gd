@@ -212,7 +212,10 @@ const LAYER_ITEMS := 4
 
 ## Where the bots stand to use the contract terminal: in front of it, and beside that.
 const BOT_AT_TERMINAL := Vector3(3.2, 0.05, -10.4)
-const BOT_BESIDE_TERMINAL := Vector3(3.2, 0.05, -9.8)
+## For a second and a third player there. Two closer than PlayerPush.DISTANCE push each
+## other away, and in zero-g they drift on.
+const BOT_BESIDE_TERMINAL := Vector3(3.2, 0.05, -9.5)
+const BOT_BEYOND_TERMINAL := Vector3(3.2, 0.05, -11.3)
 const BOT_AT_THRUSTER := Vector3(-3.6, 0.05, 8.6)
 const BOT_AT_DESK := Vector3(0.4, 0.05, -11.75)
 const BOT_AT_LEVER := Vector3(-0.4, 0.05, -11.75)
@@ -2069,7 +2072,9 @@ func _bot_steps() -> Array:
 				["its first E", _bot_go, func() -> void: terminal.request("use")],  # and the host does
 				["its request", _bot_go, browse],
 				["its try to browse", _bot_go, func() -> void: _bot_tell("denied")],
-				["the client to leave the terminal", _bot_can_step_up, _interact],
+				# In zero-g it may have drifted while it waited, so it steps up again each time.
+				["the client to leave the terminal", func() -> bool: return terminal.user == 0, step_up],
+				["a free terminal in reach", _bot_can_step_up, _interact],
 				["its turn at the terminal", _bot_is_user, func() -> void: _bot_key("move_right")],
 				["its screen to show beacon in the list", _bot_screen_has.bind("3 of 4", " Min | Danger | Pay "),
 					func() -> void: _bot_tell("saw list")],
@@ -2083,18 +2088,18 @@ func _bot_steps() -> Array:
 				["its request in the alarm", _bot_go, browse],
 				["its try to browse in the alarm", _bot_go, func() -> void: _bot_tell("saw alarm")],
 				["its screen to show beacon again", _bot_screen_has.bind("3 of 4", "A voice on the beacon", "Cargo"),
-					func() -> void: _bot_tell("saw repair")],
+					func() -> void: _bot_tell("saw repair"); step_up.call()],
 				["a free terminal after the repair", _bot_can_step_up, _interact],
 				["the blackout", is_blacked_out, func() -> void: pass],
 				["to wake up", func() -> bool: return not is_blacked_out() \
 					and LifeSupport.find(get_tree()).breathing_of(peer_id())[0] != LifeSupport.Source.BLACKOUT, step_up],
-				["the host to have had its turn", _bot_told.bind("had turn"), func() -> void: pass],
+				["the host to have had its turn", _bot_told.bind("had turn"), step_up],
 				["a free terminal after the host's turn", _bot_can_step_up, _interact],
 				["its last turn at the terminal", _bot_is_user, func() -> void: get_tree().quit()],  # leave while using it
 			]
 		"terminal-host":
 			var terminal := ContractTerminal.find(get_tree())
-			var step_up := func() -> void: _bot_look_from(BOT_BESIDE_TERMINAL, terminal.glass)
+			var step_up := func() -> void: _bot_look_from(BOT_BEYOND_TERMINAL, terminal.glass)
 			var cartridge := func() -> RecyclerCartridge: return _bot_named("Cartridge1") as RecyclerCartridge
 			return [
 				["the client at the list", func() -> bool: return terminal.user > 1 and terminal.page == "list", step_up],
