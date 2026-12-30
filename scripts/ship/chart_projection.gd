@@ -410,13 +410,14 @@ func _above(id: String) -> Vector3:
 func _draw_heading() -> void:
 	var last: String = _state.route[-1]
 	var from := foot_of(last)
-	_line(_off_plane(from), _place(last), 0.004, palette.bright)
+	# Over the place's own thin stalk (_draw_place()), so thick enough not to flicker with it.
+	_line(_off_plane(from), _place(last), 0.0049, palette.bright)
 	if _state.meets != "":
 		line = PackedVector2Array([from, foot_of(_state.meets)])
 		var part := _over_plane(_off_plane(line[0]), _off_plane(line[1]))
 		_line(_off_plane(line[0].lerp(line[1], part.x)), _off_plane(line[0].lerp(line[1], part.y)), 0.0045, palette.bright)
 		if _is_on(line[1]):
-			_line(_off_plane(line[1]), _place(_state.meets), 0.0045, palette.bright)
+			_line(_off_plane(line[1]), _place(_state.meets), 0.0049, palette.bright)
 			_ring(_place(_state.meets), _right, _up, _radius(_state.meets) + 0.014, 0.005, palette.bright)
 		return
 	var out := Vector2.UP.rotated(deg_to_rad(_state.heading))
