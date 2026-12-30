@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Headless check of saving the ship and resuming aboard it (scripts/systems/save_game.gd).
 # tools/save_test.gd plays every part. Each session is a new start of the game with the same
-# save file, and five plays run at the same time, on PORT to PORT + 4:
+# save file, and six plays run at the same time, on PORT to PORT + 5:
 #   voyage  1 flies to the depot, gets paid, moves things about, buys a fuel cell and quits on
 #             the way to the next job.
 #           2 finds the ship as it was at the depot, with a client and a late joiner who see
@@ -12,14 +12,19 @@
 #           session 2, and still has the cartridge in sessions 3 and 4.
 #   raced   the game is killed right after arriving with the recycler down. In session 2 the
 #           ship docks, and the crew gets air and its full pay.
-#   paint   aboard the Jerry-Rig v2, with --save: 1 buys paints and switches, 2 resumes them
-#           with a client who sees the same hull.
+#   paint   always aboard the Jerry-Rig v2: 1 buys paints and switches, 2 resumes them with a
+#           client who sees the same hull.
+#   old     every save in tools/saves/, made with the first Jerry-Rig (docked, with a job
+#           taken, a docket printed, every upgrade, spent and rinsed cartridges), is loaded
+#           for the host, a client and a late joiner. Everything in it must be aboard, and
+#           what's saved then is version 2. Then a player with the other ship is refused.
 #   files   one game alone: cut-off, changed and newer files are refused with a reason and
 #           stay as they are, a save that was interrupted, a tow, unknown items, places and
 #           upgrades, and 150 saves with something wrong in them.
 # The crew in the file must be the ids of the players, and no log may hold one.
 #
-# Pass --latency=MS to run it with simulated delay.
+# Everything runs aboard the Jerry-Rig v2, or with --world=jerry_rig the first one. Pass
+# --latency=MS to run it with simulated delay.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
@@ -28,8 +33,15 @@ LOG_DIR="$(mktemp -d)"
 # Windows programs need a drive path.
 FILES="$LOG_DIR"
 if command -v cygpath >/dev/null; then FILES="$(cygpath -m "$LOG_DIR")"; fi
-WATCHDOG_S=100
-EXTRA_ARGS=("$@")
+WATCHDOG_S=150
+export WORLD=jerry_rig_v2
+EXTRA_ARGS=()
+for arg in "$@"; do
+	case "$arg" in
+		--world=*) WORLD="${arg#--world=}" ;;
+		*) EXTRA_ARGS+=("$arg") ;;
+	esac
+done
 PIDS=()
 fail() {
 	[ "${#PIDS[@]}" -eq 0 ] || kill "${PIDS[@]}" 2>/dev/null || true
@@ -41,7 +53,7 @@ run() {  # run ROLE ARGS...: one headless instance logging to PLAY-SESSION-ROLE.
 	local role="$1"; shift
 	: >"$LOG_DIR/$PLAY-$SESSION-$role.log"
 	ROLE="$role" "$GODOT" --headless --path . -s res://tools/save_test.gd -- --port="$PORT" --travel-scale=120 \
-		--knocks=9999,20,9999 --contracts=recycler,soup,goats --crew-id-file="$FILES/$PLAY-$role.id" "$@" ${WORLD:+--world=$WORLD} \
+		--knocks=9999,20,9999 --contracts=recycler,soup,goats --crew-id-file="$FILES/$PLAY-$role.id" --world="$WORLD" "$@" \
 		${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} >"$LOG_DIR/$PLAY-$SESSION-$role.log" 2>&1 &
 	PIDS+=($!)
 }
@@ -122,6 +134,42 @@ paint() {
 	session 2 1
 	same 2
 }
+old() {
+	start old 5
+	local save name
+	for save in tools/saves/*.save; do
+		name="$(basename "$save" .save)"
+		# Only made-up ids may be in them.
+		! grep -oE '"id":"[^"]*"' "$save" | grep -vqE '"id":"a{31}[0-9]"' || fail "old: $name holds an id that isn't made up"
+		export PLAY="old-$name" SAVE="$FILES/old-$name.save"
+		DEADLINE=$((SECONDS + WATCHDOG_S))
+		cp "$save" "$LOG_DIR/old-$name.save"
+		ORIGINAL="res://$save" session 1 2
+	done
+	# A player with the other ship is told so, and never gets aboard.
+	local other=jerry_rig
+	[ "$WORLD" != jerry_rig ] || other=jerry_rig_v2
+	export PLAY=old-stranger SESSION=1
+	DEADLINE=$((SECONDS + WATCHDOG_S))
+	PIDS=()
+	"$GODOT" --headless --path . -- --host --port="$PORT" --save= --world="$WORLD" >"$LOG_DIR/old-stranger-1-host.log" 2>&1 &
+	PIDS+=($!)
+	wait_for "^\[net\] hosting"
+	"$GODOT" --headless --path . -- --join=127.0.0.1 --port="$PORT" --world="$other" --quit-on-end >"$LOG_DIR/old-stranger-1-client.log" 2>&1 &
+	PIDS+=($!)
+	while kill -0 "${PIDS[1]}" 2>/dev/null; do
+		[ "$SECONDS" -lt "$DEADLINE" ] || fail "old: the player with the other ship was still running"
+		sleep 0.2
+	done
+	grep -q "^\[net\] session ended: The host is aboard another ship" "$LOG_DIR/old-stranger-1-client.log" || fail "old: no reason for the other ship"
+	grep -qE "^\[net\] refused peer [0-9]+: ship" "$LOG_DIR/old-stranger-1-host.log" || fail "old: the host didn't refuse the other ship"
+	! grep -q "spawned player [0-9]\{2,\}" "$LOG_DIR/old-stranger-1-host.log" || fail "old: the other ship's player got aboard"
+	# It has no way to leave but to be stopped, and what Godot says about that is no fault.
+	if grep -E "SCRIPT ERROR|ERROR:" "$LOG_DIR"/old-stranger-1-*.log; then fail "old: errors with the other ship's player"; fi
+	kill "${PIDS[0]}" 2>/dev/null || true
+	wait "${PIDS[0]}" 2>/dev/null || true
+	rm "$LOG_DIR/old-stranger-1-host.log"
+}
 files() {
 	start files 3
 	export SESSION=1
@@ -134,7 +182,7 @@ files() {
 	grep -q "^PASS" "$LOG_DIR/files-1-host.log" || fail "files: didn't finish"
 }
 PLAYS=()
-for play in voyage used raced paint files; do
+for play in voyage used raced paint old files; do
 	"$play" &
 	PLAYS+=($!)
 done
@@ -151,5 +199,6 @@ echo "PASS: after a trip, a payout and an upgrade the same ship came back, for t
 echo "      quitting on the way went back to the last stop, and a job was kept while docked, printed or taken"
 echo "      the first contract went on after quitting docked and after dying on arrival, and paid what it should"
 echo "      the paints bought aboard the Jerry-Rig v2 came back, with the one on the hull, for the host and a client"
+echo "      five saves of the first Jerry-Rig loaded for everyone, and a player with the other ship was refused"
 echo "      cut-off, changed and newer files were refused and kept, and $(sed -n 's/^CHECK \([0-9]* broken saves\).*/\1/p' "$LOG_DIR/files-1-host.log" | tr -d '\r') did no harm"
 rm -rf "$LOG_DIR"

@@ -325,7 +325,9 @@ func _restore_items(saved: Array) -> void:
 			if _text(one, "type") != "recycler_cartridge" or _is_on(one, "customers"):
 				print("[save] left out an unknown item")
 				continue
-			ContractEvents.find(get_tree()).loading.emit("Cartridge", "SpareCartridge", _spare_spot(0),
+			# It's placed below. Until then, clear of where any other cartridge starts.
+			var waiting := _spare_spot(get_parent().get_node(SPARE_SPOTS).get_child_count() - 1)
+			ContractEvents.find(get_tree()).loading.emit("Cartridge", "SpareCartridge", waiting,
 				func(spare: Item) -> void: spares.append(spare))
 			item = spares[-1]
 		known[item] = true
