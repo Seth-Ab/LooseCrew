@@ -21,7 +21,8 @@ const PATH := "user://settings.json"
 const VERSION := 1
 const MAX_FILE_BYTES := 65536
 
-## Percentages are whole numbers. A resolution is "WIDTHxHEIGHT".
+## Percentages are whole numbers. A resolution is "WIDTHxHEIGHT". join_address is where this
+## player last joined a crew: the start screen fills it in, and it isn't on the settings screen.
 const DEFAULTS := {
 	"mouse_sensitivity": 100,
 	"invert_look": false,
@@ -32,6 +33,7 @@ const DEFAULTS := {
 	"vsync": true,
 	"fps_limit": 0,
 	"render_scale": 100,
+	"join_address": "",
 }
 ## Settings with a lowest and highest value.
 const RANGES := {
@@ -45,6 +47,7 @@ const CHOICES := {
 	"fps_limit": [0, 30, 60, 72, 90, 120, 144, 165, 240],
 	"render_scale": [50, 67, 75, 85, 100, 125, 150],
 }
+const MAX_ADDRESS := 253
 const MIN_RESOLUTION := Vector2i(960, 540)
 const MAX_RESOLUTION := Vector2i(7680, 4320)
 ## Offered in the menu if they fit the screen, along with the screen's own size.
@@ -124,10 +127,20 @@ static func _is_valid(key: String, value: Variant) -> bool:
 		return CHOICES[key].any(func(choice: int) -> bool: return choice == value)
 	if not value is String:
 		return false
+	if key == "join_address":
+		return is_address(value)
 	if key == "resolution":
 		var size := size_of(value)
 		return value == text_of(size) and size == size.clamp(MIN_RESOLUTION, MAX_RESOLUTION)
 	return CHOICES[key].has(value)
+
+
+## Whether the text could be an address: plain letters, digits and signs, with no spaces.
+static func is_address(text: String) -> bool:
+	for i in text.length():
+		if text.unicode_at(i) < 33 or text.unicode_at(i) > 126:
+			return false
+	return text.length() <= MAX_ADDRESS
 
 
 static func size_of(resolution: String) -> Vector2i:

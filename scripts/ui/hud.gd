@@ -10,12 +10,20 @@ const DANGER_COLOR := Color(1.0, 0.3, 0.25)
 const EDGE := 16.0
 const EDGE_RIGHT := 20.0
 
+# This computer's address, for the Captain to pass on.
+var _address := ""
+
+@onready var _captain: Label = %Captain
 @onready var _hint: Label = %Hint
 @onready var _status: Label = %Status
 @onready var _charge: ProgressBar = %Charge
 @onready var _air: Label = %Air
 @onready var _fade: ColorRect = %Fade
 @onready var _fade_text: Label = %FadeText
+
+
+func _ready() -> void:
+	Network.session_started.connect(func() -> void: _address = Network.own_address())
 
 
 func _process(_delta: float) -> void:
@@ -31,8 +39,18 @@ func _process(_delta: float) -> void:
 	_fade.color.a = state.blackout
 	_fade.visible = state.blackout > 0.0
 	_fade_text.visible = state.blackout > 0.5
+	_captain.text = captain_text(player.peer_id(), get_tree().get_node_count_in_group("players"), _address)
 	_show_air(player)
 	_place_air()
+
+
+## Who the Captain is. Alone aboard, they're also told where the crew can join.
+static func captain_text(me: int, aboard: int, address: String) -> String:
+	if me != Player.CAPTAIN:
+		return "Captain: %s" % Player.crew_name(Player.CAPTAIN)
+	if aboard > 1 or address == "":
+		return "You're the Captain"
+	return "You're the Captain\nCrewmates on your network join at %s" % address
 
 
 func _show_air(player: Player) -> void:

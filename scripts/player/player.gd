@@ -128,6 +128,8 @@ extends CharacterBody3D
 
 signal look_changed
 
+## The peer id of the Captain: whoever made the crew, which is the host.
+const CAPTAIN := 1
 const WALK_SPEED := 5.0
 const ACCELERATION := 40.0
 const JUMP_VELOCITY := 4.5

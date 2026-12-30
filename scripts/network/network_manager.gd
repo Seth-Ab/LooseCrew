@@ -61,6 +61,10 @@ var _in_session := false
 var _ping_timer := 0.0
 # Host only: the crew id of each player, by peer id.
 var _crew_ids := {}
+# While joining: where, when to give up on an answer (0 for never), and whether one came.
+var _joining := ""
+var _give_up_ms := 0
+var _answered := false
 
 
 func _ready() -> void:
@@ -73,7 +77,7 @@ func _ready() -> void:
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
-	multiplayer.connection_failed.connect(func() -> void: _end_session("Couldn't connect to the host."))
+	multiplayer.connection_failed.connect(func() -> void: _end_session(_no_connection()))
 	multiplayer.server_disconnected.connect(func() -> void: _end_session("The host ended the session."))
 
 
@@ -101,16 +105,33 @@ func host(port := DEFAULT_PORT) -> Error:
 	return OK
 
 
-func join(address: String, port := DEFAULT_PORT) -> Error:
+## Without an answer, it ends after `give_up_s`, or when the engine gives up (about half a
+## minute) if that's 0.
+func join(address: String, port := DEFAULT_PORT, give_up_s := 0.0) -> Error:
 	var enet := ENetMultiplayerPeer.new()
 	var err := enet.create_client(address, port)
 	if err != OK:
 		return err
 	_use_peer(enet)
+	_joining = address
+	_answered = false
+	_give_up_ms = Time.get_ticks_msec() + roundi(give_up_s * 1000.0) if give_up_s > 0.0 else 0
 	print("[net] connecting to %s:%d" % [address, port])
 	return OK
 
 
+## This computer's address on its own network, for crewmates there to join at, or "".
+static func own_address() -> String:
+	var found := IP.get_local_addresses()
+	for start: String in ["192.168.", "10.", "172."]:
+		for address in found:
+			# 172.16 to 172.31 are private, and the rest of 172 isn't.
+			if address.begins_with(start) and (start != "172." or address.get_slice(".", 1).to_int() in range(16, 32)):
+				return address
+	return ""
+
+
+## Also gives up on joining.
 func leave() -> void:
 	_end_session("")
 
@@ -157,6 +178,7 @@ func _end_session(reason: String) -> void:
 	pings_ms.clear()
 	ping_answers.clear()
 	_crew_ids.clear()
+	_give_up_ms = 0
 	var was_in_session := _in_session
 	_in_session = false
 	if reason != "":
@@ -165,10 +187,17 @@ func _end_session(reason: String) -> void:
 		session_ended.emit(reason)
 
 
+func _no_connection() -> String:
+	return "Lost the connection to the Captain's computer. Try again." if _answered else \
+		"Nobody answered at %s. Check the address, and that the Captain has made the crew." % _joining
+
+
 ## Both ends: the transport is connected, but the player isn't let in yet.
 func _on_peer_authenticating(peer_id: int) -> void:
 	if peer_id != 1:
 		return
+	_answered = true
+	_give_up_ms = 0
 	var api := multiplayer as SceneMultiplayer
 	api.send_auth(1, ("%s %s" % [CrewId.mine(), world]).to_ascii_buffer())
 	api.complete_auth(1)
@@ -206,7 +235,7 @@ func _on_auth_received(peer_id: int, data: PackedByteArray) -> void:
 ## Lost, or out of time, before it was let in.
 func _on_peer_authentication_failed(peer_id: int) -> void:
 	if peer_id == 1:
-		_end_session.call_deferred("Couldn't connect to the host.")
+		_end_session.call_deferred(_no_connection())
 	else:
 		_crew_ids.erase(peer_id)
 
@@ -244,6 +273,8 @@ func _on_peer_disconnected(peer_id: int) -> void:
 
 
 func _process(delta: float) -> void:
+	if _give_up_ms > 0 and Time.get_ticks_msec() > _give_up_ms:
+		_end_session(_no_connection())
 	if not _in_session:
 		return
 	_ping_timer += delta
