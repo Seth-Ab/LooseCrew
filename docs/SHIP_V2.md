@@ -1,6 +1,6 @@
 # Jerry-Rig v2: the layout
 
-Status: chosen on 2026-12-29. Both decks stand in the game as a second ship, `godot --path . -- --host --world=jerry_rig_v2`: [the port passage and its breaker closet](#the-port-passage), [the hold with its galleries](#the-hold) and [the suit room, airlock and bow breaker closet](#the-suit-room-and-airlock) are finished, and the rest is plain gray blocks. [Every working system](#the-working-systems) of today's ship is aboard, so a whole job can be flown, but the ship isn't saved yet. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The ship in the game today is in [SHIP.md](./SHIP.md).
+Status: chosen on 2026-12-29. Both decks stand in the game as a second ship, `godot --path . -- --host --world=jerry_rig_v2`: [the port passage and its breaker closet](#the-port-passage), [the hold with its galleries](#the-hold) and [the suit room, which is the airlock too, and the bow breaker closet](#the-suit-room) are finished, and the rest is plain gray blocks. [Every working system](#the-working-systems) of today's ship is aboard, so a whole job can be flown, but the ship isn't saved yet. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The ship in the game today is in [SHIP.md](./SHIP.md).
 
 The pictures are on the [Jerry-Rig v2 page](https://claude.ai/artifact/Ehf7UJHF5HQpbgxG69Xkkp), with a pinned copy in [design/jerry-rig-v2/](./design/jerry-rig-v2/README.md). **Where a picture and this page differ, this page wins:** the pictures were made first, and [some of their rooms didn't fit](#where-this-differs-from-the-pictures).
 
@@ -28,10 +28,10 @@ Orange is a doorway, yellow a ladder, blue a maintenance terminal, green a start
 
 A tap of E on a door opens it, from either side, also with something in hand, while holding a rail, while drifting and while towing a crewmate. A tap on the plate on its frame closes it. Every doorway with a frame has a door, of one of two kinds, and the [table of doorways](#doorways) says which:
 
-- **Closes by itself:** the 19 on the way through the ship and into the big rooms everybody uses. They close 0.6 s after the last one near them has gone. Near is 2.2 m from the eyes to the opening, in one of its two rooms, which is more than E reaches (1.8 m). So a door waits for whoever opened it, however slowly they drift.
+- **Closes by itself:** the 18 on the way through the ship and into the big rooms everybody uses. They close 0.6 s after the last one near them has gone. Near is 2.2 m from the eyes to the opening, in one of its two rooms, which is more than E reaches (1.8 m). So a door waits for whoever opened it, however slowly they drift.
 - **Closes by hand:** the 20 into cabins, stores and closets. They stay as they were left.
 
-The passages of the main deck's loop meet in openings 3 m high with no frame and no door, so nothing closes the loop. The airlock's outer door stays shut. A door that a tripped breaker leaves half open comes with power, in stage 5, and locked cabins with 4E.
+The passages of the main deck's loop meet in openings 3 m high with no frame and no door, so nothing closes the loop. The suit room's round outer door stays shut. A door that a tripped breaker leaves half open comes with power, in stage 5, and locked cabins with 4E.
 
 - **A door never closes on anything:** a player, a loose item, a hose, the hook's line or a hand in the doorway keeps it open, and if something gets in while it closes, it opens again.
 - **Two leaves slide into the walls beside the doorway,** so none swings into a room, and the opening keeps its full width. `layout.py` checks that there's wall enough for them, and that no two doors slide into the same piece.
@@ -81,8 +81,7 @@ On a second walk alone, on the bigger ship (2026-12-29), the size was right. One
 
 | Room | Outline (x, z) | Clear size | Notes |
 | --- | --- | --- | --- |
-| Suit room (`suit`) | (-2.3, -21.6) · (-2.3, -16.1) · (3.5, -16.1) · (3.5, -20.6) · (2.7, -21.6) | 5.50 × 5.20 at most | Hooks for six along the starboard wall. |
-| Airlock (`airlock`) | (-2.3, -19.2) · (-4.3, -19.2) · (-5.1, -16.7) · (-2.3, -16.7) | 2.50 × 2.20 at most | The round outer door is in the hull at z -17.95. Shut for now. |
+| Suit room (`suit`) | x -3.65 to 3.5, z -20.9 to -16.1 | 6.85 × 4.50 | The airlock too. Bays for six suits along the fore wall, and the round outer door in the port wall, shut for now. |
 | Breakers, bow (`breakers_bow`) | (3.5, -18.3) · (4.8, -18.3) · (5.8, -16.1) · (3.5, -16.1) | 2.00 × 1.90 at most |  |
 | Fore passage (`fore`) | x -5.65 to 5.65, z -16.1 to -13.9 | 11.00 × 1.90 | Part of the loop. |
 | Port passage (`port`) | x -5.65 to -3.65, z -13.9 to 10.55 | 1.70 × 24.15 | Part of the loop. |
@@ -132,7 +131,6 @@ The middle of the opening on the wall's line, and its clear size. The 3 m high o
 | Between | x | z | Width | Height | Door closes |
 | --- | --- | --- | --- | --- | --- |
 | Suit room and fore passage | 0 | -16.1 | 1.5 | 2.2 | By itself |
-| Suit room and airlock | -2.3 | -17.95 | 1.6 | 2.2 | By itself |
 | Suit room and breakers, bow | 3.5 | -17.1 | 1 | 2.2 | By hand |
 | Fore passage and workshop | 0 | -13.9 | 1.5 | 2.2 | By itself |
 | Fore passage and port passage | -4.65 | -13.9 | 1.7 | 3 | No door |
@@ -323,14 +321,15 @@ The port passage on the main deck, its breaker closet and its maintenance termin
 
 The hold, both galleries and the crew deck's aft passage are finished as one space (4C, #222), after [`v2_hold.jpg`](./design/jerry-rig-v2/img/v2_hold.jpg). The landing at the fore end is still gray, but its railing over the hold isn't.
 
-- **No wall moved.** What's solid is what the gray box had, but for the pit, which is gone, and the crane. The railings look thinner than what stops people, so nobody slips through.
+- **Big panels, a different one in each bay** (reworked after a walk on 2026-12-29: the small plates looked busy, patchy and all alike). Between two frames there's one thing: a ribbed panel, a vent, lockers, a service panel with dials, pipes, cable trays, a cargo track or plain sheets, up to 1.75 m wide. Port has petrol accents and starboard oxide ones. The paint is less worn, too. The passages keep their small plates, because there they looked right.
+- **Slopes cut the upper corners off,** 1.02 m up and in, over the cabins' doors and round the aft passage, so the hold is eight-sided from the galleries up. They're solid and in the [layout](./design/jerry-rig-v2/layout.py) (`SLOPES`). Otherwise what's solid is what the gray box had, but for the pit, which is gone, and the crane. The railings look thinner than what stops people, so nobody slips through.
 - **Frames 8 cm deep** stand in line on both decks and across the ceilings, at z −5.6, −3.3, −0.85, 1.3, 3.49, 5.9 and 8.2: clear of the cabins' doors, the side doors and the gravity switch. A steel beam runs along the crew deck's edge.
 - **Flat where hands go:** behind the uprights in the corners and beside the doors, behind the ladder and at the switch.
 - **The cargo lift's place** is a platform with a striped edge, flush with the floor. It does nothing yet (#233).
 - **The customer's place** is marked on the floor between the port crates and the port door, x −3.3 to −2.1 and z −1.45 to −0.25. Nothing puts a crate there yet.
 - **The crates** are the layout's blocks, 7 of them, strapped down and with the names of other ships and places on them. They don't open or move.
-- **The crane** hangs across the hold at z 2.4, over the way between the side doors, 6 m over the floor and more than 0.7 m from every rail. It's gray and red, because yellow is for what people can hold. It doesn't work, and its label says OUT OF ORDER. The winch upgrade has its mount on the beam's underside, with a cable shorter than today's.
-- **The galleries** have grated floors, a slope over the doors to port and three pipes in that corner to starboard. The rails over the walkways hang from the ceiling.
+- **The crane** runs all along the hold, 16 m from over the crates to past the cargo lift's place, 6 m over the floor and more than 0.7 m from every rail. It used to hang across, where it couldn't have reached anything. Its beam is a dull sand and its hoist red, because yellow is for what people can hold. It doesn't work, and its label says OUT OF ORDER. The winch upgrade has its mount on the beam's underside, with a cable shorter than today's.
+- **The galleries** have grated floors, the slopes over the doors, with three pipes along the starboard one. The rails over the walkways hang from the ceiling.
 - **Light:** three warm lamps burn in the hold and one is dead, and there are two in each gallery and in the aft passage. Each cabin's door has a small one that is only looks. In an alarm they dim, and five red ones come on.
 - **Only the crates, the crane and the railings cast shadows,** with the plain shell behind the plates. The plates themselves needn't.
 
@@ -338,33 +337,37 @@ The hold, both galleries and the crew deck's aft passage are finished as one spa
 
 | View | Finished |
 | --- | --- |
-| `hold`, the picture's, from up at the fore end | 2.87 ms |
-| `hold-fore`, from the workshop's door | 2.20 ms |
-| `hold-aft`, from the aft end | 2.01 ms |
-| `gallery`, down the port one | 2.79 ms |
-| `gallery-starboard`, down the other one to the bow | 2.35 ms |
-| `crew-aft`, across the aft passage | 1.75 ms |
+| `hold`, the picture's, from up at the fore end | 2.70 ms |
+| `hold-fore`, from the workshop's door | 2.08 ms |
+| `hold-aft`, from the aft end | 1.91 ms |
+| `gallery`, down the port one | 2.67 ms |
+| `gallery-starboard`, down the other one to the bow | 2.19 ms |
+| `crew-aft`, across the aft passage | 1.71 ms |
 
 `tools/ship_shots.sh` measured too much before #222: its extra views had fewer shadow slots than the game's own, so lamps redrew their shadows all the time.
 
-## The suit room and airlock
+## The suit room
 
-The bow's suit room (`suit_room.gd`), airlock (`airlock_room.gd`) and breaker closet (`bow_breakers.gd`) are finished to the same worn standard (4H, #228), based on [`v2_airlock.jpg`](./design/jerry-rig-v2/img/v2_airlock.jpg):
+The suit room (`suit_room.gd`) is the airlock too: people suit up there to go outside, and what's brought in lands there. Until the walk on 2026-12-29 the airlock was a small room of its own beside it (4H, #228), which felt cramped and awkward. After [`v2_airlock.jpg`](./design/jerry-rig-v2/img/v2_airlock.jpg):
 
-- **Nothing moved.** The shell and every `GrayBlock` (`Hooks1`–`Hooks6`, `Bench`, `Terminal`, `OuterDoor` and `Breakers`) stay solid in place, undrawn.
-- **Six empty suit places** along the starboard wall (`01`–`06`), each with a steel backing plate, iron hanger hook, dial, lower peg and boot tray. Across from them stands a worn oxide-topped bench under petrol and putty plates, with grating underfoot and a locked maintenance terminal on the aft wall.
-- **The airlock** has its inner door to the suit room (opened with E and closing by itself) and a heavy round outer door in the angled hull wall. Because orange is kept for ways through and yellow for grab rails, the outer door's collar is weathered pale steel and gun metal (not yellow like the concept picture), with an oxide locking wheel, padlock, `OUTSIDE` and `SHUT - LOCKED` markings, a red sealed lamp and an unlit green lamp. It stays shut until #13 and #184 are decided.
-- **The bow breaker closet** off the starboard side mirrors the port passage's breaker closet, with locked breaker banks in cold green light and a door that stays as it was left.
-- **Light and alarm:** warm recessed ceiling tubes in the suit room and airlock, a cool porthole glow and red seal lamp in the airlock, and cold green light in the breaker closet. In an alarm the room lamps dim and a pulsing red alarm light comes on in each of the three rooms.
+- **One room across the ship,** 6.85 × 4.5 m, with solid slopes along both long walls, so it's eight-sided like the picture's. The slopes stop beside the doorways.
+- **The round outer door** fills the port end, 2.6 m across, with a porthole, a wheel, `SHUT - LOCKED` and a red lamp. It stays shut until #13 and #184 are decided. Its collar is a dull sand, because orange is for ways through and yellow for what people can hold.
+- **The place for cargo** in front of it is marked on the floor, `CARGO IN` and `KEEP CLEAR`, with a straight way from there to the door.
+- **Six suit bays** (`01`–`06`) stand along the fore wall under one lit header, each 0.92 m wide with a color of its own, a hook, a gauge and an air hose. They're empty.
+- **By the way in** are a bench, a locked maintenance terminal and a cabinet.
+- **Two rails along the ceiling** lead from one end to the other without gravity, besides the one by the door.
+- **The inner door** is the one to the fore passage. It opens with E and closes by itself.
+- **The bow breaker closet** (`bow_breakers.gd`), off the starboard end, mirrors the port passage's, with locked breakers in cold green light and a door that stays as it was left.
+- **In an alarm** the lamps dim and a red one comes on in each of the two rooms.
 
 **How long a view takes to draw,** at 1600×900, from `tools/ship_shots.sh --world=jerry_rig_v2 --perf`:
 
 | View | Windows PC (RTX 3060), finished |
 | --- | --- |
-| `suit`, six suit bays and bow breaker closet | 1.61 ms |
-| `airlock`, inside facing the shut round outer door | 1.17 ms |
-| `suit-airlock`, across the suit room through the open airlock door | 1.67 ms |
-| `breakers-bow`, into the bow breaker closet | 1.56 ms |
+| `suit`, the six bays | 1.50 ms |
+| `suit-door`, to the round outer door | 1.43 ms |
+| `suit-aft`, to the lockers and the breaker closet | 1.49 ms |
+| `breakers-bow`, into the bow breaker closet | 1.38 ms |
 | **At most** | **3 ms** |
 
 ## Where this differs from the pictures
@@ -374,11 +377,10 @@ The pictures were drawn by eye. Measured against each other and the hull, some t
 | What | Change | Why |
 | --- | --- | --- |
 | Engine room | 1 m shorter and 1 m lower, floor narrower | Its stern corners and its ceiling reached out of the hull |
-| Suit room | 1 m shorter and 1 m narrower, one corner cut | The same at the bow, and the airlock needs the space |
-| Airlock | 1.2 m further aft, and deep enough for two people | The hull is too narrow at floor height where it was. Its ring on the hull moves with it |
+| Suit room and airlock | One room across the bow, as wide as two in the picture | The airlock on its own was cramped, and suiting up and bringing things in belong together (owner, 2026-12-29) |
 | Parts and tool stores, shell lockers | Outer walls follow the hull | They reached out of it |
 | Pit | None: a cargo lift's place instead, flush with the floor | The owner wants a big way in for cargo there (2026-12-29), and the stabilizer gets a room of its own |
-| Hold's crane | Gray and red instead of yellow, with its hook drawn up | Yellow is for what people can hold, and a hook hanging down is in the way of whoever drifts across |
+| Hold's crane | Along the hold instead of across, sand and red instead of yellow, with its hook drawn up | Yellow is for what people can hold, and a hook hanging down is in the way of whoever drifts across |
 | Hold's ladder | In the aft starboard corner instead of halfway along the side | It goes up to the gap in the railing there |
 | Hold's doors | One on each side instead of two | The layout has one, 2.6 m wide |
 | Fore ladder | In the port passage and up to the landing | The pantry's door opened onto it, so the pantry opens into the mess instead |

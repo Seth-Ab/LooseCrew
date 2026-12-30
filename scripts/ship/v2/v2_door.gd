@@ -272,8 +272,8 @@ func _plain_leaf(side: float, size: Vector3, title: String) -> Node3D:
 func _worn_leaf(side: float, size: Vector3, title: String) -> Node3D:
 	const PROUD := 0.02
 	var kit := WornKit.new((from + to).hash() % 1000 + (1 if side < 0.0 else 2))
-	kit.wear = 0.9
-	kit.rust = 0.7
+	kit.tidy()
+	kit.wear = 0.65
 	kit.block("gun", size, Transform3D.IDENTITY)
 	for face: float in [-1.0, 1.0]:
 		var on := Transform3D(Basis(Vector3.UP, 0.0 if face > 0.0 else PI), Vector3(0, 0, face * DEPTH / 2.0))

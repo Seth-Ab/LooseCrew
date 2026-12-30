@@ -184,7 +184,7 @@ func _check_shut_doors() -> void:
 
 ## Over the doorway, on the side of the wall where people come from.
 func _check_signs() -> void:
-	# In a finished room they're sprayed on the wall.
+	# In a finished room they're sprayed on the wall, or on a slope that comes down to the door.
 	var signs := _ship.get_node("Rooms").find_children("*", "Label3D", true, false).map(func(label: Label3D) -> Dictionary:
 		return {"text": label.text, "at": label.global_position})
 	for room: Node3D in _ship.get_node("Rooms").get_children():
@@ -194,6 +194,6 @@ func _check_signs() -> void:
 		for way: Array in [[-1.0, door.to], [1.0, door.from]]:
 			var found := signs.filter(func(one: Dictionary) -> bool:
 				var at := door.to_local(one.at)
-				return one.text == _layout.title(way[1]) and at.z * way[0] > 0.1 and absf(at.z) < 0.3 and absf(at.x) < 0.1 and at.y > door.height)
+				return one.text == _layout.title(way[1]) and at.z * way[0] > 0.1 and absf(at.z) < 0.4 and absf(at.x) < 0.1 and at.y > door.height)
 			_check(found.size() == 1, "%d signs say %s over %s" % [found.size(), _layout.title(way[1]), door.name])
 	print("  %d doors without a gap, with a sign on both sides" % _doors.doors.size())

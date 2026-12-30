@@ -9,7 +9,7 @@ room = "gallery_starboard"
 
 [node name="Light1" type="OmniLight3D" parent="." groups=["room_lights"]]
 position = Vector3(4.2, 6.72, -2.1)
-light_color = Color(1, 0.76, 0.48, 1)
+light_color = Color(1, 0.84, 0.64, 1)
 light_energy = 1.9
 shadow_enabled = true
 distance_fade_enabled = true
@@ -21,7 +21,7 @@ omni_attenuation = 0.9
 
 [node name="Light2" type="OmniLight3D" parent="." groups=["room_lights"]]
 position = Vector3(4.2, 6.72, 7.05)
-light_color = Color(1, 0.76, 0.48, 1)
+light_color = Color(1, 0.84, 0.64, 1)
 light_energy = 1.9
 shadow_enabled = true
 distance_fade_enabled = true

@@ -21,7 +21,6 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/book_hook.tscn" id="sys_book_hook"]
 [ext_resource type="Script" path="res://scripts/ship/life_support.gd" id="sys_life"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/suit.tscn" id="room_suit"]
-[ext_resource type="PackedScene" path="res://scenes/ship/v2/airlock.tscn" id="room_airlock"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/breakers_bow.tscn" id="room_breakers_bow"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/fore.tscn" id="room_fore"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/port.tscn" id="room_port"]
@@ -67,8 +66,6 @@ environment = ExtResource("7_air")
 [node name="Rooms" type="Node3D" parent="."]
 
 [node name="Suit" parent="Rooms" instance=ExtResource("room_suit")]
-
-[node name="Airlock" parent="Rooms" instance=ExtResource("room_airlock")]
 
 [node name="BreakersBow" parent="Rooms" instance=ExtResource("room_breakers_bow")]
 

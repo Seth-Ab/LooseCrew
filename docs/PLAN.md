@@ -368,15 +368,17 @@ What to look at, then and next time:
 - [x] 4A, first half: every working ship system aboard, in today's looks, so that a whole job can be flown ([where they are](./SHIP_V2.md#the-working-systems), #220). A session aboard leaves the crew's save alone until 4J.
 - [ ] 4A, second half: Bridge. Console, star chart, flight lever, contract terminal and the glass nose (#221).
 - [ ] 4B: Engine room and observation deck. Four drive bays, hoses, gas tanks and the recycler (#223).
-- [x] 4C: Hold, with its galleries, the crew deck's aft passage, cargo and a crane that is only looks ([the hold](./SHIP_V2.md#the-hold), #222). It has no pit (owner, 2026-12-29): a cargo lift goes there (#233), and the gravity stabilizer gets a room of its own (#232).
+- [x] 4C: Hold, with its galleries, the crew deck's aft passage, cargo and a crane that is only looks ([the hold](./SHIP_V2.md#the-hold), #222). Reworked after a walk on 2026-12-29: big, varied panels, slopes that make the upper half eight-sided, calmer paint and the crane along the hold. It has no pit (owner, 2026-12-29): a cargo lift goes there (#233), and the gravity stabilizer gets a room of its own (#232).
 - [ ] 4D: Workshop. Spares, bench and rinse pump (#224).
 - [ ] 4E: Six cabins from one scene. The ones nobody lives in are locked (#225).
 - [ ] 4F: Mess and rec hall (#226).
 - [ ] 4G: Two gun rooms, one each side. The guns stay cold until M5 (#227).
-- [x] 4H: Suit room. Its outer door stays shut until #13 and #184 are decided (#228).
+- [x] 4H: Suit room. Its outer door stays shut until #13 and #184 are decided (#228). Reworked after the same walk: the airlock is part of it now, one eight-sided room for suiting up and bringing things in ([the suit room](./SHIP_V2.md#the-suit-room)).
 - [ ] The other passages and small rooms (#229).
 - [ ] 4I: The hull (#230) and its paints (#234).
 - [ ] 4J: Switch over: every test passes on v2, old saves load, v2 becomes the default and the current ship is removed (#231).
+
+**Walk on 2026-12-29, one player alone, through the finished rooms:** the port passage and the breaker closets look good. The hold's many small panels looked busy, repetitive and patchy, its upper half and the suit room were too square, the airlock was cramped, the crane across the hold seemed useless, and door frames flickered as the head moved. All of that is reworked. An idea for stage 5: a rock's knock throws panels off the wall, and the crew puts them back.
 
 **Playtest 3:** a full job on the new ship, from taking it to getting paid.
 

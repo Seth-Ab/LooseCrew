@@ -177,19 +177,23 @@ static func _strip(on: ShipKit.Wall, low: float, high: float) -> ShipKit.Wall:
 
 ## A shallow frame up a wall as high as the room, round the corner under the ceiling and
 ## `reach` out along that. Nobody bumps into it.
-static func frame(kit: WornKit, on: ShipKit.Wall, x: float, reach: float) -> void:
+## `slope` is what's cut off the corner, and it starts `foot` over the wall's lower end.
+static func frame(kit: WornKit, on: ShipKit.Wall, x: float, reach: float, slope := SLOPE, foot := 0.0) -> void:
 	var into := on.frame.basis.z
 	var place := Transform3D(Basis(into, Vector3.UP, into.cross(Vector3.UP)), on.at(x, 0).origin)
 	var top := on.height
 	for band in BANDS:
 		var deep := band.y
-		var cut := SLOPE + deep * (sqrt(2.0) - 1.0)
-		kit.prism("gun", [Vector2.ZERO, Vector2(deep, 0), Vector2(deep, top - cut), Vector2(0, top - cut)], band.x, place)
+		var cut := slope + deep * (sqrt(2.0) - 1.0)
+		if foot < top - cut:
+			kit.prism("gun", [Vector2(0, foot), Vector2(deep, foot), Vector2(deep, top - cut), Vector2(0, top - cut)], band.x, place)
 		kit.prism("gun", [Vector2(0, top - cut), Vector2(deep, top - cut), Vector2(cut, top - deep), Vector2(cut, top), Vector2(0, top)], band.x, place)
 		kit.prism("gun", [Vector2(cut, top - deep), Vector2(reach, top - deep), Vector2(reach, top), Vector2(cut, top)], band.x, place)
+	if foot > 0.0:
+		return
 	for i in 5:
 		for side: float in [-1.0, 1.0]:
-			kit.bolt(on.at(x + side * 0.115, 0.3 + i * (top - 0.8) / 4.0, BANDS[0].y), 0.012)
+			kit.bolt(on.at(x + side * 0.115, 0.3 + i * (top - slope - 0.54) / 4.0, BANDS[0].y), 0.012)
 	kit.plate("gun", Vector2(reach, BANDS[0].x), place * ShipKit.at(reach / 2.0, 0, 0, Vector3(-PI / 2.0, 0, 0)), 0.012)
 
 
@@ -320,6 +324,30 @@ func _dress_doorways(kit: WornKit, top: float) -> void:
 			kit.plate("ash", board, on_wall, 0.02)
 			kit.bolts(on_wall * ShipKit.at(0, 0, 0.02), board, 0.04, 0.011)
 			_sign(kit, V2Layout.title(door.to), on_wall * ShipKit.at(0, 0, 0.02), column - 0.16)
+		else:
+			_sign_on_slope(kit, V2Layout.title(door.to), at, into, column)
+
+
+## Dark behind all of a slope, also under the frames across it, and a strip along its foot, where
+## the wall's panels end.
+func slope_seams(kit: WornKit) -> void:
+	for slope: Dictionary in slopes():
+		var face := slope_face(slope, slope.from, slope.to)
+		kit.plate("soot", Vector2(face.length, face.height), face.at(face.length / 2.0, face.height / 2.0, -0.014), 0.008, 0.8)
+		kit.tube("gun", 0.032, [face.at(0.0, 0.0, 0.01).origin, face.at(face.length, 0.0, 0.01).origin], Transform3D.IDENTITY, false, 0.55, 0.0, 8)
+
+
+## Where a slope comes down to the frame, the name is on a board at its foot.
+func _sign_on_slope(kit: WornKit, text: String, at: Vector3, into: Vector3, wide: float) -> void:
+	const BOARD := 0.3
+	for slope: Dictionary in slopes():
+		var along := at.x if slope.wall in ["fore", "aft"] else at.z
+		var face := slope_face(slope, along, along)
+		if face.frame.basis.z.dot(into) > 0.5 and along > slope.from and along < slope.to:
+			var place := face.at(0, BOARD / 2.0 + 0.02, V2Panels.DEPTH + 0.012)
+			kit.plate("ash", Vector2(wide, BOARD), place, 0.015)
+			kit.bolts(place * ShipKit.at(0, 0, 0.015), Vector2(wide, BOARD), 0.04, 0.011)
+			_sign(kit, text, place * ShipKit.at(0, 0, 0.015), wide - 0.2)
 
 
 ## Sprayed on, and less worn than the wall: people have to read it.

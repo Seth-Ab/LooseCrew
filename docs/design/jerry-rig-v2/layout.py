@@ -23,8 +23,7 @@ def both(half): return [(-x, z) for z, x in half] + [(x, z) for z, x in reversed
 
 # name: (deck, title, outline, note)
 ROOMS = {
-    "suit": ("main", "Suit room", [(-2.3, -21.6), (-2.3, -16.1), (3.5, -16.1), (3.5, -20.6), (2.7, -21.6)], "Hooks for six along the starboard wall."),
-    "airlock": ("main", "Airlock", [(-2.3, -19.2), (-4.3, -19.2), (-5.1, -16.7), (-2.3, -16.7)], "The round outer door is in the hull at z -17.95. Shut for now."),
+    "suit": ("main", "Suit room", box(-3.65, 3.5, -20.9, -16.1), "The airlock too. Bays for six suits along the fore wall, and the round outer door in the port wall, shut for now."),
     "breakers_bow": ("main", "Breakers, bow", [(3.5, -18.3), (4.8, -18.3), (5.8, -16.1), (3.5, -16.1)], ""),
     "fore": ("main", "Fore passage", box(-5.65, 5.65, -16.1, -13.9), "Part of the loop."),
     "port": ("main", "Port passage", box(-5.65, -3.65, -13.9, 10.55), "Part of the loop."),
@@ -64,7 +63,7 @@ ROOMS = {
 }
 # from, to, x, z, clear width, clear height
 DOORS = [
-    ("suit", "fore", 0, -16.1, 1.5, 2.2), ("suit", "airlock", -2.3, -17.95, 1.6, 2.2), ("suit", "breakers_bow", 3.5, -17.1, 1.0, 2.2),
+    ("suit", "fore", 0, -16.1, 1.5, 2.2), ("suit", "breakers_bow", 3.5, -17.1, 1.0, 2.2),
     ("fore", "workshop", 0, -13.9, 1.5, 2.2), ("fore", "port", -4.65, -13.9, 1.7, 3.0), ("fore", "starboard", 4.65, -13.9, 1.7, 3.0),
     ("aft", "port", -4.65, 10.55, 1.7, 3.0), ("aft", "starboard", 4.65, 10.55, 1.7, 3.0),
     ("workshop", "port", -3.65, -10.5, 1.6, 2.2), ("workshop", "starboard", 3.65, -10.5, 1.6, 2.2), ("workshop", "hold", 0, -6.85, 2.0, 2.2),
@@ -109,6 +108,15 @@ BLISTER = dict(rooms=("gun_port", "gun_starboard"), z=-3.8, y=1.55, opening=3.2,
 # gap is wider than the ladder: its rails fill the middle, so people get onto it from beside it.
 RAILING = dict(height=1.0, gap=dict(x0=1.8, x1=3.65, z=10.55),
     guards=[dict(room="landing", x=-4.3, z0=-9.1, z1=-7.9), dict(room="observation", x=-5.6, z0=12.9, z1=14.2)])
+# Solid slopes in the corner between a wall and the ceiling, as (room, wall, from, to, how much of
+# both they cut off, mitred at from, mitred at to). A mitred end meets the slope on the next wall,
+# and the others are straight. They stop short of what's over a doorway in the next wall.
+CUT = 1.02
+SLOPES = [
+    ("gallery_port", "port", -6.7, 10.55, CUT, 0, 0), ("gallery_starboard", "starboard", -6.7, 10.55, CUT, 0, 0),
+    ("crew_aft", "port", 10.55, 12.6, CUT, 0, 1), ("crew_aft", "aft", -5.5, 5.5, CUT, 1, 1), ("crew_aft", "starboard", 10.55, 12.6, CUT, 0, 1),
+    ("suit", "fore", -3.5, 3.35, 0.8, 0, 0), ("suit", "aft", -3.5, -1.05, 0.8, 0, 0), ("suit", "aft", 1.05, 2.8, 0.8, 0, 0),
+]
 TERMINALS = {
     "suit": (-1.7, -16.45), "fore": (-3.6, -15.75), "port": (-5.35, -6.6), "starboard": (5.35, 7.6), "aft": (1.9, 12.4),
     "engine": (-1.9, 13.1), "engine ": (-5.7, 20.7), "bridge": (3.0, -16.45), "landing": (0, -8.9), "crew_aft": (0, 12.4),
@@ -223,6 +231,11 @@ def check():
                 if w - inset > hull_half(z, y) + .005: bad.append(f"{n} reaches {w - inset - hull_half(z, y):.2f} out of the hull at z {z:.1f}, y {y:.1f}"); break
             else: continue
             break
+    for r, wall, a, b, cut, *_ in SLOPES:  # a slope leaves every frame in its wall whole
+        o = ROOMS[r][2]; k = 0 if wall in ("fore", "aft") else 1; low = CEIL[ROOMS[r][0]] - cut
+        line = (min if wall in ("port", "fore") else max)(p[1 - k] for p in o)
+        for d in DOORS:
+            if r in d[:2] and d[5] < CEIL["main"] and d[3 - k] == line and a < d[2 + k] + d[4] / 2 + .23 and b > d[2 + k] - d[4] / 2 - .23 and low < FLOOR[ROOMS[r][0]] + d[5] + .23: bad.append(f"the slope over {wall} in {r} cuts into the doorway {d[:2]}")
     if not all(inside((x, z), ROOMS[LIFT["room"]][2]) for x in (LIFT["x0"], LIFT["x1"]) for z in (LIFT["z0"], LIFT["z1"])): bad.append("the lift isn't in its room")
     for k, (x, z) in {**{f"terminal {k}": v for k, v in TERMINALS.items()}, **{f"start {i + 1}": s for i, s in enumerate(STARTS)}}.items():
         deck = "crew" if k.startswith("start") or k.split(" ", 1)[1] in ("bridge", "landing", "crew_aft") else "main"
@@ -285,6 +298,7 @@ def main():
     data = dict(lean=dict(crew_deck_above=LEAN_ABOVE, engine_room_below=LEAN_BELOW), units="meters, x port negative, z bow negative, y up; outlines run along the middle of 0.3 m walls", floors=FLOOR, ceilings=CEIL, tall=TALL,
         rooms={n: dict(deck=d, title=t, outline=o) for n, (d, t, o, _) in ROOMS.items()}, doors=[dict(zip(("from", "to", "x", "z", "width", "height", "closes"), (*d, closes(d)))) for d in DOORS],
         ladders={n: dict(zip(("from", "to", "x", "z", "opening"), l)) for n, l in LADDERS.items()}, lift=LIFT, blister=BLISTER, railing=RAILING,
+        slopes=[dict(zip(("room", "wall", "from", "to", "cut", "mitre_from", "mitre_to"), s)) for s in SLOPES],
         bridge_ceiling=dict(slopes_from_z=BRIDGE_SLOPE[0], fore_z=BRIDGE_SLOPE[1], fore_y=BRIDGE_SLOPE[2]),
         terminals=[dict(room=k.strip(), x=x, z=z) for k, (x, z) in TERMINALS.items()], starts=STARTS, hull=HULL)
     doc = os.path.join(HERE, "..", "..", "SHIP_V2.md"); text = open(doc, encoding="utf-8").read(); a, b = "<!-- layout:start -->", "<!-- layout:end -->"

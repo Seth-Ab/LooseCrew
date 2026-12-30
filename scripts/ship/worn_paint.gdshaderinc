@@ -6,7 +6,8 @@
 //   UV       its place on its own face in meters, V up the wall
 //   UV2      half the face's size, to know how far its edges are. If Y is below 0, X is that
 //            distance itself
-//   CUSTOM0  how much wear, rust, dust and grime there is (2 is 1.0 in the byte)
+//   CUSTOM0  how much wear, rust, dust and grime there is (2 is 1.0 in the byte). With less wear
+//            than usual it has fewer dents too, and with less grime it's more even
 //   CUSTOM1  metal, roughness, gloom (how deep inside something it is) and a PATTERN
 //   CUSTOM2  how far the four edges of the wall it's on are, where dirt gathers
 //
@@ -92,7 +93,7 @@ void fragment() {
 	float wear = amounts.x;
 	float rust = amounts.y;
 	float flat_up = smoothstep(0.55, 0.95, up);
-	vec3 color = paint * mix(0.9, 1.1, fract(part * 31.7)) * mix(0.72, 1.12, smoothstep(-2.4, 2.4, wide.b));
+	vec3 color = paint * mix(0.9, 1.1, fract(part * 31.7)) * mix(0.95, mix(0.72, 1.12, smoothstep(-2.4, 2.4, wide.b)), min(amounts.w, 1.0));
 
 	// Dirt that ran down the walls, and soot in the corners.
 	vec4 corners = 1.0 - smoothstep(0.0, CORNER, creases + near.b * 0.02);
@@ -141,7 +142,7 @@ void fragment() {
 #endif
 
 	float round_ = (1.0 - smoothstep(0.0, BEVEL + pixel, away)) * clamp(BEVEL / max(pixel, 0.0001), 0.0, 1.0);
-	NORMAL = normalize(NORMAL - (u_way * slope.x - v_way * slope.y) * DENTED * (1.0 - hidden)
+	NORMAL = normalize(NORMAL - (u_way * slope.x - v_way * slope.y) * DENTED * min(wear / 0.7, 1.0) * (1.0 - hidden)
 			- normalize(edge_way + vec3(1e-9)) * round_ * 0.8);
 
 	float gloom = 1.0 - finish.z;
