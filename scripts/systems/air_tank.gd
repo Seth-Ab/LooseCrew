@@ -11,6 +11,24 @@ extends Item
 ## Fraction left, 0 to 1. Host-owned.
 var air := 1.0
 
+var _needle: MeshInstance3D
+var _shown_air := -1
+
+
+func dress() -> void:
+	_needle = TankLooks.air_tank(self)
+	TankLooks.show_air(_needle, air)
+
+
+## The gauge follows `air`, which every peer has. It moves a percent at a time, so a tank
+## that isn't used isn't touched.
+func _update_visuals() -> void:
+	super()
+	var percent := roundi(air * 100.0)
+	if percent != _shown_air:
+		_shown_air = percent
+		TankLooks.show_air(_needle, percent / 100.0)
+
 
 func detail() -> String:
 	return "air %d%%" % roundi(air * 100.0)

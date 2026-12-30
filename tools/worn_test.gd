@@ -25,6 +25,7 @@ var _parts := {
 	"open_bay": [func(k: WornKit) -> void: k.open_bay("bone", Vector2(0.8, 0.6), Transform3D.IDENTITY), AABB(Vector3(-0.4, -0.3, 0), Vector3(0.8, 0.6, 0.075)), 0],
 	"dials": [func(k: WornKit) -> void: k.dials("bone", Vector2(0.8, 0.6), Transform3D.IDENTITY), AABB(Vector3(-0.4, -0.3, 0), Vector3(0.8, 0.6, 0.061)), 0],
 	"dial": [func(k: WornKit) -> void: k.dial(0.1, Transform3D.IDENTITY, 0.5), AABB(Vector3(-0.12, -0.12, 0), Vector3(0.24, 0.24, 0.031)), 0],
+	"dial_hand": [func(k: WornKit) -> void: k.dial_hand(0.1), AABB(Vector3(-0.011, -0.005, 0), Vector3(0.082, 0.01, 0.023)), 0],
 	# Seven of its eight sides: the strip on the floor is only 4 cm high.
 	"hall_rib": [func(k: WornKit) -> void: k.hall_rib(WornKit.Hall.new(2.5, 2.7, 0.55), 1.0), AABB(Vector3(-1.32, -0.07, 0.85), Vector3(2.64, 2.84, 0.3)), 7],
 	"rib": [func(k: WornKit) -> void: k.rib(_wall(3, 2.5), 1.0, 2.5, Vector2(0.2, 0.14)), AABB(Vector3(0.9, 0, 0), Vector3(0.2, 2.5, 0.14)), 1],

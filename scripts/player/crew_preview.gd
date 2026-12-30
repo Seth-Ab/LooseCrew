@@ -274,7 +274,7 @@ func _set_stage() -> void:
 			var chest := _crew[1].to_global(Vector3(0, 1.0, 0))
 			_grab(&"hand_r", chest + chest.direction_to(on * Vector3(0, 1.1, 0)) * 0.17, {"along": Vector3.UP})
 	if _tank:
-		var tank := _put("res://scenes/items/air_tank.tscn", on * Transform3D(Basis.IDENTITY, Vector3(0, 1.2, -0.42)))
+		var tank := _put("res://scenes/items/air_tank.tscn", on * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 1.2, -0.42)))
 		tank.name = "Tank"
 	_props.add_child(kit.build("Props"))
 
@@ -521,7 +521,8 @@ func _hold_on(body: CrewBody, hold: CrewHold, delta: float, busy: bool, gravity:
 
 ## An item's looks, without the item.
 func _put(scene: String, at: Transform3D) -> Node3D:
-	var item: Node3D = load(scene).instantiate()
+	var item: Item = load(scene).instantiate()
+	item.dress()
 	var out := Node3D.new()
 	_props.add_child(out)
 	for part in item.find_children("*", "MeshInstance3D", true, false):

@@ -285,15 +285,19 @@ metadata/socket = "WorkshopAirTank2"
 
 [node name="AirTank3" type="Marker3D" parent="ItemSpawns"]
 position = Vector3(-8.7, 1.25, 3.5)
+rotation = Vector3(0, 1.5707964, 0)
 
 [node name="AirTank4" type="Marker3D" parent="ItemSpawns"]
 position = Vector3(-8.7, 1.25, 4.3)
+rotation = Vector3(0, 1.5707964, 0)
 
 [node name="AirTank5" type="Marker3D" parent="ItemSpawns"]
 position = Vector3(-8.7, 1.25, 5.1)
+rotation = Vector3(0, 1.5707964, 0)
 
 [node name="AirTank6" type="Marker3D" parent="ItemSpawns"]
 position = Vector3(-8.7, 1.25, 5.9)
+rotation = Vector3(0, 1.5707964, 0)
 
 [node name="Cartridge1" type="Marker3D" parent="ItemSpawns"]
 position = Vector3(5.6, 1.15, 17)
