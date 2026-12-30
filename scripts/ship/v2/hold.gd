@@ -20,7 +20,6 @@ const BAYS := {
 	"fore": {-2.4: "patched", 2.4: "cables"},
 	"aft": {-2.5: "service", 2.2: "steel"},
 }
-const TEXTS := {"port": {7.1: "HOLD"}, "starboard": {9.2: "2 T"}}
 ## Each side has a color of its own, to tell them apart.
 const PAINTS := {
 	"port": {"main": "bone", "lower": "putty", "kick": "alloy", "header": "ash", "accent": "petrol"},
@@ -137,7 +136,7 @@ func _bay(kit: WornKit, side: String, on: ShipKit.Wall, middle: float) -> void:
 	if on.length < 0.65:  # A sliver between a frame and a doorway.
 		flat_plates(kit, on, ["ash"])
 		return
-	V2Panels.bay(kit, on, nearest(BAYS[side], middle), PAINTS.get(side, PAINTS.port), TEXTS.get(side, {}).get(nearest_key(BAYS[side], middle), ""))
+	V2Panels.bay(kit, on, nearest(BAYS[side], middle), PAINTS.get(side, PAINTS.port))
 
 
 ## What a table by places along a wall has for the one closest to `at`.

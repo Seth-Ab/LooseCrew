@@ -706,7 +706,7 @@ func _sides(middle: float, fore: float, aft: float) -> Vector4:
 # --- Doorways ---------------------------------------------------------------------------------
 
 ## The orange frame on this room's side, and the name of the room behind it. Where passages
-## meet, the name is on the floor.
+## meet there's neither.
 func _door_signs(door: Dictionary, kit: WornKit) -> void:
 	for wall in _outline.size():
 		if not _is_on(wall, door.at):
@@ -715,9 +715,6 @@ func _door_signs(door: Dictionary, kit: WornKit) -> void:
 		var at := Vector3(door.at.x, _floor, door.at.y)
 		var title := V2Layout.title(door.to)
 		if door.open:
-			var flat := Transform3D(Basis((-into).cross(Vector3.UP), -into, Vector3.UP), at + into * 0.6)
-			kit.floor_plate(title, flat, minf(1.4, door.width - 0.2))
-			signs.append({"text": title, "at": flat.origin})
 			return
 		var place := Transform3D(Basis(Vector3.UP.cross(into), Vector3.UP, into), at + into * V2Layout.HALF_WALL)
 		var width: float = door.width
