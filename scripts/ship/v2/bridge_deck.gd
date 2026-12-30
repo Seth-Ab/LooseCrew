@@ -353,6 +353,8 @@ func _aft_wall(kit: WornKit) -> void:
 			var bend_b := Vector3(cuts[i + 1] * half, _bend, z)
 			_skin(kit, ["umber", "ash", "umber"][i], [a, b, bend_b, bend_a], out, "soot")
 			_skin(kit, ["putty", "gun", "putty"][i], [bend_a, bend_b, Vector3(cuts[i + 1] * high, top, z), Vector3(cuts[i] * high, top, z)], out, "soot")
+		# The door's name, over the frame, which reaches up to the panels' top.
+		_sign(kit, V2Layout.title("mess"), ShipKit.at(0, from + 0.27, z - 0.03, Vector3(0, PI, 0)), 1.8, WornKit.SIGN_HIGH, 0.024)
 		for side: float in [-1.0, 1.0]:
 			kit.bulkhead_lamp(ShipKit.at(side * 3.3, _low + 2.18, z + 0.002, Vector3(0, PI, 0)), "amber", true, 0.05)
 		kit.tube("gun", 0.032, [Vector3(-half, from, z - 0.03), Vector3(half, from, z - 0.03)], Transform3D.IDENTITY, false)
@@ -682,7 +684,7 @@ func _on_walls(kit: WornKit) -> void:
 			continue
 		# Over the second desk.
 		var on := _upright(wall)
-		var board := on.at(on.length / 2.0, 1.72, V2Panels.DEPTH + 0.002)
+		var board := on.at(on.length / 2.0, 1.95, V2Panels.DEPTH + 0.002)
 		kit.plate("alloy", Vector2(1.1, 0.62), board, 0.016)
 		kit.plate("pad", Vector2(1.02, 0.54), board * ShipKit.at(0, 0, 0.016), 0.006)
 		for note: Array in [[-0.34, 0.09, 0.2, 0.26, "FUEL\nAT DEPOT"], [-0.08, -0.08, 0.22, 0.14, "WHO TOOK\nMY MUG"], [0.2, 0.1, 0.26, 0.2, ""], [0.38, -0.13, 0.14, 0.16, "PAY DAY"]]:

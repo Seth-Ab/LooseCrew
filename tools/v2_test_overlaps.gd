@@ -3,6 +3,8 @@ extends SceneTree
 ##   1. Around every doorway of the ship (shut, half-open and open), across all drawn meshes
 ##      (both rooms' dressing, shells, V2Door leaves and posts, signs, deck plates, sills).
 ##   2. Across every finished room (every room whose is_dressed() is true).
+## tools/v2_test.sh runs it in parts at once: `--no-rooms` for the doorways, and `--part=I/N` for
+## every Nth finished room from the Ith, without the doorways. With neither it checks everything.
 ##
 ## A pair of drawn triangles is reported when they face the same way (dot > 0.995), lie within
 ## PLANE_TOL (2 mm) of the same plane, overlap by more than AREA_MIN (1 cm^2), and at least one
@@ -71,6 +73,13 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	_report_all = "--all" in args
 	var skip_rooms := "--no-rooms" in args
+	var part := Vector2i(0, 1)
+	var skip_doors := false
+	for arg in args:
+		if arg.begins_with("--part="):
+			var split := arg.trim_prefix("--part=").split("/")
+			part = Vector2i(int(split[0]), int(split[1]))
+			skip_doors = true
 	var start_ms := Time.get_ticks_msec()
 	_ship = load(SHIP).instantiate()
 	root.add_child(_ship)
@@ -94,7 +103,7 @@ func _run() -> void:
 	var door_data: Array[Dictionary] = []
 	var empty_occ := OccCache.new([])
 	var static_hits := 0
-	for door: Dictionary in _layout.data.doors:
+	for door: Dictionary in ([] if skip_doors else _layout.data.doors):
 		var floor_y: float = _layout.floor_y(door.from)
 		var ceil_y: float = minf(_layout.ceiling_y(door.from, door.z), _layout.ceiling_y(door.to, door.z))
 		var top_y: float = minf(floor_y + door.height + 0.65, ceil_y - 0.02)
@@ -145,7 +154,7 @@ func _run() -> void:
 	print("  indexed %d static triangles for %d doorways (%.1f s)" % [static_tris.size(), door_data.size(), (Time.get_ticks_msec() - start_ms) / 1000.0])
 	print("  doorways (static): %d overlapping triangle groups (%.1f s)" % [static_hits, (Time.get_ticks_msec() - start_ms) / 1000.0])
 
-	for state_name: String in ["shut", "half", "open"]:
+	for state_name: String in ([] if skip_doors else ["shut", "half", "open"]):
 		var openness := 0.0 if state_name == "shut" else (0.5 if state_name == "half" else 1.0)
 		for door: Node3D in doors_node.doors:
 			door.open = openness > 0.0
@@ -174,6 +183,7 @@ func _run() -> void:
 		print("  doorways (%s): %d overlapping triangle groups (%.1f s)" % [state_name, state_hits, (Time.get_ticks_msec() - start_ms) / 1000.0])
 
 	var checked_rooms := 0
+	var dressed := 0
 	if not skip_rooms:
 		for door: Node3D in doors_node.doors:
 			door.jump(false)
@@ -186,13 +196,16 @@ func _run() -> void:
 		for node: Node3D in _ship.get_node("Rooms").get_children():
 			if not node.is_dressed():
 				continue
+			dressed += 1
+			if (dressed - 1) % part.y != part.x:
+				continue
 			checked_rooms += 1
 			var hits := _check_room(node, static_tris, grid, leaf_tris, leaf_grid)
 			print("  room %s: %d overlapping triangle groups (%.1f s)" % [node.room, hits, (Time.get_ticks_msec() - start_ms) / 1000.0])
 
 	var elapsed := (Time.get_ticks_msec() - start_ms) / 1000.0
 	if _failures == 0:
-		print("PASS: no visible coplanar triangle overlaps in %d doorways (shut/half/open) and %d finished rooms (%.1f s)" % [_layout.data.doors.size(), checked_rooms, elapsed])
+		print("PASS: no visible coplanar triangle overlaps in %d doorways (shut/half/open) and %d finished rooms (%.1f s)" % [door_data.size(), checked_rooms, elapsed])
 	else:
 		print("FAIL: %d coplanar overlap issues found (%.1f s)" % [_failures, elapsed])
 	quit(1 if _failures else 0)

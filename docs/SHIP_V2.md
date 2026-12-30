@@ -223,7 +223,7 @@ Placeholders, and how the gray box has them, as plain blocks in no color that me
 
 | Room | Blocks |
 | --- | --- |
-| Bridge | Finished: [the bridge](#the-bridge). Desk across the nose, its middle at z −22.3. Two seats at (±1.05, −20.8). Dead projector in the middle at (0, −19.6). A second desk to starboard at (3.4, −19.3). Contract terminal on the starboard wall |
+| Bridge | Finished: [the bridge](#the-bridge). Desk across the nose, its middle at z −22.3. Two seats at (±1.05, −20.8). Dead projector in the middle at (0, −19.6). A second desk to starboard against the starboard wall at (4.83, −18.75). Contract terminal on the starboard wall |
 | Mess | Finished: [the mess hall](#the-mess-hall). Table 4 × 1 with benches, middle at (−3.8, −12.9). Galley counter along the port wall. Couches with backs and a low table round (4.4, −12.9), two arcade machines and a jukebox by the aft wall. A fridge, a bookcase, a cupboard and a plant fill the corners. The middle, x −1.2 to 1.2, stays clear |
 | Cabin | Bunk 2 × 0.9 along the outer wall under the window, a locker beside the doorway, 0.4 m from it so that a rail fits between, one wall empty |
 | Workshop | Finished: [the workshop](#the-workshop). Bench 3.6 × 1.3 at (0, −10.4). Shelves on the fore wall, both sides of the doorway, with their tops at 0.9 m. Counter with pump and tap in the aft port corner |
@@ -392,7 +392,7 @@ The bridge (`bridge_deck.gd`, #221), after [`v2_cockpit.jpg`](./design/jerry-rig
 - **The desk, its wings and the contract terminal** are the ship's own, with the same screens, controls and shapes as on today's ship, drawn by scripts of their own (`v2_console.gd`, `v2_desk_wing.gd`, `v2_flight_lever.gd`, `v2_docket_clip.gd`, `v2_contract_terminal.gd`). Today's ship looks as before.
 - **Two padded seats,** one of them mended with tape. Nobody can sit yet.
 - **In the middle** stands a star projector that hasn't lit for years. The picture has the chart over it: the chart stays on the port wing, because the seats are between the pedestal and whoever stands where its wheels would be in reach.
-- **To starboard** a second desk with two screens, which only look, and a mug. It's new and solid.
+- **To starboard,** against the wall under a board of notes, is a second desk with two screens, which only look, and a mug. It's new and solid. It stood out in the room first, where it was in the way of whoever floated aft along that side.
 - **Aft** are the door to the mess, a maintenance terminal and, to port, a locked rack of breakers.
 
 `tools/ship_shots.sh --world=jerry_rig_v2 --views=bridge,bridge-desk,bridge-aft` shows it. A view takes about as long to draw as the mess hall's: measured side by side at 1600×900 on the Windows PC, about 3 ms for both while other games ran on it.

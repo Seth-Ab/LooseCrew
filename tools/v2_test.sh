@@ -25,7 +25,7 @@ cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
 PORT="${PORT:-24880}"
 LOG_DIR="$(mktemp -d)"
-WATCHDOG_S=240
+WATCHDOG_S=360  # For all of it, with other suites running beside it.
 WORLD=--world=jerry_rig_v2
 EXTRA_ARGS=("$@")
 PIDS=()
@@ -72,9 +72,14 @@ for part in main crew; do
 	PIDS+=($!)
 	n=$((n + 1))
 done
-"$GODOT" --headless --path . -s res://tools/v2_test_overlaps.gd >"$LOG_DIR/overlaps.log" 2>&1 &
+"$GODOT" --headless --path . -s res://tools/v2_test_overlaps.gd -- --no-rooms >"$LOG_DIR/overlaps_doors.log" 2>&1 &
 PIDS+=($!)
-wait_all main crew overlaps
+wait_all main crew overlaps_doors
+for part in 0 1 2; do
+	"$GODOT" --headless --path . -s res://tools/v2_test_overlaps.gd -- "--part=$part/3" >"$LOG_DIR/overlaps_$part.log" 2>&1 &
+	PIDS+=($!)
+done
+wait_all overlaps_0 overlaps_1 overlaps_2
 
 run() {  # run ROLE: one peer of the session
 	ROLE="$1" PORT=$((PORT + 3)) "$GODOT" --headless --path . -s res://tools/v2_test_session.gd -- "$WORLD" \
@@ -104,8 +109,8 @@ done
 if grep -E "SCRIPT ERROR|ERROR:" "$LOG_DIR"/*.log; then
 	fail "errors in logs"
 fi
-grep -hE "^  [^ ]" "$LOG_DIR"/{rooms,gaps,overlaps,main,crew,ways}.log || true
-grep -h "^PASS" "$LOG_DIR"/{rooms,gaps,overlaps,main,crew,ways}.log
+grep -hE "^  [^ ]" "$LOG_DIR"/{rooms,gaps,overlaps_doors,overlaps_0,overlaps_1,overlaps_2,main,crew,ways}.log || true
+grep -h "^PASS" "$LOG_DIR"/{rooms,gaps,overlaps_doors,overlaps_0,overlaps_1,overlaps_2,main,crew,ways}.log
 echo "PASS: host, client and late joiner have the same ship and the same items in the same places,"
 echo "      with a thruster shut off, a tank carried and gravity off and on in between"
 rm -rf "$LOG_DIR"
