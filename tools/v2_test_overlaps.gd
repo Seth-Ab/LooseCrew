@@ -83,6 +83,7 @@ func _run() -> void:
 	for arg in args:
 		if arg.begins_with("--room="):
 			only = arg.trim_prefix("--room=").split(",")
+			_report_all = true
 		if arg.begins_with("--part="):
 			var split := arg.trim_prefix("--part=").split("/")
 			part = Vector2i(int(split[0]), int(split[1]))

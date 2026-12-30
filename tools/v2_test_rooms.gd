@@ -23,6 +23,7 @@ const COLUMN_ROOM := 1.0  # Between the gas column and the railing of the catwal
 
 var _layout: Script = load("res://scripts/ship/v2/v2_layout.gd")
 var _failures := 0
+var _shown := 40  # How many of them are listed.
 var _ship: Node3D
 var _space: PhysicsDirectSpaceState3D
 var _rails: Array[Node] = []
@@ -46,6 +47,7 @@ func _run() -> void:
 			dressing_alone = true
 		elif arg.begins_with("--room="):
 			only = arg.trim_prefix("--room=").split(",")
+			_shown = 5000
 			dressing_alone = true
 	if "--gaps" not in OS.get_cmdline_user_args() and not dressing_alone:
 		_check_files()
@@ -92,7 +94,7 @@ func _run() -> void:
 func _check(ok: bool, what: String) -> bool:
 	if not ok:
 		_failures += 1
-		if _failures <= 40:
+		if _failures <= _shown:
 			print("FAIL: " + what)
 	return ok
 
