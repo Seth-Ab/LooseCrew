@@ -85,7 +85,8 @@ func _client() -> void:
 	await _aim(Vector3(-3.4, 0.05, 20.8), root.get_node("Main/World/EngineSystem/Lever1"))
 	await _tap_e()
 	await _until(func() -> bool: return not _thruster_on(), "the thruster to stop")
-	await _aim(Vector3(0.9, 0.05, -9.15), _item("Tank1"))
+	# It starts in its rack on the port shelf, and lies on the bench once it has been put down.
+	await _aim(Vector3(-1.66, 0.05, -12.3) if _item("Tank1").net_socket == "WorkshopTank" else Vector3(0.9, 0.05, -9.15), _item("Tank1"))
 	await _tap_e()
 	await _until(func() -> bool: return _item("Tank1").net_holder == _player.peer_id(), "the host to give it the tank")
 	await _switch_gravity(false)
