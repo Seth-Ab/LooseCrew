@@ -50,6 +50,55 @@ static func terminal(kit: WornKit, place: Transform3D, tint := "screen") -> void
 	kit.wear = worn_by
 
 
+## One side of a block as a wall, `inset` behind its face, to put fronts on: at `turn` 0 the one
+## its Z points out of, and then on round it, counterclockwise from above.
+static func side_of(block: GrayBlock, turn: float, inset := 0.0) -> ShipKit.Wall:
+	var across := absf(sin(turn)) > 0.5
+	var out := ShipKit.Wall.new()
+	out.length = block.size.z if across else block.size.x
+	out.height = block.size.y
+	var basis := block.transform.basis * Basis(Vector3.UP, turn)
+	out.frame = Transform3D(basis, block.position + basis * Vector3(-out.length / 2.0, -out.height / 2.0, (block.size.x if across else block.size.z) / 2.0 - inset))
+	return out
+
+
+## Boxes, tins and coils in the compartments of a shelf, all behind its front `on`, which is
+## `deep` in front of the shelf's back.
+static func bins(kit: WornKit, on: ShipKit.Wall, area: Rect2, deep: float, columns: int, rows: int, first := 0) -> void:
+	const TINTS: Array[String] = ["petrol", "bone", "olive", "ash", "oxide", "cream", "navy", "putty", "sand"]
+	kit.plate("soot", area.size, on.at(area.get_center().x, area.get_center().y, 0.012 - deep), 0.004, 0.8)
+	var cell := area.size / Vector2(columns, rows)
+	for j in rows + 1:
+		kit.block("alloy", Vector3(area.size.x, 0.03, deep - 0.012), on.at(area.get_center().x, area.position.y + clampf(j * cell.y, 0.015, area.size.y - 0.015), 0.006 - deep / 2.0))
+	for i in columns + 1:
+		kit.block("gun", Vector3(0.03, area.size.y, deep - 0.012), on.at(area.position.x + clampf(i * cell.x, 0.015, area.size.x - 0.015), area.get_center().y, 0.006 - deep / 2.0))
+	for j in rows:
+		for i in columns:
+			var number := first + i * 2 + j * 5
+			var foot := on.at(area.position.x + (i + 0.5) * cell.x, area.position.y + j * cell.y + 0.03, -deep / 2.0)
+			var free := Vector2(cell.x - 0.07, cell.y - 0.09)
+			var tint := TINTS[number % TINTS.size()]
+			match number % 4:
+				0, 1:  # A box with a handle and a label.
+					var box := Vector3(free.x * 0.92, free.y * (0.8 if number % 2 else 0.95), deep * 0.72)
+					kit.block(tint, box, foot * ShipKit.at(0, box.y / 2.0, 0))
+					kit.block("iron", Vector3(minf(0.14, box.x * 0.5), 0.018, 0.014), foot * ShipKit.at(0, box.y * 0.7, box.z / 2.0 + 0.007), 0.42, 0.45)
+					kit.sticker(Vector2(minf(0.16, box.x * 0.6), 0.05), foot * ShipKit.at(0, box.y * 0.35, box.z / 2.0), "paper", ["GASKETS", "FUSES", "FILTERS", "CLAMPS"][number / 2 % 4])
+				2:  # Tins.
+					var radius := minf(free.x / 4.3, deep * 0.3)
+					for k in 2:
+						var high := free.y * (0.75 - 0.2 * k)
+						kit.turned(tint if k == 0 else TINTS[(number + 3) % TINTS.size()], [Vector2(radius, 0), Vector2(radius, high), Vector2(radius * 0.9, high), Vector2(0, high)],
+							foot * ShipKit.at((k - 0.5) * 2.1 * radius, 0, 0.02, Vector3(-PI / 2.0, 0, 0)), 0.55, 0.0, 14)
+				3:  # Coils of hose on top of each other.
+					var radius := minf(free.x, deep * 0.8) / 2.0 - 0.03
+					for k in 3:
+						var ring := PackedVector3Array()
+						for n in 17:
+							ring.append(Vector3(cos(n * TAU / 16.0) * radius, 0.026 + k * 0.05, sin(n * TAU / 16.0) * radius))
+						kit.tube(["rubber", "wire_red", "rubber"][k], 0.025, ring, foot, false, 0.6, 0.0, 6)
+
+
 ## Dark glass that glows a little, with a row of bars.
 static func _bars(kit: WornKit, place: Transform3D, tint: String) -> void:
 	kit.lamp(tint, Vector3(SCREEN.x, SCREEN.y, 0.002), place, 0.02)

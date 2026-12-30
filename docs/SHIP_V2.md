@@ -224,9 +224,9 @@ Placeholders, and how the gray box has them, as plain blocks in no color that me
 | Room | Blocks |
 | --- | --- |
 | Bridge | Desk across the nose, its middle at z −22.3. Two seats at (±1.05, −20.8). Star map in the middle at (0, −19.6). Contract terminal on the starboard wall |
-| Mess | Table 4 × 1 with benches, middle at (−3.8, −12.9). Galley counter along the port wall. Couches and a low table round (4.4, −12.9), two arcade machines by the aft wall. The middle, x −1.2 to 1.2, stays clear |
+| Mess | Finished: [the mess hall](#the-mess-hall). Table 4 × 1 with benches, middle at (−3.8, −12.9). Galley counter along the port wall. Couches with backs and a low table round (4.4, −12.9), two arcade machines by the aft wall. The middle, x −1.2 to 1.2, stays clear |
 | Cabin | Bunk 2 × 0.9 along the outer wall under the window, a locker beside the doorway, 0.4 m from it so that a rail fits between, one wall empty |
-| Workshop | Bench 3.6 × 1.3 at (0, −10.4). Shelves on the fore wall, both sides of the doorway, with their tops at 0.9 m. Counter with pump and tap in the aft port corner |
+| Workshop | Finished: [the workshop](#the-workshop). Bench 3.6 × 1.3 at (0, −10.4). Shelves on the fore wall, both sides of the doorway, with their tops at 0.9 m. Counter with pump and tap in the aft port corner |
 | Hold | Finished: [the hold](#the-hold). Crates at the sides of the fore half, clear of the rails in the fore corners. A lane 2 m wide stays clear from the workshop to the side hatches |
 | Gun room | The seat's ring at the opening, one low shelf |
 | Stores and closets | Shelves or breakers on the outer wall and one side wall, 0.5 m deep. Those in the bow have them on the outer wall only, or there's no room to stand |
@@ -241,7 +241,7 @@ Aboard since #220, in the looks they have on today's ship. Both ships use the sa
 | Console, star chart and lever | The desk across the nose. The star chart is on its port wing until the glass nose comes (#221), and the star map in the middle of the room is still a plain block |
 | Code book | On its hook on the bridge's port wall, behind whoever stands at the chart |
 | Contract terminal | Bridge, starboard wall, aft |
-| Windows | Today's stars and planet on the five panes, a stand-in until #221 |
+| Windows | Today's stars and planet on the bridge's five panes, a stand-in until #221. The mess hall's four side windows have the same stars, drifting aft on the way, and never the planet |
 | Gas tanks | Up to three in the foot of the gas column, at three quarters of their size |
 | Hose rack | Free on the floor aft of the column, at z 20.6. Each hose's 9 m reach every port from there. It has a rail of its own on top |
 | Thruster bays | In the stern wall. The ports and levers of the upper two are down where people reach them, in the middle |
@@ -371,6 +371,50 @@ The suit room (`suit_room.gd`) is the airlock too: people suit up there to go ou
 | `suit-aft`, to the lockers and the breaker closet | 1.59 ms |
 | `breakers-bow`, into the bow breaker closet | 1.46 ms |
 | **At most** | **3 ms** |
+
+## The workshop
+
+The workshop (`workshop.gd`, 4D, #224) is on the shortest way from the bow to the hold. It has no picture of its own; the shelves are after [`store.jpg`](./design/jerry-rig-v2/img/store.jpg).
+
+- **The bench** in the middle has a steel top with a rubber mat, drawers and open bins on both sides, and a long lamp low over it.
+- **The spares** are on both sides of the way to the bow, each kind under its name: `AIR TANKS`, `CARTRIDGES`, `HOOK`. They lie loose on their mats: sockets for them aren't built yet. The hook starts on the bench.
+- **The tool wall** is aft to starboard. The tools are only looks.
+- **The rinse counter** in the aft port corner has the pump, the cradle and the hose that work, in the current ship's looks.
+- **Behind the rails** the wall is flat, and what's different from bay to bay is over them.
+
+## The mess hall
+
+The mess and rec hall (`mess_hall.gd`, 4F, #226), after [`mess.jpg`](./design/jerry-rig-v2/img/mess.jpg). Everybody starts here.
+
+- **To port** are the long table with vinyl benches under three low lamps, and the galley with its tins. The stove and the basin are off and shut.
+- **To starboard** couches stand round a low table with a small ship of light over it, which turns slowly. By the aft wall are two arcade machines, `OUT OF ORDER`.
+- **Two windows on each side** (`v2_side_window.gd`) have the bridge's sky, at half its speed for comfort.
+- **The outer walls lean in** over 2.6 m, so what covers them and the edges of the ceiling and the floor is cut to shape.
+- **Strings of small lamps** hang close under the ceiling, where nobody floats into them.
+- **New and solid,** within what was there: the couches' backs, 0.95 m high, and the lamps over the table, from 2.1 m up. In the picture the couches run round the corner and there are three lamps like these.
+
+**How long a view takes to draw,** at 1600×900, from `tools/ship_shots.sh --world=jerry_rig_v2 --perf`:
+
+| View | Windows PC (RTX 3060), gray blocks | Finished |
+| --- | --- | --- |
+| `mess`, to the bridge's door | 1.02 ms | 1.57 ms |
+| `mess-port`, the table and the galley | | 1.46 ms |
+| `mess-starboard`, the couches | | 1.54 ms |
+| `workshop`, from its aft end | | 1.65 ms |
+| `spares`, the shelves | 1.01 ms | 1.42 ms |
+| `rinse`, the counter with the pump | 1.00 ms | 1.35 ms |
+| `tools`, the wall of tools | | 1.35 ms |
+| **At most** | | **3 ms** |
+
+The whole game, hosted at 1920×1080 on the same PC with no limit on its frame rate, before and after these two rooms:
+
+| From | Before | After |
+| --- | --- | --- |
+| The mess hall, to the bridge | 527 fps | 374 fps |
+| The mess hall, through the open door to the landing | 323 fps | 247 fps |
+| The workshop, through the open door to the hold | 353 fps | 264 fps |
+| The hold, through the open door to the workshop | 312 fps | 301 fps |
+| The hold, from the crew deck | 234 fps | 234 fps |
 
 ## Where this differs from the pictures
 

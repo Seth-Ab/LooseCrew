@@ -99,6 +99,30 @@ static func flat_plates(kit: WornKit, on: ShipKit.Wall, tints: Array[String], si
 		kit.bolts(place * ShipKit.at(0, 0, DEPTH), plate, 0.035, 0.009)
 
 
+## A flat piece of any convex shape, for a floor, ceiling or sloped wall that isn't a rectangle.
+## `corners` lie in one plane, and it faces `out`, `deep` thick, with half a gap round it.
+static func piece(kit: WornKit, tint: String, corners: PackedVector3Array, out: Vector3, deep := 0.03, gap := WornKit.GAP) -> void:
+	var x := corners[0].direction_to(corners[1])
+	var place := Transform3D(Basis(x, out.cross(x), out).orthonormalized(), corners[0])
+	var flat := PackedVector2Array()
+	for corner in corners:
+		var at := place.affine_inverse() * corner
+		flat.append(Vector2(at.x, at.y))
+	var area := 0.0
+	for i in flat.size():
+		area += flat[i].cross(flat[(i + 1) % flat.size()])
+	if area < 0.0:
+		flat.reverse()
+	for shape in Geometry2D.offset_polygon(flat, -gap / 2.0, Geometry2D.JOIN_MITER) if gap > 0.0 else [flat]:
+		area = 0.0
+		for i in shape.size():
+			area += shape[i].cross(shape[(i + 1) % shape.size()])
+		if area < 0.0:
+			shape.reverse()
+		if absf(area) > 0.004:
+			kit.prism(tint, shape, deep, place * ShipKit.at(0, 0, deep / 2.0))
+
+
 ## The dark behind and between plates.
 static func backing(kit: WornKit, on: ShipKit.Wall) -> void:
 	kit.plate("soot", Vector2(on.length, on.height), on.at(on.length / 2.0, on.height / 2.0, -0.01), 0.008, 0.8)
@@ -321,7 +345,7 @@ func _dress_doorways(kit: WornKit, top: float) -> void:
 		if over > 0.2:
 			var board := Vector2(column, over) - Vector2.ONE * WornKit.GAP
 			var on_wall := place * ShipKit.at(0, top - over / 2.0, 0)
-			kit.plate("ash", board, on_wall, 0.02)
+			kit.plate("ash", board, on_wall, 0.02, 0.85)  # Dull: a lamp's glare hides letters.
 			kit.bolts(on_wall * ShipKit.at(0, 0, 0.02), board, 0.04, 0.011)
 			_sign(kit, V2Layout.title(door.to), on_wall * ShipKit.at(0, 0, 0.02), column - 0.16)
 		else:

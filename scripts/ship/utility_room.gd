@@ -3,8 +3,7 @@ extends Node3D
 ## What the utility room is dressed with: a freighter's galley, now full of
 ## spares. In a crisis everyone runs here, so the shelf is the clearest thing in
 ## it. A spent recycler cartridge gets rinsed under the galley's tap. The shelf, the crates and the counter collide. What rests on the shelf
-## spawns from ItemSpawns in jerry_rig.tscn. The Jerry-Rig v2's workshop has the same shelf
-## and counter (v2_workshop_parts.gd).
+## spawns from ItemSpawns in jerry_rig.tscn.
 
 const ROOM := AABB(Vector3(-6.85, 0, -1.85), Vector3(5.2, 3, 5.7))
 const SHELF := Vector2(-6.48, 1)
