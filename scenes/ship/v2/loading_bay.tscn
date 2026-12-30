@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/v2/loading_bay.gd" id="1_bay"]
+[ext_resource type="Script" path="res://scripts/ship/alarm_light.gd" id="2_alarm"]
+
+[node name="LoadingBay" type="Node3D"]
+script = ExtResource("1_bay")
+
+[node name="Light1" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(-3.2, -1.75, 4.4)
+light_color = Color(1, 0.84, 0.64, 1)
+light_energy = 2.6
+shadow_enabled = true
+omni_range = 8.0
+
+[node name="Light2" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(3.2, -1.75, 4.4)
+light_color = Color(1, 0.84, 0.64, 1)
+light_energy = 2.6
+shadow_enabled = true
+omni_range = 8.0
+
+[node name="Light3" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(-3.2, -1.75, 10.4)
+light_color = Color(1, 0.84, 0.64, 1)
+light_energy = 2.6
+shadow_enabled = true
+omni_range = 8.0
+
+[node name="Light4" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(3.2, -1.75, 10.4)
+light_color = Color(1, 0.84, 0.64, 1)
+light_energy = 2.6
+shadow_enabled = true
+omni_range = 8.0
+
+[node name="AlarmLight" type="OmniLight3D" parent="."]
+position = Vector3(0, -1.8, 7.4)
+light_color = Color(1, 0.1, 0.05, 1)
+shadow_enabled = true
+omni_range = 9.0
+script = ExtResource("2_alarm")

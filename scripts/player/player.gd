@@ -134,6 +134,7 @@ const JUMP_VELOCITY := 4.5
 const MOUSE_SENSITIVITY := 0.0025
 const MAX_PITCH := deg_to_rad(89.0)
 const BOT_TURN_RATE := 1.0
+const NO_LIFT := -999.0
 
 const REACH := 1.8
 const GRIP_ASSIST_RADIUS := 0.3
@@ -322,6 +323,8 @@ var sync_grip_point := Vector3.ZERO
 var sync_tow := 0
 var sync_tow_offset := Vector3.ZERO
 var sync_tow_rank := 0
+## On the cargo lift (CargoLift): how high the feet are over its platform, or NO_LIFT.
+var sync_lift := NO_LIFT
 ## Owning peer: the crewmate this player followed in the last tick, or null.
 var following: Player
 
@@ -1459,6 +1462,8 @@ func _write_sync() -> void:
 	sync_tow = following.peer_id() if following else 0
 	sync_tow_offset = global_position - following.global_position if following else Vector3.ZERO
 	sync_tow_rank = grab.rank()
+	var lift := CargoLift.find(get_tree())
+	sync_lift = global_position.y - lift.platform_y() if lift and lift.carries(global_position) else NO_LIFT
 
 
 # --- Presentation (every peer) ----------------------------------------------
@@ -1537,6 +1542,11 @@ func _place_remote(delta: float, blend: float) -> void:
 	var in_wall := not lead and _free_share(_placed, _slip) < 1.0
 	_slip *= exp(-(SLIP_EASE_IN_WALL if in_wall else SLIP_EASE) * delta)
 	global_position = from + _placed + _slip
+	if sync_lift != NO_LIFT:
+		# Their place is a moment old, but the platform is where it is now on every peer.
+		var lift := CargoLift.find(get_tree())
+		if lift:
+			global_position.y = lift.platform_y() + sync_lift
 
 
 ## Where a crewmate should be by now: their last replicated position, carried on along

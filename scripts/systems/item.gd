@@ -546,6 +546,12 @@ func _place_loose_client(delta: float) -> void:
 	var target := pos + vel * minf(lead, MAX_LEAD_S)
 	var blend := 1.0 - exp(-SMOOTHING * delta)
 	_vis_position = (_vis_position + vel * delta).lerp(target, blend)
+	# On the cargo lift it's as high over the platform as when the host said, or it'd lag.
+	var lift := CargoLift.find(get_tree())
+	if lift and use_samples:
+		var on := lift.ride_y(self, pos, _sample_ms - roundi(Network.pings_ms.get(1, 0) / 2.0))
+		if is_finite(on):
+			_vis_position.y = on
 	_vis_rotation = _vis_rotation.slerp(rot, blend)
 
 

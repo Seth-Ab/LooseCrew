@@ -61,6 +61,12 @@ const V2 := {
 	"crew-aft": [Vector3(-3.2, 5.1, 11.2), Vector3(3.5, 4.6, 11.7), 68.0, Vector3(2.2, 3.5, 11.6), 270.0],
 	"crane": [Vector3(-4.0, 5.1, 2.0), Vector3(0.2, 6.2, 7.4), 60.0, Vector3(4.6, 3.5, 1.9), 270.0],
 	"ladder-hold": [Vector3(0.6, 1.6, 6.4), Vector3(2.6, 1.9, 10.4), 68.0, Vector3(1.2, 0, 9.4), 0.0],
+	# The cargo lift (#233): up, and the bay and the shaft with it down or on its way.
+	"lift": [Vector3(-2.7, 1.65, 3.6), Vector3(0.4, 0.3, 7.6), 68.0, Vector3(2.6, 0, 5.0), 320.0],
+	"lift-down": [Vector3(-2.3, 1.75, 5.2), Vector3(0.5, -2.2, 7.9), 72.0, Vector3(2.4, 0, 9.4), 30.0],
+	"lift-moving": [Vector3(-2.7, 1.65, 3.6), Vector3(0.4, 0.0, 7.6), 68.0, Vector3(2.6, 0, 5.0), 320.0],
+	"bay": [Vector3(-4.9, -4.75, 12.3), Vector3(1.0, -4.9, 6.4), 75.0, Vector3(2.6, -6.35, 9.0), 40.0],
+	"bay-up": [Vector3(3.6, -4.75, 2.6), Vector3(-0.3, -3.0, 7.6), 75.0, Vector3(-2.6, -6.35, 8.0), 250.0],
 	# The suit room, which is the airlock too, and the bow breaker closet (#228).
 	"suit": [Vector3(-0.2, 1.6, -16.6), Vector3(0.3, 1.3, -20.5), 80.0, Vector3(1.6, 0, -19.4), 180.0],
 	"suit-door": [Vector3(2.6, 1.6, -18.3), Vector3(-3.4, 1.4, -18.6), 68.0, Vector3(-1.2, 0, -19.4), 110.0],
@@ -147,7 +153,7 @@ const SETTLE_FRAMES := 40
 const PERF_VIEWS: Array[String] = ["engine", "corridor", "menu"]
 const V2_PERF_VIEWS: Array[String] = ["pass", "term", "closet", "passage-fore", "passage-aft", "suit", "suit-door", "suit-aft", "breakers-bow",
 	"hold", "hold-fore", "hold-aft", "gallery", "gallery-starboard", "crew-aft", "workshop", "spares", "rinse", "tools", "mess", "mess-port", "mess-starboard", "engine", "engine-stern", "observation",
-	"gun", "shells", "gun-starboard", "shells-starboard", "cabin-1", "cabin-2", "cabin-3", "cabin-4", "cabin-5", "cabin-6", "wash", "shower", "starboard", "starboard-mending", "cross-fore", "cross-aft", "landing", "landing-wall", "breakers-starboard", "breakers-crew", "store-parts", "store-tools", "store-air", "store-filters", "store-gas", "store-pantry", "store-cables", "out-hero", "out-stern"]
+	"gun", "shells", "gun-starboard", "shells-starboard", "cabin-1", "cabin-2", "cabin-3", "cabin-4", "cabin-5", "cabin-6", "wash", "shower", "starboard", "starboard-mending", "cross-fore", "cross-aft", "landing", "landing-wall", "breakers-starboard", "breakers-crew", "store-parts", "store-tools", "store-air", "store-filters", "store-gas", "store-pantry", "store-cables", "lift", "lift-down", "lift-moving", "bay", "bay-up", "out-hero", "out-stern"]
 ## Doors that are open in these pictures. All others are closed.
 const V2_OPEN: Array[Array] = [["port", "breakers_port"], ["suit", "breakers_bow"],
 	["crew_aft", "breakers_crew"], ["crew_aft", "cables"], ["gun_starboard", "shells_starboard"], ["mess", "pantry"], ["port", "air"], ["port", "filters"], ["port", "gun_port"], ["port", "parts"], ["starboard", "breakers_starboard"], ["starboard", "gas"], ["starboard", "gun_starboard"], ["starboard", "tools"]]
@@ -243,6 +249,16 @@ func _set_up_v2() -> void:
 
 func _look(view: String) -> void:
 	if _v2:
+		# Where the cargo lift is for this view: up, down, or partway on its way up.
+		var lift := root.get_node("Main/World/CargoLift")
+		if view == "lift-moving":
+			lift._apply_state.rpc(3, 6.35, 0.0, 6.2)
+		elif view in ["lift-down", "bay"]:
+			lift._apply_state.rpc(1, 6.35, 6.35, 0.0)
+		elif view == "bay-up":
+			lift._apply_state.rpc(3, 6.35, 0.0, 2.5)
+		else:
+			lift._apply_state.rpc(0, 0.0, 0.0, 0.0)
 		var from: Array = V2[view]
 		_camera.fov = from[2]
 		_camera.look_at_from_position(from[0], from[1])

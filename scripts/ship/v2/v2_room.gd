@@ -631,6 +631,9 @@ func _floor_and_ceiling() -> void:
 				floor_holes.append(_to_the_wall(hole))
 			elif ladder.from == room and not V2Layout.is_tall(room):
 				ceiling_holes.append(_to_the_wall(hole))
+	var lift: Dictionary = V2Layout.data.lift
+	if room == lift.room:  # The cargo lift's platform fills this (CargoLift).
+		floor_holes.append(Rect2(lift.x0, lift.z0, lift.x1 - lift.x0, lift.z1 - lift.z0))
 	# Under the observation deck there's no other ceiling, so its floor is as thick as both.
 	var under := _floor - SLAB * (2.0 if in_tall else 1.0)
 	_slab("floor", floor_holes, func(_z: float) -> float: return under, func(_z: float) -> float: return _floor)
