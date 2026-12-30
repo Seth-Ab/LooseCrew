@@ -5,6 +5,7 @@
 
 [ext_resource type="Script" path="res://scripts/ship/v2/v2_side_window.gd" id="3_window"]
 [ext_resource type="Shader" path="res://scripts/ship/window_view.gdshader" id="4_sky"]
+[ext_resource type="Script" path="res://scripts/ship/alarm_light.gd" id="9_alarm"]
 
 [sub_resource type="ShaderMaterial" id="Mat_starboard"]
 shader = ExtResource("4_sky")
@@ -65,3 +66,12 @@ omni_range = 2.2
 
 [node name="DecorWall" type="Marker3D" parent="."]
 position = Vector3(8.1, 5.15, -0.9)
+
+[node name="AlarmLight" type="OmniLight3D" parent="."]
+position = Vector3(7.9, 6.72, 2.55)
+light_color = Color(1, 0.1, 0.05, 1)
+shadow_enabled = false
+omni_range = 4.0
+omni_attenuation = 1.0
+script = ExtResource("9_alarm")
+strength = 0.7
