@@ -66,6 +66,8 @@ const DEFAULT_WORLD := "jerry_rig_v2"
 const LOG_INTERVAL_S := 1.0
 const TOW_LOG_INTERVAL_S := 0.1
 const SESSION_END_CHECK_DELAY_S := 0.5
+## How long the start screen waits for the host's computer to answer.
+const ANSWER_S := 10.0
 ## A start point is clear if nobody is this close to it.
 const START_ROOM_M := 1.0
 
@@ -81,6 +83,7 @@ var _jetpack := false
 ## "" until the first one is loaded: scenes/main.tscn holds no world, so that only the
 ## one asked for is ever built.
 var _world_name := ""
+var _port := Network.DEFAULT_PORT
 # Host only: the start point each player aboard was given, by peer id.
 var _starts := {}
 # How many dockets this host has printed. Each gets its own name.
@@ -101,7 +104,9 @@ func _ready() -> void:
 	Network.session_started.connect(_on_session_started)
 	Network.session_ended.connect(_on_session_ended)
 	_players.child_entered_tree.connect(_on_player_added)
-	$MainMenu.host_pressed.connect(host)
+	$MainMenu.host_pressed.connect(func(save: String) -> void: host(_port, save))
+	$MainMenu.join_pressed.connect(func(address: String) -> void:
+		$MainMenu.connecting(Network.join(address, _port, ANSWER_S)))
 	$MainMenu.locker_pressed.connect($CrewLocker.open)
 	$MainMenu.settings_pressed.connect(_open_settings)
 	$SettingsMenu.closed.connect(func() -> void: $MainMenu.visible = not Network.is_in_session())
@@ -112,7 +117,6 @@ func _ready() -> void:
 
 
 func _apply_command_line() -> void:
-	var port := Network.DEFAULT_PORT
 	var should_host := false
 	var join_address := ""
 	var world := DEFAULT_WORLD
@@ -130,7 +134,7 @@ func _apply_command_line() -> void:
 			"--join":
 				join_address = value if value != "" else "127.0.0.1"
 			"--port":
-				port = value.to_int()
+				_port = value.to_int()
 			"--latency":
 				Network.set_simulated_latency(value.to_int())
 			"--world":
@@ -199,22 +203,23 @@ func _apply_command_line() -> void:
 		get_tree().call_group("gravity_stabilizers", "show_preset", stabilizer_preset)
 	var err := OK
 	if should_host:
-		err = host(port)
+		err = host(_port)
 	elif join_address != "":
-		err = Network.join(join_address, port)
+		err = Network.join(join_address, _port)
 	if err != OK:
 		push_error("Couldn't start session: %s" % error_string(err))
 
 
-## Hosts, with the ship as it was saved. If the save can't be resumed, the menu says why and
-## nothing starts.
-func host(port := Network.DEFAULT_PORT) -> Error:
-	var why: String = $SaveGame.open()
+## Hosts, with the ship as it was saved in that file, or without one in the file from the
+## flags (SaveGame). If the save can't be resumed, the menu says why and nothing starts.
+func host(port := Network.DEFAULT_PORT, save := "") -> Error:
+	var why: String = $SaveGame.open(save)
 	if why != "":
 		$MainMenu.say(why)
 		return OK
 	var err := Network.host(port)
-	$MainMenu.report(err)
+	if err != OK:
+		$MainMenu.say("Couldn't make the crew. Is another game on this computer hosting one already?")
 	return err
 
 
