@@ -28,12 +28,13 @@ func _dress() -> void:
 
 	# Starboard doorway wall: flat plates beside doorway (rail at z = 3.90), calm panels outside.
 	_dress_door_wall(kit, "starboard", area.position.y, area.end.y, 0.0, top,
-		[Vector2(3.60, 4.16), Vector2(5.24, 5.75)], "steel", DEFAULT_PAINT)
-	# Fore & aft walls with 45-degree ceiling slopes (gauges, vents, panels).
+		[Vector2(3.60, 3.90), Vector2(5.50, 5.75)], "steel", DEFAULT_PAINT)
+	# Fore & aft walls with 45-degree ceiling slopes cleanly split around ribs and inset from side corners.
+	var ribs: Array[float] = [-8.32, -6.58]
 	_dress_plain_wall(kit, "fore", area.position.x, area.end.x, 0.0, top, SLOPE_CUT, 2,
-		["steel", "ribbed"], ["gauges", "vent"], DEFAULT_PAINT, 31)
+		["steel", "ribbed"], ["gauges", "vent"], DEFAULT_PAINT, 31, ribs, 0.055)
 	_dress_plain_wall(kit, "aft", area.position.x, area.end.x, 0.0, top, SLOPE_CUT, 2,
-		["service", "steel"], ["vent", "gauges"], DEFAULT_PAINT, 37)
+		["service", "steel"], ["vent", "gauges"], DEFAULT_PAINT, 37, ribs, 0.055)
 	# Outer port back wall (behind the 4 real game AirTanks on OuterShelf).
 	var outer := flat_wall("port", area.position.x, area.position.y, area.end.y, 0.0, top)
 	backing(kit, outer)
@@ -42,16 +43,16 @@ func _dress() -> void:
 	V2Panels.sheets(kit, outer, Rect2(0, 2.30, outer.length, top - 2.30), "ash")
 	_outer_air_manifold(kit, area, top)
 
-	# Heavy gun-gray structural ribs wrapping up fore/aft walls, slopes, and across the ceiling.
+	# Heavy gun-gray structural ribs starting over the 2 m racks across slopes and ceiling.
 	var fore_w := flat_wall("fore", area.position.y, area.position.x, area.end.x, 0.0, top)
 	var aft_w := flat_wall("aft", area.end.y, area.position.x, area.end.x, 0.0, top)
-	for x_rib: float in [-8.32, -6.58]:
-		frame(kit, fore_w, x_rib - area.position.x, area.size.y * 0.5, SLOPE_CUT, 0.0)
-		frame(kit, aft_w, area.end.x - x_rib, area.size.y * 0.5, SLOPE_CUT, 0.0)
+	for x_rib in ribs:
+		frame(kit, fore_w, x_rib - area.position.x, area.size.y * 0.5, SLOPE_CUT, 2.02)
+		frame(kit, aft_w, area.end.x - x_rib, area.size.y * 0.5, SLOPE_CUT, 2.04)
 
-	# Ceiling & overhead high-pressure air pipes leading from the filling station to the outer manifold.
+	# Flat 24 mm ceiling sheets & overhead high-pressure air pipes (cleanly separated from 50 mm ribs!).
 	var ceil_rect := Rect2(area.position.x, area.position.y + SLOPE_CUT, area.size.x, area.size.y - SLOPE_CUT * 2.0)
-	V2Panels.ceiling(kit, ceil_rect, top, [], CEILING_TINTS, Vector2(1.5, 1.4))
+	_flat_ceiling(kit, ceil_rect, top, CEILING_TINTS, Vector2(1.5, 1.4))
 	StoreParts.ceiling_pipes(kit, Vector3(area.end.x - 0.04, top - 0.055, 3.74), Vector3(area.position.x + 0.04, top - 0.055, 3.74),
 		Vector3.BACK, ["petrol", "navy", "brass"], 0.033)
 	var lamp: Light3D = get_node("Light")
@@ -98,10 +99,10 @@ func _outer_air_manifold(kit: WornKit, area: Rect2, top: float) -> void:
 ## and 2 lower open shelves filled with reserve blue bottles behind iron retaining bars.
 func _dress_ready_shelf(kit: WornKit, block: GrayBlock) -> void:
 	block.drawn = false
-	var cells := StoreParts.open_rack(kit, block, PI * 0.5, [0.07, 0.48], "oxide", "umber", 3, true, true)
-	# Smooth brushed steel top cap + 4 rubber tank mats at exact AirTank3..6 Z coordinates!
-	kit.block("steel", Vector3(block.size.x - 0.012, 0.016, block.size.z - 0.012),
-		block.transform * ShipKit.at(0, block.size.y * 0.5 - 0.008, 0), 0.40, 0.48)
+	var cells := StoreParts.open_rack(kit, block, PI * 0.5, [0.07, 0.48], "oxide", "umber", 3, false, false)
+	# Brushed steel top worktop sitting cleanly above the open rack posts (no top_cap overlap!).
+	kit.block("steel", Vector3(block.size.x - 0.012, 0.022, block.size.z - 0.012),
+		block.transform * ShipKit.at(0, block.size.y * 0.5 - 0.011, 0), 0.40, 0.48)
 	for z in TANK_ZS:
 		kit.plate("rubber", Vector2(0.38, 0.38), ShipKit.at(block.position.x, 0.90, z, Vector3(-PI * 0.5, 0, 0)), 0.005, 0.88)
 	# Fill lower 2 tiers with strapped reserve blue air bottles (standing on level 0, stacked/boxes on level 1).
@@ -129,7 +130,7 @@ func _dress_ready_shelf(kit: WornKit, block: GrayBlock) -> void:
 ## SideShelf on the fore wall: 4 tiers of rows of blue air bottles behind straps & guard bars!
 func _dress_bottle_rack(kit: WornKit, block: GrayBlock) -> void:
 	block.drawn = false
-	var cells := StoreParts.open_rack(kit, block, 0.0, [0.07, 0.55, 1.03, 1.51], "oxide", "umber", 2, true)
+	var cells := StoreParts.open_rack(kit, block, 0.0, [0.07, 0.55, 1.03, 1.51], "oxide", "umber", 2, false)
 	for cell in cells:
 		var p: Transform3D = cell.place
 		if cell.level == 3 and cell.bay == 1:
@@ -158,10 +159,10 @@ func _dress_fill_station(kit: WornKit, block: GrayBlock) -> void:
 	var w := block.size.x
 	var h := block.size.y
 	var d := block.size.z
-	# Heavy lower frame & twin horizontal steel buffer tanks (y = 0.08..0.88).
+	# Heavy lower frame & twin horizontal steel buffer tanks (side panels strictly between base & header!).
 	kit.block("gun", Vector3(w - 0.02, 0.07, d - 0.02), on * ShipKit.at(0, 0.035, 0))
 	for sx: float in [-1.0, 1.0]:
-		kit.block("gun", Vector3(0.06, h - 0.06, d - 0.04), on * ShipKit.at(sx * (w * 0.5 - 0.04), h * 0.5, 0))
+		kit.block("gun", Vector3(0.055, h - 0.148, d - 0.052), on * ShipKit.at(sx * (w * 0.5 - 0.044), h * 0.5, 0))
 	# Twin horizontal buffer cylinders on left half (y = 0.28 and 0.64).
 	for ty: float in [0.28, 0.64]:
 		var cyl_tf := on * ShipKit.at(-w * 0.42, ty, 0.0, Vector3(0, PI * 0.5, 0))
@@ -175,9 +176,9 @@ func _dress_fill_station(kit: WornKit, block: GrayBlock) -> void:
 	kit.block("gun", Vector3(0.66, 0.54, 0.34), on * ShipKit.at(0.46, 0.38, -0.02))
 	for f in 6:
 		kit.block("alloy", Vector3(0.58, 0.025, 0.36), on * ShipKit.at(0.46, 0.18 + f * 0.075, -0.02))
-	# Brushed steel filling counter ledge at y = 0.94 with twin bottle-charging cradles.
-	kit.block("steel", Vector3(w - 0.12, 0.045, d - 0.02), on * ShipKit.at(0, 0.94, 0.0), 0.38, 0.50)
-	kit.block("oxide", Vector3(w - 0.02, 0.045, 0.02), on * ShipKit.at(0, 0.94, d * 0.5 - 0.012))
+	# Brushed steel filling counter ledge strictly behind oxide front lip (taller lip, zero coplanar faces!).
+	kit.block("steel", Vector3(w - 0.15, 0.042, d - 0.046), on * ShipKit.at(0, 0.94, -0.014), 0.38, 0.50)
+	kit.block("oxide", Vector3(w - 0.014, 0.058, 0.020), on * ShipKit.at(0, 0.936, d * 0.5 - 0.014))
 	for bx: float in [-0.52, 0.52]:
 		kit.turned("rubber", [Vector2(0.10, 0), Vector2(0.10, 0.02), Vector2(0.08, 0.02), Vector2(0.08, 0)],
 			on * ShipKit.at(bx, 0.962, 0.04, Vector3(-PI * 0.5, 0, 0)), 0.88, 0.0, 14)

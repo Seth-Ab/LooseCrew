@@ -9,8 +9,8 @@ const STAR_SLOPE := 0.45
 
 
 func _setup_solids() -> void:
-	# Slim fore-wall spool & cable-tester ledge (depth 0.28 m leaves 1.12 m clear aisle > 1.0 m!).
-	_add_solid("ForeLedge", Vector3(2.20, 0.86, 0.28), Vector3(-7.78, 3.93, 10.84))
+	# Slim fore-wall spool & cable-tester ledge (height 1.04 encloses tabletop tester & bobbins cleanly!).
+	_add_solid("ForeLedge", Vector3(2.20, 1.04, 0.26), Vector3(-7.78, 4.02, 10.83))
 	# Matching 45-degree ceiling slope above the starboard doorway (y = 6.55..7.0, clear of door sign).
 	_add_slope_solid("SlopeStarboard", "starboard", -5.80, 10.70, 12.60, 7.0, STAR_SLOPE)
 
@@ -35,21 +35,24 @@ func _dress() -> void:
 		[Vector2(10.70, 11.16), Vector2(12.14, 12.60)], "steel", DEFAULT_PAINT)
 	StoreParts.slope_bay(kit, flat_wall("starboard", area.end.x, area.position.y, area.end.y, low, top),
 		STAR_SLOPE, "putty", "vent", 83)
-	# Fore wall: hanging cable looms on heavy hooks above ForeLedge!
+	# Fore wall: hanging cable looms on heavy hooks above ForeLedge (flat_plates runs flush to starboard corner!).
 	var fore_lower := flat_wall("fore", area.position.y, area.position.x, area.end.x, low, bend)
-	V2Panels.bay(kit, _strip_x(fore_lower, 0.0, 2.75), "steel", DEFAULT_PAINT)
+	backing(kit, _strip_x(fore_lower, 0.0, 0.06))
+	V2Panels.bay(kit, _strip_x(fore_lower, 0.06, 2.75), "steel", DEFAULT_PAINT)
 	flat_plates(kit, _strip_x(fore_lower, 2.75, fore_lower.length), ["putty", "ash"], 0.6)  # Clear near starboard rail!
 	_dress_crew_end_wall_upper(kit, "fore", area, bend, top, "ash")
 	_hanging_looms_wall(kit, fore_lower)
-	# Aft wall behind SideShelf + upper trapezoidal slice.
+	# Aft wall behind SideShelf (inset 6 cm from corners) + upper trapezoidal slice.
 	_dress_plain_wall(kit, "aft", area.position.x, area.end.x, low, bend, 0.0, 2,
-		["ribbed", "steel"], [], DEFAULT_PAINT, 89)
+		["ribbed", "steel"], [], DEFAULT_PAINT, 89, [], 0.06)
 	_dress_crew_end_wall_upper(kit, "aft", area, bend, top, "ash")
+	# Vertical bulkhead corner post sealing the aft-starboard corner seam cleanly.
+	_corner_post(kit, area.end.x, -1.0, area.end.y, -1.0, low, top - STAR_SLOPE - 0.006)
 
-	# Ceiling between leaning port wall (x = -8.55) and starboard slope (x = -6.25).
+	# Flat 24 mm ceiling sheets between leaning port wall and starboard slope.
 	var lean := top - bend
 	var ceil_rect := Rect2(area.position.x + lean, area.position.y, area.size.x - lean - STAR_SLOPE, area.size.y)
-	V2Panels.ceiling(kit, ceil_rect, top, [], CEILING_TINTS, Vector2(1.2, 1.0))
+	_flat_ceiling(kit, ceil_rect, top, CEILING_TINTS, Vector2(1.2, 1.0))
 	for x_beam: float in [-8.20, -6.75]:
 		_ceiling_beam(kit, Vector3(x_beam, top, area.position.y + 0.02), Vector3(x_beam, top, area.end.y - 0.02), 0.075, 0.14)
 	# Overhead cable trunk running across the ceiling from the leaning port ladder to the starboard wall!
@@ -126,12 +129,12 @@ func _hanging_looms_wall(kit: WornKit, on: ShipKit.Wall) -> void:
 ## OuterShelf (facing doorway): giant floor cable drums below + eye-level wired patch panel above!
 func _dress_patch_and_drums(kit: WornKit, block: GrayBlock) -> void:
 	block.drawn = false
-	var cells := StoreParts.open_rack(kit, block, PI * 0.5, [0.07, 0.72, 1.88], "umber", "alloy", 1, true, true)
-	# Bottom cell (height 0.62 m!): 3 big flanged cable drums standing upright on rim!
+	var cells := StoreParts.open_rack(kit, block, PI * 0.5, [0.07, 0.72, 1.88], "umber", "alloy", 1, false, true)
+	# Bottom cell: 3 big flanged cable drums standing upright on rim (diameter <= 0.44 m inside 0.50 m shelf!).
 	var bot := cells[0]
-	StoreParts.cable_drum(kit, bot.place * ShipKit.at(-0.56, 0, 0.0, Vector3(0, 0.08, 0)), 0.24, 0.30, "wire_blue", "umber", true)
-	StoreParts.cable_drum(kit, bot.place * ShipKit.at(0.0, 0, 0.0, Vector3(0, -0.04, 0)), 0.26, 0.34, "wire_red", "gun", true)
-	StoreParts.cable_drum(kit, bot.place * ShipKit.at(0.56, 0, 0.0, Vector3(0, -0.10, 0)), 0.22, 0.28, "rubber", "umber", true)
+	StoreParts.cable_drum(kit, bot.place * ShipKit.at(-0.56, 0, -0.01, Vector3(0, 0.08, 0)), 0.21, 0.30, "wire_blue", "umber", true)
+	StoreParts.cable_drum(kit, bot.place * ShipKit.at(0.0, 0, -0.01, Vector3(0, -0.04, 0)), 0.22, 0.34, "wire_red", "gun", true)
+	StoreParts.cable_drum(kit, bot.place * ShipKit.at(0.56, 0, -0.01, Vector3(0, -0.10, 0)), 0.20, 0.28, "rubber", "umber", true)
 	# Upper cell (eye level y = 4.22..5.38!): recessed Industrial Patch Panel!
 	var mid := cells[1]
 	var panel_wall := ShipKit.Wall.new()
@@ -148,7 +151,7 @@ func _dress_patch_and_drums(kit: WornKit, block: GrayBlock) -> void:
 ## Aft wall SideShelf (2.8 m wide): 4 tiers of cable drums & spools from giant down to tiny bobbins!
 func _dress_drum_rack(kit: WornKit, block: GrayBlock) -> void:
 	block.drawn = false
-	var cells := StoreParts.open_rack(kit, block, PI, [0.07, 0.58, 1.08, 1.54], "oxide", "umber", 2, true)
+	var cells := StoreParts.open_rack(kit, block, PI, [0.07, 0.58, 1.08, 1.54], "oxide", "umber", 2, false)
 	var wire_tints: Array[String] = ["wire_blue", "wire_red", "rubber", "wire_brown", "petrol", "sand"]
 	for cell in cells:
 		var p: Transform3D = cell.place
@@ -186,7 +189,7 @@ func _dress_drum_rack(kit: WornKit, block: GrayBlock) -> void:
 
 ## Slim fore-wall spool caddy & continuity tester bench (ForeLedge, depth 0.28 m).
 func _dress_fore_ledge(kit: WornKit, block: GrayBlock) -> void:
-	var cells := StoreParts.open_rack(kit, block, 0.0, [0.06, 0.46, 0.84], "umber", "alloy", 2, true, true)
+	var cells := StoreParts.open_rack(kit, block, 0.0, [0.06, 0.46, 0.84], "umber", "alloy", 2, false, false)
 	for cell in cells:
 		var p: Transform3D = cell.place
 		if cell.level == 0:

@@ -9,7 +9,7 @@ const SLOPE_CUT := 0.40
 
 func _setup_solids() -> void:
 	# Solid backing for the hero spare thruster fan and the low parts rack under it on the fore wall.
-	_add_solid("ThrusterBack", Vector3(0.86, 0.86, 0.36), Vector3(-6.30, 1.84, -13.57))
+	_add_solid("ThrusterBack", Vector3(0.94, 0.98, 0.36), Vector3(-6.30, 1.86, -13.57))
 	_add_solid("ForeRack", Vector3(0.92, 0.94, 0.40), Vector3(-6.30, 0.47, -13.55))
 	# Solid bevel block behind the angled outer wall's 45-degree ceiling slope.
 	var outer_a := Vector2(-6.793, -13.75)
@@ -62,19 +62,21 @@ func _dress() -> void:
 		elif into.x > 0.5 and absf(into.y) > 0.1:  # Angled outer port hull wall (with 45-deg ceiling slope).
 			var mid := span.length * 0.5
 			var hr := BANDS[0].x * 0.5
-			backing(kit, span)
+			backing(kit, _wall_between(wall, a, b, 0.0, top, mid - hr, mid + hr))
 			V2Panels.bay(kit, _wall_between(wall, a, b, 0.0, top - SLOPE_CUT, 0.0, mid - hr), "steel", DEFAULT_PAINT)
 			V2Panels.bay(kit, _wall_between(wall, a, b, 0.0, top - SLOPE_CUT, mid + hr, span.length), "ribbed", DEFAULT_PAINT)
 			StoreParts.slope_bay(kit, _wall_between(wall, a, b, 0.0, top, 0.0, mid - hr), SLOPE_CUT, "putty", "gauges", 11)
 			StoreParts.slope_bay(kit, _wall_between(wall, a, b, 0.0, top, mid + hr, span.length), SLOPE_CUT, "bone", "vent", 17)
-			# Heavy vertical & sloped rib dividing the outer wall into two bays cleanly.
-			frame(kit, span, mid, 0.95, SLOPE_CUT, 0.0)
-		elif into.y > 0.9:  # Fore back wall (hero thruster fan + low parts rack).
-			backing(kit, span)
-			V2Panels.bay(kit, span, "steel", DEFAULT_PAINT)
-		else:  # Aft end wall.
-			backing(kit, span)
-			V2Panels.bay(kit, span, "patched", DEFAULT_PAINT)
+			# Upper rib over Shelf up across slope and ceiling (foot=2.02 avoids coplanar overlap with Shelf!).
+			frame(kit, span, mid, 0.95, SLOPE_CUT, 2.02)
+		elif into.y > 0.9:  # Fore back wall (inset 5.5 cm from side walls so kick plates never overlap).
+			backing(kit, _wall_between(wall, a, b, 0.0, top, 0.0, 0.055))
+			backing(kit, _wall_between(wall, a, b, 0.0, top, span.length - 0.055, span.length))
+			V2Panels.bay(kit, _wall_between(wall, a, b, 0.0, top, 0.055, span.length - 0.055), "steel", DEFAULT_PAINT)
+		else:  # Aft end wall (inset 6 cm from doorway wall & outer wall).
+			backing(kit, _wall_between(wall, a, b, 0.0, top, 0.0, 0.06))
+			backing(kit, _wall_between(wall, a, b, 0.0, top, span.length - 0.06, span.length))
+			V2Panels.bay(kit, _wall_between(wall, a, b, 0.0, top, 0.06, span.length - 0.06), "patched", DEFAULT_PAINT)
 
 	_dress_floor_and_ceiling(kit, corners, top)
 	_dress_doorways(kit, top)
@@ -94,7 +96,7 @@ func _dress() -> void:
 	things.grime = 0.78
 	var shelf: GrayBlock = get_node("Shelf")
 	shelf.drawn = false
-	var cells := StoreParts.open_rack(things, shelf, PI * 0.5, [0.07, 0.55, 1.03, 1.51], "oxide", "umber", 2, true)
+	var cells := StoreParts.open_rack(things, shelf, PI * 0.5, [0.07, 0.55, 1.03, 1.51], "oxide", "umber", 2, false)
 	for i in cells.size():
 		StoreParts.populate_general_cell(things, cells[i], 310 + i * 29, 0.28)
 	# Hero spare thruster fan on the fore back wall.
@@ -135,9 +137,9 @@ func _dress_floor_and_ceiling(kit: WornKit, corners: PackedVector2Array, top: fl
 	kit.deck(Rect2(b.rect_x0, b.fore_z, b.star_x - b.rect_x0, b.aft_z - b.fore_z), 0.0, 0.85)
 	var wedge := PackedVector2Array([Vector2(b.rect_x0, b.fore_z), Vector2(b.rect_x0, b.aft_z), b.aft_port])
 	kit.prism("deck_dark", _floor_poly(wedge), 0.03, ShipKit.at(0, -0.015, 0, Vector3(-PI * 0.5, 0, 0)), PackedVector2Array(), 0.5)
-	# Ceiling backing + sheets + caged lamp.
+	# Ceiling backing + flat 24 mm sheets + caged lamp (zero coplanar overlap with beam or lamp housing).
 	kit.prism("soot", _ceiling_poly(corners), 0.02, ShipKit.at(0, top + 0.05, 0, Vector3(PI * 0.5, 0, 0)), PackedVector2Array(), 0.8)
-	kit.plates(ceiling_wall(Rect2(b.rect_x0, b.fore_z, b.star_x - b.rect_x0, b.aft_z - b.fore_z), top), 0.1, {"ash": 3, "putty": 3, "gun": 2})
+	_flat_ceiling(kit, Rect2(b.rect_x0, b.fore_z, b.star_x - b.rect_x0, b.aft_z - b.fore_z), top, ["ash", "putty", "gun"], Vector2(0.95, 1.1))
 	kit.prism("gun", _ceiling_poly(wedge), 0.024, ShipKit.at(0, top + 0.012, 0, Vector3(PI * 0.5, 0, 0)), PackedVector2Array(), 0.55)
 	var lamp: Light3D = get_node("Light")
 	StoreParts.ceiling_lamp(kit, Vector3(lamp.position.x, top, lamp.position.z - 0.55), 0.95, "amber", false, true)

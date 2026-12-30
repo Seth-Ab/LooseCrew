@@ -10,7 +10,7 @@ const SLOPE_CUT := 0.40
 func _setup_solids() -> void:
 	# Floor-standing drill press and standing long-tool rack side by side on the fore back wall.
 	_add_solid("DrillPress", Vector3(0.46, 1.80, 0.46), Vector3(6.35, 0.90, -13.48))
-	_add_solid("LongRack", Vector3(0.32, 1.66, 0.26), Vector3(5.96, 0.83, -13.59))
+	_add_solid("LongRack", Vector3(0.38, 1.68, 0.28), Vector3(5.96, 0.84, -13.58))
 	# Solid bevel block behind the angled starboard outer wall's 45-degree ceiling slope.
 	var outer_a := Vector2(6.793, -13.75)
 	var outer_b := Vector2(7.890, -10.55)
@@ -73,18 +73,20 @@ func _dress() -> void:
 		elif into.x < -0.5 and absf(into.y) > 0.1:  # Angled starboard outer wall (with 45-deg slope).
 			var mid := span.length * 0.5
 			var hr := BANDS[0].x * 0.5
-			backing(kit, span)
+			backing(kit, _wall_between(wall, a, b, 0.0, top, mid - hr, mid + hr))
 			V2Panels.bay(kit, _wall_between(wall, a, b, 0.0, top - SLOPE_CUT, 0.0, mid - hr), "ribbed", DEFAULT_PAINT)
 			V2Panels.bay(kit, _wall_between(wall, a, b, 0.0, top - SLOPE_CUT, mid + hr, span.length), "steel", DEFAULT_PAINT)
 			StoreParts.slope_bay(kit, _wall_between(wall, a, b, 0.0, top, 0.0, mid - hr), SLOPE_CUT, "bone", "vent", 21)
 			StoreParts.slope_bay(kit, _wall_between(wall, a, b, 0.0, top, mid + hr, span.length), SLOPE_CUT, "putty", "gauges", 29)
-			frame(kit, span, mid, 0.95, SLOPE_CUT, 0.0)
-		elif into.y > 0.9:  # Fore back wall behind drill press & long-tool rack.
-			backing(kit, span)
-			V2Panels.bay(kit, span, "steel", DEFAULT_PAINT)
-		else:  # Aft wall.
-			backing(kit, span)
-			V2Panels.bay(kit, span, "patched", DEFAULT_PAINT)
+			frame(kit, span, mid, 0.95, SLOPE_CUT, 2.02)
+		elif into.y > 0.9:  # Fore back wall (inset 5.5 cm from side walls so kick plates never overlap).
+			backing(kit, _wall_between(wall, a, b, 0.0, top, 0.0, 0.055))
+			backing(kit, _wall_between(wall, a, b, 0.0, top, span.length - 0.055, span.length))
+			V2Panels.bay(kit, _wall_between(wall, a, b, 0.0, top, 0.055, span.length - 0.055), "steel", DEFAULT_PAINT)
+		else:  # Aft wall (inset cleanly from doorway frame column at x=5.80 so soot backing never touches it).
+			backing(kit, _wall_between(wall, a, b, 0.0, top, 0.01, 0.06))
+			backing(kit, _wall_between(wall, a, b, 0.0, top, span.length - 0.06, span.length - 0.01))
+			V2Panels.bay(kit, _wall_between(wall, a, b, 0.0, top, 0.06, span.length - 0.06), "patched", DEFAULT_PAINT)
 
 	_dress_floor_and_ceiling(kit, corners, top)
 	_dress_doorways(kit, top)
@@ -113,7 +115,7 @@ func _dress() -> void:
 func _build_tool_bench_rack(kit: WornKit, block: GrayBlock) -> void:
 	block.drawn = false
 	# Open rack structure with lower shelf, brushed-steel workbench top at y=0.92, and high shelf at y=1.58!
-	var cells := StoreParts.open_rack(kit, block, -PI * 0.5, [0.07, 0.48, 0.92, 1.58], "umber", "alloy", 2, true)
+	var cells := StoreParts.open_rack(kit, block, -PI * 0.5, [0.07, 0.48, 0.92, 1.58], "umber", "alloy", 2, false)
 	# Replace workbench shelf top boards (level 2) with bright brushed steel worktop sheen!
 	for cell in cells:
 		var p: Transform3D = cell.place
@@ -162,7 +164,7 @@ func _dress_floor_and_ceiling(kit: WornKit, corners: PackedVector2Array, top: fl
 	var wedge := PackedVector2Array([Vector2(b.rect_x1, b.fore_z), b.aft_star, Vector2(b.rect_x1, b.aft_z)])
 	kit.prism("deck_dark", _floor_poly(wedge), 0.03, ShipKit.at(0, -0.015, 0, Vector3(-PI * 0.5, 0, 0)), PackedVector2Array(), 0.5)
 	kit.prism("soot", _ceiling_poly(corners), 0.02, ShipKit.at(0, top + 0.05, 0, Vector3(PI * 0.5, 0, 0)), PackedVector2Array(), 0.8)
-	kit.plates(ceiling_wall(Rect2(b.port_x, b.fore_z, b.rect_x1 - b.port_x, b.aft_z - b.fore_z), top), 0.1, {"ash": 3, "putty": 3, "gun": 2})
+	_flat_ceiling(kit, Rect2(b.port_x, b.fore_z, b.rect_x1 - b.port_x, b.aft_z - b.fore_z), top, ["ash", "putty", "gun"], Vector2(0.95, 1.1))
 	kit.prism("gun", _ceiling_poly(wedge), 0.024, ShipKit.at(0, top + 0.012, 0, Vector3(PI * 0.5, 0, 0)), PackedVector2Array(), 0.55)
 	var lamp: Light3D = get_node("Light")
 	StoreParts.ceiling_lamp(kit, Vector3(lamp.position.x, top, lamp.position.z - 0.55), 0.95, "amber", false, true)

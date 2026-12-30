@@ -96,11 +96,12 @@ func _dress_sills(kit: WornKit) -> void:
 
 
 ## Dresses the wall containing this room's doorway, keeping flat plates beside the doorway for
-## the grab rail and normal panels elsewhere.
+## the grab rail (automatically clipped outside doorway frames!) and normal panels elsewhere.
 func _dress_door_wall(kit: WornKit, side: String, from: float, to: float, low: float, top: float,
 		flat_zones: Array[Vector2], panel_design := "steel", paint := DEFAULT_PAINT) -> void:
 	var at := wall_at(side)
-	var taken := door_spans(side)
+	var doors := door_spans(side)
+	var taken := doors.duplicate()
 	for fz in flat_zones:
 		taken.append(fz)
 	var free := between(from, to, taken)
@@ -111,28 +112,68 @@ func _dress_door_wall(kit: WornKit, side: String, from: float, to: float, low: f
 		else:
 			V2Panels.bay(kit, w, panel_design, paint)
 	for fz in flat_zones:
-		var clamped := Vector2(maxf(from, fz.x), minf(to, fz.y))
-		if clamped.y - clamped.x > 0.04:
-			var w := flat_wall(side, at, clamped.x, clamped.y, low, top)
-			flat_plates(kit, w, [paint.lower, paint.header], 0.75)
+		for clean in between(maxf(from, fz.x), minf(to, fz.y), doors.duplicate()):
+			if clean.y - clean.x > 0.04:
+				var w := flat_wall(side, at, clean.x, clean.y, low, top)
+				flat_plates(kit, w, [paint.lower, paint.header], 0.75)
 
 
 ## Dresses a non-doorway wall with panels below a ceiling slope of `cut` m (or full height if cut <= 0).
+## `rib_coords` splits panels and slopes cleanly around gun-gray frame() ribs (zero rib/panel overlap).
+## `corner_inset` trims ends from perpendicular walls so kick plates and moulded rims never intersect.
 func _dress_plain_wall(kit: WornKit, side: String, from: float, to: float, low: float, top: float,
 		cut := 0.0, bays := 2, designs: Array[String] = ["steel", "ribbed"],
-		slope_details: Array[String] = ["plain", "gauges"], paint := DEFAULT_PAINT, seed := 1) -> void:
+		slope_details: Array[String] = ["plain", "gauges"], paint := DEFAULT_PAINT, seed := 1,
+		rib_coords: Array[float] = [], corner_inset := 0.0) -> void:
 	var at := wall_at(side)
 	var wall_top := top - cut
-	var step := (to - from) / maxi(1, bays)
-	for i in bays:
-		var a := from + i * step
-		var b := a + step
-		var w := flat_wall(side, at, a, b, low, wall_top)
-		V2Panels.bay(kit, w, designs[i % designs.size()], paint)
-		if cut > 0.05:
-			var full := flat_wall(side, at, a, b, low, top)
-			var st: String = ["putty", "bone", "ash"][(i + seed) % 3]
-			StoreParts.slope_bay(kit, full, cut, st, slope_details[i % slope_details.size()], seed + i * 3)
+	if corner_inset > 0.005:
+		backing(kit, flat_wall(side, at, from, from + corner_inset, low, top))
+		backing(kit, flat_wall(side, at, to - corner_inset, to, low, top))
+	var start := from + corner_inset
+	var finish := to - corner_inset
+	var taken: Array[Vector2] = []
+	var hr := BANDS[0].x * 0.5
+	for r in rib_coords:
+		taken.append(Vector2(r - hr, r + hr))
+		backing(kit, flat_wall(side, at, maxf(from, r - hr), minf(to, r + hr), low, top))
+	var segments := between(start, finish, taken)
+	var seg_idx := 0
+	for seg in segments:
+		var sub_bays := 1 if not rib_coords.is_empty() else bays
+		var step := (seg.y - seg.x) / maxi(1, sub_bays)
+		for i in sub_bays:
+			var a := seg.x + i * step
+			var b := a + step
+			var w := flat_wall(side, at, a, b, low, wall_top)
+			V2Panels.bay(kit, w, designs[seg_idx % designs.size()], paint)
+			if cut > 0.05:
+				# Extend outer slope ends to the full wall bounds so no corner ceiling sliver opens up.
+				var sa := from if seg_idx == 0 and i == 0 else a
+				var sb := to if seg_idx == segments.size() * sub_bays - 1 else b
+				var full := flat_wall(side, at, sa, sb, low, top)
+				var st: String = ["putty", "bone", "ash"][(seg_idx + seed) % 3]
+				StoreParts.slope_bay(kit, full, cut, st, slope_details[seg_idx % slope_details.size()], seed + seg_idx * 3)
+			seg_idx += 1
+
+
+## Flat bolted ceiling sheets (24 mm thick) so structural frames (50 mm) and caged ceiling lamps
+## (42 mm housing) sit cleanly proud with zero coplanar overlap.
+func _flat_ceiling(kit: WornKit, area: Rect2, y: float, tints: Array[String], cell_size := Vector2(1.4, 1.4)) -> void:
+	if area.size.x < 0.04 or area.size.y < 0.04:
+		return
+	var cw := ceiling_wall(area, y)
+	backing(kit, cw)
+	var nx := maxi(1, roundi(area.size.x / cell_size.x))
+	var nz := maxi(1, roundi(area.size.y / cell_size.y))
+	var dx := area.size.x / nx
+	var dz := area.size.y / nz
+	var idx := 0
+	for j in nz:
+		for i in nx:
+			var sub := ceiling_wall(Rect2(area.position.x + i * dx, area.position.y + j * dz, dx, dz), y)
+			V2Panels.sheet(kit, sub, Rect2(0, 0, sub.length, sub.height), tints[idx % tints.size()], 0.024, false)
+			idx += 1
 
 
 ## Dresses a wall on the crew deck whose outer port wall leans in above y = 6.1 (pantry & cables).
@@ -191,10 +232,24 @@ func _dress_crew_end_wall_upper(kit: WornKit, side: String, area: Rect2, bend: f
 		back_c.append(pt - out * 0.012)
 	piece(kit, "soot", back_c, out, 0.008, 0.0)
 	piece(kit, tint, corners, out, 0.028, WornKit.GAP)
+	# Horizontal gun-gray seam strip sealing the y=bend transition cleanly (zero hole between lower & upper wall).
+	kit.tube("gun", 0.022, [Vector3(x0 + 0.02, bend, z) + out * 0.022, Vector3(x1 - 0.02, bend, z) + out * 0.022], Transform3D.IDENTITY, false, 0.55, 0.0, 8)
 	# Corner rib covering the sloped seam between end wall and leaning port wall.
 	var p0 := Vector3(x0, bend, z) + (out + Vector3.RIGHT).normalized() * 0.025
 	var p1 := Vector3(x0 + lean, top, z) + (out + Vector3.RIGHT).normalized() * 0.025
 	kit.tube("gun", 0.030, [p0, p1], Transform3D.IDENTITY, false, 0.55, 0.0, 8)
+
+
+## Gun-gray vertical bulkhead corner post sealing the 6 cm corner_inset seam cleanly without
+## sharing any plane with adjacent wall panels, backings, deck plates, or upper ceiling slopes.
+func _corner_post(kit: WornKit, x_wall: float, x_in: float, z_wall: float, z_in: float, y0: float, y1: float) -> void:
+	var x_a := x_wall - x_in * 0.006
+	var x_b := x_wall + x_in * 0.061
+	var z_a := z_wall - z_in * 0.006
+	var z_b := z_wall + z_in * 0.062
+	var sz := Vector3(absf(x_b - x_a), (y1 - y0) + 0.012, absf(z_b - z_a))
+	var mid := Vector3((x_a + x_b) * 0.5, (y0 + y1) * 0.5, (z_a + z_b) * 0.5)
+	kit.block("gun", sz, ShipKit.at(mid.x, mid.y, mid.z))
 
 
 ## Heavy gun-gray ceiling rib beam running across the room between two X coordinates (or Z),
