@@ -68,7 +68,6 @@ const V2 := {
 	"breakers-bow": [Vector3(2.85, 1.55, -17.1), Vector3(4.85, 1.25, -17.35), 68.0, Vector3(4.2, 0, -17.1), 180.0],
 	# A door that closes by itself, and beyond the ladder the one to the parts store, which doesn't.
 	"door-worn": [Vector3(-4.1, 1.6, -5.6), Vector3(-5.6, 1.15, -4.2), 68.0, Vector3(-4.7, 0, -2.0), 0.0],
-	# Plain blocks still.
 	"door-plain": [Vector3(-1.1, 1.6, -15.7), Vector3(0.1, 1.15, -13.9), 68.0, Vector3(1.5, 0, -15), 90.0],
 	"fore": [Vector3(-4.65, 1.6, -15.2), Vector3(3, 1.4, -15), 68.0, Vector3(0, 0, -15), 0.0],
 	"engine": [Vector3(-5.2, 1.6, 13.6), Vector3(1.5, 2.6, 21), 68.0, Vector3(-3, 0, 17), 0.0],
@@ -97,6 +96,34 @@ const V2 := {
 	"mess": [Vector3(0, 5.1, -9.7), Vector3(-0.6, 4.75, -15), 78.0, Vector3(-0.9, 3.5, -13.4), 180.0],
 	"mess-port": [Vector3(-1.2, 5.1, -10.6), Vector3(-6.6, 4.6, -13.2), 75.0, Vector3(-6.0, 3.5, -11.4), 90.0],
 	"mess-starboard": [Vector3(0.6, 5.1, -15.4), Vector3(5.8, 4.5, -11.6), 78.0, Vector3(3.0, 3.5, -12.0), 0.0],
+	# The rest of the rooms. A crewmate has no place in these, so they stand in the hold.
+	"gun": [Vector3(-6, 1.65, -4.1), Vector3(-9.1, 1.35, -3.8), 85.0, Vector3(0, 0, 2), 0.0],
+	"shells": [Vector3(-6.3, 1.75, -8.55), Vector3(-7.7, 1.1, -9.9), 90.0, Vector3(0, 0, 2), 0.0],
+	"gun-starboard": [Vector3(6, 1.65, -4.1), Vector3(9.1, 1.35, -3.8), 85.0, Vector3(0, 0, 2), 0.0],
+	"shells-starboard": [Vector3(7, 1.65, -7.3), Vector3(6.9, 1.35, -10.4), 80.0, Vector3(0, 0, 2), 0.0],
+	"cabin-1": [Vector3(-6, 5.3, -4.45), Vector3(-9.8, 4.4, -3.85), 92.0, Vector3(0, 0, 2), 0.0],
+	"cabin-2": [Vector3(-7.5, 5.15, 0.25), Vector3(-8.5, 4.5, 4.55), 82.0, Vector3(0, 0, 2), 0.0],
+	"cabin-3": [Vector3(-6, 5.3, 7.15), Vector3(-9.8, 4.4, 7.75), 92.0, Vector3(0, 0, 2), 0.0],
+	"cabin-4": [Vector3(7.5, 5.15, -2.35), Vector3(8.5, 4.5, -6.65), 82.0, Vector3(0, 0, 2), 0.0],
+	"cabin-5": [Vector3(7.5, 5.15, 0.25), Vector3(8.5, 4.5, 4.55), 82.0, Vector3(0, 0, 2), 0.0],
+	"cabin-6": [Vector3(6, 5.3, 7.15), Vector3(9.8, 4.4, 7.75), 92.0, Vector3(0, 0, 2), 0.0],
+	"wash": [Vector3(5.95, 5.2, -8.05), Vector3(9.45, 4.3, -8.05), 90.0, Vector3(0, 0, 2), 0.0],
+	"shower": [Vector3(7.2, 5.1, -7.6), Vector3(8, 4.4, -9.1), 90.0, Vector3(0, 0, 2), 0.0],
+	"starboard": [Vector3(4.55, 1.65, -8.2), Vector3(4.75, 1.45, 2), 72.0, Vector3(0, 0, 2), 0.0],
+	"starboard-mending": [Vector3(4.1, 1.4, -3.05), Vector3(5.4, 1.15, -1.25), 70.0, Vector3(0, 0, 2), 0.0],
+	"fore": [Vector3(-4.7, 1.65, -14.8), Vector3(1.2, 1.5, -15.2), 75.0, Vector3(0, 0, 2), 0.0],
+	"aft": [Vector3(-4.7, 1.65, 11.4), Vector3(1.8, 1.45, 12.1), 75.0, Vector3(0, 0, 2), 0.0],
+	"landing": [Vector3(-4.6, 5.15, -7.4), Vector3(1.2, 4.85, -8.5), 75.0, Vector3(0, 0, 2), 0.0],
+	"landing-wall": [Vector3(-0.1, 5.05, -7.15), Vector3(0.05, 4.95, -9.05), 76.0, Vector3(0, 0, 2), 0.0],
+	"breakers-starboard": [Vector3(6.15, 1.48, 1.55), Vector3(8.65, 1.12, 1.25), 74.0, Vector3(0, 0, 2), 0.0],
+	"breakers-crew": [Vector3(5.45, 5.05, 11.65), Vector3(8.6, 4.95, 11.4), 78.0, Vector3(0, 0, 2), 0.0],
+	"store-parts": [Vector3(-6.15, 1.52, -11.3), Vector3(-6.55, 1.4, -13.65), 78.0, Vector3(0, 0, 2), 0.0],
+	"store-tools": [Vector3(6.15, 1.52, -11.3), Vector3(6.48, 1.32, -13.6), 78.0, Vector3(0, 0, 2), 0.0],
+	"store-air": [Vector3(-5.85, 1.6, 4.7), Vector3(-8.65, 1.4, 4.7), 82.0, Vector3(0, 0, 2), 0.0],
+	"store-filters": [Vector3(-5.85, 1.6, 8.6), Vector3(-8.65, 1.4, 8.6), 82.0, Vector3(0, 0, 2), 0.0],
+	"store-gas": [Vector3(7.15, 1.6, 5.2), Vector3(7.4, 1.32, 10.1), 78.0, Vector3(0, 0, 2), 0.0],
+	"store-pantry": [Vector3(-7.2, 5.1, -8.95), Vector3(-7.75, 4.9, -7.2), 82.0, Vector3(0, 0, 2), 0.0],
+	"store-cables": [Vector3(-5.95, 5.1, 11.65), Vector3(-8.95, 4.85, 11.65), 82.0, Vector3(0, 0, 2), 0.0],
 }
 ## Name: [degrees round the ship from the stern, degrees up, distance, what it looks at].
 ## From VIEWS in docs/design/jerry-rig-exterior/view.js, but for the starboard side.
@@ -113,9 +140,11 @@ const OUTSIDE_FOV := 34.0
 const SETTLE_FRAMES := 40
 const PERF_VIEWS: Array[String] = ["engine", "corridor", "menu"]
 const V2_PERF_VIEWS: Array[String] = ["pass", "term", "closet", "passage-fore", "passage-aft", "suit", "suit-door", "suit-aft", "breakers-bow",
-	"hold", "hold-fore", "hold-aft", "gallery", "gallery-starboard", "crew-aft", "workshop", "spares", "rinse", "tools", "mess", "mess-port", "mess-starboard", "engine", "engine-stern", "observation"]
+	"hold", "hold-fore", "hold-aft", "gallery", "gallery-starboard", "crew-aft", "workshop", "spares", "rinse", "tools", "mess", "mess-port", "mess-starboard", "engine", "engine-stern", "observation",
+	"gun", "shells", "gun-starboard", "shells-starboard", "cabin-1", "cabin-2", "cabin-3", "cabin-4", "cabin-5", "cabin-6", "wash", "shower", "starboard", "starboard-mending", "fore", "aft", "landing", "landing-wall", "breakers-starboard", "breakers-crew", "store-parts", "store-tools", "store-air", "store-filters", "store-gas", "store-pantry", "store-cables"]
 ## Doors that are open in these pictures. All others are closed.
-const V2_OPEN: Array[Array] = [["port", "breakers_port"], ["suit", "breakers_bow"]]
+const V2_OPEN: Array[Array] = [["port", "breakers_port"], ["suit", "breakers_bow"],
+	["crew_aft", "breakers_crew"], ["crew_aft", "cables"], ["gun_starboard", "shells_starboard"], ["mess", "pantry"], ["port", "air"], ["port", "filters"], ["port", "gun_port"], ["port", "parts"], ["starboard", "breakers_starboard"], ["starboard", "gas"], ["starboard", "gun_starboard"], ["starboard", "tools"]]
 const PERF_WARM_UP_MS := 700
 const PERF_MS := 3000
 ## macOS won't show more than 120 frames a second, even without vsync. So the view is
