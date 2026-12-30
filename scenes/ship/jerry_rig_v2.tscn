@@ -39,6 +39,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/air.tscn" id="room_air"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/filters.tscn" id="room_filters"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/gas.tscn" id="room_gas"]
+[ext_resource type="PackedScene" path="res://scenes/ship/v2/stabilizer.tscn" id="room_stabilizer"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/engine.tscn" id="room_engine"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/bridge.tscn" id="room_bridge"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/mess.tscn" id="room_mess"]
@@ -102,6 +103,8 @@ environment = ExtResource("7_air")
 [node name="Filters" parent="Rooms" instance=ExtResource("room_filters")]
 
 [node name="Gas" parent="Rooms" instance=ExtResource("room_gas")]
+
+[node name="Stabilizer" parent="Rooms" instance=ExtResource("room_stabilizer")]
 
 [node name="Engine" parent="Rooms" instance=ExtResource("room_engine")]
 
