@@ -938,7 +938,8 @@ func _is_in_rooms(at: Vector3) -> bool:
 	var blister: Dictionary = _layout.data.blister
 	if absf(at.x) > _gun_wall() - HALF_WALL and absf(at.x) < blister.reaches_x and Vector2(at.z - blister.z, at.y - blister.y).length() < blister.opening / 2.0 + 0.02:
 		return true
-	if at.y < -0.02 or at.y > _layout.data.tall.values().max() + 0.02:
+	var min_y: float = _layout.ENGINE_BILGE_Y - 0.05 if _layout.in_engine_pit(Vector2(at.x, at.z)) else -0.02
+	if at.y < min_y or at.y > _layout.data.tall.values().max() + 0.02:
 		return false
 	var flat := Vector2(at.x, at.z)
 	for room: String in _layout.rooms():
@@ -1012,7 +1013,8 @@ func _check_hull() -> void:
 ## of the bridge's glass.
 func _is_in_room_air(at: Vector3) -> bool:
 	var flat := Vector2(at.x, at.z)
-	if at.y < -0.02:
+	var min_y: float = _layout.ENGINE_BILGE_Y - 0.05 if _layout.in_engine_pit(flat) else -0.02
+	if at.y < min_y:
 		return false
 	if not _is_in_rooms(at):
 		return false
