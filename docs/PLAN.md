@@ -380,7 +380,7 @@ What to look at, then and next time:
 - [ ] 4I: The hull (#230) and its paints (#234).
 - [ ] 4J: Switch over: every test passes on v2, old saves load, v2 becomes the default and the current ship is removed (#231).
 
-**Walk on 2026-12-29, one player alone, through the finished rooms:** the port passage and the breaker closets look good. The hold's many small panels looked busy, repetitive and patchy, its upper half and the suit room were too square, the airlock was cramped, the crane across the hold seemed useless, and door frames flickered as the head moved. All of that is reworked. An idea for stage 5: a rock's knock throws panels off the wall, and the crew puts them back.
+**Walk on 2026-12-29, one player alone, through the finished rooms:** the port passage and the breaker closets look good. The hold's many small panels looked busy, repetitive and patchy, its upper half and the suit room were too square, the airlock was cramped, the crane across the hold seemed useless, and door frames flickered as the head moved. All of that is reworked. A second playtest the same day: much better. A few busy walls are welcome, so the hold got some of the passage's small plates and the passage some big sheets. Everything looked like the same drywall, so metal, plastic, paint, rubber and padding now each look their own way, and pipes have closed ends. An idea for stage 5: a rock's knock throws panels off the wall, and the crew puts them back.
 
 **Playtest 3:** a full job on the new ship, from taking it to getting paid.
 

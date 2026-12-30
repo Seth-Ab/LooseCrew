@@ -7,8 +7,8 @@ extends WornRoom
 ## What the bays and the slopes over them are, by the middle of each along the ship. Each side has
 ## its own, and its color.
 const BAYS := {
-	"port": {-6.2: "vent", -4.4: "locker", -3.0: "blank", 2.4: "pipes", 4.7: "ribbed", 7.1: "service", 8.5: "blank"},
-	"starboard": {-6.2: "blank", -4.4: "cables", -3.0: "blank", 2.4: "ribbed", 4.7: "locker", 7.1: "vent", 8.5: "blank"},
+	"port": {-6.2: "vent", -4.4: "locker", -3.0: "blank", 2.4: "patched", 4.7: "padded", 7.1: "service", 8.5: "blank"},
+	"starboard": {-6.2: "blank", -4.4: "cables", -3.0: "blank", 2.4: "padded", 4.7: "pipes", 7.1: "patched", 8.5: "blank"},
 }
 const SLOPES: Array[String] = ["plain", "ribbed", "vent", "plain", "ribbed", "plain", "vent", "ribbed"]
 const CEILING_TINTS: Array[String] = ["ash", "ash", "putty"]

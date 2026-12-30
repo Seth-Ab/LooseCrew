@@ -324,7 +324,7 @@ func _build_posts() -> void:
 			if worn:
 				var on := Transform3D(Basis(Vector3.UP, 0.0 if face > 0.0 else PI), plate + Vector3(0, 0, face * 0.008))
 				worn_kit.plate("gun", Vector2(0.09, 0.2), on, 0.012)
-				worn_kit.plate("bone", Vector2(0.045, 0.09), on * ShipKit.at(0, 0, 0.012), 0.012)
+				worn_kit.plate("cream", Vector2(0.045, 0.09), on * ShipKit.at(0, 0, 0.012), 0.012)
 				continue
 			kit.block("dark", Vector3(0.09, 0.2, 0.02), Transform3D(Basis.IDENTITY, plate), 0.004)
 			kit.block("pale", Vector3(0.045, 0.07, 0.03), Transform3D(Basis.IDENTITY, plate), 0.004)

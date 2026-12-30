@@ -10,7 +10,7 @@ extends WornRoom
 ## What's solid is the layout's shell and slopes and the GrayBlocks in the scene, which this
 ## draws over. Orange stays for doorways and yellow for grab rails.
 
-const PAINT := {"main": "putty", "lower": "ash", "kick": "gun", "header": "ash", "accent": "petrol"}
+const PAINT := {"main": "putty", "lower": "ash", "kick": "alloy", "header": "ash", "accent": "petrol"}
 const SLOPE_TINT := "putty"
 const CEILING_TINTS: Array[String] = ["ash", "ash", "gun"]
 ## A suit's bay, and what each is painted in at the back.
@@ -77,7 +77,7 @@ func _walls(kit: WornKit) -> void:
 	backing(kit, flat_wall("fore", fore, _bays_from(), _bays_from() + 6 * BAY, 0.0, _top - cut))
 	# Beside the way in: flat for the hand on the rail.
 	var door := door_spans("aft")[0]
-	V2Panels.bay(kit, flat_wall("aft", aft, _area.position.x, -2.05, 0.0, _top - cut), "vent", PAINT)
+	V2Panels.bay(kit, flat_wall("aft", aft, _area.position.x, -2.05, 0.0, _top - cut), "moulded", PAINT)
 	V2Panels.bay(kit, flat_wall("aft", aft, -2.05, -1.35, 0.0, _top - cut), "blank", PAINT)
 	flat_plates(kit, flat_wall("aft", aft, -1.35, door.x, 0.0, _top), ["ash"])
 	flat_plates(kit, flat_wall("aft", aft, door.y, 1.3, 0.0, _top), ["ash"])
@@ -180,7 +180,8 @@ func _bays(kit: WornKit) -> void:
 		var size := block.size
 		var place := ShipKit.at(block.position.x, 0, wall)
 		kit.plate(BAY_TINTS[i], Vector2(BAY - FIN, size.y), place * ShipKit.at(0, size.y / 2.0, 0), 0.03)
-		kit.plate(BAY_TINTS[i], Vector2(BAY - 0.3, size.y - 0.75), place * ShipKit.at(0, size.y / 2.0 + 0.06, 0.03), 0.014)
+		# Padded where a suit hangs.
+		kit.plate("pad_dark", Vector2(BAY - 0.24, size.y - 0.75), place * ShipKit.at(0, size.y / 2.0 + 0.06, 0.03), 0.02)
 		# The floor of it, to stand on.
 		kit.block("gun", Vector3(BAY - FIN, 0.1, size.z - 0.01), place * ShipKit.at(0, 0.05, size.z / 2.0))
 		for bar in 5:
@@ -215,7 +216,7 @@ func _bench(kit: WornKit) -> void:
 	block.drawn = false
 	var size := block.size
 	var at := block.position
-	kit.block("oxide", Vector3(size.x - 0.01, 0.07, size.z - 0.01), ShipKit.at(at.x, size.y - 0.036, at.z))
+	kit.block("pad", Vector3(size.x - 0.01, 0.07, size.z - 0.01), ShipKit.at(at.x, size.y - 0.036, at.z))
 	kit.block("gun", Vector3(size.x - 0.08, size.y - 0.07, 0.05), ShipKit.at(at.x, (size.y - 0.07) / 2.0, at.z + size.z / 2.0 - 0.06))
 	for side: float in [-0.42, 0.0, 0.42]:
 		kit.block("gun", Vector3(0.07, size.y - 0.07, size.z - 0.04), ShipKit.at(at.x + side * size.x, (size.y - 0.07) / 2.0, at.z))

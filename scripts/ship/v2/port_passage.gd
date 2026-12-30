@@ -20,8 +20,12 @@ const TERMINAL := Vector2(-6.95, -6.25)
 const LAMPS: Array[float] = [-11.2, -6.6, -4.3, -1.5, 1.9, 5.1, 8.5]
 const LIT: Array[float] = [-11.2, -6.6, -1.5, 1.9, 8.5]
 const LAMP_X := -4.76
-const MIX := {"bone": 6, "putty": 9, "ash": 3}
-const DARK_MIX := {"putty": 5, "ash": 4, "gun": 3}
+const MIX := {"bone": 6, "putty": 8, "ash": 3, "steel": 2, "cream": 2}
+const DARK_MIX := {"putty": 5, "ash": 4, "gun": 3, "alloy": 3}
+## Between these ribs (by the first one, z) a wall has a few big sheets instead of small plates,
+## as in the hold, and what they are.
+const CALM_PORT := {-5.72: "steel", 3.62: "moulded"}
+const CALM_STARBOARD := {-12.22: "bone", -0.02: "moulded", 6.65: "steel"}
 
 var _port := 0.0
 var _starboard := 0.0
@@ -103,7 +107,7 @@ func _outer_side(kit: WornKit, fore: float, aft: float) -> void:
 		_slope(kit, "port_low", free)
 	for free in between(fore, aft, taken):
 		var low := 0.0 if free.x < TERMINAL.y and free.y > TERMINAL.x else SLOPE
-		kit.plates(flat_wall("port", _port, free.x, free.y, low, _top - SLOPE), 0.4, MIX)
+		_plates_or_calm(kit, flat_wall("port", _port, free.x, free.y, low, _top - SLOPE), CALM_PORT, fore)
 	for door in doors:
 		_over(kit, "port", _port, door, fore, aft)
 	# Behind the pipes it's dark.
@@ -119,10 +123,18 @@ func _inner_side(kit: WornKit, fore: float, aft: float) -> void:
 		_slope(kit, "starboard_low", free)
 		kit.plates(flat_wall("starboard", _starboard, free.x, free.y, SLOPE, RAIL_BAND.x), 0.25, DARK_MIX)
 		flat_plates(kit, flat_wall("starboard", _starboard, free.x, free.y, RAIL_BAND.x, RAIL_BAND.y), ["ash", "gun"])
-		kit.plates(flat_wall("starboard", _starboard, free.x, free.y, RAIL_BAND.y, _top - SLOPE), 0.4, MIX)
+		_plates_or_calm(kit, flat_wall("starboard", _starboard, free.x, free.y, RAIL_BAND.y, _top - SLOPE), CALM_STARBOARD, fore)
 	for door in doors:
 		_over(kit, "starboard", _starboard, door, fore, aft)
 	kit.plates(_hall.wall("starboard_high", fore, aft), 0.0 if _is_name_over(fore, aft) else 0.3, MIX)
+
+
+func _plates_or_calm(kit: WornKit, on: ShipKit.Wall, calm: Dictionary, fore: float) -> void:
+	for z: float in calm:
+		if absf(z - fore) < 0.05:
+			V2Panels.calm(kit, on, calm[z])
+			return
+	kit.plates(on, 0.4, MIX)
 
 
 ## Whether a doorway here is so high that its name is on the slope over it.

@@ -6,9 +6,14 @@ extends RefCounted
 ## the room's script so that no two neighbors are alike, and the seams line up from bay to bay:
 ## a dark kick plate, a lower and an upper part, and over HEADER a third.
 ##
+## They're also of different stuff: "steel" is brushed sheet, "moulded" plastic, "padded" sewn
+## cloth and the rest mostly paint. "patched" is a bay of the passages' small plates, so that the
+## two kinds of rooms belong together: a few in a big room are enough. calm() is the reverse, a
+## few big sheets for a passage.
+##
 ## A bay is a ShipKit.Wall. Nothing here collides or reaches further than WornKit.PLATE_REACH.
 
-const DESIGNS: Array[String] = ["plain", "ribbed", "vent", "locker", "pipes", "service", "cables", "track", "blank"]
+const DESIGNS: Array[String] = ["plain", "ribbed", "vent", "locker", "pipes", "service", "cables", "track", "steel", "moulded", "padded", "patched", "blank"]
 const GAP := 0.014
 const KICK := 0.3
 const MIDDLE := 1.12
@@ -20,7 +25,8 @@ const BOLTS := 0.62
 ## Narrower than this, a bay is one plain sheet from the kick plate up.
 const NARROW := 0.6
 ## What the parts are painted in.
-const PAINT := {"main": "bone", "lower": "putty", "kick": "gun", "header": "ash", "accent": "petrol"}
+const PAINT := {"main": "bone", "lower": "putty", "kick": "alloy", "header": "ash", "accent": "petrol"}
+const PATCHES := {"bone": 6, "putty": 6, "ash": 3, "steel": 3, "cream": 2}
 
 
 ## Covers a bay. `paint` is as in PAINT, and `text` is sprayed on its upper part.
@@ -50,6 +56,18 @@ static func bay(kit: WornKit, on: ShipKit.Wall, design: String, paint := PAINT, 
 			for y: float in [0.28, 0.72]:
 				_track(kit, on, both.position.y + both.size.y * y)
 			return
+		"patched":
+			var part := flat_part(on, both)
+			kit.plates(part, 0.45, PATCHES)
+			return
+		"steel":
+			sheets(kit, on, lower, "alloy")
+			sheets(kit, on, upper, "steel")
+			return
+		"moulded":
+			_moulded(kit, on, lower, "shell")
+			_moulded(kit, on, upper, "cream")
+			return
 	sheets(kit, on, lower, paint.accent if design == "service" else paint.lower)
 	match design:
 		"ribbed":
@@ -63,15 +81,43 @@ static func bay(kit: WornKit, on: ShipKit.Wall, design: String, paint := PAINT, 
 			var grille := Rect2(0, top - deep, on.length, deep)
 			kit.vent(paint.header, grille.size - Vector2.ONE * GAP, on.at(grille.get_center().x, grille.get_center().y))
 		"service":
-			sheet(kit, on, upper, paint.main)
+			sheet(kit, on, upper, "steel")
 			_service(kit, on, upper, paint)
 		"cables":
 			_cables(kit, on, upper, paint)
+		"padded":
+			_padded(kit, on, upper)
 		_:
 			sheets(kit, on, upper, paint.main, true)
 	if text:
 		var place := on.at(on.length / 2.0, upper.get_center().y, DEPTH + (0.012 if design == "plain" else 0.018))
 		kit.stencil(text, place, minf(0.3, upper.size.x * 0.75 / (text.length() * 0.78)))
+
+
+## Part of a wall as a wall of its own.
+static func flat_part(on: ShipKit.Wall, area: Rect2) -> ShipKit.Wall:
+	var out := ShipKit.Wall.new()
+	out.frame = on.at(area.position.x, area.position.y)
+	out.length = area.size.x
+	out.height = area.size.y
+	return out
+
+
+## A stretch of passage in two rows of big sheets, `kind` "steel", "moulded" or a paint.
+static func calm(kit: WornKit, on: ShipKit.Wall, kind: String, lower := "putty") -> void:
+	WornRoom.backing(kit, on)
+	var rows: Array[Rect2] = [Rect2(0, 0, on.length, on.height)]
+	if on.height > 1.6:
+		rows = [Rect2(0, 0, on.length, on.height * 0.4), Rect2(0, on.height * 0.4, on.length, on.height * 0.6)]
+	for i in rows.size():
+		var top := i == rows.size() - 1
+		match kind:
+			"moulded":
+				_moulded(kit, on, rows[i], "cream" if top else "shell")
+			"steel":
+				sheets(kit, on, rows[i], "steel" if top else "alloy")
+			_:
+				sheets(kit, on, rows[i], kind if top else lower, true)
 
 
 ## One sheet of steel with bolts along its long sides. With `pressed`, its middle stands out.
@@ -164,9 +210,35 @@ static func _lockers(kit: WornKit, on: ShipKit.Wall, area: Rect2, paint: Diction
 			kit.block("iron", Vector3(0.03, 0.12, 0.02), face * ShipKit.at(-door.x / 2.0 + 0.004, y * door.y, 0.03), 0.42, 0.45)
 
 
+## Smooth plastic shells, each in one piece with a shallow tray in it. No bolts.
+static func _moulded(kit: WornKit, on: ShipKit.Wall, area: Rect2, tint: String) -> void:
+	var count := maxi(1, ceili(area.size.x / 1.3))
+	var size := Vector2(area.size.x / count, area.size.y) - Vector2.ONE * GAP
+	for i in count:
+		var place := on.at(area.position.x + (i + 0.5) * area.size.x / count, area.get_center().y)
+		if minf(size.x, size.y) < 0.4:
+			kit.plate(tint, size, place, 0.05)
+			continue
+		kit.plate(tint, size, place, 0.03)
+		kit._frame(tint, size, size - Vector2.ONE * 0.2, place * ShipKit.at(0, 0, 0.03), 0.025)
+
+
+## Sewn padding between two metal strips.
+static func _padded(kit: WornKit, on: ShipKit.Wall, area: Rect2) -> void:
+	const STRIP := 0.07
+	kit.plate("deck_dark", area.size, on.at(area.get_center().x, area.get_center().y), 0.006, 0.8)
+	for way: float in [-1.0, 1.0]:
+		kit.plate("alloy", Vector2(area.size.x, STRIP), on.at(area.get_center().x, area.get_center().y + way * (area.size.y - STRIP) / 2.0), 0.05)
+	var count := maxi(1, roundi(area.size.x / 0.8))
+	var wide := area.size.x / count
+	for i in count:
+		kit.plate("pad" if i % 3 != 1 else "pad_dark", Vector2(wide - 0.02, area.size.y - 2.0 * STRIP - 0.02), on.at(area.position.x + (i + 0.5) * wide, area.get_center().y), 0.055)
+
+
 ## No panel at all: what runs up behind it, in front of the dark.
 static func _pipes(kit: WornKit, on: ShipKit.Wall, area: Rect2) -> void:
-	const TINTS: Array[String] = ["petrol", "putty", "oxide", "ash"]
+	const TINTS: Array[String] = ["petrol", "steel", "oxide", "brass", "ash"]
+	const BOX := 0.16  # What they all come out of and go into.
 	kit.plate("deck_dark", area.size, on.at(area.get_center().x, area.get_center().y), 0.006, 0.8)
 	for side: float in [-1.0, 1.0]:
 		kit.block("gun", Vector3(0.07, area.size.y, 0.09), on.at(area.get_center().x + side * (area.size.x / 2.0 - 0.035), area.get_center().y, 0.045))
@@ -175,14 +247,17 @@ static func _pipes(kit: WornKit, on: ShipKit.Wall, area: Rect2) -> void:
 	for i in count:
 		var x := area.position.x + 0.15 + (i + 0.5) * inner / count
 		var radius: float = [0.05, 0.035, 0.05, 0.028, 0.042][i % 5]
-		kit.duct([on.at(x, area.position.y, 0.055).origin, on.at(x, area.end.y, 0.055).origin], radius, TINTS[i % TINTS.size()])
+		kit.duct([on.at(x, area.position.y + BOX - 0.015, 0.055).origin, on.at(x, area.end.y - BOX + 0.015, 0.055).origin], radius, TINTS[i % TINTS.size()])
+	for y: float in [area.position.y + BOX / 2.0, area.end.y - BOX / 2.0]:
+		kit.plate("alloy", Vector2(area.size.x - 0.14, BOX), on.at(area.get_center().x, y), 0.112)
+		kit.bolts(on.at(area.get_center().x, y, 0.112), Vector2(area.size.x - 0.14, BOX), 0.035, 0.01)
 	for y: float in [0.2, 0.8]:
 		kit.plate("iron", Vector2(area.size.x - 0.14, 0.05), on.at(area.get_center().x, area.position.y + area.size.y * y, 0.006), 0.02, 0.42, 0.45)
 
 
 ## A steel rail with holes to strap cargo to, all along the bay.
 static func _track(kit: WornKit, on: ShipKit.Wall, y: float) -> void:
-	kit.plate("gun", Vector2(on.length - 0.04, 0.17), on.at(on.length / 2.0, y, DEPTH), 0.03)
+	kit.plate("steel", Vector2(on.length - 0.04, 0.17), on.at(on.length / 2.0, y, DEPTH), 0.03)
 	var count := roundi((on.length - 0.2) / 0.24)
 	for i in count:
 		kit.plate("soot", Vector2(0.1, 0.045), on.at(0.1 + (i + 0.5) * (on.length - 0.2) / count, y, DEPTH + 0.03), 0.002, 0.8)
@@ -202,7 +277,8 @@ static func _service(kit: WornKit, on: ShipKit.Wall, area: Rect2, paint: Diction
 		kit.dial(0.085, on.at(x + (i - 0.5) * 0.24, middle.y + 0.16, DEPTH), 0.3 + i * 0.35)
 	kit.sticker(Vector2(0.4, 0.08), on.at(x, middle.y - 0.06, DEPTH), "warning")
 	for i in 2:
-		kit.tube(["oxide", "putty"][i], 0.022, [on.at(x - 0.06 + i * 0.12, area.position.y, DEPTH + 0.026).origin, on.at(x - 0.06 + i * 0.12, middle.y - 0.14, DEPTH + 0.026).origin], Transform3D.IDENTITY, false)
+		kit.tube(["brass", "steel"][i], 0.022, [on.at(x - 0.06 + i * 0.12, area.position.y, DEPTH + 0.026).origin, on.at(x - 0.06 + i * 0.12, middle.y - 0.14, DEPTH + 0.026).origin,
+			on.at(x - 0.06 + i * 0.12, middle.y - 0.14, DEPTH - 0.01).origin], Transform3D.IDENTITY, false)  # And into the panel.
 
 
 ## Bundles of cables across the bay, over brackets, with a lip round it.

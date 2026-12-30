@@ -30,7 +30,7 @@ static func terminal(kit: WornKit, place: Transform3D, tint := "screen") -> void
 	kit.block("oxide", Vector3(0.6, 0.07, 0.29), place * ShipKit.at(0, 0.87, deep / 2.0 - 0.003))
 	var shutter := place * ShipKit.at(0, 0.945, 0.185, Vector3(-0.95, 0, 0))
 	for i in 5:
-		kit.block("ash", Vector3(0.5, 0.034, 0.014), shutter * ShipKit.at(0, (i - 2) * 0.036, 0.012), 0.5)
+		kit.block("alloy", Vector3(0.5, 0.034, 0.014), shutter * ShipKit.at(0, (i - 2) * 0.036, 0.012), 0.5)
 	for side: float in [-1.0, 1.0]:
 		kit.block("gun", Vector3(0.03, 0.2, 0.03), shutter * ShipKit.at(side * 0.262, 0, 0.006))
 	kit.sticker(Vector2(0.2, 0.06), shutter * ShipKit.at(0.08, -0.018, 0.02), "paper", "KEYS LOCKED")
@@ -38,11 +38,11 @@ static func terminal(kit: WornKit, place: Transform3D, tint := "screen") -> void
 	var case := place * ShipKit.at(0, 1.25, 0.135, Vector3(-0.13, 0, 0))
 	var outer := SCREEN + Vector2(0.11, 0.12)
 	kit.wear = 0.7
-	kit.block("bone", Vector3(outer.x, outer.y, 0.15), case * ShipKit.at(0, 0, -0.005))
-	kit.block("putty", Vector3(outer.x * 0.8, outer.y * 0.8, 0.06), case * ShipKit.at(0, 0, -0.09))
+	kit.block("cream", Vector3(outer.x, outer.y, 0.15), case * ShipKit.at(0, 0, -0.005))
+	kit.block("shell", Vector3(outer.x * 0.8, outer.y * 0.8, 0.06), case * ShipKit.at(0, 0, -0.09))
 	for way: float in [-1.0, 1.0]:
-		kit.block("bone", Vector3(0.055, outer.y, 0.05), case * ShipKit.at(way * (SCREEN.x + 0.055) / 2.0, 0, 0.09))
-		kit.block("bone", Vector3(SCREEN.x, 0.06, 0.05), case * ShipKit.at(0, way * (SCREEN.y + 0.06) / 2.0, 0.09))
+		kit.block("cream", Vector3(0.055, outer.y, 0.05), case * ShipKit.at(way * (SCREEN.x + 0.055) / 2.0, 0, 0.09))
+		kit.block("cream", Vector3(SCREEN.x, 0.06, 0.05), case * ShipKit.at(0, way * (SCREEN.y + 0.06) / 2.0, 0.09))
 	_bars(kit, case * ShipKit.at(0, 0, 0.071), tint)
 	# Lamps, not buttons: flush, and behind a lip.
 	for i in 3:

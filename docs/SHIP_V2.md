@@ -273,6 +273,8 @@ Every room of the new ship is dressed with the parts in [`worn_kit.gd`](../scrip
 
 - **Dull and dirty.** Plates are bone, putty and ash gray, with ribs in gun gray. Petrol, oxide, olive, sand and navy are for single things. All of them are in `WornKit.COLORS`, and no other script has a color of its own.
 - **Few things glow:** tubes, bulkhead lamps and small lamps on panels.
+- **Materials differ by how they shine,** since a playtest on 2026-12-29 where everything looked like drywall. A part's color says what it's made of (`WornKit.STUFF`): painted steel has a soft gloss, bare metal (`steel`, `alloy`, `iron`, `brass` and the decks) is brushed and mirrors lamps, plastic (`cream`, `shell`) is smooth and never chips, and rubber and sewn padding (`pad`, `pad_dark`) hardly shine. The lamps in the mirror are made up by the shader, so they cost next to nothing, and they dim in an alarm.
+- **Pipes end in something:** a flange, and in a wall a box they go into. Their ends are closed.
 - **Paint chips** down to dark metal with a rusty rim, most along edges and in patches. Dirt runs down walls and gathers in corners, and dust lies on whatever faces up.
 - **No two plates are alike.** Sizes, colors and extras (vents, hatches, open bays, dials) come from the kit's seed, and each plate has its own piece of the wear.
 - **How worn** a part is can be set for each one: wear, rust, dust and grime, from 0 to 2. An ordinary wall has 0.8, 0.5, 0.5 and 1.
@@ -306,13 +308,13 @@ The port passage on the main deck, its breaker closet and its maintenance termin
 
 **How long a view takes to draw,** at 1600×900, from `tools/ship_shots.sh --world=jerry_rig_v2 --perf`. A frame at 60 fps has 16.7 ms for everything.
 
-| View | Windows PC (RTX 3060), gray blocks | Windows PC, finished | Mac (M4 Pro), finished |
+| View | Windows PC (RTX 3060), gray blocks | Windows PC, finished | Mac (M4 Pro), finished, before the materials |
 | --- | --- | --- | --- |
-| `pass`, past the closet's open door | 0.99 ms | 2.03 ms | 2.11 ms |
-| `term`, the terminal | 0.80 ms | 1.80 ms | 1.88 ms |
-| `closet`, inside it | 0.80 ms | 1.83 ms | 1.82 ms |
-| `passage-fore`, down its length to the bow | 0.81 ms | 1.70 ms | 1.82 ms |
-| `passage-aft`, down its length to the stern | 0.90 ms | 1.90 ms | 1.98 ms |
+| `pass`, past the closet's open door | 0.99 ms | 2.28 ms | 2.11 ms |
+| `term`, the terminal | 0.80 ms | 1.86 ms | 1.88 ms |
+| `closet`, inside it | 0.80 ms | 1.89 ms | 1.82 ms |
+| `passage-fore`, down its length to the bow | 0.81 ms | 1.93 ms | 1.82 ms |
+| `passage-aft`, down its length to the stern | 0.90 ms | 2.19 ms | 1.98 ms |
 | **At most** | | **3 ms** | **8 ms** |
 
 8 ms is half a frame, which leaves the other half for the crew, their items and the bigger rooms of stage 4.
@@ -321,7 +323,7 @@ The port passage on the main deck, its breaker closet and its maintenance termin
 
 The hold, both galleries and the crew deck's aft passage are finished as one space (4C, #222), after [`v2_hold.jpg`](./design/jerry-rig-v2/img/v2_hold.jpg). The landing at the fore end is still gray, but its railing over the hold isn't.
 
-- **Big panels, a different one in each bay** (reworked after a walk on 2026-12-29: the small plates looked busy, patchy and all alike). Between two frames there's one thing: a ribbed panel, a vent, lockers, a service panel with dials, pipes, cable trays, a cargo track or plain sheets, up to 1.75 m wide. Port has petrol accents and starboard oxide ones. The paint is less worn, too. The passages keep their small plates, because there they looked right.
+- **Big panels, a different one in each bay** (reworked after a walk on 2026-12-29: the small plates looked busy, patchy and all alike). Between two frames there's one thing: a ribbed panel, a vent, lockers, a service panel with dials, pipes, cable trays, a cargo track or plain sheets, up to 1.75 m wide. Port has petrol accents and starboard oxide ones. The paint is less worn, too. The passages keep their small plates, because there they looked right. So that the two belong together, a few bays of the hold, the galleries and the aft passage have small plates too (`patched`), and a few stretches of the port passage have big sheets. Some bays are brushed steel, moulded plastic or padding.
 - **Slopes cut the upper corners off,** 1.02 m up and in, over the cabins' doors and round the aft passage, so the hold is eight-sided from the galleries up. They're solid and in the [layout](./design/jerry-rig-v2/layout.py) (`SLOPES`). Otherwise what's solid is what the gray box had, but for the pit, which is gone, and the crane. The railings look thinner than what stops people, so nobody slips through.
 - **Frames 8 cm deep** stand in line on both decks and across the ceilings, at z −5.6, −3.3, −0.85, 1.3, 3.49, 5.9 and 8.2: clear of the cabins' doors, the side doors and the gravity switch. A steel beam runs along the crew deck's edge.
 - **Flat where hands go:** behind the uprights in the corners and beside the doors, behind the ladder and at the switch.
@@ -337,12 +339,12 @@ The hold, both galleries and the crew deck's aft passage are finished as one spa
 
 | View | Finished |
 | --- | --- |
-| `hold`, the picture's, from up at the fore end | 2.70 ms |
-| `hold-fore`, from the workshop's door | 2.08 ms |
-| `hold-aft`, from the aft end | 1.91 ms |
-| `gallery`, down the port one | 2.67 ms |
-| `gallery-starboard`, down the other one to the bow | 2.19 ms |
-| `crew-aft`, across the aft passage | 1.71 ms |
+| `hold`, the picture's, from up at the fore end | 2.83 ms |
+| `hold-fore`, from the workshop's door | 2.17 ms |
+| `hold-aft`, from the aft end | 2.02 ms |
+| `gallery`, down the port one | 2.76 ms |
+| `gallery-starboard`, down the other one to the bow | 2.33 ms |
+| `crew-aft`, across the aft passage | 1.81 ms |
 
 `tools/ship_shots.sh` measured too much before #222: its extra views had fewer shadow slots than the game's own, so lamps redrew their shadows all the time.
 
@@ -353,7 +355,7 @@ The suit room (`suit_room.gd`) is the airlock too: people suit up there to go ou
 - **One room across the ship,** 6.85 × 4.5 m, with solid slopes along both long walls, so it's eight-sided like the picture's. The slopes stop beside the doorways.
 - **The round outer door** fills the port end, 2.6 m across, with a porthole, a wheel, `SHUT - LOCKED` and a red lamp. It stays shut until #13 and #184 are decided. Its collar is a dull sand, because orange is for ways through and yellow for what people can hold.
 - **The place for cargo** in front of it is marked on the floor, `CARGO IN` and `KEEP CLEAR`, with a straight way from there to the door.
-- **Six suit bays** (`01`–`06`) stand along the fore wall under one lit header, each 0.92 m wide with a color of its own, a hook, a gauge and an air hose. They're empty.
+- **Six suit bays** (`01`–`06`) stand along the fore wall under one lit header, each 0.92 m wide with a color of its own, padding, a hook, a gauge and an air hose. They're empty.
 - **By the way in** are a bench, a locked maintenance terminal and a cabinet.
 - **Two rails along the ceiling** lead from one end to the other without gravity, besides the one by the door.
 - **The inner door** is the one to the fore passage. It opens with E and closes by itself.
@@ -364,10 +366,10 @@ The suit room (`suit_room.gd`) is the airlock too: people suit up there to go ou
 
 | View | Windows PC (RTX 3060), finished |
 | --- | --- |
-| `suit`, the six bays | 1.50 ms |
-| `suit-door`, to the round outer door | 1.43 ms |
-| `suit-aft`, to the lockers and the breaker closet | 1.49 ms |
-| `breakers-bow`, into the bow breaker closet | 1.38 ms |
+| `suit`, the six bays | 1.57 ms |
+| `suit-door`, to the round outer door | 1.53 ms |
+| `suit-aft`, to the lockers and the breaker closet | 1.59 ms |
+| `breakers-bow`, into the bow breaker closet | 1.46 ms |
 | **At most** | **3 ms** |
 
 ## Where this differs from the pictures

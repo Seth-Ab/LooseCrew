@@ -39,6 +39,8 @@ func _ready() -> void:
 ## The lamps' material outlives this ship.
 func _exit_tree() -> void:
 	WornKit.material(WornKit.LAMP).set_shader_parameter("brightness", WornKit.LAMP_BRIGHTNESS)
+	for paint: int in [WornKit.PAINT, WornKit.DECAL]:
+		WornKit.material(paint).set_shader_parameter("room_light", 1.0)
 
 
 func _process(delta: float) -> void:
@@ -57,3 +59,5 @@ func _apply() -> void:
 	for light: Light3D in _energies:
 		light.light_energy = _energies[light] * lerpf(ALARM_ROOMS, 1.0, level)
 	WornKit.material(WornKit.LAMP).set_shader_parameter("brightness", WornKit.LAMP_BRIGHTNESS * lerpf(ALARM_LAMPS, 1.0, level))
+	for paint: int in [WornKit.PAINT, WornKit.DECAL]:  # What shines mirrors the lamps.
+		WornKit.material(paint).set_shader_parameter("room_light", lerpf(ALARM_ROOMS, 1.0, level))

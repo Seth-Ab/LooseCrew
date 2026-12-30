@@ -4,8 +4,8 @@ extends WornRoom
 ## observation deck.
 
 ## What the bays are, by the middle of each across the ship.
-const BAYS := {-5.1: "blank", -2.4: "ribbed", -1.2: "service", 0.0: "plain", 1.2: "cables", 2.4: "vent", 5.1: "blank"}
-const PAINT := {"main": "bone", "lower": "putty", "kick": "gun", "header": "ash", "accent": "olive"}
+const BAYS := {-5.1: "blank", -2.4: "moulded", -1.2: "service", 0.0: "steel", 1.2: "cables", 2.4: "patched", 5.1: "blank"}
+const PAINT := {"main": "bone", "lower": "putty", "kick": "alloy", "header": "ash", "accent": "olive"}
 const SLOPES: Array[String] = ["plain", "vent", "plain"]
 const CEILING_TINTS: Array[String] = ["ash", "putty", "ash"]
 ## Between them, the wall behind the terminal is in three.

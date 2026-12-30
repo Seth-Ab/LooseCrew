@@ -40,9 +40,13 @@ const COLORS := {
 	"gun": Color("#3b3e40"),  # Ribs, frames and posts.
 	"petrol": Color("#27575a"), "oxide": Color("#7a3522"), "olive": Color("#595b3c"),
 	"sand": Color("#9c7f4c"), "navy": Color("#2b3a4c"),
-	"deck": Color("#4a4844"), "deck_dark": Color("#3f3e3b"),
+	"deck": Color("#5e5b55"), "deck_dark": Color("#514f4b"),
 	"soot": Color("#1c1c1d"),  # Behind and between the plates.
-	"iron": Color("#4b4a48"), "bare": Color("#7d7b77"), "brass": Color("#8f6a35"),
+	# Bare metal: "steel" is brushed sheet and "alloy" a darker one.
+	"iron": Color("#6b6966"), "bare": Color("#8f8d88"), "brass": Color("#a87c40"),
+	"steel": Color("#94948f"), "alloy": Color("#66686a"),
+	# Moulded plastic and padding.
+	"cream": Color("#b3a78a"), "shell": Color("#74787a"), "pad": Color("#54483a"), "pad_dark": Color("#3a4346"),
 	"rubber": Color("#141415"), "wire_red": Color("#5a1f16"), "wire_blue": Color("#23384c"),
 	"wire_brown": Color("#5f4a22"),
 	"letters": Color("#cfc4a4"), "paper": Color("#b9a47a"), "ink": Color("#161616"),
@@ -57,8 +61,17 @@ const COLORS := {
 	"rust_dark": Color("#3d1a0b"), "rust_light": Color("#8a4218"),
 	"grime": Color("#17120d"), "dust": Color("#6f6350"),
 }
+## What isn't painted steel, by its color. The paint's shader draws each of them its own way.
+enum Stuff { PAINTED, METAL, PLASTIC, RUBBER, CLOTH }
+const STUFF := {
+	"iron": Stuff.METAL, "bare": Stuff.METAL, "brass": Stuff.METAL, "steel": Stuff.METAL, "alloy": Stuff.METAL,
+	"deck": Stuff.METAL, "deck_dark": Stuff.METAL,
+	"cream": Stuff.PLASTIC, "shell": Stuff.PLASTIC,
+	"rubber": Stuff.RUBBER, "wire_red": Stuff.RUBBER, "wire_blue": Stuff.RUBBER, "wire_brown": Stuff.RUBBER,
+	"pad": Stuff.CLOTH, "pad_dark": Stuff.CLOTH,
+}
 ## What plates are painted in, and how often.
-const PLATE_MIX := {"bone": 9, "putty": 8, "ash": 3}
+const PLATE_MIX := {"bone": 8, "putty": 7, "ash": 3, "steel": 2, "cream": 2}
 const WIRES: Array[String] = ["rubber", "rubber", "rubber", "wire_red", "wire_blue", "wire_brown"]
 
 const PAINT_SHADER := preload("res://scripts/ship/worn_paint.gdshader")
@@ -264,6 +277,7 @@ static func material(surface: int) -> ShaderMaterial:
 			with.set_shader_parameter("grime_tint", COLORS.grime)
 			with.set_shader_parameter("dust_tint", COLORS.dust)
 			with.set_shader_parameter("stripe_tint", COLORS.ink)
+			with.set_shader_parameter("lamp_tint", COLORS.amber)
 	return _materials[surface]
 
 
@@ -399,7 +413,7 @@ func vent(tint: String, size: Vector2, place: Transform3D) -> void:
 	plate("soot", hole, place * ShipKit.at(0, 0, 0.002), 0.004, 0.8)
 	_gloom = 0.0
 	for i in count:
-		block(tint, Vector3(hole.x, 0.034, 0.007), place * ShipKit.at(0, (i - (count - 1) / 2.0) * SLAT, DEPTH - 0.012, Vector3(0.7, 0, 0)))
+		block("alloy", Vector3(hole.x, 0.034, 0.007), place * ShipKit.at(0, (i - (count - 1) / 2.0) * SLAT, DEPTH - 0.012, Vector3(0.7, 0, 0)))
 	bolts(place * ShipKit.at(0, 0, DEPTH), size)
 
 
@@ -700,9 +714,13 @@ func railing(from: Vector3, to: Vector3, height := 1.0) -> void:
 	solid(Vector3(0.06, height, from.distance_to(to)), _along(from, to).translated(up / 2.0))
 
 
-## A pipe that goes straight from point to point, with a clamp every so often.
+## A pipe that goes straight from point to point, with a clamp every so often and a flange on
+## both ends.
 func duct(points: PackedVector3Array, radius := 0.065, tint := "putty") -> void:
 	tube(tint, radius, points, Transform3D.IDENTITY, false, 0.62, 0.0, 14)
+	for end: Array in [[points[0], points[1]], [points[-1], points[-2]]]:
+		var out := Transform3D(_along(end[1], end[0]).basis, end[0])
+		turned("alloy", [Vector2(radius * 0.98, -0.035), Vector2(radius * 1.2, -0.035), Vector2(radius * 1.2, 0.0), Vector2(0, 0.0)], out)
 	for i in points.size() - 1:
 		var length := points[i].distance_to(points[i + 1])
 		var place := _along(points[i], points[i + 1])
@@ -865,7 +883,7 @@ func _add(surface: int, shape: Shape, place: Transform3D, tint: String, rough :=
 	bytes.resize(count)
 	bytes.fill(_bytes(wear / 2.0, rust / 2.0, dust / 2.0, grime / 2.0))
 	to.amounts.append_array(bytes)
-	bytes.fill(_bytes(metal, rough, _gloom, pattern / 255.0))
+	bytes.fill(_bytes(metal, rough, _gloom, (pattern + 16 * STUFF.get(tint, Stuff.PAINTED)) / 255.0))
 	to.finishes.append_array(bytes)
 	var creases := PackedFloat32Array()
 	creases.resize(count * 4)
@@ -1055,4 +1073,17 @@ static func _tube(points: PackedVector3Array, radius: float, curved: bool, sides
 		way = next
 		side = next_side
 		up = next_up
+	if sides >= 8:  # Closed at both ends. Cables are too thin to see into.
+		var rings := out.vertices.size() / (sides + 1)
+		for end: int in [0, rings - 1]:
+			var first := out.vertices.size()
+			var facing := line[1].direction_to(line[0]) if end == 0 else line[-2].direction_to(line[-1])
+			for j in sides:
+				var turn := Vector2.from_angle(TAU * j / sides) * radius
+				out.vertices.append(out.vertices[end * (sides + 1) + j])
+				out.normals.append(facing)
+				out.uvs.append(turn)
+				out.uv2s.append(Vector2(0.0, -1.0))
+			for j in range(1, sides - 1):
+				out.indices.append_array([first, first + j, first + j + 1] if end == 0 else [first, first + j + 1, first + j])
 	return out

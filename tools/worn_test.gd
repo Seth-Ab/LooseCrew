@@ -35,7 +35,7 @@ var _parts := {
 	"grating": [func(k: WornKit) -> void: k.grating(Rect2(-1, -2, 2, 4)), AABB(Vector3(-1, -0.051, -2), Vector3(2, 0.062, 4)), 0],
 	"grab_rail": [func(k: WornKit) -> void: k.grab_rail([Vector3(0, 1, 0), Vector3(2, 1, 0)]), AABB(Vector3(-0.041, 0.959, -0.041), Vector3(2.082, 0.082, 0.082)), 0],
 	"railing": [func(k: WornKit) -> void: k.railing(Vector3.ZERO, Vector3(2, 0, 0)), AABB(Vector3(-0.05, 0, -0.05), Vector3(2.1, 1.05, 0.1)), 1],
-	"duct": [func(k: WornKit) -> void: k.duct([Vector3.ZERO, Vector3(2, 0, 0)], 0.1), AABB(Vector3(0, -0.115, -0.115), Vector3(2, 0.23, 0.23)), 0],
+	"duct": [func(k: WornKit) -> void: k.duct([Vector3.ZERO, Vector3(2, 0, 0)], 0.1), AABB(Vector3(0, -0.12, -0.12), Vector3(2, 0.24, 0.24)), 0],
 	"cable": [func(k: WornKit) -> void: k.cable(Vector3.ZERO, Vector3(1, 0, 0), 0.3), AABB(Vector3(-0.02, -0.37, -0.05), Vector3(1.04, 0.4, 0.1)), 0],
 	"loom": [func(k: WornKit) -> void: k.loom(Vector3.ZERO, Vector3(1, 0, 0), 7, 0.05, 0.2), AABB(Vector3(-0.1, -0.4, -0.1), Vector3(1.2, 0.5, 0.2)), 0],
 	"tube_lamp": [func(k: WornKit) -> void: k.tube_lamp(Transform3D.IDENTITY, 1.2), AABB(Vector3(-0.68, -0.1, 0), Vector3(1.36, 0.2, 0.14)), 0],
