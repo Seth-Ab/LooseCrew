@@ -357,7 +357,7 @@ func _process(delta: float) -> void:
 			beacon.rotate_y(delta * 5.0)
 	# The bay is only drawn, and only lit, when it can be seen.
 	var camera := get_viewport().get_camera_3d()
-	_bay.visible = mode != Mode.TOP or camera != null and camera.global_position.y < BELOW_Y
+	_bay.visible = mode != Mode.TOP or camera != null and LoadingBay.holds(camera.global_position)
 
 
 # --- Building ------------------------------------------------------------------------

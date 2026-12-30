@@ -59,7 +59,7 @@ func _dress() -> void:
 	var lamp: Light3D = get_node("Light")
 	StoreParts.ceiling_lamp(kit, Vector3(lamp.position.x + 0.18, top, lamp.position.z), 0.95, "amber", false, true)
 	kit.deck(area, low, 0.9)
-	_dress_doorways(kit, bend)
+	_dress_doorways(kit, bend - V2Layout.floor_y(room))
 	_dress_sills(kit)
 	_add_still(kit, "Dressing")
 

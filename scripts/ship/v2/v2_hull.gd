@@ -7,6 +7,9 @@ extends Node3D
 ## that follow skin_x()/_skin_y(). Every part takes its color from `paint`, so all six shop
 ## paints work. Everything here lives on EXTERIOR_LAYER (2), including the space backdrop.
 
+## How far from every room a camera must be to count as outside: more than the deck between two
+## rooms is thick.
+const BESIDE := 0.7
 const EXTERIOR_LAYER := 2
 const SHIP_LAYER := 1
 const PAINT_SHADER := preload("res://scripts/ship/v2/v2_hull_paint.gdshader")
@@ -104,13 +107,24 @@ func _process(_delta: float) -> void:
 	var view := world.get_node_or_null("View")
 	var v2_enabled: bool = view == null or view.enabled
 	var pos := cam.global_position
-	var outside := v2_enabled and V2View.space_at(pos) == "" and not LoadingBay.holds(pos)
+	var outside := v2_enabled and is_outside(pos)
 	if outside:
 		_apply_outside_cull(world)
 		_exterior_culling = true
 	elif _exterior_culling:
 		_restore_inside(world, view)
 		_exterior_culling = false
+
+
+## Whether a camera at `at` is out in space. A place in a doorway, a hatch or the skin is in no
+## room either, but has one right beside it.
+static func is_outside(at: Vector3) -> bool:
+	if LoadingBay.holds(at) or V2View.space_at(at) != "":
+		return false
+	for way: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.UP, Vector3.DOWN, Vector3.FORWARD, Vector3.BACK]:
+		if V2View.space_at(at + way * BESIDE) != "":
+			return false
+	return true
 
 
 func _apply_outside_cull(world: Node) -> void:
