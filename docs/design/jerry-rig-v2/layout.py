@@ -116,7 +116,7 @@ SLOPES = [
     ("gallery_port", "port", -6.7, 10.55, CUT, 0, 0), ("gallery_starboard", "starboard", -6.7, 10.55, CUT, 0, 0),
     ("crew_aft", "port", 10.55, 12.6, CUT, 0, 1), ("crew_aft", "aft", -5.5, 5.5, CUT, 1, 1), ("crew_aft", "starboard", 10.55, 12.6, CUT, 0, 1),
     ("suit", "fore", -3.5, 3.35, 0.8, 0, 0), ("suit", "aft", -3.5, -1.05, 0.8, 0, 0), ("suit", "aft", 1.05, 2.8, 0.8, 0, 0),
-    ("mess", "fore", -6.45, 6.45, 0.9, 0, 0), ("mess", "aft", -9.3, 9.3, 0.9, 0, 0),  # As much as its sides lean in.
+    ("mess", "fore", -6.47, 6.47, 0.9, 0.58, 0.58), ("mess", "aft", -9.31, 9.31, 0.9, 1.32, 1.32),  # As much as its sides lean in.
 ]
 TERMINALS = {
     "suit": (-1.7, -16.45), "fore": (-3.6, -15.75), "port": (-5.35, -6.6), "starboard": (5.35, 7.6), "aft": (1.9, 12.4),

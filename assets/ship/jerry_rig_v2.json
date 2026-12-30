@@ -1444,20 +1444,20 @@
   {
    "room": "mess",
    "wall": "fore",
-   "from": -6.45,
-   "to": 6.45,
+   "from": -6.47,
+   "to": 6.47,
    "cut": 0.9,
-   "mitre_from": 0,
-   "mitre_to": 0
+   "mitre_from": 0.58,
+   "mitre_to": 0.58
   },
   {
    "room": "mess",
    "wall": "aft",
-   "from": -9.3,
-   "to": 9.3,
+   "from": -9.31,
+   "to": 9.31,
    "cut": 0.9,
-   "mitre_from": 0,
-   "mitre_to": 0
+   "mitre_from": 1.32,
+   "mitre_to": 1.32
   }
  ],
  "bridge_ceiling": {

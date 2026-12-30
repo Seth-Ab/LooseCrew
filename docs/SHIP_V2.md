@@ -385,25 +385,25 @@ The workshop (`workshop.gd`, 4D, #224) is on the shortest way from the bow to th
 
 ## The mess hall
 
-The mess and rec hall (`mess_hall.gd`, 4F, #226), after [`mess.jpg`](./design/jerry-rig-v2/img/mess.jpg). Everybody starts here.
+The mess and rec hall (`mess_hall.gd`, with rounded shapes in `soft_parts.gd`, 4F, #226), after [`mess.jpg`](./design/jerry-rig-v2/img/mess.jpg). Everybody starts here.
 
-- **To port** are the long table with vinyl benches under three low lamps, and the galley with its tins. The stove and the basin are off and shut.
-- **To starboard** couches stand round a low table with a small ship of light over it, which turns slowly. By the aft wall are two arcade machines, `OUT OF ORDER`.
+- **To port** are the long rounded-corner table with its metal edge band and puffy vinyl benches under three low lamps, and one joined galley counter along both aft-port walls. Its brushed-steel worktops meet at a mitred corner notched cleanly round the hull rib, with cabinets underneath, a recessed sink and tap under the window, a four-burner stove with an oven door and a cooker hood, a splashback, and jars and hanging pans on shelves clear of the ribs and windows.
+- **To starboard** rounded couches with armrests, puffy piped cushions, buttons, a sagging middle and a folded draped blanket stand on a thick fringed rug over smooth deck plates, round a rounded low table with a small ship of light over it, which turns slowly. By the aft wall are two rounded-profile arcade machines, `OUT OF ORDER`.
 - **Two windows on each side** (`v2_side_window.gd`) have the bridge's sky, at half its speed for comfort.
 - **The outer walls lean in** over 2.6 m, so what covers them and the edges of the ceiling and the floor is cut to shape.
-- **Slopes over the walls fore and aft** (`SLOPES` in the layout, 0.9 m) lean in like the outer walls, so the room is eight-sided along its length too.
+- **Slopes over the walls fore and aft** (`SLOPES` in the layout, 0.9 m, mitred to the leaning sides) meet all four corners cleanly in one line, covered by corner ribs from floor to ceiling.
 - **Strings of small lamps** hang as somebody left them: from hooks at uneven places, some lower than others, crossing over the middle, and with bulbs that are askew, weak or gone. They hang 0.65 m under the ceiling at most, over everybody's head, and are soft: nobody bumps into them.
-- **Every corner has something of the crew's** (after a walk on 2026-12-29, when they looked empty): a fridge with notes on it, a bookcase with a radio, the galley's cupboard beside the pantry, and Basil the plant beside a jukebox. All are solid and only looks.
-- **Signs of life:** a rug, cushions and a blanket, supper's tray and three mugs on the table, a game of cards, a target with darts, a board of pictures and notes, a mug for each of six on hooks, posters and a clock. What stands on a table collides, and what's on a wall is at most 12 cm deep.
-- **New and solid,** within what was there: the couches' backs, 0.95 m high, and the lamps over the table, from 2.1 m up. In the picture the couches run round the corner and there are three lamps like these.
+- **Every corner and wall has something of the crew's,** all solid, clear of the windows and only looks: a rounded 1950s fridge with chrome-free handles, a badge and notes beside the pantry door and the galley cupboard, a low coffee sideboard in the fore-port corner under the window, a bookcase with a radio flat against the fore wall clear of the starboard window, and Basil the plant (with its name wrapped around the drum) beside a jukebox.
+- **Signs of life:** crew-sized mugs with handles, plates, bowls, a stew pot and bottles on a wooden tray on the table, bigger mugs on hooks on the fore wall, a game of cards, a bristle dartboard with twenty wedges, rings, wires, numbers, darts and holes, a board of pictures and notes, posters and a clock. What stands on the table collides, and what's on a wall is at most 12 cm deep.
+- **New and solid,** within what was there: the couches' backs and armrests, the lamps over the table, the cooker hood, the sink tap, the low corner sideboard and the plates on the table.
 
 **How long a view takes to draw,** at 1600×900, from `tools/ship_shots.sh --world=jerry_rig_v2 --perf`:
 
 | View | Windows PC (RTX 3060), gray blocks | Finished |
 | --- | --- | --- |
-| `mess`, to the bridge's door | 1.02 ms | 1.65 ms |
-| `mess-port`, the table and the galley | | 1.55 ms |
-| `mess-starboard`, the couches | | 1.64 ms |
+| `mess`, to the bridge's door | 1.02 ms | 2.53 ms |
+| `mess-port`, the table and the galley | | 2.54 ms |
+| `mess-starboard`, the couches | | 2.73 ms |
 | `workshop`, from its aft end | | 1.73 ms |
 | `spares`, the shelves | 1.01 ms | 1.42 ms |
 | `rinse`, the counter with the pump | 1.00 ms | 1.44 ms |
