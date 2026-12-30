@@ -26,7 +26,8 @@ var _non_shell_rids: Array[RID] = []
 var _failures := 0
 var _report_all := false
 ## Only triangles in one of these are looked at, or all of them if it's empty. The whole ship
-## takes 2.5 GB, and the parts of this check run at the same time.
+## takes several GB and the parts of this check run at the same time, so finished rooms are
+## gathered one at a time.
 var _near: Array[AABB] = []
 
 
@@ -112,14 +113,8 @@ func _run() -> void:
 		for door: Dictionary in doors:
 			var reach: float = door.width + 1.1
 			_near.append(AABB(Vector3(door.x - reach, _layout.floor_y(door.from) - 1.0, door.z - reach), Vector3(2.0 * reach, 6.0, 2.0 * reach)))
-	if skip_doors or not only.is_empty():
-		var number := 0
-		for node: Node3D in _ship.get_node("Rooms").get_children():
-			if node.is_dressed() and (only.is_empty() or node.room in only):
-				if number % part.y == part.x:
-					_near.append(_room_box(node).grow(0.8))
-				number += 1
-	_collect_tris(_ship, static_tris, door_leaf_nodes)
+	if not doors.is_empty():
+		_collect_tris(_ship, static_tris, door_leaf_nodes)
 	var grid := _build_grid(static_tris)
 
 	# Precompute per-doorway static triangles and lazy occluders once across all 3 door states.
@@ -205,17 +200,16 @@ func _run() -> void:
 			state_hits += _find_overlaps(combined, entry.occ, leaf_occ, entry.boxes, title, local_static.size())
 		print("  doorways (%s): %d overlapping triangle groups (%.1f s)" % [state_name, state_hits, (Time.get_ticks_msec() - start_ms) / 1000.0])
 
+	var checked_doors := door_data.size()
+	door_data.clear()
+	static_tris.clear()
+	grid.clear()
 	var checked_rooms := 0
 	var dressed := 0
 	if not skip_rooms:
 		for door: Node3D in doors_node.doors:
 			door.jump(false)
 		await physics_frame
-		var leaf_tris: Array[Tri] = []
-		for door: Node3D in doors_node.doors:
-			for leaf: Node3D in door._leaves:
-				_collect_tris(leaf, leaf_tris, {})
-		var leaf_grid := _build_grid(leaf_tris)
 		for node: Node3D in _ship.get_node("Rooms").get_children():
 			if not node.is_dressed() or not (only.is_empty() or node.room in only):
 				continue
@@ -223,12 +217,19 @@ func _run() -> void:
 			if (dressed - 1) % part.y != part.x:
 				continue
 			checked_rooms += 1
-			var hits := _check_room(node, static_tris, grid, leaf_tris, leaf_grid)
+			_near = [_room_box(node).grow(0.8)]
+			var room_tris: Array[Tri] = []
+			_collect_tris(_ship, room_tris, door_leaf_nodes)
+			var leaf_tris: Array[Tri] = []
+			for door: Node3D in doors_node.doors:
+				for leaf: Node3D in door._leaves:
+					_collect_tris(leaf, leaf_tris, {})
+			var hits := _check_room(node, room_tris, _build_grid(room_tris), leaf_tris, _build_grid(leaf_tris))
 			print("  room %s: %d overlapping triangle groups (%.1f s)" % [node.room, hits, (Time.get_ticks_msec() - start_ms) / 1000.0])
 
 	var elapsed := (Time.get_ticks_msec() - start_ms) / 1000.0
 	if _failures == 0:
-		print("PASS: no visible coplanar triangle overlaps in %d doorways (shut/half/open) and %d finished rooms (%.1f s)" % [door_data.size(), checked_rooms, elapsed])
+		print("PASS: no visible coplanar triangle overlaps in %d doorways (shut/half/open) and %d finished rooms (%.1f s)" % [checked_doors, checked_rooms, elapsed])
 	else:
 		print("FAIL: %d coplanar overlap issues found (%.1f s)" % [_failures, elapsed])
 	quit(1 if _failures else 0)
