@@ -88,6 +88,18 @@ script = ExtResource("2_block")
 size = Vector3(0.4, 2, 0.96)
 tint = "slate"
 
+[node name="BeltFore" type="StaticBody3D" parent="."]
+position = Vector3(-8.88, 0.83, -4.7975)
+script = ExtResource("2_block")
+size = Vector3(0.66, 0.26, 0.445)
+tint = "slate"
+
+[node name="BeltAft" type="StaticBody3D" parent="."]
+position = Vector3(-8.88, 0.83, -2.8025)
+script = ExtResource("2_block")
+size = Vector3(0.66, 0.26, 0.445)
+tint = "slate"
+
 [node name="Light1" type="OmniLight3D" parent="." groups=["room_lights"]]
 position = Vector3(-7.4, 2.55, -5.1)
 light_color = Color(1, 0.76, 0.52, 1)

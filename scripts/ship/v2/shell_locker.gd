@@ -33,7 +33,7 @@ func _dress() -> void:
 	_inner(kit, port)
 	# Beside the door, flat behind the rail, and the fore wall round the rack.
 	var doors := door_spans("aft")
-	for part in between(minf(side * INNER, side * 8.4), maxf(side * INNER, side * 8.4), doors):
+	for part in between(minf(side * (INNER + 0.05), side * 8.4), maxf(side * (INNER + 0.05), side * 8.4), doors):
 		V2Panels.railed(kit, flat_wall("aft", AFT, part.x, part.y, 0.0, EAVES), "patched")
 	var from := minf(side * INNER, side * 8.02)
 	V2Panels.calm(kit, flat_wall("fore", FORE, from, from + 8.02 - INNER, 0.0, EAVES + 0.02), "steel")
@@ -42,10 +42,21 @@ func _dress() -> void:
 	var trays: Array[Vector2] = [tray]
 	V2Panels.ceiling(kit, area.grow_side(SIDE_TOP, -0.55).grow_side(SIDE_BOTTOM, -0.55), 3.0, trays, ["umber", "gun"], Vector2(0.9, 0.8))
 	lamp_tray(kit, Vector3(tray.x, 3.0, tray.y), true)
+	# The corner beyond the fore slope's end, against the hull.
+	V2Panels.slope(kit, ceiling_wall(Rect2(minf(side * 7.9, side * WIDE), FORE, WIDE - 7.9, 0.44), 3.0), "blank", "gun")
+	_dark(kit, flat_wall("fore", FORE, minf(side * 7.9, side * 8.1), maxf(side * 7.9, side * 8.1), EAVES, 3.0))
+	_dark(kit, flat_wall("aft", AFT, minf(side * (INNER - 0.15), side * (INNER + 0.07)), maxf(side * (INNER - 0.15), side * (INNER + 0.07)), 0.0, EAVES))
+	# And where the aft wall meets the slanted one.
+	_dark(kit, flat_wall("aft", AFT, minf(side * 8.38, side * WIDE), maxf(side * 8.38, side * WIDE), 0.0, EAVES))
 	_hoist(kit)
 	_slopes(kit)
 	_dress_doorways(kit, EAVES)
 	add_child(kit.build())
+
+
+## Dark behind a corner, a little further back than the dark behind the plates.
+func _dark(kit: WornKit, on: ShipKit.Wall) -> void:
+	kit.plate("soot", Vector2(on.length, on.height), on.at(on.length / 2.0, on.height / 2.0, -0.022), 0.008, 0.8)
 
 
 func _at(out: float, y: float, z: float) -> Vector3:
@@ -88,12 +99,12 @@ func _cage(kit: WornKit) -> void:
 	for y: float in [0.05, 1.04, 2.08]:
 		kit.block("gun", Vector3(1.9, 0.07, 0.024), _still(6.8, y, z))
 	# Padded edges, where a head or a shoulder would meet them.
-	for x: float in [5.89, 7.71]:
+	for x: float in [5.9, 7.7]:
 		SoftParts.rounded_box(kit, "vinyl", Vector3(0.08, 1.1, 0.05), 0.02, _still(x, 1.25, z - 0.005))
-	SoftParts.rounded_box(kit, "vinyl", Vector3(1.78, 0.08, 0.05), 0.02, _still(6.8, 2.16, z - 0.005))
+	SoftParts.rounded_box(kit, "vinyl", Vector3(1.78, 0.07, 0.05), 0.02, _still(6.8, 2.1, z - 0.005))
 	kit.block("brass", Vector3(0.07, 0.09, 0.04), _still(6.3, 1.04, z + 0.008), 0.45, 0.5)
-	kit.block("gun", Vector3(1.18, 0.22, 0.02), _still(6.8, 2.29, z - 0.016))
-	kit.name_plate("LIVE SHELLS", _still(6.8, 2.29, z - 0.006), 1.1, "navy")
+	kit.block("gun", Vector3(1.18, 0.2, 0.02), _still(6.8, 2.24, z - 0.016))
+	kit.name_plate("LIVE SHELLS", _still(6.8, 2.24, z - 0.006), 1.1, "navy")
 
 
 ## The slanted wall: the tally, a sling on a hook and a brush for the barrels.
@@ -106,7 +117,7 @@ func _outer(kit: WornKit, on: ShipKit.Wall, port: bool) -> void:
 	kit.plate("paper", Vector2(0.66, 0.32), board * ShipKit.at(0, -0.09, 0.02), 0.005)
 	for i in 4:
 		kit.stencil("0", board * ShipKit.at(-0.21 + i * 0.14, -0.09, 0.027), 0.17, "ink")
-	kit.bulkhead_lamp(on.at(on.length * 0.52, 2.2, 0.022), "amber", true, 0.045)
+	kit.bulkhead_lamp(on.at(on.length * 0.52, 2.2, 0.003), "amber", true, 0.045)
 	# A sling for carrying a shell, and the long brush, in clips.
 	var hook := on.at(on.length * (0.2 if port else 0.82), 1.1, 0.04)
 	kit.bolt(hook, 0.025, 0.03)
@@ -124,7 +135,7 @@ func _inner(kit: WornKit, port: bool) -> void:
 	var names := "starboard" if port else "port"
 	var wall := flat_wall(names, side * INNER, FORE + RACK_DEEP, AFT, 0.0, EAVES)
 	V2Panels.bay(kit, flat_wall(names, side * INNER, FORE, AFT, 0.0, EAVES + 0.02), "patched" if port else "cables")
-	var on := wall.at(wall.length / 2.0, 1.45, 0.045)
+	var on := wall.at(wall.length / 2.0, 1.45, 0.054)
 	kit.dials("gun", Vector2(0.55, 0.4), on)
 	kit.sticker(Vector2(0.42, 0.24), wall.at(wall.length / 2.0, 0.9, 0.04), "paper", "COUNT TWICE")
 

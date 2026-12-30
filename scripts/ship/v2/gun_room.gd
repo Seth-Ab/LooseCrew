@@ -18,7 +18,7 @@ const YC := 1.55
 const EAVES := 2.45
 const SLOPE_CUT := 0.55
 ## The two frames across the room, along the ship.
-const FRAMES: Array[float] = [-6.35, -1.25]
+const FRAMES: Array[float] = [-6.34, -1.25]
 ## The ring round the blister: inside, its lip and outside.
 const RING := Vector3(1.525, 1.625, 1.88)
 ## A shell's height and half width.
@@ -121,9 +121,9 @@ func _outer_wall(kit: WornKit) -> void:
 			kit.dial(0.09, _on_outer(ZC + half * 1.74, y, 0.028), 0.15 if half < 0.0 else 0.05)
 		# Red lamps to each side of the ring.
 		var lamp := _on_outer(ZC + half * 2.05, 2.08, 0.003)
-		kit.bulkhead_lamp(lamp, "failed", true, 0.055)
+		kit.bulkhead_lamp(lamp, "failed", true, 0.043)
 		for bar: float in [-0.04, 0.04]:
-			kit.tube("iron", 0.008, [lamp * Vector3(bar, -0.085, 0.045), lamp * Vector3(bar, 0, 0.108), lamp * Vector3(bar, 0.085, 0.045)])
+			kit.tube("iron", 0.008, [lamp * Vector3(bar, -0.085, 0.045), lamp * Vector3(bar, 0, 0.098), lamp * Vector3(bar, 0.085, 0.045)])
 
 
 ## A piece of the outer wall from a shape on it, as (z, y).
@@ -139,8 +139,9 @@ func _ring(kit: WornKit) -> void:
 	var room_high := PackedVector2Array([Vector2(ZC - 3, 0.012), Vector2(ZC + 3, 0.012), Vector2(ZC + 3, 2.988), Vector2(ZC - 3, 2.988)])
 	for layer: Array in [[RING.x + 0.006, RING.z, 0.0, 0.008], [RING.x + 0.1, RING.z, 0.02, 0.055], [RING.x, RING.y - 0.003, 0.0, 0.11]]:
 		for i in 24:
-			var a := Vector2.from_angle(TAU * i / 24.0)
-			var b := Vector2.from_angle(TAU * (i + 1) / 24.0)
+			var turn: float = 0.0 if layer[3] > 0.01 else 0.5
+			var a := Vector2.from_angle(TAU * (i + turn) / 24.0)
+			var b := Vector2.from_angle(TAU * (i + turn + 1.0) / 24.0)
 			var segment := PackedVector2Array([a * layer[0], a * layer[1], b * layer[1], b * layer[0]])
 			for n in segment.size():
 				segment[n] += Vector2(ZC, YC)
@@ -240,7 +241,7 @@ func _seat(kit: WornKit) -> void:
 	for z: float in [-0.14, 0.14]:
 		kit.tube("wire_brown", 0.004, [back * Vector3(z * 0.3, 0.83, 0.004), back * Vector3(z, 0.75, 0.012)], Transform3D.IDENTITY, false)
 	kit.sticker(Vector2(0.4, 0.085), back * ShipKit.at(0, 0.72, 0.008), "paper", "NO AMMO ORDER")
-	kit.sticker(Vector2(0.4, 0.085), back * ShipKit.at(0, 0.632, 0.008), "paper", "NO SHOOTING")
+	kit.sticker(Vector2(0.4, 0.085), back * ShipKit.at(0, 0.62, 0.008), "paper", "NO SHOOTING")
 	# Arm rests with a grip each, chained together so nobody gets ideas.
 	for z: float in [-1.0, 1.0]:
 		kit.block("iron", Vector3(0.05, 0.3, 0.05), _still(9.12, 0.65, ZC + z * 0.29), 0.45, 0.4)
@@ -298,8 +299,8 @@ func _ammo(kit: WornKit) -> void:
 		SoftParts.rounded_box(kit, "olive", Vector3(0.48, 0.66, 0.5), 0.035, _still(8.55, 0.34, z))
 		kit.block("gun", Vector3(0.5, 0.045, 0.52), _still(8.55, 0.69, z), 0.55)
 		for x: float in [-0.16, 0.16]:
-			kit.block("iron", Vector3(0.04, 0.14, 0.012), _still(8.55 + x, 0.62, z - half * 0.262), 0.45, 0.45)
-			kit.block("gun", Vector3(0.05, 0.68, 0.52), _still(8.55 + x, 0.34, z), 0.55)
+			kit.block("iron", Vector3(0.04, 0.14, 0.012), _still(8.55 + x, 0.62, z - half * 0.265), 0.45, 0.45)
+			kit.block("gun", Vector3(0.05, 0.68, 0.53), _still(8.55 + x, 0.34, z), 0.55)
 		var front := _on_outer(z, 0.4, OUTER - 8.3)
 		kit.stencil("LIVE", front, 0.13)
 		# The belt: from the top of the box into the breech's side.
@@ -332,8 +333,8 @@ static func shell(kit: WornKit, at: Vector3, high := SHELL, wide := SHELL_WIDE) 
 ## middle of the rack, Z into the room, and it reaches `deep` out.
 static func rack(kit: WornKit, place: Transform3D, wide: float, deep := 0.4, tiers := TIERS, gaps := 7) -> void:
 	for x: float in [-1.0, 1.0]:
-		for z: float in [0.04, deep - 0.025]:
-			kit.block("gun", Vector3(0.05, tiers[-1] + SHELL + 0.08, 0.05), place * ShipKit.at(x * (wide / 2.0 - 0.025), (tiers[-1] + SHELL + 0.08) / 2.0, z))
+		for z: float in [0.04, deep - 0.033]:
+			kit.block("gun", Vector3(0.05, tiers[-1] + SHELL + 0.04, 0.05), place * ShipKit.at(x * (wide / 2.0 - 0.025), (tiers[-1] + SHELL + 0.04) / 2.0, z))
 	kit.plate("soot", Vector2(wide, tiers[-1] + SHELL), place * ShipKit.at(0, (tiers[-1] + SHELL) / 2.0, 0.002), 0.008, 0.8)
 	var count := floori((wide - 0.08) / 0.155)
 	var step := (wide - 0.08) / count
