@@ -469,6 +469,8 @@ func _process(delta: float) -> void:
 			var status := air.breathing_of(player.peer_id())
 			print("[main] breath %s: %s %.1f s t=%.3f" % [player.name,
 				LifeSupport.SOURCE_NAMES[status[0]], status[1], now])
+			if not player.is_multiplayer_authority():
+				print("[main] limp %s %s" % [player.name, player.describe_limp()])
 	var engines := EngineSystem.find(get_tree())
 	if engines and Network.is_in_session():
 		print("[main] engines %s t=%.3f" % [engines.describe(), now])

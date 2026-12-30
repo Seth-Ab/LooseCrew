@@ -344,6 +344,7 @@ The work has six stages. A ticket is filed when its stage is about to start, and
 - [x] 3D: The new body with one head, Moss. Working hands stay exactly on their target ([how it works](./CHARACTER_TECH.md#the-species-body), #211). Only `--look=species:moss` shows it until 6B.
 - [x] 3E: How that body holds on, slides along rails and climbs: one arm reaches, grabs and pulls ([how it works](./CHARACTER_TECH.md#holding-on-and-moving-along), #238). Still to be watched in play.
 - [x] 3F: Crewmates who bump into each other show it: they brace, rock away, and turn their shoulders to squeeze past ([how it works](./CHARACTER_TECH.md#bumping-into-each-other), #239). Only looks, and still to be watched in play.
+- [x] 3G: A blacked-out crewmate goes limp: they crumple to the floor, or drift slack without gravity, and get up again ([how it works](./CHARACTER_TECH.md#going-limp), #240). Only looks. Still to be watched in play: is it clear they're out cold, and is it funny?
 
 **Playtest 2,** a short one: does it look like the pictures, and does it run well on both computers? Host with `godot --path . -- --host --world=jerry_rig_v2 --look=species:moss` and join with `godot --path . -- --join=ADDRESS --world=jerry_rig_v2 --look=species:moss`. The passage is on the port side of the main deck, from the bow to the engine room.
 

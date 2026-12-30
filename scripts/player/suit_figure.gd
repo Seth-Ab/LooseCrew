@@ -14,6 +14,9 @@ extends Node3D
 ##
 ## CrewBump says how it reacts to touching a crewmate. That moves the upper body, the hips and
 ## the free limbs, and never so far that a working hand couldn't stay on its target.
+##
+## In the poses "out" and "collapsed" nobody holds the body up: `limp` (SuitLimp) then says
+## where all of it is, from the pose and speed it had. That's the one way to make it go limp.
 
 ## What a vertex is made of, for the shaders.
 const KIND := {"cloth": 0, "seam": 1, "web": 2, "trim": 3, "leather": 4, "rubber": 5, "patch": 6, "skin": 7, "eye": 8}
@@ -37,8 +40,11 @@ const FULL_STRIDE := 0.26
 ## How far a head turns on its neck, and how fast it follows the eyes.
 const HEAD_TURN := 1.0
 const HEAD_SPEED := 9.0
-## How high the back is off the floor when lying on it.
-const LYING := 0.265
+## How long it takes to go from the pose it had to a limp body, and from there back up.
+const SLUMP_S := 0.12
+const WAKE_S := 0.5
+## A limp body whose player is suddenly further away than this goes limp again there.
+const LIMP_LEASH := 1.0
 ## What the upper body turns about when it's bumped, and how far from the shoulder that may
 ## take what a hand works on.
 const BUMP_AT := Vector3(0, 0.95, 0)
@@ -86,14 +92,14 @@ const POSES := {
 		"exact": [&"hand_r", &"hand_l"], "holds": true,
 		"hand_r": Vector3(-0.215, 0.98, 0.33), "hand_l": Vector3(0.215, 0.9, 0.33),
 		"foot_r": Vector3(-0.15, 0.1, 0.03), "foot_l": Vector3(0.155, 0.1, -0.03)},
-	# Hanging as limbs do with nobody holding them up.
+	# Out cold: how a limp body wants to hang in zero-g. The rest of it comes from SuitLimp.
 	"out": {"lift": 0.36, "turn": Vector3(0.22, -0.15, 0.12), "chest": Vector3(0.16, 0, 0), "head": Vector3(0.45, 0.1, 0.15), "toes": 0.75,
 		"hand_r": Vector3(-0.36, 1.12, 0.42), "hand_l": Vector3(0.4, 1.02, 0.4),
 		"foot_r": Vector3(-0.16, 0.26, -0.14), "foot_l": Vector3(0.18, 0.2, -0.04)},
-	# Blacked out with gravity on: flat on the floor. Its height comes from LYING.
-	"collapsed": {"lift": -1.0, "turn": Vector3(-1.53, 0, 0.08), "chest": Vector3.ZERO, "head": Vector3(-0.05, 0.45, 0.1), "toes": 0.5,
-		"hand_r": Vector3(-0.55, 1.02, -0.06), "hand_l": Vector3(0.5, 1.5, -0.06),
-		"foot_r": Vector3(-0.2, 0.12, -0.03), "foot_l": Vector3(0.27, 0.17, 0.05)},
+	# The same with gravity on, where nothing but SuitLimp decides.
+	"collapsed": {"lift": 0.0, "turn": Vector3.ZERO, "chest": Vector3.ZERO, "head": Vector3.ZERO,
+		"hand_r": Vector3(-0.335, 0.845, 0.075), "hand_l": Vector3(0.345, 0.84, 0.05),
+		"foot_r": Vector3(-0.145, 0.1, 0.015), "foot_l": Vector3(0.155, 0.1, -0.02)},
 	# Flying with the jetpack: legs trail below the pods.
 	"fly": {"lift": 0.0, "turn": Vector3(0.1, 0, 0), "chest": Vector3.ZERO, "head": Vector3.ZERO, "toes": 0.7,
 		"hand_r": Vector3(-0.4, 0.9, 0.16), "hand_l": Vector3(0.4, 0.9, 0.16),
@@ -136,6 +142,8 @@ class Hand:
 	var grip := Vector3.ZERO
 	# How far that ended from what it works on.
 	var missed := INF
+	# The way the elbow sticks out.
+	var out := Vector3.BACK
 
 
 class Foot:
@@ -145,9 +153,12 @@ class Foot:
 	var on := 0.0
 	var turn := Quaternion.IDENTITY
 	var joints := PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
+	var out := Vector3.BACK
 
 
 var head: SpeciesHead
+## Where the body is while nobody holds it up, or null.
+var limp: SuitLimp
 var hands := {}
 var feet := {}
 
@@ -166,9 +177,19 @@ var _speed := Vector3.ZERO
 # gives, about 1 at most, and how that moves the upper body.
 var _give := Vector3.ZERO
 var _bumped := Transform3D.IDENTITY
+var _hips := Transform3D.IDENTITY
+# From a normal pose to a limp body or back: how far, 0 to 1, and what it was before, in
+# this node's space.
+var _change := 1.0
+var _before := {}
+# This node's place in the last frame, and the middle of the player when they went limp.
+var _was := Transform3D.IDENTITY
+var _limp_from := Vector3.ZERO
+var _seed := 0
 
 
 func _init(look: Dictionary) -> void:
+	_seed = look.number
 	var rest := SuitRig.rest()
 	for i in rest.size():
 		_bones.add_bone("b%d" % i)
@@ -255,8 +276,23 @@ func chest_turn() -> Transform3D:
 ## on), `travel` is how far it moved in the world since the last one, and `at_once` skips
 ## easing. The body has already leaned this node.
 func pose(body: CrewBody, now: Dictionary, pose_name: String, delta: float, travel: Vector3, at_once: bool, open: float) -> void:
+	if pose_name == "out" or pose_name == "collapsed":
+		_go_limp(body, pose_name == "collapsed", delta, travel, at_once, open)
+		_was = global_transform
+		return
+	if limp:
+		limp = null
+		_change = 1.0 if at_once else 0.0
+		_remember()
+	_change = 1.0 if at_once else minf(_change + delta / WAKE_S, 1.0)
+	# On the way up from the floor, that's where everything goes. _ease() takes it there.
+	_pose_awake(body, now, pose_name, delta, travel, at_once or _change < 1.0, open)
+	_ease()
+	_was = global_transform
+
+
+func _pose_awake(body: CrewBody, now: Dictionary, pose_name: String, delta: float, travel: Vector3, at_once: bool, open: float) -> void:
 	var standing: bool = now.get("feet", false)
-	var limp := pose_name == "out" or pose_name == "collapsed"
 	var ease_ := 1.0 if at_once else 1.0 - exp(-7.0 * delta)
 	var quick := 1.0 if at_once else 1.0 - exp(-13.0 * delta)
 	var gait := clampf(body.stride_size / FULL_STRIDE, 0.0, 1.0)
@@ -285,16 +321,14 @@ func pose(body: CrewBody, now: Dictionary, pose_name: String, delta: float, trav
 	if standing:
 		sag += 0.03 * minf(_give.length(), 1.0)
 	var hips := Transform3D(_turn(hips_turn) * _turn(_twist * 0.35) * Basis.from_euler(Vector3(lean.x * 0.3, 0.14 * gait * step, 0)), waist + Vector3.DOWN * sag)
-	_bones.set_bone_pose(SuitRig.CHEST, _chest)
-	_bones.set_bone_pose(SuitRig.HIPS, hips)
-	_pack.transform = _chest * Transform3D(Basis.IDENTITY, -SuitRig.NECK)
-	_pods.transform = hips * Transform3D(Basis.IDENTITY, -SuitRig.WAIST)
+	_hips = hips
+	_show_torso()
 
 	for id in HANDS:
 		_pose_hand(hands[id], id, body, now, pose_name, delta, travel, at_once, into)
 	for id in FEET:
 		_pose_foot(feet[id], id, hips, body, now, now[id], delta, travel, at_once, standing, gait)
-	_pose_head(body, now, delta, travel, at_once, limp, open)
+	_pose_head(body, now, delta, travel, at_once, open)
 
 	var blast := body.thrust * (0.8 + 0.25 * sin(body.time * 40.0))
 	for flame in _flames:
@@ -337,20 +371,23 @@ static func _bump_by(give: Vector3, twist: float, floating: bool) -> Transform3D
 	return Transform3D(turn, BUMP_AT + give * (CrewBump.DRIFT_SHIFT if floating else CrewBump.SHIFT) - turn * BUMP_AT)
 
 
-func _pose_head(body: CrewBody, now: Dictionary, delta: float, travel: Vector3, at_once: bool, limp: bool, open: float) -> void:
+func _pose_head(body: CrewBody, now: Dictionary, delta: float, travel: Vector3, at_once: bool, open: float) -> void:
 	var look := Quaternion.from_euler(now.head)
-	if body.look_basis is Basis and not limp:
+	if body.look_basis is Basis:
 		look = (global_basis.orthonormalized().inverse() * (body.look_basis as Basis).orthonormalized()).get_rotation_quaternion()
 	var angle := absf(wrapf(look.get_angle(), -PI, PI))
-	var goal := Quaternion.IDENTITY.slerp(look, minf(1.0, HEAD_TURN / maxf(angle, 0.001)) * (1.0 if limp else 0.88))
+	var goal := Quaternion.IDENTITY.slerp(look, minf(1.0, HEAD_TURN / maxf(angle, 0.001)) * 0.88)
 	_head_turn = _head_turn.slerp(goal, 1.0 if at_once else 1.0 - exp(-HEAD_SPEED * delta)).normalized()
 	# A bump takes the head along, and nods it a bit less than the chest.
 	var nod := _turn(Vector3.UP.cross(_give) * CrewBump.ROCK * 0.6).get_rotation_quaternion()
-	_neck.position = _chest.origin
 	_neck.quaternion = nod * _head_turn
+	_measure(delta, travel, at_once)
+	head.pose(delta, _neck.quaternion.inverse() * look, _neck.global_basis.inverse() * _speed, open, false)
+
+
+func _measure(delta: float, travel: Vector3, at_once: bool) -> void:
 	if delta > 0.0:
 		_speed = _speed.lerp(travel / delta, 1.0 - exp(-10.0 * delta)) if not at_once else Vector3.ZERO
-	head.pose(delta, _neck.quaternion.inverse() * look, _neck.global_basis.inverse() * _speed, open, limp)
 
 
 func _pose_hand(hand: Hand, id: StringName, body: CrewBody, now: Dictionary, pose_name: String, delta: float,
@@ -438,7 +475,7 @@ func _pose_hand(hand: Hand, id: StringName, body: CrewBody, now: Dictionary, pos
 	var fore := SuitRig.FORE_LENGTH * stretch
 	# Across the body the elbow drops, and with the arm swept back it lifts.
 	var spare := _chest.basis * Vector3(s * 0.3, 1.0 if way.dot(pole) > 0.0 else -1.0, -0.2)
-	var elbow := _joint(shoulder, wrist, upper, fore, pole, spare)
+	var elbow := joint_between(shoulder, wrist, upper, fore, pole, spare)
 	var out := _square(way, pole, spare)
 	if not working:
 		var fingers := elbow.direction_to(wrist)
@@ -461,14 +498,24 @@ func _pose_hand(hand: Hand, id: StringName, body: CrewBody, now: Dictionary, pos
 	hand.joints = PackedVector3Array([shoulder, elbow, wrist])
 	hand.grip = wrist + turn * offset
 	hand.missed = hand.grip.distance_to(into * (body.reach[id] as Vector3)) if working else INF
+	_set_arm(hand, out, stretch)
 
+
+## Puts the bones of an arm where its joints, turn and curl have it. `out` is the way the
+## elbow sticks out.
+func _set_arm(hand: Hand, out: Vector3, stretch := 1.0) -> void:
+	var s := hand.side
+	var shoulder := hand.joints[0]
+	var elbow := hand.joints[1]
+	var wrist := hand.joints[2]
+	hand.out = out
 	var up := SuitRig.limb_basis(elbow - shoulder, out)
 	var down := SuitRig.limb_basis(wrist - elbow, out)
 	_place(SuitRig.SHOULDER, s, _chest.basis.slerp(up * SuitRig.limb_basis(SuitRig.arm_direction(s), Vector3.FORWARD).inverse(), 0.5), shoulder)
 	_place(SuitRig.UPPER, s, up * Basis.from_scale(Vector3(1, stretch, 1)), shoulder)
 	_place(SuitRig.ELBOW, s, up.slerp(down, 0.5), elbow)
 	_place(SuitRig.FORE, s, down * Basis.from_scale(Vector3(1, stretch, 1)), elbow)
-	var at := Transform3D(turn, wrist)
+	var at := Transform3D(hand.turn, wrist)
 	_bones.set_bone_pose(SuitRig.bone(SuitRig.HAND, s), at)
 	var fingers_at := at * Transform3D(Basis(Vector3.RIGHT, -hand.curl.x), SuitRig.KNUCKLES)
 	_bones.set_bone_pose(SuitRig.bone(SuitRig.FINGERS, s), fingers_at)
@@ -546,7 +593,7 @@ func _pose_foot(foot: Foot, id: StringName, hips: Transform3D, body: CrewBody, n
 	ankle = hip + (ankle - hip).limit_length((thigh + shin) * 0.999)
 	var way := hip.direction_to(ankle)
 	var pole := hips.basis * Vector3(s * 0.14, 0, 1) + Vector3.UP * 0.7 * maxf(way.z, 0.0)
-	var knee := _joint(hip, ankle, thigh, shin, pole, Vector3.BACK)
+	var knee := joint_between(hip, ankle, thigh, shin, pole, Vector3.BACK)
 	var out := _square(way, pole, Vector3.BACK)
 	foot.joints = PackedVector3Array([hip, knee, ankle])
 	var up := SuitRig.limb_basis(knee - hip, out)
@@ -558,6 +605,18 @@ func _pose_foot(foot: Foot, id: StringName, hips: Transform3D, body: CrewBody, n
 		var up_ := (global_basis.inverse() * Vector3.UP).slide(toes).normalized()
 		turn = Basis(up_.cross(toes), up_, toes)
 	foot.turn = turn.get_rotation_quaternion() if at_once else foot.turn.slerp(turn.get_rotation_quaternion(), 1.0 - exp(-(30.0 if standing else 12.0) * delta))
+	_set_leg(foot, hips, out)
+
+
+## The same for a leg.
+func _set_leg(foot: Foot, hips: Transform3D, out: Vector3) -> void:
+	var s := foot.side
+	var hip := foot.joints[0]
+	var knee := foot.joints[1]
+	var ankle := foot.joints[2]
+	foot.out = out
+	var up := SuitRig.limb_basis(knee - hip, out)
+	var down := SuitRig.limb_basis(ankle - knee, out)
 	var thigh_rest := SuitRig.limb_basis(SuitRig.on_side(SuitRig.KNEE_AT - SuitRig.HIP_AT, s), Vector3.BACK)
 	_place(SuitRig.HIP, s, hips.basis.slerp((up * thigh_rest.inverse()).orthonormalized(), 0.5), hip)
 	_place(SuitRig.THIGH, s, up, hip)
@@ -566,12 +625,185 @@ func _pose_foot(foot: Foot, id: StringName, hips: Transform3D, body: CrewBody, n
 	_place(SuitRig.FOOT, s, Basis(foot.turn), ankle)
 
 
+# --- Going limp ----------------------------------------------------------------------------
+
+## One frame of a body that nobody holds up. It starts from whatever pose the last frame had.
+## Someone who's first seen like this, or who's moved elsewhere, falls from standing there.
+func _go_limp(body: CrewBody, gravity: bool, delta: float, travel: Vector3, at_once: bool, open: float) -> void:
+	var middle := body.to_global(CrewBody.MIDDLE)
+	var space := get_world_3d().direct_space_state
+	if at_once or limp and middle.distance_to(_limp_from) > LIMP_LEASH:
+		limp = null
+		_change = 1.0
+		_pose_awake(body, POSES["stand" if gravity else "drift"], "stand" if gravity else "drift", 0.0, Vector3.ZERO, true, open)
+		_was = global_transform
+		_speed = Vector3.ZERO
+	if limp == null:
+		_limp_from = middle
+		limp = SuitLimp.new(_joints_of(_was), _speed, middle, gravity, _pack.visible, head.feelers(),
+			_seed + roundi(body.global_position.x) + 7 * roundi(body.global_position.z), space)
+		_change = 1.0 if at_once else 0.0
+		_remember(global_transform.affine_inverse() * _was)
+	limp.tick(delta, middle, gravity, _pack.visible, space)
+	_change = minf(_change + delta / SLUMP_S, 1.0)
+
+	var into := global_transform.affine_inverse()
+	var flat := into.basis.orthonormalized()
+	var now := limp.shape()
+	var chest: Basis = flat * (now.chest as Basis)
+	var waist: Vector3 = into * (now.waist as Vector3)
+	_chest = Transform3D(chest, waist + chest * (SuitRig.NECK - SuitRig.WAIST))
+	_hips = Transform3D(flat * (now.hips as Basis), waist)
+	_twist = Vector3.ZERO
+	_chest_lean = Vector3.ZERO
+	for flame in _flames:
+		flame.visible = false
+	var quick := 1.0 if at_once else 1.0 - exp(-20.0 * delta)
+	for i in 2:
+		var hand: Hand = hands[HANDS[i]]
+		var arm: Dictionary = now.arms[i]
+		hand.joints = PackedVector3Array([into * (arm.root as Vector3), into * (arm.joint as Vector3), into * (arm.end as Vector3)])
+		hand.out = flat * (arm.out as Vector3)
+		var along := flat * (arm.way as Vector3)
+		# The palm stays on the inside of the elbow.
+		var palm := (chest * Vector3(-hand.side, 0, -0.35)).slide(along)
+		palm = palm if palm.length() > 0.2 else -hand.out.slide(along)
+		var turn := SuitRig.hand_basis(along, palm.normalized())
+		# Only its roll eases: fingers that lag behind end up in the floor.
+		turn = Basis(hand.turn.get_rotation_quaternion().slerp(turn.get_rotation_quaternion(), quick))
+		hand.turn = Basis(Quaternion(-turn.y, along)) * turn
+		hand.curl = hand.curl.lerp(CURLS.rest, quick)
+		hand.reached = 0.0
+		hand.shrug = Vector3.ZERO
+
+		var foot: Foot = feet[FEET[i]]
+		var leg: Dictionary = now.legs[i]
+		foot.joints = PackedVector3Array([into * (leg.root as Vector3), into * (leg.joint as Vector3), into * (leg.end as Vector3)])
+		foot.out = flat * (leg.out as Vector3)
+		var toes := flat * (leg.way as Vector3)
+		var up := foot.joints[2].direction_to(foot.joints[1]).slide(toes).normalized()
+		foot.turn = foot.turn.slerp(Basis(up.cross(toes), up, toes).get_rotation_quaternion(), quick).normalized()
+		foot.on = 0.0
+	_head_turn = (flat * (now.head as Basis)).get_rotation_quaternion()
+	_neck.quaternion = _head_turn
+	_show_torso()
+	for id in HANDS:
+		hands[id].missed = INF
+		_set_arm(hands[id], hands[id].out)
+	for id in FEET:
+		_set_leg(feet[id], _hips, feet[id].out)
+	_ease()
+	for id in HANDS:
+		hands[id].grip = hands[id].joints[2] + hands[id].turn * SuitRig.PALM
+		hands[id].spring.stop(to_global(hands[id].joints[2]))
+	for id in FEET:
+		feet[id].spring.stop(to_global(feet[id].joints[2]))
+	_measure(delta, travel, at_once)
+	head.droop.assign(now.feelers)
+	head.pose(delta, Quaternion.IDENTITY, Vector3.ZERO, open, true)
+
+
+func _show_torso() -> void:
+	_bones.set_bone_pose(SuitRig.CHEST, _chest)
+	_bones.set_bone_pose(SuitRig.HIPS, _hips)
+	_pack.transform = _chest * Transform3D(Basis.IDENTITY, -SuitRig.NECK)
+	_pods.transform = _hips * Transform3D(Basis.IDENTITY, -SuitRig.WAIST)
+	_neck.position = _chest.origin
+
+
+## Takes the pose just made only as far as the _change is, from the one there was _before.
+## The limbs turn about their shoulders and hips, so they never fold up on the way.
+func _ease() -> void:
+	if _change >= 1.0:
+		return
+	var part := smoothstep(0.0, 1.0, _change)
+	var chest := _chest
+	var hips := _hips
+	var sag := hips.origin - chest * (SuitRig.WAIST - SuitRig.NECK)
+	_chest = (_before.chest as Transform3D).interpolate_with(chest, part)
+	_hips = Transform3D((_before.hips as Transform3D).basis.slerp(hips.basis, part), _chest * (SuitRig.WAIST - SuitRig.NECK) + sag * part)
+	for id in HANDS + FEET:
+		var arm := hands.has(id)
+		var limb: RefCounted = hands[id] if arm else feet[id]
+		var from := chest if arm else hips
+		var to := _chest if arm else _hips
+		var was: Dictionary = _before[id]
+		var goal := _limb_turn(limb, from.basis)
+		# The goal may move, and with it the shorter way round. This stays on the one it took.
+		if goal.dot(was.goal) < 0.0:
+			goal = -goal
+		was.goal = goal
+		var turn := to.basis * Basis((was.turn as Quaternion).slerpni(goal, part).normalized())
+		var root := to * (from.affine_inverse() * (limb.joints[0] as Vector3))
+		var first := SuitRig.UPPER_LENGTH if arm else SuitRig.HIP_AT.distance_to(SuitRig.KNEE_AT)
+		var second := SuitRig.FORE_LENGTH if arm else SuitRig.KNEE_AT.distance_to(SuitRig.ANKLE_AT)
+		var far := lerpf(was.far, limb.joints[0].distance_to(limb.joints[2]), part)
+		# Only an arm that works again stretches.
+		var stretch := maxf(far / (ARM * 0.999), 1.0) if arm and limb.missed < INF else 1.0
+		first *= stretch
+		second *= stretch
+		var end := root - turn.y * minf(far, (first + second) * 0.999)
+		limb.out = turn.z
+		limb.joints = PackedVector3Array([root, joint_between(root, end, first, second, turn.z, Vector3.BACK), end])
+		var tip := to.basis * Basis((was.tip as Quaternion).slerp(_tip_turn(limb, from.basis), part).normalized())
+		if arm:
+			limb.turn = tip
+			limb.grip = end + tip * SuitRig.PALM
+			_set_arm(limb, limb.out, stretch)
+		else:
+			limb.turn = tip.get_rotation_quaternion()
+			_set_leg(limb, _hips, limb.out)
+	_neck.quaternion = (_before.head as Quaternion).slerp(_neck.quaternion, part).normalized()
+	_show_torso()
+
+
+## Keeps the pose as it's drawn now, to go on from. `by` is how far that's from here.
+func _remember(by := Transform3D.IDENTITY) -> void:
+	_before = {"chest": by * _chest, "hips": by * _hips, "head": by.basis.get_rotation_quaternion() * _neck.quaternion}
+	for id in HANDS + FEET:
+		var limb: RefCounted = hands[id] if hands.has(id) else feet[id]
+		var on := _chest.basis if hands.has(id) else _hips.basis
+		var turn := _limb_turn(limb, on)
+		_before[id] = {"turn": turn, "goal": turn, "far": limb.joints[0].distance_to(limb.joints[2]), "tip": _tip_turn(limb, on)}
+
+
+## How an arm or a leg as a whole is turned from the chest or the hips it's `on`.
+static func _limb_turn(limb: RefCounted, on: Basis) -> Quaternion:
+	return (on.transposed() * SuitRig.limb_basis(limb.joints[2] - limb.joints[0], limb.out)).get_rotation_quaternion()
+
+
+## The same for its hand or foot.
+static func _tip_turn(limb: RefCounted, on: Basis) -> Quaternion:
+	return (on.transposed() * Basis(limb.turn)).get_rotation_quaternion()
+
+
+## Where the joints are for a body at `at`, in the order SuitLimp has them.
+func _joints_of(at: Transform3D) -> PackedVector3Array:
+	var out := PackedVector3Array([_chest * (SuitRig.WAIST - SuitRig.NECK)])
+	for id in HANDS:
+		out.append(_chest * (SuitRig.on_side(SuitRig.SHOULDER_AT, hands[id].side) - SuitRig.NECK))
+	for id in FEET:
+		out.append(feet[id].joints[0])
+	out.append(_neck.transform * (Vector3.UP * SuitLimp.HEAD_FAR))
+	for joint: int in [1, 2]:
+		for id in HANDS:
+			out.append(hands[id].joints[joint])
+	for id in HANDS:
+		out.append(hands[id].joints[2] + hands[id].turn * (Vector3.DOWN * SuitLimp.PALM_FAR))
+	for joint: int in [1, 2]:
+		for id in FEET:
+			out.append(feet[id].joints[joint])
+	for id in FEET:
+		out.append(feet[id].joints[2] + feet[id].turn * (Vector3.BACK * SuitLimp.TOE_FAR))
+	return at * out
+
+
 func _place(part: int, side: float, turn: Basis, at: Vector3) -> void:
 	_bones.set_bone_pose(SuitRig.bone(part, side), Transform3D(turn, at))
 
 
 ## Where the elbow or knee between two points goes, bent toward `pole`.
-static func _joint(from: Vector3, to: Vector3, first: float, second: float, pole: Vector3, spare: Vector3) -> Vector3:
+static func joint_between(from: Vector3, to: Vector3, first: float, second: float, pole: Vector3, spare: Vector3) -> Vector3:
 	var far := clampf(from.distance_to(to), absf(first - second) + 0.001, first + second)
 	var way := from.direction_to(to)
 	var along := (first * first - second * second + far * far) / (2.0 * far)

@@ -31,6 +31,9 @@ const MAX_ROLL := 0.6
 ## Stalks that are a little out of step look alive.
 const STIFFNESS: Array[float] = [95.0, 78.0]
 const DAMPING := 0.42
+## A stalk bends in two places, so its eye goes only this share of how far it bends.
+const BEND_SHARE := 0.72
+const LIMP_BEND := 1.1
 ## How far moving bends them back, in radians per m/s.
 const DRAG := 0.09
 
@@ -85,8 +88,10 @@ func pose(delta: float, look: Quaternion, speed: Vector3, open: float, limp: boo
 		var s := -1.0 if i == 0 else 1.0
 		var idle := Vector3(0.045 * sin(_time * 0.9 + i * 1.7), 0, 0.05 * sin(_time * 0.7 + i * 2.3))
 		var goal := (way * 0.55 + drag + idle).limit_length(MAX_BEND)
-		if limp:
-			goal = Vector3(0.75, 0, -s * 0.5) + idle * 1.5
+		if limp and droop.size() == 2:
+			_bend[i] = _bend[i].lerp(droop[i] / BEND_SHARE, 1.0 - exp(-25.0 * delta))
+			_bend_speed[i] = Vector3.ZERO
+			goal = _bend[i]
 		var left := minf(delta, 0.05)
 		while left > 0.0:
 			var step := minf(left, 0.008)
@@ -94,7 +99,7 @@ func pose(delta: float, look: Quaternion, speed: Vector3, open: float, limp: boo
 			_bend_speed[i] *= exp(-2.0 * sqrt(STIFFNESS[i]) * DAMPING * step)
 			_bend[i] += _bend_speed[i] * step
 			left -= step
-		_bend[i] = _bend[i].limit_length(1.1)
+		_bend[i] = _bend[i].limit_length(LIMP_BEND)
 		var low := _turn(_bend[i] * 0.42)
 		var high := _turn(_bend[i])
 		var stalk := SuitRig.on_side(STALK, s)
@@ -112,6 +117,13 @@ func pose(delta: float, look: Quaternion, speed: Vector3, open: float, limp: boo
 		var lid := -0.03 + (0.0 if limp else 0.35 * _eyes[i].get_euler().x)
 		lid = lerpf(lid, 0.95, maxf(1.0 - open, _shut))
 		_bones.set_bone_pose(bone(UPPER, s), Transform3D(high * Basis(Vector3.RIGHT, lid), eye_at))
+
+
+func feelers() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for s: float in [-1.0, 1.0]:
+		out.append({"base": SuitRig.on_side(STALK, s), "tip": SuitRig.on_side(EYE, s), "size": EYE_SIZE, "bend": LIMP_BEND * BEND_SHARE})
+	return out
 
 
 func gaze() -> Array[Vector3]:

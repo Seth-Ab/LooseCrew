@@ -474,25 +474,27 @@ func tick(delta: float, pose_name: String) -> void:
 	var t := _time
 	var ease := 1.0 - exp(-7.0 * delta) if _settled else 1.0
 	var lift: float = pose.lift if floats or pose.lift < 0.0 else 0.0
-	if figure and pose_name == "collapsed":
-		lift = SuitFigure.LYING - pivot.y
 	_lift = lerpf(_lift, lift, ease)
 	_turn = _turn.lerp(pose.turn, ease)
+	if figure and limp:
+		# It leans by itself (SuitLimp).
+		_lift = 0.0
+		_turn = Vector3.ZERO
 	_head_turn = _head_turn.lerp(pose.head, ease)
 	if limp != _closed:
 		_closed = limp
 		if figure == null:
 			_head.set_closed(limp)
-	var sway := 0.0 if standing or pose_name == "collapsed" else 1.0
+	var sway := 0.0 if standing or pose_name == "collapsed" or figure and limp else 1.0
 	var breath := sin(t * 2.1 + _phase)
 
 	_tilt.basis = Basis.from_euler(_turn + Vector3(sway * 0.05 * sin(t * 0.7 + _phase), 0.0,
 		sway * 0.06 * sin(t * 0.6 + _phase)), EULER_ORDER_XYZ)
 	if figure:
-		if _settled:
+		if _settled and not limp:
 			_swing.follow(swing_goal, 38.0, 4.2, delta)
 		else:
-			_swing.stop(swing_goal)
+			_swing.stop(Vector3.ZERO if limp else swing_goal)
 		if _swing.position.length() > 0.0001:
 			_tilt.basis = Basis(_swing.position.normalized(), _swing.position.length()) * _tilt.basis
 	var bob := sway * 0.05 * sin(t * 0.9 + _phase) if floats and pose_name != "grip" else 0.0
