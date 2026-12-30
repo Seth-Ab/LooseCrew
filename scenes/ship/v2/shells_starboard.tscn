@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/ship/v2/shell_locker.gd" id="1_room"]
 [ext_resource type="Script" path="res://scripts/ship/v2/gray_block.gd" id="2_block"]
+[ext_resource type="Script" path="res://scripts/ship/alarm_light.gd" id="alarm"]
 
 [node name="ShellsStarboard" type="Node3D"]
 script = ExtResource("1_room")
@@ -24,3 +25,12 @@ distance_fade_shadow = 14.0
 distance_fade_length = 4.0
 omni_range = 3.8
 omni_attenuation = 0.5
+
+[node name="AlarmLight" type="OmniLight3D" parent="."]
+position = Vector3(7.0, 2.6, -9.3)
+light_color = Color(1, 0.1, 0.05, 1)
+shadow_enabled = false
+omni_range = 3.5
+omni_attenuation = 1.0
+script = ExtResource("alarm")
+strength = 0.6

@@ -111,8 +111,8 @@ const V2 := {
 	"shower": [Vector3(7.2, 5.1, -7.6), Vector3(8, 4.4, -9.1), 90.0, Vector3(0, 0, 2), 0.0],
 	"starboard": [Vector3(4.55, 1.65, -8.2), Vector3(4.75, 1.45, 2), 72.0, Vector3(0, 0, 2), 0.0],
 	"starboard-mending": [Vector3(4.1, 1.4, -3.05), Vector3(5.4, 1.15, -1.25), 70.0, Vector3(0, 0, 2), 0.0],
-	"fore": [Vector3(-4.7, 1.65, -14.8), Vector3(1.2, 1.5, -15.2), 75.0, Vector3(0, 0, 2), 0.0],
-	"aft": [Vector3(-4.7, 1.65, 11.4), Vector3(1.8, 1.45, 12.1), 75.0, Vector3(0, 0, 2), 0.0],
+	"cross-fore": [Vector3(-4.7, 1.65, -14.8), Vector3(1.2, 1.5, -15.2), 75.0, Vector3(0, 0, 2), 0.0],
+	"cross-aft": [Vector3(-4.7, 1.65, 11.4), Vector3(1.8, 1.45, 12.1), 75.0, Vector3(0, 0, 2), 0.0],
 	"landing": [Vector3(-4.6, 5.15, -7.4), Vector3(1.2, 4.85, -8.5), 75.0, Vector3(0, 0, 2), 0.0],
 	"landing-wall": [Vector3(-0.1, 5.05, -7.15), Vector3(0.05, 4.95, -9.05), 76.0, Vector3(0, 0, 2), 0.0],
 	"breakers-starboard": [Vector3(6.15, 1.48, 1.55), Vector3(8.65, 1.12, 1.25), 74.0, Vector3(0, 0, 2), 0.0],
@@ -141,7 +141,7 @@ const SETTLE_FRAMES := 40
 const PERF_VIEWS: Array[String] = ["engine", "corridor", "menu"]
 const V2_PERF_VIEWS: Array[String] = ["pass", "term", "closet", "passage-fore", "passage-aft", "suit", "suit-door", "suit-aft", "breakers-bow",
 	"hold", "hold-fore", "hold-aft", "gallery", "gallery-starboard", "crew-aft", "workshop", "spares", "rinse", "tools", "mess", "mess-port", "mess-starboard", "engine", "engine-stern", "observation",
-	"gun", "shells", "gun-starboard", "shells-starboard", "cabin-1", "cabin-2", "cabin-3", "cabin-4", "cabin-5", "cabin-6", "wash", "shower", "starboard", "starboard-mending", "fore", "aft", "landing", "landing-wall", "breakers-starboard", "breakers-crew", "store-parts", "store-tools", "store-air", "store-filters", "store-gas", "store-pantry", "store-cables"]
+	"gun", "shells", "gun-starboard", "shells-starboard", "cabin-1", "cabin-2", "cabin-3", "cabin-4", "cabin-5", "cabin-6", "wash", "shower", "starboard", "starboard-mending", "cross-fore", "cross-aft", "landing", "landing-wall", "breakers-starboard", "breakers-crew", "store-parts", "store-tools", "store-air", "store-filters", "store-gas", "store-pantry", "store-cables"]
 ## Doors that are open in these pictures. All others are closed.
 const V2_OPEN: Array[Array] = [["port", "breakers_port"], ["suit", "breakers_bow"],
 	["crew_aft", "breakers_crew"], ["crew_aft", "cables"], ["gun_starboard", "shells_starboard"], ["mess", "pantry"], ["port", "air"], ["port", "filters"], ["port", "gun_port"], ["port", "parts"], ["starboard", "breakers_starboard"], ["starboard", "gas"], ["starboard", "gun_starboard"], ["starboard", "tools"]]
