@@ -134,6 +134,7 @@ const JUMP_VELOCITY := 4.5
 const MOUSE_SENSITIVITY := 0.0025
 const MAX_PITCH := deg_to_rad(89.0)
 const BOT_TURN_RATE := 1.0
+const NO_LIFT := -999.0
 
 const REACH := 1.8
 const GRIP_ASSIST_RADIUS := 0.3
@@ -322,6 +323,8 @@ var sync_grip_point := Vector3.ZERO
 var sync_tow := 0
 var sync_tow_offset := Vector3.ZERO
 var sync_tow_rank := 0
+## On the cargo lift (CargoLift): how high the feet are over its platform, or NO_LIFT.
+var sync_lift := NO_LIFT
 ## Owning peer: the crewmate this player followed in the last tick, or null.
 var following: Player
 
@@ -1459,6 +1462,8 @@ func _write_sync() -> void:
 	sync_tow = following.peer_id() if following else 0
 	sync_tow_offset = global_position - following.global_position if following else Vector3.ZERO
 	sync_tow_rank = grab.rank()
+	var lift := CargoLift.find(get_tree())
+	sync_lift = global_position.y - lift.platform_y() if lift and lift.carries(global_position) else NO_LIFT
 
 
 # --- Presentation (every peer) ----------------------------------------------
@@ -1537,6 +1542,11 @@ func _place_remote(delta: float, blend: float) -> void:
 	var in_wall := not lead and _free_share(_placed, _slip) < 1.0
 	_slip *= exp(-(SLIP_EASE_IN_WALL if in_wall else SLIP_EASE) * delta)
 	global_position = from + _placed + _slip
+	if sync_lift != NO_LIFT:
+		# Their place is a moment old, but the platform is where it is now on every peer.
+		var lift := CargoLift.find(get_tree())
+		if lift:
+			global_position.y = lift.platform_y() + sync_lift
 
 
 ## Where a crewmate should be by now: their last replicated position, carried on along
@@ -1895,27 +1905,28 @@ func _bot_steps() -> Array:
 		# recycler 4 s in, with --air-scale=0.1 (cabin air lasts 12 s).
 		"repair":
 			var socket := func() -> ItemSocket: return ItemSocket.find(get_tree(), "RecyclerSocket")
+			var recycler := func() -> Node3D: return get_tree().get_first_node_in_group("ship_systems") as Node3D
 			return [
-				[1.0, func() -> void: _bot_teleport(Vector3(-3.2, 0.1, -8.2))],     # bridge tank shelf
+				[1.0, func() -> void: _bot_teleport(_bot_by_item(_bot_named("AirTank1")))],
 				[1.5, func() -> void: _bot_named("AirTank1").request_pickup()],
 				[2.5, func() -> void: _bot_named("AirTank1").request_wear()],
-				[6.0, func() -> void: _bot_teleport(Vector3(-4.6, 0.1, 8.0))],      # at the recycler
+				[6.0, func() -> void: _bot_teleport(_bot_in_front(recycler.call(), 1.8))],
 				[6.5, func() -> void: _bot_named("Cartridge1").request_pickup()],  # the spent one
 				[7.5, func() -> void: _bot_named("Cartridge1").request_release(hand_transform(), Vector3.ZERO)],
-				[8.5, func() -> void: _bot_teleport(Vector3(-5.0, 0.1, 1.6))],      # utility spares shelf
+				[8.5, func() -> void: _bot_teleport(_bot_by_item(_bot_named("Cartridge2")))],
 				[9.0, func() -> void: _bot_named("Cartridge2").request_pickup()],
 				# Hold the spare until the cabin air is gone and the worn tank is in use.
-				[20.0, func() -> void: _bot_teleport(Vector3(-4.6, 0.1, 8.0))],
+				[20.0, func() -> void: _bot_teleport(_bot_in_front(recycler.call(), 1.8))],
 				[20.5, func() -> void: _bot_named("Cartridge2").request_insert(socket.call())],
 				# Swap tanks: wearing AirTank2 drops AirTank1, then take AirTank2 off.
-				[22.0, func() -> void: _bot_teleport(Vector3(-5.0, 0.1, -0.1))],     # spares shelf
+				[22.0, func() -> void: _bot_teleport(_bot_by_item(_bot_named("AirTank2")))],
 				[22.5, func() -> void: _bot_named("AirTank2").request_pickup()],
 				[23.5, func() -> void: _bot_named("AirTank2").request_wear()],
 				[25.0, func() -> void: _bot_named("AirTank2").request_pickup()],
 			]
 		"late":
 			return [
-				[1.0, func() -> void: _bot_teleport(Vector3(1.8, 0.1, 5.6))],       # engine room
+				[1.0, func() -> void: _bot_teleport(_bot_by_item(_bot_named("AirTank4")))],
 				# Wear a tank, then hold it until the blackout drops it.
 				[1.5, func() -> void: _bot_named("AirTank4").request_pickup()],
 				[2.5, func() -> void: _bot_named("AirTank4").request_wear()],
@@ -1941,8 +1952,11 @@ func _bot_steps() -> Array:
 		# The client's times run 1.5 to 2 s behind the host's.
 		"engines":
 			var engines := EngineSystem.find(get_tree())
-			var at_port := Vector3(-3.6, 0.05, 8.6)
-			var at_rack := Vector3(0.0, 0.05, 10.1)
+			var rack: Node3D = get_tree().get_first_node_in_group("engine_view").rack
+			var port1 := ItemSocket.find(get_tree(), "ThrusterPort1")
+			var at_port := _bot_in_front(port1, 1.02)
+			var at_rack := _bot_in_front(rack, 1.05)
+			var past_tether := Vector3(rack.global_position.x, rack.global_position.y + 0.1, rack.global_position.z - 12.0)
 			var lever: Node3D = engines.get_node("Lever1")
 			var hose := func(i: int) -> Item: return _bot_named("FuelHose%d" % i)
 			var socket := func(s: String) -> ItemSocket: return ItemSocket.find(get_tree(), s)
@@ -1953,7 +1967,7 @@ func _bot_steps() -> Array:
 				[3.0, func() -> void: _bot_look_from(at_port, hose.call(1))],
 				[3.5, func() -> void: _interact()],                                 # unhook hose 1
 				[4.5, func() -> void: hose.call(1).request_insert(socket.call("ThrusterPort2"))],  # no thruster
-				[5.5, func() -> void: _bot_teleport(Vector3(0.0, 0.1, -1.0))],       # past the tether
+				[5.5, func() -> void: _bot_teleport(past_tether)],                  # past the tether
 				[7.0, func() -> void: _bot_look_from(at_rack, hose.call(1))],
 				[7.5, func() -> void: _interact()],
 				[8.0, func() -> void: _bot_look_from(at_port, socket.call("ThrusterPort1"))],
@@ -1977,8 +1991,9 @@ func _bot_steps() -> Array:
 				[24.0, func() -> void: get_tree().quit()],                          # leave mid-carry
 			]
 		"engines-host":
+			var rack: Node3D = get_tree().get_first_node_in_group("engine_view").rack
 			return [
-				[18.0, func() -> void: _bot_teleport(Vector3(0.6, 0.05, 10.1))],
+				[18.0, func() -> void: _bot_teleport(_bot_in_front(rack, 1.05, 0.6))],
 				[18.5, func() -> void: _bot_named("FuelHose3").request_pickup()],
 				[30.0, func() -> void: get_tree().quit()],
 			]
@@ -3031,6 +3046,31 @@ func _bot_look_from(at: Vector3, target: Node3D) -> void:
 	reset_look(0.0, 0.0)
 	var to := target.global_position - _bot_eyes()
 	reset_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
+
+
+## A standing spot `dist` m in front of `node` (along its +Z), on the deck floor under it.
+func _bot_in_front(node: Node3D, dist: float, right := 0.0) -> Vector3:
+	var at := node.global_transform * Vector3(right, 0.0, dist)
+	var floor_y := 3.5 if node.global_position.y > 3.5 else 0.0
+	return Vector3(at.x, floor_y + 0.05, at.z)
+
+
+## A clear standing spot near `item` on the deck under it, within reach and not behind a wall.
+func _bot_by_item(item: Node3D) -> Vector3:
+	var origin := item.global_position
+	var floor_y := 3.5 if origin.y > 3.5 else 0.0
+	for dist: float in [1.1, 0.85, 1.4]:
+		for step in 16:
+			var angle := step * TAU / 16.0
+			var at := Vector3(origin.x + cos(angle) * dist, floor_y + 0.05, origin.z + sin(angle) * dist)
+			if not _fits(at, false):
+				continue
+			var floor_hit := _ray(at + Vector3.UP * 0.2, at + Vector3.DOWN * 0.3, LAYER_WORLD)
+			if floor_hit.is_empty() or absf(floor_hit.position.y - floor_y) > 0.15:
+				continue
+			if _ray(at + Vector3.UP * 1.4, origin + Vector3.UP * 0.1, LAYER_WORLD).is_empty():
+				return at
+	return Vector3(origin.x, floor_y + 0.05, origin.z)
 
 
 ## Puts the feet at `at`, looking level at what's over `spot`.

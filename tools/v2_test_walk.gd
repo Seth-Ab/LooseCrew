@@ -263,6 +263,8 @@ func _lift() -> void:
 	var lift: Dictionary = _layout.data.lift
 	var middle := Vector2(lift.x0 + lift.x1, lift.z0 + lift.z1) / 2.0
 	for i in 16:
+		if i % 8 == 0:
+			continue  # Straight across, the lift's two button posts are in the way (CargoLift).
 		var way := Vector2.from_angle(i * TAU / 16.0)
 		_teleport(Vector3(middle.x + way.x * SIDE, 0.02, middle.y + way.y * SIDE))
 		await _ticks(15)
@@ -282,7 +284,7 @@ func _lift() -> void:
 			_fail("didn't get across the lift's place from %s" % (middle + way * SIDE))
 		if _failed:
 			return
-	print("  16 times across the lift's place, level all the way")
+	print("  14 times across the lift's place, level all the way")
 
 
 # --- Walking --------------------------------------------------------------------------------

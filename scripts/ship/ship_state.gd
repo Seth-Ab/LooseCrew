@@ -178,6 +178,9 @@ func leave_problem() -> String:
 			return "the ship has already arrived"
 		Phase.DOCKED:
 			return "hand in the docket at the contract terminal first"
+	var lift := CargoLift.find(get_tree())
+	if lift and lift.leave_problem() != "":
+		return lift.leave_problem()
 	var board := ContractBoard.find(get_tree())
 	var def := board.taken()
 	if def == null:
@@ -238,6 +241,9 @@ func tow_price() -> int:
 func tow_problem() -> String:
 	if has_arrived():
 		return "hand in the docket at the contract terminal first"
+	var lift := CargoLift.find(get_tree())
+	if lift and lift.leave_problem() != "" and needs_tow():
+		return lift.leave_problem()
 	return "" if needs_tow() else "the ship doesn't need a tow"
 
 

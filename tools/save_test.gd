@@ -1,5 +1,5 @@
 extends SceneTree
-## The players of tools/save_test.sh: PLAY is "voyage", "used", "raced" or "files", SESSION
+## The players of tools/save_test.sh: PLAY is "voyage", "used", "raced", "paint" or "files", SESSION
 ## counts the times its host has started, and ROLE is "host", "client" or "late". The game
 ## hosts by itself, from its flags, because only that opens a save. What other tests cover is
 ## done by the host's code, without keys.
@@ -77,9 +77,50 @@ func _finish() -> void:
 func _guest() -> void:
 	await _told("look")
 	await _seconds(0.7)
+	if _play == "paint":
+		_check_hull("paint_olive")
 	_say("SEES")
 	_tell("looked")
 	await _until(func() -> bool: return not root.get_node("Network").is_in_session(), "the host to quit")
+
+
+# --- Paint, aboard the Jerry-Rig v2 ---------------------------------------------------------
+
+func _paint_1() -> void:
+	var paint := get_first_node_in_group("hull_paint")
+	_ship._send(PARKED, "", 0.0, 0.0, "yard", [])
+	_check(_funds.host_restore({"funds": 400}), "can't have 400 cr")
+	_check(_shop.host_buy("paint_olive") and _funds.funds == 200, "no olive: %s" % paint.describe())
+	_check(not _shop.host_buy("paint_navy") and _shop.problem("paint_navy") == "it costs 300 cr and the crew has 200", "navy: %s" % _shop.problem("paint_navy"))
+	_check(_shop.host_buy("paint_slate") and _funds.funds == 0, "no slate: %s" % paint.describe())
+	_check(_shop.host_buy("paint_bone") and _shop.host_buy("paint_olive") and _funds.funds == 0, "switching isn't free: %d cr" % _funds.funds)
+	_check_hull("paint_olive")
+	await _seconds(0.2)
+	_check(_on_file().paint == {"owned": ["paint_olive", "paint_slate"], "on": "paint_olive"}, "saved %s" % [_on_file().paint])
+	_say("SAVED")
+
+
+func _paint_2() -> void:
+	var paint := get_first_node_in_group("hull_paint")
+	_say("RESUMED")
+	_check(paint.owned == ["paint_olive", "paint_slate"] and paint.on == "paint_olive", "resumed %s" % paint.describe())
+	_check_hull("paint_olive")
+	await _until(func() -> bool: return get_nodes_in_group("players").size() == 2, "the client")
+	_say("SEES")
+	_tell("look")
+	await _told("looked")
+	# A file may hold anything, or nothing about paint.
+	paint.host_restore({"owned": ["nonsense", 5, "paint_olive", "gas"], "on": "paint_teal"})
+	_check(paint.owned == ["paint_olive"] and paint.on == "paint_bone", "restored %s" % paint.describe())
+	paint.host_restore({"owned": "all", "on": 2.0})
+	_check(paint.owned.is_empty() and paint.on == "paint_bone", "restored %s" % paint.describe())
+	_check(_shop.host_buy("paint_olive") == false, "paint for no money")
+	paint.host_restore({"owned": ["paint_olive", "paint_slate"], "on": "paint_olive"})
+
+
+func _check_hull(id: String) -> void:
+	var hull: Node = get_first_node_in_group("v2_hulls")
+	_check(hull.paint.skin == load("res://assets/shop/%s.tres" % id).colors.skin, "the hull isn't in %s" % id)
 
 
 # --- A voyage, an upgrade and quitting on the way ------------------------------------------
@@ -431,7 +472,8 @@ func _state() -> String:
 	items.sort()
 	return "%d cr; %s; %s; %s; offers %s taken %s; course %s; docket %s; %s" % [_funds.funds, _ship.describe(), _upgrades.describe(),
 		_engines.describe(), ",".join(_board.state.offers), _board.state.taken, ">".join(_chart.course),
-		"%s in %s" % [_docket().contract_id, _docket().socket_name()] if _docket() else "none", ", ".join(items)]
+		"%s in %s" % [_docket().contract_id, _docket().socket_name()] if _docket() else "none", ", ".join(items)] \
+		+ ("; paint %s" % get_first_node_in_group("hull_paint").describe() if get_first_node_in_group("hull_paint") else "")
 
 
 func _say(word: String) -> void:

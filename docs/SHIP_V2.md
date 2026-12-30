@@ -1,6 +1,6 @@
 # Jerry-Rig v2: the layout
 
-Status: chosen on 2026-12-29. Both decks stand in the game as a second ship, `godot --path . -- --host --world=jerry_rig_v2`: every room is finished, but the ship has no outside and no gravity stabilizer yet. [Every working system](#the-working-systems) of today's ship is aboard, so a whole job can be flown, but the ship isn't saved yet. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The ship in the game today is in [SHIP.md](./SHIP.md).
+Status: chosen on 2026-12-29. Both decks stand in the game as a second ship, `godot --path . -- --host --world=jerry_rig_v2`: every room is finished and it has [its hull](#the-hull). [Every working system](#the-working-systems) of today's ship is aboard, so a whole job can be flown, but the ship isn't saved yet. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The ship in the game today is in [SHIP.md](./SHIP.md).
 
 The pictures are on the [Jerry-Rig v2 page](https://claude.ai/artifact/Ehf7UJHF5HQpbgxG69Xkkp), with a pinned copy in [design/jerry-rig-v2/](./design/jerry-rig-v2/README.md). **Where a picture and this page differ, this page wins:** the pictures were made first, and [some of their rooms didn't fit](#where-this-differs-from-the-pictures).
 
@@ -99,7 +99,8 @@ On a second walk alone, on the bigger ship (2026-12-29), the size was right. One
 | Breakers, starboard (`breakers_starboard`) | x 5.65 to 9.1, z 0.05 to 2.75 | 3.15 × 2.40 |  |
 | Air store (`air`) | x -9.1 to -5.65, z 2.75 to 6.65 | 3.15 × 3.60 | Air tanks. |
 | Filter store (`filters`) | x -9.1 to -5.65, z 6.65 to 10.55 | 3.15 × 3.60 | Recycler cartridges. |
-| Gas hose store (`gas`) | x 5.65 to 9.1, z 2.75 to 10.55 | 3.15 × 7.50 | Hoses and spare gas cells. |
+| Gas hose store (`gas`) | x 5.65 to 9.1, z 2.75 to 6.2 | 3.15 × 3.15 | Hoses and spare gas cells. |
+| Gravity stabilizer (`stabilizer`) | x 5.65 to 9.1, z 6.2 to 10.55 | 3.15 × 4.05 | Spinning rings on a mount, clear of the way fore, aft and to port. |
 | Engine room (`engine`) | (-6.95, 12.75) · (-6.95, 20.2) · (-5.75, 24.35) · (5.75, 24.35) · (6.95, 20.2) · (6.95, 12.75) | 13.60 × 11.30 at most | Two decks tall. Gas column at z 17.6, four drive bays in the stern wall, catwalks round the column and along the sides. Its aft corners are cut off. |
 
 ### Crew deck
@@ -154,6 +155,7 @@ The middle of the opening on the wall's line, and its clear size. The 3 m high o
 | Port passage and air store | -5.65 | 4.7 | 1.1 | 2.2 | By hand |
 | Port passage and filter store | -5.65 | 8.6 | 1.1 | 2.2 | By hand |
 | Starboard passage and gas hose store | 5.65 | 4.9 | 1.4 | 2.2 | By hand |
+| Starboard passage and gravity stabilizer | 5.65 | 8.9 | 1.4 | 2.2 | By hand |
 | Aft passage and engine room | -3.6 | 12.75 | 1.4 | 2.2 | By itself |
 | Aft passage and engine room | 0 | 12.75 | 1.8 | 2.2 | By itself |
 | Aft passage and engine room | 3.6 | 12.75 | 1.4 | 2.2 | By itself |
@@ -217,7 +219,7 @@ Start points, in the mess: (-0.7, -13.9), (0.7, -13.9), (-0.7, -12.7), (0.7, -12
 ## Openings between the decks
 
 - **The hold** is open to the galleries, the landing and the aft passage above it, over its whole length. A railing 1 m high goes all the way round at the edge of the crew deck, with one gap for the hold's ladder, x 1.8 to 3.65 at z 10.55. The ladder is at x 3.1, and the gap is wider than it, because its uprights fill the middle: people get on from beside it.
-- **The cargo lift's place** is in the hold's aft half: x −1.6 to 1.6, z 5.8 to 9, flush with the floor. The lift itself is #233, and the gravity stabilizer gets a room of its own (#232).
+- **The cargo lift's place** is in the hold's aft half: x −1.6 to 1.6, z 5.8 to 9, flush with the floor when the lift is up ([The cargo lift](#the-cargo-lift)).
 - **The engine room** is open to the observation deck, which ends at z 15.15. [Why there](#a-smaller-observation-deck). In the middle, catwalks go on from it, level with it: an eight-sided ring round the gas column and a platform along each side wall. Railings go along every edge.
 - **The openings for the fore and stern ladders** have the same railing on their inboard side, the one people walk past. The other sides stay open to get on and off.
 - **Getting off the fore and stern ladders:** the wall goes on above them, so at the top people turn away from it and climb onto the deck beside the opening.
@@ -260,7 +262,7 @@ Aboard since #220, in the looks they have on today's ship. Both ships use the sa
 | Rinse pump | The workshop's counter |
 | Cargo | Beside the lane in the hold, at (1.9, −2.6) |
 
-Whoever blacks out wakes in the mess, where the start points are. Upgrades have no places aboard yet: the shop sells none but fuel cells and thrusters, and both of those show. The gravity stabilizer gets a room of its own (#232), and gravity works without it.
+Whoever blacks out wakes in the mess, where the start points are. Upgrades have no places aboard yet: the shop sells none but fuel cells and thrusters, and both of those show. The gravity stabilizer's room has a marked place for its later controls (#45).
 
 **Nothing aboard is saved until this ship becomes the default (4J).** Hosting here neither reads nor changes the crew's save. `--save=PATH` still keeps the ship in a file of your choice, for tests.
 
@@ -271,7 +273,7 @@ Built by [`v2_rails.gd`](../scripts/ship/v2/v2_rails.gd) from the layout and the
 - **Passages and galleries:** one along the inner wall or on top of the railing, broken at each doorway, and one overhead round the whole loop, 2.75 m over the floor on both decks. On the main deck that's 0.25 m under the ceiling, on the crew deck 0.75 m. Above the galleries it runs over the middle of the walkway. On the landing it runs between the railing at the fore ladder's opening and the one along the hold, so that someone hanging from it gets past both with their feet.
 - **Hold:** an upright from floor to ceiling in each corner but the one with the ladder, which does the same up to the crew deck. A rail over the ladder would be in the way of whoever comes up it without gravity. And two along the ceiling at x ±3.1. From anywhere in the hold there's something to reach with a push or a thruster pulse. The grappling hook's 15 m line is shorter than the hold now: from the workshop's doorway it gets to the galleries' railings beside the cargo lift's place, not to the far wall.
 - **Bridge, mess, workshop and engine room:** one along each long wall. On the bridge also one overhead across the pit, under the switch panel, and those of the desk. In the engine room also two rings round the gas column, one at the height of each deck: 1 m over the floor, and 1.5 m over the observation deck. Hold A or D to go round it.
-- **Cabins, stores, closets and gun rooms:** one upright beside the doorway.
+- **Cabins, stores, closets and gun rooms:** one upright beside the doorway. So has the stabilizer room, with a rail along its fore and aft walls too.
 - **Four doorways on the way through the ship** have an upright on both sides, because nothing else is near enough to hold: from the bridge to the mess, from the hold to the workshop and to the aft passage, and the middle one from the engine room.
 - **Ladders:** a hand that reaches between the rungs without gravity holds the ladder, not the wall behind it.
 
@@ -338,7 +340,7 @@ The hold, both galleries and the crew deck's aft passage are finished as one spa
 - **Slopes cut the upper corners off,** 1.02 m up and in, over the cabins' doors and round the aft passage, so the hold is eight-sided from the galleries up. They're solid and in the [layout](./design/jerry-rig-v2/layout.py) (`SLOPES`). Otherwise what's solid is what the gray box had, but for the pit, which is gone, and the crane. The railings look thinner than what stops people, so nobody slips through.
 - **Frames 8 cm deep** stand in line on both decks and across the ceilings, at z −5.6, −3.3, −0.85, 1.3, 3.49, 5.9 and 8.2: clear of the cabins' doors, the side doors and the gravity switch. A steel beam runs along the crew deck's edge.
 - **Flat where hands go:** behind the uprights in the corners and beside the doors, behind the ladder and at the switch.
-- **The cargo lift's place** is a platform with a striped edge, flush with the floor. It does nothing yet (#233).
+- **[The cargo lift](#the-cargo-lift)** is in the aft half: a platform with a striped edge, flush with the floor when it's up.
 - **The customer's place** is marked on the floor between the port crates and the port door, x −3.3 to −2.1 and z −1.45 to −0.25. Nothing puts a crate there yet.
 - **The crates** are the layout's blocks, 7 of them, strapped down and with the names of other ships and places on them. They don't open or move.
 - **The crane** is an overhead travelling crane (#250). Two runways hang from the frames at x ±2.2, 16 m long, from over the crates to past the cargo lift's place. A bridge lies across under them, on a red carriage with four wheels at each end, so it would roll fore and aft. The hoist hangs from the bridge on a trolley with wheels of its own, so it would go to port and starboard: its hook would get 1.96 m to each side, over all of the lift's place and as far as the crates' inner edges. All of the beams have stops at their ends. It's parked over the lift's place with the hoist 0.8 m to port and the hook drawn up, 5.6 m over the floor, and every part of it is more than 0.7 m from every rail, wherever it would roll. The beams are a dull sand and the hoist red, because yellow is for what people can hold. It doesn't work, and its label says OUT OF ORDER. The winch upgrade has its mount on the bridge's fore side, clear of the trolley's way, with a cable shorter than today's.
@@ -388,7 +390,7 @@ The suit room (`suit_room.gd`) is the airlock too: people suit up there to go ou
 The workshop (`workshop.gd`, 4D, #224) is on the shortest way from the bow to the hold. It has no picture of its own; the shelves are after [`store.jpg`](./design/jerry-rig-v2/img/store.jpg).
 
 - **The bench** in the middle has a steel top with a rubber mat, drawers and open bins on both sides, and a long lamp low over it.
-- **The spares** are on both sides of the way to the bow, each kind under its name: `AIR TANKS`, `CARTRIDGES`, `HOOK`. They lie loose on their mats: sockets for them aren't built yet. The hook starts on the bench.
+- **The spares** are on both sides of the way to the bow, each kind under its name: `AIR TANKS`, `SPARE TANK`, `CARTRIDGES`, `HOOK`. Each has a place on the shelves (`spares_socket.gd`, under `Spares` in the room's scene): a socket with a mount shaped for its item, a number and a lamp that's green while it's full. Two are for air tanks, one for a tank, two for cartridges and one for the hook. Two air tanks and one spare cartridge start in theirs. The hook and the workshop's tank start on the bench, so their places start empty.
 - **The tool wall** is aft to starboard. The tools are only looks.
 - **The rinse counter** in the aft port corner has the pump, the cradle and the hose that work, in the current ship's looks.
 - **Behind the rails** the wall is flat, and what's different from bay to bay is over them.
@@ -459,7 +461,7 @@ The engine room and the observation deck (`engine_room_v2.gd`, `observation_v2.g
 - **Recycler and hose rack:** new looks (`oxygen_recycler_v2.tscn`, `hose_rack_v2.gd`) round the same collision, socket, lamp and reels.
 - **Workbench:** in the fore corner to starboard, with a tool board over it.
 
-`tools/ship_shots.sh --world=jerry_rig_v2 --views=engine,engine-stern,engine-deck,engine-walk,engine-station,observation` shows it. A view takes 1.9 to 2.2 ms to draw at 1600×900 on the Windows PC.
+`tools/ship_shots.sh --world=jerry_rig_v2 --views=engine,engine-stern,engine-deck,engine-walk,engine-station,observation` shows it. A view takes 1.9 to 2.2 ms to draw at 1600×900 on the Windows PC. `tools/engine_test.sh --world=jerry_rig_v2` (including all four bays on foot and in zero-g) and `tools/emergency_test.sh --world=jerry_rig_v2` check the engines and the recycler emergency aboard this ship.
 
 ## The gun rooms
 
@@ -500,9 +502,21 @@ Seven store rooms — five on the main deck (`parts`, `tools`, `air`, `filters`,
 - **Tools** (`store_tools.gd`): a bench with a vise and a grinder, a tool board, a drill press and a rack of prybars.
 - **Air** (`store_air.gd`): the four working air tanks on their shelf (top y 0.9), under plates `AIR 01` to `04`. Reserve bottles behind bars, and a filling station with four gauges.
 - **Filters** (`store_filters.gd`): clean cartridges on the outer wall, glowing softly, and a crooked pile of spent ones: `SPENT - DO NOT BREATHE`, `RINSE ME :(`.
-- **Gas hoses** (`store_gas.gd`): three spare fuel cells in a locked cage, hose drums and a windlass. The gravity stabilizer's room comes out of this one (#232).
+- **Gas hoses** (`store_gas.gd`): three spare fuel cells in a locked cage, hose drums and a windlass. It gave the aft half of its length to [the stabilizer room](#the-stabilizer-room).
 - **Pantry** (`store_pantry.gd`): sacks, jars and ration boxes, nets of odd fruit and a cold box. Warmer and cleaner than the others.
 - **Cables** (`store_cables.gd`): drums on an axle, six heavy looms on hooks and a patch panel.
+
+## The stabilizer room
+
+`stabilizer` (x 5.65 to 9.1, z 6.2 to 10.55) is the aft half of what was the gas hose store, with its own door off the starboard passage, opened and closed by hand. When gravity fails someone has to get to the machine, and a room with a door on the loop is a clear place to go to from either way round. It's [`stabilizer_room.gd`](../scripts/ship/v2/stabilizer_room.gd), and it follows the rings in [`v2_hold.jpg`](./design/jerry-rig-v2/img/v2_hold.jpg).
+
+- **The shape** is eight-sided, with slopes along all four walls under the ceiling and two heavy frames across.
+- **The machine** ([`gravity_stabilizer_v2.gd`](../scripts/ship/v2/gravity_stabilizer_v2.gd)) is 2 m across: three nested rings round a glowing core in a cage, inside an eight-sided frame with beads of light, on a stepped plinth and hung from a mount in the ceiling. Thick cables run along the floor and pipes overhead into boxes on the walls. It's a new look of `GravityStabilizer`, so it spins, slows, jerks, wobbles and flickers as today's does, and decides nothing. Three gauges with lamps toward the door show grease, alignment and coil, and the better model adds two canisters.
+- **The way round** is over 1 m wide on the door's side and fore and aft. The machine stands close to the outer wall, and one solid cylinder from floor to ceiling keeps anyone drifting out of the rings.
+- **The later controls** (grease pump, hand wheel and coil, #45) have a marked plate with three capped flanges on the fore wall, over the rail. Nothing on it works yet.
+- **In an alarm** the warm lamps dim and a red one comes on. The core goes on glowing while the machine runs.
+
+Pictures: `tools/ship_shots.sh --world=jerry_rig_v2 --views=stabilizer,stabilizer-fore,store-gas`, each about 2 ms a view at 1600×900 on the Windows PC.
 
 ## The other passages
 
@@ -544,6 +558,46 @@ Two breaker closets (`starboard_breakers.gd`), sisters to the port passage's (`b
 
 Pictures of all of them: `tools/ship_shots.sh --world=jerry_rig_v2 --views=gun,shells,gun-starboard,shells-starboard,cabin-1,cabin-2,cabin-3,cabin-4,cabin-5,cabin-6,wash,shower,starboard,starboard-mending,cross-fore,cross-aft,landing,landing-wall,breakers-starboard,breakers-crew,store-parts,store-tools,store-air,store-filters,store-gas,store-pantry,store-cables`. A view takes 1.2 to 2.2 ms to draw at 1600×900 on the Windows PC, with at most 3 ms allowed.
 
+## The cargo lift
+
+A platform 3.2 × 3.2 m in the aft half of the hold, the layout's `lift`, that goes 6.35 m down through the belly to the loading bay (`scripts/ship/v2/cargo_lift.gd`, #233).
+
+- **Buttons:** on a post at the platform's port side, on a post beside it in the hold, and in the bay. Each sends it to the other end. It takes about 9.5 s, at 1 m/s at most, and eases at both ends.
+- **While it isn't up** a striped barrier 1.1 m high rises round the hole, the belly doors open, and a red lamp turns on each button post while it moves. People and loose things on it ride along.
+- **It never crushes.** If someone or something is under it on the way down, or across its edge near the floor, it goes back. If that happens again on the way back, it stops, and a button sends it on the way it was going.
+- **Only parked or docked.** On the way, and before docking, the buttons say why not. The ship can't leave while the lift isn't up, or while a player, the docket or the customer's cargo is in the bay: the lever says which. Other things left there stay.
+- **The loading bay** (`scenes/ship/v2/loading_bay.tscn`) is a closed gray room 12 × 12 × 5 m that stands in for wherever the ship is. It isn't a room of the ship, and people breathe there. Whoever blacks out down there wakes in the mess.
+- **Not yet:** the customer's crate doesn't wait in the bay.
+
+`tools/lift_test.sh` rides it with a host, a client and a late joiner.
+
+## The hull
+
+The outside is built in code by `scripts/ship/v2/v2_hull.gd`, in `scenes/ship/jerry_rig_v2_exterior.tscn`, from the layout's `hull` stations, its nose and the rooms' windows. After [`v2hero.jpg`](./design/jerry-rig-v2/img/v2hero.jpg) and the other outside pictures:
+
+- **A closed skin in big plates,** with riveted frames round it, round the rooms and in none of them. At the engine room's two stern corners it stands a little past the layout's shape, because the floor there does.
+- **The nose** has the same flat panes as inside, so the pilots' pit shows through, with a heavy frame and a hood where the hull goes on.
+- **A pod on each side** round the gun's blister, with a bare ring shut by a plate until there's a gun. The dish's mount on the fore hump is bare too (#47).
+- **Four cowls** round the nozzles at the drive bays. They burn as the engines do, like today's ship's.
+- **The airlock's round door** is on the port side, lit windows are where the cabins and the mess have theirs, and the name is painted low on both sides.
+- **The belly doors** under the hold are two leaves. [The cargo lift](#the-cargo-lift) opens them with `show_open(0..1)`, which draws them and moves what's solid with them. A skirt past each end keeps anything from getting by.
+- **The paint is data.** Bone and oxide is `BONE_AND_OXIDE`, a color for each part, and `repaint()` takes others. The worn paint's shader is today's ship's.
+- **Paint is for sale** in the shop, to a ship that has a `HullPaint` (only this one). Each paint is a `ShopItem` of kind `paint` in `assets/shop/`. A bought paint stays the crew's, and going back to one is free wherever the ship is parked. Rails, the orange rings and the marks keep their color in every paint.
+
+| Paint | Price | Sold at |
+|---|---|---|
+| Bone and oxide | what the ship starts with | |
+| Brown primer | 150 cr | depot, yard |
+| Olive and bone | 200 cr | depot, yard |
+| Slate and brass | 200 cr | depot, yard |
+| Deep water | 250 cr | yard |
+| Night haul | 300 cr | yard |
+
+Slate has tarnished brass where the concept picture has yellow, because yellow is for rails. `tools/ship_shots.sh --world=jerry_rig_v2 --views=out-hero --paint=ID` shows one.
+- **It's only outside:** its own sun and fill light the exterior's visual layer, the rooms' lamps don't reach it, and the haze inside doesn't either. `ExteriorView` frames it for the menu.
+
+`tools/v2_test_rooms.gd -- --hull` checks that it's in no room, that every line from outside to a place in a room meets it, and that the doors open and shut.
+
 ## Where this differs from the pictures
 
 The pictures were drawn by eye. Measured against each other and the hull, some things had to move:
@@ -551,10 +605,10 @@ The pictures were drawn by eye. Measured against each other and the hull, some t
 | What | Change | Why |
 | --- | --- | --- |
 | Engine room | 1 m shorter and 1 m lower, floor narrower | Its stern corners and its ceiling reached out of the hull |
-| The hull's nose | Fore of z −21.1, everything over y 3.75 is glass in flat panes instead of a band of windows, over a low chin, with a heavy frame where the hull goes on. Not built yet: the ship has no outside until stage 5 | The bridge's bigger windows and lower pit (owner, 2026-12-30) |
+| The hull's nose | Fore of z −21.1, everything over y 3.75 is glass in flat panes instead of a band of windows, over a low chin, with a heavy frame where the hull goes on. See [The hull](#the-hull) | The bridge's bigger windows and lower pit (owner, 2026-12-30) |
 | Suit room and airlock | One room across the bow, as wide as two in the picture | The airlock on its own was cramped, and suiting up and bringing things in belong together (owner, 2026-12-29) |
 | Parts and tool stores, shell lockers | Outer walls follow the hull | They reached out of it |
-| Pit | None: a cargo lift's place instead, flush with the floor | The owner wants a big way in for cargo there (2026-12-29), and the stabilizer gets a room of its own |
+| Pit | None: a cargo lift's place instead, flush with the floor, and the stabilizer has [a room of its own](#the-stabilizer-room) | The owner wants a big way in for cargo there (2026-12-29) |
 | Hold's crane | A bridge on two runways along the hold instead of one beam across, sand and red instead of yellow, with its hook drawn up | One beam across couldn't reach anything, and one along the hold could only go back and forth (owner, 2026-12-29). Yellow is for what people can hold, and a hook hanging down is in the way of whoever drifts across |
 | Hold's ladder | In the aft starboard corner instead of halfway along the side | It goes up to the gap in the railing there |
 | Hold's doors | One on each side instead of two | The layout has one, 2.6 m wide |

@@ -12,7 +12,8 @@
 # The needle must swing at the same time on every peer, within the lag of the player at the
 # pump, and the numbers must add up to about 20 s done well and 45 s done badly.
 #
-# Pass --latency=MS to run it with simulated delay.
+# Pass --latency=MS to run it with simulated delay, and --world=jerry_rig_v2 for the new ship
+# (default is the current Jerry-Rig).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"

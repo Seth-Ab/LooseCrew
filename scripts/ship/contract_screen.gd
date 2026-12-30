@@ -99,24 +99,35 @@ func _draw_paid() -> void:
 
 # --- For sale ------------------------------------------------------------------------------
 
-## Up to six rows fit, with more about the one that's picked below them.
+## Up to six rows fit, with more about the one that's picked below them. More than that show
+## as the six round the picked one, with a count of the whole list at the top.
 func _draw_shop(third: float) -> void:
 	const ROW := 58.0
 	const PRICE := 840.0
+	const ROWS := 6
 	var width := SIZE.x - MARGIN * 2.0
 	_write(_state.shop.place, Vector2(MARGIN + third * 2.0, 22), third, SMALL, "mid", HORIZONTAL_ALIGNMENT_RIGHT)
 	if _state.shop.rows.is_empty():
 		_write("Nothing is sold here", Vector2(MARGIN, 310), width, HUGE, "mid", HORIZONTAL_ALIGNMENT_CENTER)
 		return
 	var y := TOP + 12.0
-	for row: Dictionary in _state.shop.rows:
+	var rows: Array = _state.shop.rows
+	var picked := 0
+	for i in rows.size():
+		if rows[i].picked:
+			picked = i
+	var first := clampi(picked - 2, 0, maxi(0, rows.size() - ROWS))
+	if rows.size() > ROWS:
+		_write("%d of %d" % [picked + 1, rows.size()], Vector2(MARGIN + third * 0.45, 22), third * 0.5, SMALL, "mid", HORIZONTAL_ALIGNMENT_CENTER)
+	for row: Dictionary in rows.slice(first, first + ROWS):
 		var tint := "back" if row.picked else ("bright" if row.problem == "" else "mid")
 		if row.picked:
 			draw_rect(Rect2(MARGIN - 8, y, width + 16, ROW - 4), palette.bright)
 		else:
 			draw_line(Vector2(MARGIN, y - 2), Vector2(SIZE.x - MARGIN, y - 2), palette.dim, 2.0)
 		_write(row.title, Vector2(MARGIN + 6, y + 6), PRICE - MARGIN - 6, 32, tint)
-		_write("%s cr" % ContractDef.money(row.price) if row.price > 0 else ("Free" if row.problem == "" else "0 cr"), Vector2(PRICE, y + 6),
+		var price: String = "%s cr" % ContractDef.money(row.price) if row.price > 0 else ("Free" if row.problem == "" else "0 cr")
+		_write("On" if row.on else price, Vector2(PRICE, y + 6),
 			SIZE.x - MARGIN - 6 - PRICE, 32, tint, HORIZONTAL_ALIGNMENT_RIGHT)
 		y += ROW
 	draw_line(Vector2(MARGIN, y - 2), Vector2(SIZE.x - MARGIN, y - 2), palette.dim, 2.0)
@@ -129,7 +140,7 @@ func _draw_shop(third: float) -> void:
 		if row.problem:
 			_write_plate("No sale: %s" % row.problem, Vector2(MARGIN + 8, y + 6), width - 8)
 		else:
-			_write("Hold E to buy", Vector2(MARGIN, y + 6), width, SMALL, "mid")
+			_write(row.verb, Vector2(MARGIN, y + 6), width, SMALL, "mid")
 	_write("Every fuel stop fills the tank, at %d cr a gas" % Shop.item("gas").price, Vector2(MARGIN, 636), width, 24, "mid")
 
 

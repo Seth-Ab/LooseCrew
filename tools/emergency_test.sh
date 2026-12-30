@@ -24,7 +24,8 @@
 # the bot with the tank never does. A worn tank isn't drawn on its wearer's own
 # screen, is on everyone else's, and is drawn again once it's off the back (into
 # the hand, dropped for another tank, dropped from the hand in a blackout). When the host quits, both clients clean
-# up. Pass --latency=MS to run it with simulated delay.
+# up. Pass --world=jerry_rig_v2 to run aboard the new ship (default jerry_rig)
+# and --latency=MS to run it with simulated delay.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
@@ -37,13 +38,30 @@ JOIN_LATE_AT=10
 WATCHDOG_S=60
 AIR_TOLERANCE=3.0   # percentage points
 
+WORLD=jerry_rig
+EXTRA_ARGS=()
+for arg in "$@"; do
+	case "$arg" in
+		--world=*) WORLD="${arg#*=}" ;;
+		*) EXTRA_ARGS+=("$arg") ;;
+	esac
+done
+[ -f "scenes/ship/${WORLD}.tscn" ] || { echo "FAIL: unknown world '$WORLD'"; exit 2; }
+SHIP_NAME="the Jerry-Rig"
+WAKE_PLACE="on the bridge"
+TANK_NAMES=(AirTank1 AirTank2 AirTank3 AirTank4)
+if [ "$WORLD" = "jerry_rig_v2" ]; then
+	SHIP_NAME="the Jerry-Rig v2"
+	WAKE_PLACE="in the mess"
+	TANK_NAMES=(AirTank1 AirTank2 AirTank3 AirTank4 AirTank5 AirTank6)
+fi
+
 run() {  # run NAME ARGS...: start one headless instance logging to NAME.log
 	local name="$1"; shift
-	"$GODOT" --headless --path . -- --port="$PORT" --world=jerry_rig --log-players "$@" \
+	"$GODOT" --headless --path . -- --port="$PORT" --world="$WORLD" --log-players "$@" \
 		${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} >"$LOG_DIR/$name.log" 2>&1 &
 	PIDS+=($!)
 }
-EXTRA_ARGS=("$@")
 PIDS=()
 START=$(date +%s)
 run host --host --bot-bridge --fail-recycler=4 --air-scale=0.1
@@ -273,7 +291,10 @@ for worn in "AirTank1 $REPAIR_NAME" "AirTank2 $REPAIR_NAME" "AirTank4 $LATE_NAME
 			own=no
 		fi
 		expect_drawn "$log" "$name" "worn by $wearer" "$own"
-		expect_drawn "$log" "$name" loose yes
+		# Aboard the v2 this one starts in its place in the workshop, and is never loose.
+		rest=loose
+		[ "$name" = AirTank2 ] && grep -q "\[item\] AirTank2 -> secured in WorkshopAirTank2" "$H" && rest="secured in WorkshopAirTank2"
+		expect_drawn "$log" "$name" "$rest" yes
 	done
 done
 expect_drawn "$R" AirTank2 "held by $REPAIR_NAME" yes  # taken into the hand
@@ -296,7 +317,7 @@ first_t="$(cut -d' ' -f1 <<<"$first_air")"
 # Each item's first state on the late joiner must be what the host had at the
 # nearest host sample before or after it.
 items_seen=()
-for name in AirTank1 AirTank2 AirTank3 AirTank4 Cartridge1 Cartridge2; do
+for name in "${TANK_NAMES[@]}" Cartridge1 Cartridge2; do
 	mine="$(item "$L" "$name" | sed -n 1p)"
 	[ -n "$mine" ] || fail "late joiner never saw $name"
 	t="$(cut -d' ' -f1 <<<"$mine")"
@@ -315,25 +336,31 @@ grep -q "worn by $REPAIR_NAME" <<<"$(item "$L" AirTank1 | sed -n 1p)" || fail "l
 REPORT+=("late joiner: recycler '${first_recycler#\[recycler\] }', alarm on, cabin air $gap from the host")
 REPORT+=("late joiner's items match the host: $(printf '%s; ' "${items_seen[@]}")")
 
-# 5. Running out of air: the late joiner blacks out and wakes on the bridge.
+# 5. Running out of air: the late joiner blacks out and wakes at a spawn point.
 grep -q "\[air\] blackout $LATE_ID" "$H" || fail "host never blacked out the late joiner (no tank)"
 grep -q "\[air\] blackout $LATE_ID" "$L" || fail "late joiner never got its blackout"
 wake="$(sed -n "s/.*\[player\] $LATE_ID woke up at (\([^)]*\)).*/\1/p" "$L" | sed -n 1p | tr -d ',')"
 [ -n "$wake" ] || fail "late joiner never woke up after its blackout"
-# The World/SpawnPoints markers on the Jerry-Rig's bridge.
-SPAWN_POINTS="-1.5 0.1 -9  1.5 0.1 -9  -1.5 0.1 -10.5  1.5 0.1 -10.5"
+# The World/SpawnPoints markers from the ship's scene.
+SPAWN_POINTS="$(awk '/^\[node name="Spawn[0-9]+" / { want = 1; next } want && /^position = Vector3\(/ { gsub(/^position = Vector3\(|\)|,/, ""); printf "%s ", $0; want = 0 }' "scenes/ship/${WORLD}.tscn")"
+[ -n "$SPAWN_POINTS" ] || fail "no SpawnPoints found in scenes/ship/${WORLD}.tscn"
 awk -v p="$wake" -v s="$SPAWN_POINTS" 'BEGIN {
 	split(p, a, " "); n = split(s, b, " ")
 	for (i = 1; i <= n; i += 3)
 		if ((a[1]-b[i])^2 + (a[2]-b[i+1])^2 + (a[3]-b[i+2])^2 <= 0.05^2) exit 0
-	exit 1 }' || fail "late joiner woke at ($wake), not at a bridge spawn point"
-# The host saw the late joiner's player on the bridge after that.
-grep "player $LATE_ID at" "$H" | tail -1 | grep -q "at (-*1.5, 0.0, -" \
-	|| fail "host's last view of the late joiner isn't on the bridge: $(grep "player $LATE_ID at" "$H" | tail -1)"
+	exit 1 }' || fail "late joiner woke at ($wake), not at a spawn point $WAKE_PLACE"
+# The host saw the late joiner's player at that spawn point's floor after that.
+last_late="$(grep "player $LATE_ID at" "$H" | tail -1)"
+last_pos="$(sed -n 's/.* at (\([^)]*\)).*/\1/p' <<<"$last_late" | tr -d ',')"
+awk -v p="$last_pos" -v s="$SPAWN_POINTS" 'BEGIN {
+	split(p, a, " "); n = split(s, b, " ")
+	for (i = 1; i <= n; i += 3)
+		if ((a[1]-b[i])^2 + (a[3]-b[i+2])^2 <= 0.15^2 && (a[2]-(b[i+1]-0.1))^2 <= 0.15^2) exit 0
+	exit 1 }' || fail "host's last view of the late joiner isn't $WAKE_PLACE: $last_late"
 if grep -q "\[air\] blackout $REPAIR_ID" "$H"; then
 	fail "the repair bot blacked out although it wore a tank"
 fi
-REPORT+=("late joiner (no tank) blacked out $(grep -c "\[air\] blackout $LATE_ID" "$H")x and woke on the bridge at ($wake); the tank wearer never did")
+REPORT+=("late joiner (no tank) blacked out $(grep -c "\[air\] blackout $LATE_ID" "$H")x and woke $WAKE_PLACE at ($wake); the tank wearer never did")
 
 # 6. The host quits; the clients go back to the menu with nothing left over.
 for log in "$R" "$L"; do
@@ -345,7 +372,7 @@ if grep -E "SCRIPT ERROR|ERROR:" "$LOG_DIR"/*.log; then
 	fail "errors in logs"
 fi
 
-echo "PASS: recycler emergency on the Jerry-Rig (repair client $REPAIR_ID, late joiner $LATE_ID):"
+echo "PASS: recycler emergency on $SHIP_NAME (repair client $REPAIR_ID, late joiner $LATE_ID):"
 for line in "${REPORT[@]}"; do echo "      $line"; done
 echo "      host quit; both clients back at the menu with 0 players and 0 items ($(( $(date +%s) - START )) s)."
 rm -rf "$LOG_DIR"

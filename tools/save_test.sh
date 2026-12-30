@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Headless check of saving the ship and resuming aboard it (scripts/systems/save_game.gd).
 # tools/save_test.gd plays every part. Each session is a new start of the game with the same
-# save file, and four plays run at the same time, on PORT, PORT + 1, PORT + 2 and PORT + 3:
+# save file, and five plays run at the same time, on PORT to PORT + 4:
 #   voyage  1 flies to the depot, gets paid, moves things about, buys a fuel cell and quits on
 #             the way to the next job.
 #           2 finds the ship as it was at the depot, with a client and a late joiner who see
@@ -12,6 +12,8 @@
 #           session 2, and still has the cartridge in sessions 3 and 4.
 #   raced   the game is killed right after arriving with the recycler down. In session 2 the
 #           ship docks, and the crew gets air and its full pay.
+#   paint   aboard the Jerry-Rig v2, with --save: 1 buys paints and switches, 2 resumes them
+#           with a client who sees the same hull.
 #   files   one game alone: cut-off, changed and newer files are refused with a reason and
 #           stay as they are, a save that was interrupted, a tow, unknown items, places and
 #           upgrades, and 150 saves with something wrong in them.
@@ -39,7 +41,7 @@ run() {  # run ROLE ARGS...: one headless instance logging to PLAY-SESSION-ROLE.
 	local role="$1"; shift
 	: >"$LOG_DIR/$PLAY-$SESSION-$role.log"
 	ROLE="$role" "$GODOT" --headless --path . -s res://tools/save_test.gd -- --port="$PORT" --travel-scale=120 \
-		--knocks=9999,20,9999 --contracts=recycler,soup,goats --crew-id-file="$FILES/$PLAY-$role.id" "$@" \
+		--knocks=9999,20,9999 --contracts=recycler,soup,goats --crew-id-file="$FILES/$PLAY-$role.id" "$@" ${WORLD:+--world=$WORLD} \
 		${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} >"$LOG_DIR/$PLAY-$SESSION-$role.log" 2>&1 &
 	PIDS+=($!)
 }
@@ -113,6 +115,13 @@ raced() {
 	session 1 0
 	session 2 1
 }
+paint() {
+	start paint 4
+	export WORLD=jerry_rig_v2
+	session 1 0
+	session 2 1
+	same 2
+}
 files() {
 	start files 3
 	export SESSION=1
@@ -125,7 +134,7 @@ files() {
 	grep -q "^PASS" "$LOG_DIR/files-1-host.log" || fail "files: didn't finish"
 }
 PLAYS=()
-for play in voyage used raced files; do
+for play in voyage used raced paint files; do
 	"$play" &
 	PLAYS+=($!)
 done
@@ -141,5 +150,6 @@ done
 echo "PASS: after a trip, a payout and an upgrade the same ship came back, for the host, a client and a late joiner"
 echo "      quitting on the way went back to the last stop, and a job was kept while docked, printed or taken"
 echo "      the first contract went on after quitting docked and after dying on arrival, and paid what it should"
+echo "      the paints bought aboard the Jerry-Rig v2 came back, with the one on the hull, for the host and a client"
 echo "      cut-off, changed and newer files were refused and kept, and $(sed -n 's/^CHECK \([0-9]* broken saves\).*/\1/p' "$LOG_DIR/files-1-host.log" | tr -d '\r') did no harm"
 rm -rf "$LOG_DIR"

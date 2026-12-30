@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ShopItem" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/shop_item.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "paint_slate"
+kind = "paint"
+title = "Slate and brass"
+line = "Blue-gray, with a tarnished brass stripe."
+price = 200
+places = Array[String](["depot", "yard"])
+colors = {
+"skin": Color(0.3216, 0.3843, 0.4627, 1),
+"patch": Color(0.5451, 0.5725, 0.5961, 1),
+"odd": Color(0.6039, 0.5882, 0.5412, 1),
+"low": Color(0.1804, 0.2196, 0.2745, 1),
+"accent": Color(0.5804, 0.4745, 0.2902, 1),
+"trim": Color(0.2510, 0.2902, 0.3451, 1),
+"dark": Color(0.0980, 0.1098, 0.1294, 1),
+"name": Color(0.8275, 0.8000, 0.7137, 1),
+"bare": Color(0.3216, 0.3608, 0.4157, 1)
+}

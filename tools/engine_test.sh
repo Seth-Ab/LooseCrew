@@ -16,7 +16,11 @@
 #
 # Checks: the host's engine states come in that order, both clients get exactly the
 # states the host sent, and every peer draws the same bays and hoses. Parked, the
-# ship uses no gas. A hose is never loose. Pass --latency=MS to run it with
+# ship uses no gas. A hose is never loose. Then a second session with all four
+# thrusters fitted (--engine-preset=fitted, tools/engine_test.gd) exercises all
+# four bays' levers and hoses on foot (including swapping a lower and an upper
+# bay's hoses), and a lower and an upper bay in zero-g. Pass --world=jerry_rig_v2
+# to run aboard the new ship (default jerry_rig) and --latency=MS to run it with
 # simulated delay.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -26,11 +30,22 @@ LOG_DIR="$(mktemp -d)"
 LATE_JOIN_AT=19
 WATCHDOG_S=60
 
-EXTRA_ARGS=("$@")
+WORLD=jerry_rig
+EXTRA_ARGS=()
+for arg in "$@"; do
+	case "$arg" in
+		--world=*) WORLD="${arg#*=}" ;;
+		*) EXTRA_ARGS+=("$arg") ;;
+	esac
+done
+[ -f "scenes/ship/${WORLD}.tscn" ] || { echo "FAIL: unknown world '$WORLD'"; exit 2; }
+SHIP_NAME="the Jerry-Rig"
+[ "$WORLD" != "jerry_rig_v2" ] || SHIP_NAME="the Jerry-Rig v2"
+
 PIDS=()
 run() {  # run NAME ARGS...: start one headless instance logging to NAME.log
 	local name="$1"; shift
-	"$GODOT" --headless --path . -- --port="$PORT" --world=jerry_rig --log-players "$@" \
+	"$GODOT" --headless --path . -- --port="$PORT" --world="$WORLD" --log-players "$@" \
 		${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} >"$LOG_DIR/$name.log" 2>&1 &
 	PIDS+=($!)
 }
@@ -135,8 +150,45 @@ done
 hoses() { awk '/session ended/ { exit } /\[main\] item FuelHose/ && /secured/ { sub(/ t=.*/, ""); at[$3] = $0 } END { for (h in at) print at[h] }' "$1" | sort; }
 diff <(hoses "$H" | grep -v FuelHose3) <(hoses "$L" | grep -v FuelHose3) || fail "the late joiner has the hoses somewhere else"
 
-echo "PASS: the engines, hoses and levers match on every peer:"
+# Second session: all four bays fitted (two lower, two upper), on foot and in zero-g.
+PIDS=()
+run_fitted() {  # run_fitted ROLE: start one instance of tools/engine_test.gd
+	local role="$1"
+	: >"$LOG_DIR/fitted-$role.log"
+	ROLE="$role" PORT="$PORT" "$GODOT" --headless --path . -s res://tools/engine_test.gd -- \
+		--world="$WORLD" --engine-preset=fitted --fuel=60 \
+		${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} >"$LOG_DIR/fitted-$role.log" 2>&1 &
+	PIDS+=($!)
+}
+run_fitted host
+DEADLINE=$((SECONDS + WATCHDOG_S))
+until grep -q "^\[net\] hosting" "$LOG_DIR/fitted-host.log"; do
+	kill -0 "${PIDS[0]}" 2>/dev/null || fail "fitted host ended before hosting"
+	[ "$SECONDS" -lt "$DEADLINE" ] || fail "fitted host never started hosting"
+	sleep 0.2
+done
+run_fitted client
+( sleep "$WATCHDOG_S"; touch "$LOG_DIR/watchdog-fitted"; kill "${PIDS[@]}" 2>/dev/null ) &
+WATCHDOG_PID=$!
+for pid in "${PIDS[@]}"; do wait "$pid" || true; done
+kill "$WATCHDOG_PID" 2>/dev/null || true
+wait "$WATCHDOG_PID" 2>/dev/null || true
+[ ! -e "$LOG_DIR/watchdog-fitted" ] || fail "a fitted instance was still running after ${WATCHDOG_S} s"
+if grep -E "SCRIPT ERROR|ERROR:" "$LOG_DIR"/fitted-*.log; then
+	fail "errors in fitted logs"
+fi
+for role in host client; do
+	grep -q "^PASS: $role" "$LOG_DIR/fitted-$role.log" || fail "fitted $role failed: $(grep -E '^(FAIL|  FAILED)' "$LOG_DIR/fitted-$role.log" | head -3)"
+done
+if grep -h "\[item\] FuelHose" "$LOG_DIR"/fitted-*.log | grep -q "loose"; then
+	fail "a hose was loose in the fitted run"
+fi
+diff <(grep "^FINAL" "$LOG_DIR/fitted-host.log") <(grep "^FINAL" "$LOG_DIR/fitted-client.log") \
+	|| fail "fitted client ended with something else than the host"
+
+echo "PASS: the engines, hoses and levers match on every peer aboard $SHIP_NAME:"
 echo "      lever off and on, hose out (stopped) and refused at an empty bay, tether, connect, let go; hose 2 in port 1 and hose 4 put back with gravity off"
 echo "      one hose asked for by two players stayed with the first; a holder quitting put its hose back"
+echo "      all four bays (two lower, two upper) exercised with levers and hoses on foot and in zero-g"
 echo "      the late joiner got: $(head -n 1 "$LOG_DIR/late.states")"
 rm -rf "$LOG_DIR"

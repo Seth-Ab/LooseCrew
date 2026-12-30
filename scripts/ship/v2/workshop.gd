@@ -15,7 +15,11 @@ const LAMPS: Array[Vector2] = [Vector2(0, -12.55), Vector2(0, -8.25)]
 const RIBS: Array[float] = [-11.69, -9.31]
 ## What's over the rail beside the side doors, fore and aft of them.
 const SIDES := {"port": ["patched", "moulded"], "starboard": ["steel", "bone"]}
-const SHELF_NAMES := {"ShelfPort": {-2.7: "AIR TANKS"}, "ShelfStarboard": {1.7: "CARTRIDGES", 2.8: "HOOK"}}
+## Enamel plates over the spares sockets on the fore wall: [x, label, width, tint].
+const SHELF_PLATES := {
+	"ShelfPort": [[-2.70, "AIR TANKS", 0.94, "petrol"], [-1.66, "SPARE TANK", 0.78, "olive"]],
+	"ShelfStarboard": [[1.87, "CARTRIDGES", 0.96, "petrol"], [2.90, "HOOK", 0.62, "oxide"]],
+}
 const WORKTOP := 0.05
 
 var _area: Rect2
@@ -42,7 +46,7 @@ func _dress() -> void:
 	things.handles = false
 	things.tidy()
 	_bench(things)
-	for shelf: String in SHELF_NAMES:
+	for shelf: String in SHELF_PLATES:
 		_shelf(things, get_node(shelf))
 	_counter(things)
 	_lamp(things)
@@ -102,14 +106,12 @@ func _fore(kit: WornKit) -> void:
 		V2Panels.sheets(kit, on, Rect2(0, 0.88, on.length, 1.32), "bone")
 		V2Panels.sheets(kit, on, Rect2(0, 2.2, on.length, _top - 2.2), "ash")
 		kit.name_plate("Spares", on.at(on.length / 2.0, 2.55, V2Panels.DEPTH), 0.86)
-		for shelf: String in SHELF_NAMES:
-			for x: float in SHELF_NAMES[shelf]:
+		for shelf: String in SHELF_PLATES:
+			for spec: Array in SHELF_PLATES[shelf]:
+				var x: float = spec[0]
 				if x > free.x and x < free.y:
 					var place := on.at(x - free.x, 2.02, V2Panels.DEPTH)
-					kit.name_plate(SHELF_NAMES[shelf][x], place, 0.92, "petrol")
-					# Clips for what stands there.
-					for way: float in [-0.3, 0.3]:
-						kit.block("alloy", Vector3(0.05, 0.16, 0.05), on.at(x - free.x + way, 1.36, V2Panels.DEPTH + 0.025))
+					kit.name_plate(spec[1], place, spec[2], spec[3])
 
 
 func _aft(kit: WornKit) -> void:
@@ -223,8 +225,6 @@ func _shelf(kit: WornKit, block: GrayBlock) -> void:
 	var on := V2Fittings.side_of(block, 0.0, 0.01)
 	V2Fittings.bins(kit, on, Rect2(0, 0.06, on.length, size.y - WORKTOP - 0.06), size.z - 0.03, 4, 2, 1 if block.position.x > 0.0 else 6)
 	kit.block("gun", Vector3(size.x - 0.02, 0.06, size.z - 0.06), block.transform * ShipKit.at(0, 0.03 - size.y / 2.0, 0))
-	for x: float in SHELF_NAMES[block.name]:  # A mat for each kind.
-		kit.plate("rubber", Vector2(0.86, 0.34), Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(x, size.y, block.position.z)), 0.006)
 
 
 ## All that's left of a kitchen: a worktop with a drain, cupboards and the tap over the cradle.

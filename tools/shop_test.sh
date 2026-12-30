@@ -9,6 +9,9 @@
 #           way, a thruster that's too dear, then the second fuel cell, several times at
 #           once, and gas for it with no money left.
 #   late    joins with a fuel cell and a thruster bought.
+#   paint-* aboard the Jerry-Rig v2, on PORT + 2: the host, a client at the terminal and a
+#           late joiner buy paint, are refused when it's too dear, switch back for free and
+#           end with the same paint on the hull.
 #   soak    alone, meanwhile, on PORT + 1: 400 voyages with random jobs, purchases,
 #           thrusters, leaks and empty pockets. The ship must always be able to go on.
 # Every peer must end with the same funds, upgrades, engines and page.
@@ -45,18 +48,29 @@ wait_for() {  # wait_for PATTERN: until a line of the host's log matches
 }
 run host --contracts=recycler,soup,goats
 PORT=$((PORT + 1)) run soak
+PORT=$((PORT + 2)) run paint-host --world=jerry_rig_v2
 wait_for "^\[net\] hosting"
 run client
+until grep -q "^\[net\] hosting" "$LOG_DIR/paint-host.log"; do
+	[ "$SECONDS" -lt "$DEADLINE" ] || fail "the paint host didn't start"
+	sleep 0.2
+done
+PORT=$((PORT + 2)) run paint-client --world=jerry_rig_v2
 wait_for "^CHECK start the late joiner"
 run late
-for i in 0 1 2 3; do
+until grep -q "^CHECK start the late joiner" "$LOG_DIR/paint-host.log"; do
+	[ "$SECONDS" -lt "$DEADLINE" ] || fail "the paint host didn't get to its late joiner"
+	sleep 0.2
+done
+PORT=$((PORT + 2)) run paint-late --world=jerry_rig_v2
+for i in "${!PIDS[@]}"; do
 	while kill -0 "${PIDS[$i]}" 2>/dev/null; do
 		[ "$SECONDS" -lt "$DEADLINE" ] || fail "an instance was still running after $WATCHDOG_S s"
 		sleep 0.5
 	done
-	wait "${PIDS[$i]}" || fail "instance $i (host, soak, client, late) failed"
+	wait "${PIDS[$i]}" || fail "instance $i (host, soak, paint-host, client, paint-client, late, paint-late) failed"
 done
-for role in host client late soak; do
+for role in host client late soak paint-host paint-client paint-late; do
 	grep -q "^PASS" "$LOG_DIR/$role.log" || fail "$role didn't finish"
 done
 H="$LOG_DIR/host.log"
@@ -85,5 +99,6 @@ fi
 echo "PASS: a crew earned money, bought a fuel cell and a thruster at the terminal, and used them, the same on every peer"
 echo "      refused with a reason when too dear, already fitted, not sold there, on the way and before the pay; never sold twice for the same money"
 echo "      gas and tows cost what they should, and what's left when there's less; what was bought comes back from a save"
+echo "      aboard the Jerry-Rig v2 a client and the host bought paint, and a late joiner saw the same hull"
 echo "      $(sed -n 's/^CHECK \([0-9]* voyages.*\)/\1/p' "$LOG_DIR/soak.log" | tr -d '\r'), and never stuck"
 rm -rf "$LOG_DIR"

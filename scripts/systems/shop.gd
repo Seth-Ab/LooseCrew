@@ -15,6 +15,9 @@ extends Node
 ## replicated: the funds, the upgrades, the engines and the ship's place already are, so
 ## every peer works out the same goods, prices and reasons.
 
+## A ship with a HullPaint is also sold paint. A paint the crew has can go on wherever the
+## ship is parked, for nothing.
+##
 ## Fuel cells also come with an engine preset, so the engines know how many there are.
 const CELLS := {"fuel_cell_2": 2, "fuel_cell_3": 3}
 
@@ -46,17 +49,32 @@ static func item(id: String) -> ShopItem:
 	return null
 
 
-## Everything for sale where the ship is, gas first. Nothing on the way.
+## Everything for sale where the ship is, gas first and paints last. Nothing on the way.
 func goods() -> Array[ShopItem]:
 	var place := ShipState.find(get_tree()).place
-	return catalog().filter(func(each: ShopItem) -> bool:
-		return each.kind == "gas" and ShipState.MAP.has_fuel(place) or place in each.places)
+	var found := catalog().filter(func(each: ShopItem) -> bool:
+		return each.kind == "gas" and ShipState.MAP.has_fuel(place) or each.kind != "paint" and place in each.places)
+	found.append_array(_paints(place))
+	return found
+
+
+## The paints sold here and, once there's another one to go back from, the crew's own.
+func _paints(place: String) -> Array[ShopItem]:
+	var paint := HullPaint.find(get_tree())
+	if paint == null or place == "":
+		return []
+	var sold := catalog().filter(func(each: ShopItem) -> bool: return each.kind == "paint" and place in each.places)
+	if sold.is_empty() and paint.owned.is_empty():
+		return []
+	return catalog().filter(func(each: ShopItem) -> bool: return each.kind == "paint" and (paint.has(each.id) or each in sold))
 
 
 ## What the crew would pay for it now. Filling the tank never costs more than it has.
 func price_of(each: ShopItem) -> int:
 	if each.kind == "gas":
 		return CrewFunds.find(get_tree()).can_pay(EngineSystem.find(get_tree()).fill_price())
+	if each.kind == "paint" and HullPaint.find(get_tree()) and HullPaint.find(get_tree()).has(each.id):
+		return 0
 	return each.price
 
 
@@ -87,6 +105,10 @@ func problem(id: String) -> String:
 			var why := engines.fit_problem(it.part)
 			if why != "":
 				return why
+		"paint":
+			var paint := HullPaint.find(get_tree())
+			if paint.has(it.id):
+				return "it's on the ship" if paint.on == it.id else ""
 	var funds := CrewFunds.find(get_tree()).funds
 	if it.price > funds:
 		return "it costs %s cr and the crew has %s" % [ContractDef.money(it.price), ContractDef.money(funds)]
@@ -121,5 +143,11 @@ func host_buy(id: String) -> bool:
 		"thruster":
 			if CrewFunds.find(get_tree()).host_spend(it.price):
 				EngineSystem.find(get_tree()).host_fit_thruster(it.part)
+		"paint":
+			var paint := HullPaint.find(get_tree())
+			if paint.has(it.id):
+				paint.host_paint(it.id)
+			elif CrewFunds.find(get_tree()).host_spend(it.price):
+				paint.host_add(it.id)
 	sold.emit(id)
 	return true

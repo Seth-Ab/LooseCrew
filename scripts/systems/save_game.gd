@@ -216,7 +216,7 @@ func _save(why: String) -> void:
 
 
 func _state() -> Dictionary:
-	return {
+	var state := {
 		"crew": _crew,
 		"funds": CrewFunds.find(get_tree()).saved_state(),
 		"upgrades": ShipUpgrades.find(get_tree()).saved_state(),
@@ -229,6 +229,10 @@ func _state() -> Dictionary:
 		"items": _saved_items(),
 		"docket": _saved_docket(),
 	}
+	var paint := HullPaint.find(get_tree())
+	if paint:
+		state.paint = paint.saved_state()
+	return state
 
 
 ## Every item but the docket, which is printed again.
@@ -286,6 +290,8 @@ func _restore(saved: Dictionary) -> void:
 		if member is Dictionary and member.get("id") is String and CrewId.from_bytes(member.id.to_utf8_buffer()) != "":
 			_crew.append({"id": member.id, "owned": _list(member, "owned"), "placed": _list(member, "placed")})
 	CrewFunds.find(get_tree()).host_restore(_dict(saved, "funds"))
+	if HullPaint.find(get_tree()):
+		HullPaint.find(get_tree()).host_restore(_dict(saved, "paint"))
 	ShipUpgrades.find(get_tree()).host_restore({"upgrades": _list(_dict(saved, "upgrades"), "upgrades").filter(
 		func(id: Variant) -> bool: return id is String and id in ShipUpgrades.IDS)})
 	var engines := EngineSystem.find(get_tree())

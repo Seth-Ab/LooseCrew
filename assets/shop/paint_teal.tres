@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ShopItem" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/shop_item.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "paint_teal"
+kind = "paint"
+title = "Deep water"
+line = "Old tank paint in blue-green."
+price = 250
+places = Array[String](["yard"])
+colors = {
+"skin": Color(0.2078, 0.3765, 0.3725, 1),
+"patch": Color(0.4353, 0.5451, 0.5255, 1),
+"odd": Color(0.6471, 0.6118, 0.5020, 1),
+"low": Color(0.1294, 0.2157, 0.2235, 1),
+"accent": Color(0.7647, 0.7137, 0.5843, 1),
+"trim": Color(0.2000, 0.2863, 0.2902, 1),
+"dark": Color(0.0745, 0.1098, 0.1137, 1),
+"name": Color(0.8471, 0.8000, 0.6824, 1),
+"bare": Color(0.2824, 0.3765, 0.3843, 1)
+}

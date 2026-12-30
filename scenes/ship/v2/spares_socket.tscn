@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/v2/spares_socket.gd" id="1_socket"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_base"]
+size = Vector3(0.36, 0.08, 0.36)
+
+[node name="SparesSocket" type="StaticBody3D"]
+script = ExtResource("1_socket")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.04, 0)
+shape = SubResource("BoxShape3D_base")
+
+[node name="Mount" type="Marker3D" parent="."]
+position = Vector3(0, 0.3, 0)
+
+[node name="Lamp" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.018, 0.184)
+
+[node name="Label" type="Label3D" parent="."]
+visible = false

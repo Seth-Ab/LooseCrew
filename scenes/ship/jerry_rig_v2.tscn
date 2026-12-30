@@ -39,6 +39,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/air.tscn" id="room_air"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/filters.tscn" id="room_filters"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/gas.tscn" id="room_gas"]
+[ext_resource type="PackedScene" path="res://scenes/ship/v2/stabilizer.tscn" id="room_stabilizer"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/engine.tscn" id="room_engine"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/bridge.tscn" id="room_bridge"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/mess.tscn" id="room_mess"]
@@ -57,6 +58,9 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/cables.tscn" id="room_cables"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/breakers_crew.tscn" id="room_breakers_crew"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/observation.tscn" id="room_observation"]
+[ext_resource type="PackedScene" path="res://scenes/ship/jerry_rig_v2_exterior.tscn" id="exterior"]
+[ext_resource type="Script" path="res://scripts/systems/hull_paint.gd" id="sys_paint"]
+[ext_resource type="Script" path="res://scripts/ship/v2/cargo_lift.gd" id="cargo_lift"]
 
 [node name="JerryRigV2" type="Node3D"]
 
@@ -102,6 +106,8 @@ environment = ExtResource("7_air")
 [node name="Filters" parent="Rooms" instance=ExtResource("room_filters")]
 
 [node name="Gas" parent="Rooms" instance=ExtResource("room_gas")]
+
+[node name="Stabilizer" parent="Rooms" instance=ExtResource("room_stabilizer")]
 
 [node name="Engine" parent="Rooms" instance=ExtResource("room_engine")]
 
@@ -222,6 +228,9 @@ script = ExtResource("sys_funds")
 [node name="Shop" type="Node" parent="."]
 script = ExtResource("sys_shop")
 
+[node name="HullPaint" type="Node" parent="."]
+script = ExtResource("sys_paint")
+
 [node name="RockKnocks" type="Node" parent="."]
 script = ExtResource("sys_knocks")
 
@@ -268,9 +277,11 @@ position = Vector3(2.4, 0.3, 4.4)
 
 [node name="AirTank1" type="Marker3D" parent="ItemSpawns"]
 position = Vector3(-3, 1.25, -13.5)
+metadata/socket = "WorkshopAirTank1"
 
 [node name="AirTank2" type="Marker3D" parent="ItemSpawns"]
 position = Vector3(-2.4, 1.25, -13.5)
+metadata/socket = "WorkshopAirTank2"
 
 [node name="AirTank3" type="Marker3D" parent="ItemSpawns"]
 position = Vector3(-8.7, 1.25, 3.5)
@@ -291,6 +302,7 @@ metadata/socket = "RecyclerSocket"
 [node name="Cartridge2" type="Marker3D" parent="ItemSpawns"]
 position = Vector3(1.7, 1.15, -13.5)
 rotation_degrees = Vector3(0, 90, 0)
+metadata/socket = "WorkshopCartridge1"
 
 [node name="FuelHose1" type="Marker3D" parent="ItemSpawns"]
 position = Vector3(-0.63, 0.72, 20.9)
@@ -335,3 +347,11 @@ position = Vector3(0.7, 3.6, -11.5)
 [node name="MenuView" type="Marker3D" parent="."]
 position = Vector3(-4.8, 5.4, -6.4)
 rotation_degrees = Vector3(-22, -160, 0)
+
+[node name="Exterior" parent="." instance=ExtResource("exterior")]
+
+[node name="CargoLift" type="Node3D" parent="."]
+script = ExtResource("cargo_lift")
+
+[node name="ExteriorView" type="Marker3D" parent="."]
+transform = Transform3D(-0.79388, 0.12562, -0.59496, 0.00000, 0.97843, 0.20658, 0.60808, 0.16400, -0.77675, -36.00000, 15.00000, -50.00000)

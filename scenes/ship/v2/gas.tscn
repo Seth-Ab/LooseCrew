@@ -9,19 +9,19 @@ script = ExtResource("1_room")
 room = "gas"
 
 [node name="OuterShelf" type="StaticBody3D" parent="."]
-position = Vector3(8.7, 1, 6.65)
+position = Vector3(8.7, 1, 4.75)
 script = ExtResource("2_block")
-size = Vector3(0.5, 2, 7.5)
+size = Vector3(0.5, 2, 2.6)
 tint = "plum"
 
 [node name="SideShelf" type="StaticBody3D" parent="."]
-position = Vector3(7.35, 1, 10.15)
+position = Vector3(7.35, 1, 5.8)
 script = ExtResource("2_block")
 size = Vector3(2.2, 2, 0.5)
 tint = "plum"
 
 [node name="Light" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(7.375, 2.6, 6.65)
+position = Vector3(7.1, 2.6, 4.5)
 light_color = Color(1, 0.84, 0.64, 1)
 light_energy = 1.45
 shadow_enabled = true
@@ -29,11 +29,11 @@ distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 6.8
+omni_range = 4.6
 omni_attenuation = 0.7
 
 [node name="ForeLight" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(7.375, 2.45, 4.15)
+position = Vector3(6.5, 2.45, 3.5)
 light_color = Color(1, 0.82, 0.58, 1)
 light_energy = 0.8
 shadow_enabled = false
@@ -41,7 +41,7 @@ omni_range = 4.2
 omni_attenuation = 0.9
 
 [node name="CageLight" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(7.375, 1.85, 9.25)
+position = Vector3(7.375, 1.85, 5.25)
 light_color = Color(0.95, 0.62, 0.76, 1)
 light_energy = 0.85
 shadow_enabled = false
@@ -49,10 +49,10 @@ omni_range = 4.2
 omni_attenuation = 0.9
 
 [node name="AlarmLight" type="OmniLight3D" parent="."]
-position = Vector3(6.65, 2.72, 5.2)
+position = Vector3(6.65, 2.72, 4.2)
 light_color = Color(1, 0.1, 0.05, 1)
 shadow_enabled = false
-omni_range = 5.5
+omni_range = 4.0
 omni_attenuation = 1.0
 script = ExtResource("3_alarm")
 strength = 0.7

@@ -57,6 +57,8 @@ func _run() -> void:
 
 func _host() -> void:
 	_check(root.get_node("Network").places == 6, "the ship takes six: %d" % root.get_node("Network").places)
+	_check(_item("AirTank1").net_socket == "WorkshopAirTank1" and _item("AirTank2").net_socket == "WorkshopAirTank2" \
+		and _item("Cartridge2").net_socket == "WorkshopCartridge1", "workshop spares didn't start secured")
 	await _told("has tank")
 	_check(_item("Tank1").describe().contains("held by"), "the client holds the tank: %s" % _item("Tank1").describe())
 	_check(not _thruster_on(), "the thruster is shut off")
@@ -64,7 +66,13 @@ func _host() -> void:
 	print("CHECK start the late joiner")
 	await _told("seen")
 	_player._bot_tell("seen all")
+	await _told("has spare")
+	await _until(func() -> bool: return _item("Cartridge2").describe().contains("held by"), "the client to take the spare")
+	_check(root.find_child("WorkshopCartridge1", true, false).shown_occupant() == null, "the socket wasn't emptied on the host")
+	await _told("saw spare")
+	_player._bot_tell("put spare")
 	await _told("put down")
+	await _until(func() -> bool: return _item("Cartridge2").net_socket == "WorkshopCartridge1", "the spare back in its socket on the host")
 	_player._bot_tell("the end")
 
 
@@ -90,6 +98,18 @@ func _client() -> void:
 	await _seconds(0.05)
 	_key("drop", false)
 	await _until(func() -> bool: return _item("Tank1").describe().contains("loose"), "the tank to be loose")
+	# Take a spare cartridge out of its workshop socket, then put it back once everyone has seen it.
+	var spare := _item("Cartridge2")
+	var slot := root.find_child("WorkshopCartridge1", true, false) as Node3D
+	_check(spare.net_socket == "WorkshopCartridge1", "spare didn't start in socket: %s" % spare.describe())
+	await _aim(Vector3(slot.global_position.x, 0.05, slot.global_position.z + 1.0), spare)
+	await _tap_e()
+	await _until(func() -> bool: return spare.net_holder == _player.peer_id(), "the host to give it the spare")
+	_player._bot_tell("has spare")
+	await _told("put spare")
+	await _aim(Vector3(slot.global_position.x, 0.05, slot.global_position.z + 1.0), slot)
+	await _tap_e()
+	await _until(func() -> bool: return spare.net_socket == "WorkshopCartridge1", "the spare back in its socket")
 	_player._bot_tell("put down")
 	await _told("the end")
 
@@ -99,7 +119,14 @@ func _late() -> void:
 	await _until(func() -> bool: return _item("Tank1").describe().contains("held by"), "the tank in the client's hand")
 	_check(not _thruster_on(), "the thruster is shut off for the late joiner too")
 	_check(get_nodes_in_group("players").size() == 3, "three players aboard")
+	_check(_item("Cartridge2").net_socket == "WorkshopCartridge1", "late joiner sees spare secured: %s" % _item("Cartridge2").describe())
 	_player._bot_tell("seen")
+	await _told("has spare")
+	await _until(func() -> bool: return _item("Cartridge2").describe().contains("held by"), "late joiner to see spare held")
+	_check(root.find_child("WorkshopCartridge1", true, false).shown_occupant() == null, "the socket wasn't emptied on the late joiner")
+	_player._bot_tell("saw spare")
+	await _told("put down")
+	await _until(func() -> bool: return _item("Cartridge2").net_socket == "WorkshopCartridge1", "late joiner to see spare back in socket")
 	await _told("the end")
 
 

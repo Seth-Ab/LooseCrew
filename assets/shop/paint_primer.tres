@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ShopItem" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/shop_item.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "paint_primer"
+kind = "paint"
+title = "Brown primer"
+line = "Primer nobody got round to covering."
+price = 150
+places = Array[String](["depot", "yard"])
+colors = {
+"skin": Color(0.4118, 0.3255, 0.2471, 1),
+"patch": Color(0.5412, 0.4784, 0.4078, 1),
+"odd": Color(0.4157, 0.4000, 0.3765, 1),
+"low": Color(0.2118, 0.1725, 0.1373, 1),
+"accent": Color(0.7176, 0.6627, 0.5412, 1),
+"trim": Color(0.2745, 0.2314, 0.1882, 1),
+"dark": Color(0.1059, 0.0902, 0.0745, 1),
+"name": Color(0.8471, 0.8000, 0.6824, 1),
+"bare": Color(0.3529, 0.2941, 0.2392, 1)
+}
