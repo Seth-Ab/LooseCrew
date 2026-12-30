@@ -7,6 +7,8 @@
 #            built ship; players fit through every doorway; the railings hold; the six start
 #            points are clear; items start clear of everything.
 #   gaps     the same script's look from all over every room for a gap to the outside.
+#   overlaps tools/v2_test_overlaps.gd: no visible coplanar triangle overlaps (>1 cm^2
+#            within 2 mm) in any doorway across shut, half-open and open door states.
 #   main, crew, ways
 #            tools/v2_test_walk.gd: the host's player walks through every doorway of each
 #            deck and back, round both loops both ways, up and down the three ladders, and
@@ -69,7 +71,9 @@ for part in main crew; do
 	PIDS+=($!)
 	n=$((n + 1))
 done
-wait_all main crew
+"$GODOT" --headless --path . -s res://tools/v2_test_overlaps.gd >"$LOG_DIR/overlaps.log" 2>&1 &
+PIDS+=($!)
+wait_all main crew overlaps
 
 run() {  # run ROLE: one peer of the session
 	ROLE="$1" PORT=$((PORT + 3)) "$GODOT" --headless --path . -s res://tools/v2_test_session.gd -- "$WORLD" \
@@ -99,8 +103,8 @@ done
 if grep -E "SCRIPT ERROR|ERROR:" "$LOG_DIR"/*.log; then
 	fail "errors in logs"
 fi
-grep -hE "^  [^ ]" "$LOG_DIR"/{rooms,gaps,main,crew,ways}.log || true
-grep -h "^PASS" "$LOG_DIR"/{rooms,gaps,main,crew,ways}.log
+grep -hE "^  [^ ]" "$LOG_DIR"/{rooms,gaps,overlaps,main,crew,ways}.log || true
+grep -h "^PASS" "$LOG_DIR"/{rooms,gaps,overlaps,main,crew,ways}.log
 echo "PASS: host, client and late joiner have the same ship and the same items in the same places,"
 echo "      with a thruster shut off, a tank carried and gravity off and on in between"
 rm -rf "$LOG_DIR"

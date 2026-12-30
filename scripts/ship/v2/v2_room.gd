@@ -448,14 +448,15 @@ func _railing(a: Vector2, b: Vector2) -> void:
 		_bar(Vector3(0.08, height, 0.08), place.call(along, height / 2.0))
 		if _worn_railings:
 			_worn_railings.block("gun", Vector3(0.05, height - 0.04, 0.05), place.call(along, height / 2.0 - 0.02))
-			_worn_railings.block("gun", Vector3(0.13, 0.014, 0.1), place.call(along, 0.007))
+			var foot_along := clampf(along, -length / 2.0 + 0.09, length / 2.0 - 0.09)
+			_worn_railings.block("gun", Vector3(0.08, 0.014, 0.08), place.call(foot_along, 0.007))
 	if _worn_railings:
-		_worn_railings.block("gun", Vector3(length, 0.05, 0.04), place.call(0.0, height - 0.055))
+		_worn_railings.block("gun", Vector3(maxf(0.04, length - 0.016), 0.05, 0.04), place.call(0.0, height - 0.055))
 		for y: float in [0.62, 0.34]:
-			_worn_railings.tube("gun", 0.02, [Vector3(-length / 2.0, 0, 0), Vector3(length / 2.0, 0, 0)], place.call(0.0, height * y), false)
-		_worn_railings.block("ash", Vector3(length, 0.12, 0.02), place.call(0.0, 0.06))
-		# The rail that V2Rails puts on it.
-		_worn_railings.grab_rail([Vector3(-length / 2.0, 0, 0), Vector3(length / 2.0, 0, 0)], WornRoom.RAIL_LOOK, false, place.call(0.0, height + V2Rails.ON_RAILING))
+			_worn_railings.tube("gun", 0.02, [Vector3(-length / 2.0 + 0.008, 0, 0), Vector3(length / 2.0 - 0.008, 0, 0)], place.call(0.0, height * y), false)
+		_worn_railings.block("ash", Vector3(maxf(0.04, length - 0.016), 0.12, 0.02), place.call(0.0, 0.06))
+		# The rail that V2Rails puts on it, slightly longer so its end caps clear GripRail's.
+		_worn_railings.grab_rail([Vector3(-length / 2.0 - 0.004, 0, 0), Vector3(length / 2.0 + 0.004, 0, 0)], WornRoom.RAIL_LOOK, false, place.call(0.0, height + V2Rails.ON_RAILING))
 
 
 func _bar(size: Vector3, place: Transform3D) -> void:
@@ -570,9 +571,9 @@ func _door_signs(door: Dictionary, kit: WornKit) -> void:
 		var width: float = door.width
 		var height: float = door.height
 		for side: float in [-1.0, 1.0]:
-			_kit.block("door", Vector3(FRAME, height + FRAME, FRAME_DEPTH * 2.0),
-				place * ShipKit.at(side * (width + FRAME) / 2.0, (height + FRAME) / 2.0, 0), 0.01)
-		_kit.block("door", Vector3(width, FRAME, FRAME_DEPTH * 2.0), place * ShipKit.at(0, height + FRAME / 2.0, 0), 0.01)
+			_kit.block("door", Vector3(FRAME, height + FRAME, FRAME_DEPTH),
+				place * ShipKit.at(side * (width + FRAME) / 2.0, (height + FRAME) / 2.0, FRAME_DEPTH / 2.0), 0.006)
+		_kit.block("door", Vector3(width, FRAME, FRAME_DEPTH), place * ShipKit.at(0, height + FRAME / 2.0, FRAME_DEPTH / 2.0), 0.006)
 		var top := V2Layout.ceiling_y(room, door.at.y) - _floor
 		var y := minf(height + FRAME + 0.06 + WornKit.SIGN_HIGH / 2.0, top - WornKit.SIGN_HIGH / 2.0 - 0.04)
 		var sign_at := place * ShipKit.at(0, y, 0)

@@ -203,19 +203,26 @@ static func frame(kit: WornKit, on: ShipKit.Wall, x: float, reach: float, slope 
 	var into := on.frame.basis.z
 	var place := Transform3D(Basis(into, Vector3.UP, into.cross(Vector3.UP)), on.at(x, 0).origin)
 	var top := on.height
-	for band in BANDS:
-		var deep := band.y
-		var cut := slope + deep * (sqrt(2.0) - 1.0)
-		if foot < top - cut:
-			kit.prism("gun", [Vector2(0, foot), Vector2(deep, foot), Vector2(deep, top - cut), Vector2(0, top - cut)], band.x, place)
-		kit.prism("gun", [Vector2(0, top - cut), Vector2(deep, top - cut), Vector2(cut, top - deep), Vector2(cut, top), Vector2(0, top)], band.x, place)
-		kit.prism("gun", [Vector2(cut, top - deep), Vector2(reach, top - deep), Vector2(reach, top), Vector2(cut, top)], band.x, place)
+	var d0 := BANDS[0].y
+	var d1 := BANDS[1].y
+	var c0 := slope + d0 * (sqrt(2.0) - 1.0)
+	var c1 := slope + d1 * (sqrt(2.0) - 1.0)
+	# Wide base band from wall/ceiling out to d0, then narrow cap band strictly from d0 to d1.
+	if foot < top - c0:
+		kit.prism("gun", [Vector2(0, foot), Vector2(d0, foot), Vector2(d0, top - c0), Vector2(0, top - c0)], BANDS[0].x, place)
+	kit.prism("gun", [Vector2(0, top - c0), Vector2(d0, top - c0), Vector2(c0, top - d0), Vector2(c0, top), Vector2(0, top)], BANDS[0].x, place)
+	kit.prism("gun", [Vector2(c0, top - d0), Vector2(reach, top - d0), Vector2(reach, top), Vector2(c0, top)], BANDS[0].x, place)
+	if foot < top - c1:
+		kit.prism("gun", [Vector2(d0, foot), Vector2(d1, foot), Vector2(d1, top - c1), Vector2(d0, top - c0)], BANDS[1].x, place)
+	kit.prism("gun", [Vector2(d0, top - c0), Vector2(d1, top - c1), Vector2(c1, top - d1), Vector2(c0, top - d0)], BANDS[1].x, place)
+	kit.prism("gun", [Vector2(c0, top - d0), Vector2(c1, top - d1), Vector2(reach, top - d1), Vector2(reach, top - d0)], BANDS[1].x, place)
 	if foot > 0.0:
 		return
 	for i in 5:
 		for side: float in [-1.0, 1.0]:
-			kit.bolt(on.at(x + side * 0.115, 0.3 + i * (top - slope - 0.54) / 4.0, BANDS[0].y), 0.012)
-	kit.plate("gun", Vector2(reach, BANDS[0].x), place * ShipKit.at(reach / 2.0, 0, 0, Vector3(-PI / 2.0, 0, 0)), 0.012)
+			kit.bolt(on.at(x + side * 0.115, 0.3 + i * (top - slope - 0.54) / 4.0, d0), 0.012)
+	if reach > d1 + 0.01:
+		kit.plate("gun", Vector2(reach - d1, BANDS[0].x), place * ShipKit.at((d1 + reach) / 2.0, 0, 0, Vector3(-PI / 2.0, 0, 0)), 0.012)
 
 
 ## Plates over a ceiling, but for the trays of its lamps, which are centered on `trays` (x, z).
@@ -246,7 +253,7 @@ static func lamp_tray(kit: WornKit, at: Vector3, lit: bool, across := false) -> 
 	backing(kit, ceiling_wall(Rect2(Vector2(at.x, at.z) - size / 2.0, size), at.y + TRAY_DEEP))
 	for side: float in [-1.0, 1.0]:
 		kit.block("gun", Vector3(0.012, TRAY_DEEP + 0.03, TRAY.y), place * ShipKit.at(side * (TRAY.x / 2.0 - 0.006), TRAY_DEEP / 2.0 - 0.015, 0))
-		kit.block("gun", Vector3(TRAY.x, TRAY_DEEP + 0.03, 0.012), place * ShipKit.at(0, TRAY_DEEP / 2.0 - 0.015, side * (TRAY.y / 2.0 - 0.006)))
+		kit.block("gun", Vector3(TRAY.x - 0.024, TRAY_DEEP + 0.03, 0.012), place * ShipKit.at(0, TRAY_DEEP / 2.0 - 0.015, side * (TRAY.y / 2.0 - 0.006)))
 	kit.tube_lamp(place * ShipKit.at(0, TRAY_DEEP, 0, Vector3(PI / 2.0, PI / 2.0, 0)), TUBE, "amber", lit)
 
 
@@ -295,16 +302,23 @@ func _alarm_lenses() -> void:
 
 
 ## Under a deck's edges, where it meets the walls: dark, or the next room shows through.
+## Sits 15 mm below the floor so it never overlaps doorway sills or deck plates, with a
+## horizontal shelf that seals the 8 mm deck gap at every wall, doorway and open passage.
 func _dress_under(kit: WornKit) -> void:
 	const DEEP := 0.08
+	const DROP := 0.015
 	var low := V2Layout.floor_y(room) - DEEP
+	var high := DEEP - DROP
 	for wall in wall_count():
 		var faces := wall_faces(wall)
 		var out := Vector3(faces.x, 0, faces.y)
 		var length := wall_length(wall)
 		var at := V2Layout.outline(room)[wall].lerp(V2Layout.outline(room)[(wall + 1) % wall_count()], 0.5)
-		var place := Transform3D(Basis(Vector3.UP.cross(out), Vector3.UP, out), Vector3(at.x, low + DEEP / 2.0, at.y) + out * (V2Layout.HALF_WALL if not _is_open(wall) else 0.0))
-		kit.plate("soot", Vector2(length, DEEP - 0.001), place * ShipKit.at(0, 0, -0.012), 0.01, 0.8)
+		var inset := V2Layout.HALF_WALL if not _is_open(wall) else 0.0
+		var place := Transform3D(Basis(Vector3.UP.cross(out), Vector3.UP, out), Vector3(at.x, low + high / 2.0, at.y) + out * inset)
+		kit.plate("soot", Vector2(length, high), place * ShipKit.at(0, 0, -0.016), 0.01, 0.8)
+		var shelf := Transform3D(Basis(Vector3.UP.cross(out), -out, Vector3.UP), Vector3(at.x, V2Layout.floor_y(room) - DROP - 0.01, at.y) + out * inset)
+		kit.plate("soot", Vector2(length, 0.2), shelf, 0.01, 0.8)
 
 
 ## Whether a whole side of the room is one opening into the next passage.
@@ -332,10 +346,13 @@ func _dress_doorways(kit: WornKit, top: float) -> void:
 		var place := Transform3D(Basis(Vector3.UP.cross(into), Vector3.UP, into), at + into * V2Layout.HALF_WALL)
 		var clear := Vector2(door.width, door.height)
 		var column := clear.x + 2.0 * DOOR_SIDE
-		# Dark behind the frame, on both sides and over it.
+		# Dark behind the frame, inset from the opening so it never overlaps the orange lining.
+		const INSET := 0.04
+		var side_w := DOOR_SIDE - INSET
 		for side: float in [-1.0, 1.0]:
-			kit.plate("soot", Vector2(DOOR_SIDE, clear.y), place * ShipKit.at(side * (clear.x + DOOR_SIDE) / 2.0, clear.y / 2.0, -0.01), 0.008, 0.8)
-		kit.plate("soot", Vector2(column, top - clear.y), place * ShipKit.at(0, (top + clear.y) / 2.0, -0.01), 0.008, 0.8)
+			kit.plate("soot", Vector2(side_w, clear.y + INSET), place * ShipKit.at(side * (clear.x / 2.0 + INSET + side_w / 2.0), (clear.y + INSET) / 2.0, -0.01), 0.008, 0.8)
+		if top > clear.y + INSET + 0.01:
+			kit.plate("soot", Vector2(column, top - clear.y - INSET), place * ShipKit.at(0, (top + clear.y + INSET) / 2.0, -0.01), 0.008, 0.8)
 		kit.door_frame(clear, place, V2Layout.HALF_WALL)
 		kit.plate("deck_dark", Vector2(clear.x, V2Layout.HALF_WALL), place * ShipKit.at(0, -0.01, -V2Layout.HALF_WALL / 2.0, Vector3(-PI / 2.0, 0, 0)), 0.01, 0.5)
 		var over := top - clear.y - DOOR_SIDE
@@ -391,20 +408,23 @@ func _dress_rails() -> void:
 	if rails == null:
 		return  # The room by itself.
 	var kit := WornKit.new(room.hash() % 1000)
-	var outline := Geometry2D.offset_polygon(V2Layout.outline(room), 0.01)[0]
+	var exact := V2Layout.outline(room)
+	var outline := Geometry2D.offset_polygon(exact, 0.01)[0]
 	for rail: GripRail in rails.get_children():
 		if not rail.visible or rail.ring_radius > 0.0 or rail.name.contains("Railing"):
 			continue
 		var half := rail.axis() * rail.length / 2.0
-		var ends := PackedVector2Array([_flat(rail.position - half), _flat(rail.position + half)])
+		var raw_from := rail.position - half
+		var raw_to := rail.position + half
+		var ends := PackedVector2Array([_flat(raw_from), _flat(raw_to)])
 		var upright := absf(rail.axis().y) > 0.9
-		var from := rail.position - half
-		var to := rail.position + half
+		var from := raw_from
+		var to := raw_to
 		if upright:
 			if not Geometry2D.is_point_in_polygon(ends[0], outline) or from.y > V2Layout.top_y(room) or to.y < V2Layout.floor_y(room):
 				continue
 		else:
-			var inside := Geometry2D.intersect_polyline_with_polygon(ends, outline)
+			var inside := Geometry2D.intersect_polyline_with_polygon(ends, exact)
 			if inside.is_empty() or from.y > V2Layout.top_y(room) or from.y < V2Layout.floor_y(room):
 				continue
 			from = Vector3(inside[0][0].x, from.y, inside[0][0].y)
@@ -416,7 +436,10 @@ func _dress_rails() -> void:
 			var high := V2Layout.top_y(room) + SLAB
 			from.y = clampf(from.y, low, high)
 			to.y = clampf(to.y, low, high)
-		kit.grab_rail([from, to], RAIL_LOOK, false)
+		var dir := from.direction_to(to)
+		var draw_from := from - dir * 0.004 if from.distance_to(raw_from) < 0.002 else from
+		var draw_to := to + dir * 0.004 if to.distance_to(raw_to) < 0.002 else to
+		kit.grab_rail([draw_from, draw_to], RAIL_LOOK, false)
 		if rail.rungs == 0:
 			_brackets(kit, from, to)
 		for i in rail.rungs:

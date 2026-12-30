@@ -8,7 +8,7 @@ extends WornRoom
 ## enough for a player's shoulders not to notice: nothing here collides.
 
 ## Clear of the doorways on both sides, of the ladder and of the terminal.
-const RIBS: Array[float] = [-13.72, -12.22, -9.29, -7.5, -5.72, -2.9, -0.02, 3.62, 6.65, 10.38]
+const RIBS: Array[float] = [-13.72, -12.22, -9.29, -7.5, -5.72, -2.88, -0.02, 3.62, 6.65, 10.38]
 ## The rib's wide band and the narrow one on it: along the passage, and off the wall.
 const RIB_BANDS: Array[Vector2] = [Vector2(0.32, 0.05), Vector2(0.2, 0.08)]
 ## The wall behind the rail along the inner side stays flat between these heights.
@@ -59,25 +59,59 @@ func _dress() -> void:
 			_ladder_well(kit)
 			_terminal(kit)
 			_dress_doorways(kit, _top - SLOPE)
-		add_child(kit.build("Dressing%d" % (i + 1)))
+		var mesh := kit.build("Dressing%d" % (i + 1))
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mesh)
 	_alarm_lenses()
 
 
 func _piece(kit: WornKit, fore: float, aft: float) -> void:
+	var half_rib := RIB_BANDS[0].x / 2.0
 	var ends: Array[float] = [fore]
 	for z in RIBS:
 		if z > fore + 0.01 and z < aft - 0.01:
 			ends.append(z)
 	ends.append(aft)
 	for i in ends.size() - 1:
-		_outer_side(kit, ends[i], ends[i + 1])
-		_inner_side(kit, ends[i], ends[i + 1])
-		_ceiling(kit, ends[i], ends[i + 1])
+		var from := ends[i] + (half_rib if _is_rib(ends[i]) else 0.0)
+		var to := ends[i + 1] - (half_rib if _is_rib(ends[i + 1]) else 0.0)
+		if to > from + 0.02:
+			_outer_side(kit, from, to, ends[i])
+			_inner_side(kit, from, to, ends[i])
+			_ceiling(kit, from, to)
 	_deck(kit, fore, aft)
 	_pipes(kit, fore, aft)
 	for z in RIBS:
 		if z > fore - 0.01 and z < aft - 0.01:
+			# Cover the full rib span (extending to _fore/_aft at the passage ends so no 2 cm sliver is left).
+			var back_from := _fore if z - half_rib < _fore + 0.03 else maxf(_fore, z - half_rib)
+			var back_to := _aft if z + half_rib > _aft - 0.03 else minf(_aft, z + half_rib)
+			_rib_backing(kit, back_from, back_to)
 			_rib(kit, z)
+
+
+func _is_rib(z: float) -> bool:
+	for r in RIBS:
+		if absf(r - z) < 0.01:
+			return true
+	return false
+
+
+func _rib_backing(kit: WornKit, from: float, to: float) -> void:
+	if to <= from + 0.002:
+		return
+	# Overlap 1 cm past the rib edge, 4 mm behind the wall backing, to seal seam cracks with no overlap.
+	var a := maxf(_fore, from - 0.01)
+	var b := minf(_aft, to + 0.01)
+	for wall: ShipKit.Wall in [
+		flat_wall("port", _port, a, b, 0.0, _top),
+		flat_wall("starboard", _starboard, a, b, 0.0, RAIL_BAND.x),
+		flat_wall("starboard", _starboard, a, b, RAIL_BAND.y, _top),
+		_hall.wall("starboard_high", a, b),
+		ceiling_wall(Rect2(_port, a, _starboard - SLOPE - _port, b - a), _top),
+	]:
+		kit.plate("soot", Vector2(wall.length, wall.height), wall.at(wall.length / 2.0, wall.height / 2.0, -0.014), 0.004, 0.8)
+	flat_plates(kit, flat_wall("starboard", _starboard, from, to, RAIL_BAND.x, RAIL_BAND.y), ["ash", "gun"])
 
 
 # --- Walls -----------------------------------------------------------------------------------
@@ -99,15 +133,17 @@ static func _spans(doors: Array[Vector3]) -> Array[Vector2]:
 
 
 ## To port: plates from the slope up to the ceiling, with the pipes in front of the upper corner.
-func _outer_side(kit: WornKit, fore: float, aft: float) -> void:
+func _outer_side(kit: WornKit, fore: float, aft: float, bay_start: float) -> void:
 	var doors := _doors(true)
 	var taken := _spans(doors)
 	taken.append(LADDER)
 	for free in between(fore, aft, taken + ([TERMINAL] as Array[Vector2])):
 		_slope(kit, "port_low", free)
 	for free in between(fore, aft, taken):
-		var low := 0.0 if free.x < TERMINAL.y and free.y > TERMINAL.x else SLOPE
-		_plates_or_calm(kit, flat_wall("port", _port, free.x, free.y, low, _top - SLOPE), CALM_PORT, fore)
+		var low := 0.0 if free.x < TERMINAL.y and free.y > TERMINAL.x else SLOPE + 0.02
+		if low > 0.0:
+			backing(kit, flat_wall("port", _port, free.x, free.y, SLOPE - 0.01, low))
+		_plates_or_calm(kit, flat_wall("port", _port, free.x, free.y, low, _top - SLOPE), CALM_PORT, bay_start)
 	for door in doors:
 		_over(kit, "port", _port, door, fore, aft)
 	# Behind the pipes it's dark.
@@ -116,14 +152,16 @@ func _outer_side(kit: WornKit, fore: float, aft: float) -> void:
 
 
 ## To starboard: the same with a flat band behind the rail, and a slope under the ceiling.
-func _inner_side(kit: WornKit, fore: float, aft: float) -> void:
+func _inner_side(kit: WornKit, fore: float, aft: float, bay_start: float) -> void:
 	var doors := _doors(false)
 	var free_spans := between(fore, aft, _spans(doors))
 	for free in free_spans:
 		_slope(kit, "starboard_low", free)
-		kit.plates(flat_wall("starboard", _starboard, free.x, free.y, SLOPE, RAIL_BAND.x), 0.25, DARK_MIX)
+		backing(kit, flat_wall("starboard", _starboard, free.x, free.y, SLOPE - 0.01, SLOPE + 0.02))
+		kit.plates(flat_wall("starboard", _starboard, free.x, free.y, SLOPE + 0.02, RAIL_BAND.x), 0.25, DARK_MIX)
 		flat_plates(kit, flat_wall("starboard", _starboard, free.x, free.y, RAIL_BAND.x, RAIL_BAND.y), ["ash", "gun"])
-		_plates_or_calm(kit, flat_wall("starboard", _starboard, free.x, free.y, RAIL_BAND.y, _top - SLOPE), CALM_STARBOARD, fore)
+		_plates_or_calm(kit, flat_wall("starboard", _starboard, free.x, free.y, RAIL_BAND.y, _top - SLOPE - 0.02), CALM_STARBOARD, bay_start)
+		backing(kit, flat_wall("starboard", _starboard, free.x, free.y, _top - SLOPE - 0.02, _top - SLOPE + 0.01))
 	for door in doors:
 		_over(kit, "starboard", _starboard, door, fore, aft)
 	var slope := _hall.wall("starboard_high", fore, aft)
@@ -169,10 +207,10 @@ func _slope(kit: WornKit, side: String, free: Vector2) -> void:
 	kit.plates(_hall.wall(side, free.x, free.y), 0.3, MIX)
 	var out := signf(_hall.at.x - _port) if side.begins_with("port") else -1.0
 	var corner := _port if side.begins_with("port") else _starboard
-	var cap := PackedVector2Array([Vector2.ZERO, Vector2(SLOPE, 0), Vector2(0, SLOPE)])
+	var cap := PackedVector2Array([Vector2.ZERO, Vector2(SLOPE - 0.008, 0), Vector2(0, SLOPE - 0.008)])
 	if out < 0.0:
-		cap = PackedVector2Array([Vector2.ZERO, Vector2(0, SLOPE), Vector2(-SLOPE, 0)])
-	for z: float in [free.x + 0.008, free.y - 0.008]:
+		cap = PackedVector2Array([Vector2.ZERO, Vector2(0, SLOPE - 0.008), Vector2(-(SLOPE - 0.008), 0)])
+	for z: float in [free.x + 0.011, free.y - 0.011]:
 		kit.prism("gun", cap, 0.014, ShipKit.at(corner, 0, z))
 
 
@@ -183,27 +221,32 @@ func _rib(kit: WornKit, z: float) -> void:
 	var rusty_by := kit.rust
 	kit.wear = 1.0
 	kit.rust = 0.8
-	var outer := _hall.outline(-0.02)
-	for band in RIB_BANDS:
-		var inner := _hall.outline(band.y)
-		var place := ShipKit.at(_hall.at.x, 0, z)
-		for i in 8:
-			var j := (i + 1) % 8
-			match WornKit.Hall.SIDES[i]:
-				"floor":
-					continue
-				"starboard":
-					for part: Vector2 in [Vector2(SLOPE, RAIL_BAND.x), Vector2(RAIL_BAND.y, _top - SLOPE)]:
-						var low := maxf(part.x, inner[i].y) if part.x == SLOPE else part.x
-						var high := minf(part.y, inner[j].y) if part.y > 2.0 else part.y
-						kit.prism("gun", [Vector2(outer[i].x, part.x), Vector2(outer[j].x, part.y), Vector2(inner[j].x, high), Vector2(inner[i].x, low)], band.x, place)
-				"port_high":
-					var corner := Vector2(outer[j].x, outer[i].y)
-					kit.prism("gun", [outer[i], corner, outer[j], inner[j], inner[i]], band.x, place)
-				_:
-					kit.prism("gun", [outer[i], outer[j], inner[j], inner[i]], band.x, place)
-	# On the floor it's a strip that nobody trips over.
-	kit.plate("gun", Vector2(_starboard - _port - 2.0 * SLOPE, RIB_BANDS[0].x), ShipKit.at(_hall.at.x, 0, z, Vector3(-PI / 2.0, 0, 0)), 0.014)
+	var outer := _hall.outline(0.0)
+	var inner0 := _hall.outline(RIB_BANDS[0].y)
+	var inner1 := _hall.outline(RIB_BANDS[1].y)
+	var place := ShipKit.at(_hall.at.x, 0, z)
+	for i in 8:
+		var j := (i + 1) % 8
+		match WornKit.Hall.SIDES[i]:
+			"floor":
+				continue
+			"starboard":
+				for part: Vector2 in [Vector2(outer[i].y, RAIL_BAND.x), Vector2(RAIL_BAND.y, outer[j].y)]:
+					var a0 := inner0[i].y if is_equal_approx(part.x, outer[i].y) else part.x
+					var b0 := inner0[j].y if is_equal_approx(part.y, outer[j].y) else part.y
+					var a1 := inner1[i].y if is_equal_approx(part.x, outer[i].y) else part.x
+					var b1 := inner1[j].y if is_equal_approx(part.y, outer[j].y) else part.y
+					kit.prism("gun", [Vector2(outer[i].x, part.x), Vector2(outer[j].x, part.y), Vector2(inner0[j].x, b0), Vector2(inner0[i].x, a0)], RIB_BANDS[0].x, place)
+					kit.prism("gun", [Vector2(inner0[i].x, a0), Vector2(inner0[j].x, b0), Vector2(inner1[j].x, b1), Vector2(inner1[i].x, a1)], RIB_BANDS[1].x, place)
+			"port_high":
+				var corner := Vector2(outer[j].x, outer[i].y)
+				kit.prism("gun", [outer[i], corner, outer[j], inner0[j], inner0[i]], RIB_BANDS[0].x, place)
+				kit.prism("gun", [inner0[i], inner0[j], inner1[j], inner1[i]], RIB_BANDS[1].x, place)
+			_:
+				kit.prism("gun", [outer[i], outer[j], inner0[j], inner0[i]], RIB_BANDS[0].x, place)
+				kit.prism("gun", [inner0[i], inner0[j], inner1[j], inner1[i]], RIB_BANDS[1].x, place)
+	# On the floor it's a strip between the low-slope feet that nobody trips over.
+	kit.plate("gun", Vector2(_starboard - _port - 2.0 * SLOPE - 0.08, RIB_BANDS[0].x), ShipKit.at(_hall.at.x, 0, z, Vector3(-PI / 2.0, 0, 0)), 0.014)
 	for y: float in [0.4, 0.75, 1.3, 1.8, 2.3, 2.62]:
 		for along: float in [-0.13, 0.13]:
 			kit.bolt(Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(_starboard - RIB_BANDS[0].y, y, z + along)), 0.012)
@@ -221,7 +264,11 @@ func _ceiling(kit: WornKit, fore: float, aft: float) -> void:
 	for z in LAMPS:
 		taken.append(Vector2(z - TRAY.y / 2.0, z + TRAY.y / 2.0))
 	for free in between(fore, aft, taken):
-		kit.plates(ceiling_wall(Rect2(_port, free.x, inside - _port, free.y - free.x), _top), 0.25, DARK_MIX)
+		var strip := ceiling_wall(Rect2(_port, free.x, inside - _port, free.y - free.x), _top)
+		if strip.length < 0.05:
+			backing(kit, strip)
+		else:
+			kit.plates(strip, 0.25, DARK_MIX)
 	for z in LAMPS:
 		var from := maxf(z - TRAY.y / 2.0, fore)
 		var to := minf(z + TRAY.y / 2.0, aft)

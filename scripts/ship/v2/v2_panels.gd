@@ -60,7 +60,7 @@ static func bay(kit: WornKit, on: ShipKit.Wall, design: String, paint := PAINT, 
 			return
 		"patched":
 			var part := flat_part(on, both)
-			kit.plates(part, 0.45, PATCHES)
+			kit.plates(part, 0.45, PATCHES, Rect2(), WornKit.PLATE_SIZES, false)
 			return
 		"steel":
 			sheets(kit, on, lower, "alloy")
@@ -140,7 +140,7 @@ static func railed(kit: WornKit, on: ShipKit.Wall, kind: String, paint := PAINT)
 		"padded":
 			_padded(kit, on, upper)
 		"patched":
-			kit.plates(flat_part(on, upper), 0.45, PATCHES)
+			kit.plates(flat_part(on, upper), 0.45, PATCHES, Rect2(), WornKit.PLATE_SIZES, false)
 		_:
 			sheets(kit, on, upper, "umber" if kind == "steel" else kind, kind != "steel")
 
@@ -166,6 +166,8 @@ static func sheet(kit: WornKit, on: ShipKit.Wall, area: Rect2, tint: String, dee
 
 ## Next to each other, all as wide.
 static func sheets(kit: WornKit, on: ShipKit.Wall, area: Rect2, tint: String, pressed := false) -> void:
+	if area.position.y == 0.0 and on.frame.basis.z.y < -0.5 and on.frame.basis.z.y > -0.95 and area.size.y > 0.25:
+		area = Rect2(area.position.x, 0.02, area.size.x, area.size.y - 0.02)
 	var count := maxi(1, ceili(area.size.x / WIDEST))
 	for i in count:
 		sheet(kit, on, Rect2(area.position.x + i * area.size.x / count, area.position.y, area.size.x / count, area.size.y), tint, DEPTH, pressed)
@@ -174,16 +176,17 @@ static func sheets(kit: WornKit, on: ShipKit.Wall, area: Rect2, tint: String, pr
 ## A sloped wall or a ceiling: whole sheets from edge to edge, or ribs, or slats over half of it.
 static func slope(kit: WornKit, on: ShipKit.Wall, design: String, tint: String) -> void:
 	WornRoom.backing(kit, on)
-	var all := Rect2(0, 0, on.length, on.height)
+	var foot := 0.02 if on.frame.basis.z.y < -0.5 and on.frame.basis.z.y > -0.95 and on.height > 0.25 else 0.0
+	var all := Rect2(0, foot, on.length, on.height - foot)
 	match design:
 		"ribbed":
 			sheet(kit, on, all, tint)
 			for i in 3:
-				kit.plate(tint, Vector2(on.length - 0.24, 0.1), on.at(on.length / 2.0, on.height * (0.26 + i * 0.24), DEPTH), 0.02)
+				kit.plate(tint, Vector2(on.length - 0.24, 0.1), on.at(on.length / 2.0, foot + all.size.y * (0.26 + i * 0.24), DEPTH), 0.02)
 		"vent":
 			var wide := minf(on.length * 0.45, 1.1)
-			sheets(kit, on, Rect2(0, 0, on.length - wide, on.height), tint)
-			kit.vent(tint, Vector2(wide, on.height) - Vector2.ONE * GAP, on.at(on.length - wide / 2.0, on.height / 2.0))
+			sheets(kit, on, Rect2(0, foot, on.length - wide, all.size.y), tint)
+			kit.vent(tint, Vector2(wide, all.size.y) - Vector2.ONE * GAP, on.at(on.length - wide / 2.0, foot + all.size.y / 2.0))
 		_:
 			sheets(kit, on, all, tint, true)
 
@@ -228,7 +231,7 @@ static func _lockers(kit: WornKit, on: ShipKit.Wall, area: Rect2, paint: Diction
 		var face := place * ShipKit.at(0, 0, 0.03)
 		kit.plate(paint.accent if i % 3 == 1 else paint.main, door, face, 0.03)
 		for y: float in [0.0, 1.0, 2.0, 3.0]:
-			kit.plate("soot", Vector2(door.x * 0.55, 0.018), face * ShipKit.at(0, door.y / 2.0 - 0.16 - y * 0.05, 0.03), 0.002, 0.8)
+			kit.plate("soot", Vector2(door.x * 0.55, 0.018), face * ShipKit.at(0, door.y / 2.0 - 0.16 - y * 0.05, 0.03), 0.004, 0.8)
 		kit.plate("gun", Vector2(0.05, 0.2), face * ShipKit.at(door.x / 2.0 - 0.07, -0.05, 0.03), 0.006)
 		kit.block("iron", Vector3(0.022, 0.15, 0.02), face * ShipKit.at(door.x / 2.0 - 0.07, -0.05, 0.046), 0.42, 0.45)
 		for y: float in [-0.38, 0.38]:
@@ -251,7 +254,7 @@ static func _moulded(kit: WornKit, on: ShipKit.Wall, area: Rect2, tint: String) 
 ## Sewn padding between two metal strips.
 static func _padded(kit: WornKit, on: ShipKit.Wall, area: Rect2) -> void:
 	const STRIP := 0.07
-	kit.plate("deck_dark", area.size, on.at(area.get_center().x, area.get_center().y), 0.006, 0.8)
+	kit.plate("deck_dark", area.size - Vector2.ONE * 0.012, on.at(area.get_center().x, area.get_center().y), 0.006, 0.8)
 	for way: float in [-1.0, 1.0]:
 		kit.plate("alloy", Vector2(area.size.x, STRIP), on.at(area.get_center().x, area.get_center().y + way * (area.size.y - STRIP) / 2.0), 0.05)
 	var count := maxi(1, roundi(area.size.x / 0.8))
@@ -264,7 +267,7 @@ static func _padded(kit: WornKit, on: ShipKit.Wall, area: Rect2) -> void:
 static func _pipes(kit: WornKit, on: ShipKit.Wall, area: Rect2) -> void:
 	const TINTS: Array[String] = ["petrol", "steel", "oxide", "brass", "ash"]
 	const BOX := 0.16  # What they all come out of and go into.
-	kit.plate("deck_dark", area.size, on.at(area.get_center().x, area.get_center().y), 0.006, 0.8)
+	kit.plate("deck_dark", area.size - Vector2.ONE * 0.012, on.at(area.get_center().x, area.get_center().y), 0.006, 0.8)
 	for side: float in [-1.0, 1.0]:
 		kit.block("gun", Vector3(0.07, area.size.y, 0.09), on.at(area.get_center().x + side * (area.size.x / 2.0 - 0.035), area.get_center().y, 0.045))
 	var inner := area.size.x - 0.3
@@ -285,7 +288,7 @@ static func _track(kit: WornKit, on: ShipKit.Wall, y: float) -> void:
 	kit.plate("alloy", Vector2(on.length - 0.04, 0.17), on.at(on.length / 2.0, y, DEPTH), 0.03)
 	var count := roundi((on.length - 0.2) / 0.24)
 	for i in count:
-		kit.plate("soot", Vector2(0.1, 0.045), on.at(0.1 + (i + 0.5) * (on.length - 0.2) / count, y, DEPTH + 0.03), 0.002, 0.8)
+		kit.plate("soot", Vector2(0.1, 0.045), on.at(0.1 + (i + 0.5) * (on.length - 0.2) / count, y, DEPTH + 0.03), 0.004, 0.8)
 
 
 ## A box with a door on it, its gauges, and the pipes it feeds.
@@ -309,7 +312,7 @@ static func _service(kit: WornKit, on: ShipKit.Wall, area: Rect2, paint: Diction
 ## Bundles of cables across the bay, over brackets, with a lip round it.
 static func _cables(kit: WornKit, on: ShipKit.Wall, area: Rect2, paint: Dictionary) -> void:
 	const RIM := 0.09
-	kit.plate("deck_dark", area.size, on.at(area.get_center().x, area.get_center().y), 0.006, 0.8)
+	kit.plate("deck_dark", area.size - Vector2.ONE * 0.012, on.at(area.get_center().x, area.get_center().y), 0.006, 0.8)
 	for way: float in [-1.0, 1.0]:
 		kit.plate(paint.main, Vector2(area.size.x, RIM), on.at(area.get_center().x, area.get_center().y + way * (area.size.y - RIM) / 2.0), 0.07)
 		kit.plate(paint.main, Vector2(RIM, area.size.y - 2.0 * RIM), on.at(area.get_center().x + way * (area.size.x - RIM) / 2.0, area.get_center().y), 0.07)
