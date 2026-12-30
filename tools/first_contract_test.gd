@@ -4,16 +4,12 @@ extends SceneTree
 ## with real key events, and wait for each other with the bots' words (Player._bot_tell()).
 ## The host prints the docket and plots the course, which other tests cover.
 ##
+## The places to stand are worked out from where things are aboard, so it runs aboard either
+## ship (--world, which the script passes).
+##
 ## It doesn't use class names, because a -s script compiles before the autoloads exist.
 
 const LIMIT_S := 60.0
-const AT_DESK := Vector3(0.4, 0.05, -11.75)
-const AT_LEVER := Vector3(-0.4, 0.05, -11.75)
-const AT_TERMINAL := Vector3(3.2, 0.05, -10.4)
-const AT_CRATE := Vector3(4.9, 0.05, 1.2)
-const AT_SHELF := Vector3(-5.5, 0.05, 1.6)
-const AT_CRADLE := Vector3(-3.6, 0.05, -0.75)
-const AT_RECYCLER := Vector3(-4.6, 0.05, 8.0)
 ## Trips go this many times faster until the failure, and from when the players are done.
 const FAST := 60.0
 ## And in between, so that they have all the time they need.
@@ -86,6 +82,40 @@ func _finish() -> void:
 	quit(1 if _failures else 0)
 
 
+# --- Where to stand -----------------------------------------------------------------------
+
+## At a place beside something, in its own directions: +Z is towards whoever uses it.
+func _by(what: Node3D, right: float, off: float, floor_y: float) -> Vector3:
+	var at := what.global_transform * Vector3(right, 0, off)
+	return Vector3(at.x, floor_y + 0.05, at.z)
+
+
+func _at_desk(right := 0.4) -> Vector3:
+	var console: Node3D = root.get_node("Main/World/BridgeConsole")
+	return _by(console, right, 0.85, console.global_position.y)
+
+
+func _at_lever() -> Vector3:
+	return _at_desk(-0.4)
+
+
+func _at_terminal() -> Vector3:
+	return _by(_terminal, 0.0, 1.65, _terminal.global_position.y)
+
+
+func _at_recycler(off := 1.8) -> Vector3:
+	return _by(_recycler, 0.0, off, _recycler.global_position.y)
+
+
+func _at_cradle(off := 0.75) -> Vector3:
+	return _by(root.find_child("RinseCradle", true, false), -0.1, off, 0.0)
+
+
+## Where both the pump's handle and the hose over the cradle are in reach.
+func _at_pump() -> Vector3:
+	return _by(_pump, -0.4, 0.8, 0.0)
+
+
 # --- The players ------------------------------------------------------------------------
 
 func _host() -> void:
@@ -117,10 +147,10 @@ func _host() -> void:
 		"repaired", "used":
 			# Take the spent one out for the others.
 			var socket: Node = root.find_child("RecyclerSocket", true, false)
-			await _aim_in(AT_RECYCLER, socket, "Cartridge1")
+			await _aim_in(_at_recycler(), socket, "Cartridge1")
 			await _tap()
 			await _until(func() -> bool: return _named("Cartridge1").net_state == HELD, "the spent cartridge in hand")
-			_player._bot_teleport(Vector3(-2.5, 0.05, 9.0))
+			_player._bot_teleport(_at_recycler(2.8))
 			await _seconds(0.3)
 			_named("Cartridge1").request_release(_player.hand_transform(), Vector3.ZERO)
 			_tell("socket free")
@@ -139,13 +169,13 @@ func _host() -> void:
 
 func _client() -> void:
 	await _until(func() -> bool: return _docket() != null, "the docket")
-	await _aim_docket(AT_TERMINAL)
+	await _aim_docket(_at_terminal())
 	await _tap()
 	await _holds()
 	await _clip_it()
 	if _ending == "raced":
 		var before: String = _crates()[0].name
-		await _aim_docket(AT_DESK)
+		await _aim_docket(_at_desk())
 		await _tap()
 		await _holds()
 		await _until(func() -> bool: return _crates().is_empty() and _customers() == null, "the cargo to go")
@@ -176,10 +206,10 @@ func _client() -> void:
 	if _ending == "raced":
 		_check(crate.sealed, "the crate was opened from the bridge")
 	await _until(func() -> bool: return not _recycler.is_failed(), "air at the dock")
-	await _aim_docket(AT_DESK)
+	await _aim_docket(_at_desk())
 	await _tap()
 	await _holds()
-	await _aim(AT_TERMINAL, _terminal)
+	await _aim(_at_terminal(), _terminal)
 	await _until(func() -> bool: return _player.hud_state().hint == "E: hand in the docket to get paid", "the terminal to take the docket")
 	await _tap()
 	await _paid()
@@ -195,35 +225,35 @@ func _repair(crate: Node) -> void:
 	await _tap()
 	await _until(func() -> bool: return _customers().net_holder == _player.peer_id(), "the customer's cartridge in hand")
 	_check(crate.detail() == "empty", "the crate is %s" % crate.detail())
-	await _aim(AT_CRATE, crate.socket)
+	await _aim(_player._bot_by_item(crate), crate.socket)
 	_check(_player.hud_state().hint == "E: put the customer's cartridge back", "the crate says: %s" % _player.hud_state().hint)
 	await _tap()
 	await _until(func() -> bool: return _customers().net_socket == "CrateSocket" and crate.detail() == "open", "it back in the crate")
 
 	# The pump does nothing without a spent cartridge.
-	await _aim(AT_CRADLE, _pump)
+	await _aim(_at_pump(), _pump)
 	_check(_player.hud_state().hint.begins_with("Rinse pump: put a spent"), "the pump says: %s" % _player.hud_state().hint)
 	_pump._rpc_push.rpc_id(1, 800, true, 0)
 	var spare: Node = _named("Cartridge2")
-	await _aim(AT_SHELF, spare)
+	await _aim(_player._bot_by_item(spare), spare)
 	await _tap()
 	await _until(func() -> bool: return spare.net_holder == _player.peer_id(), "the spare in hand")
 	var cradle: Node = root.find_child("RinseCradle", true, false)
-	await _aim(AT_CRADLE, cradle)
+	await _aim(_at_cradle(), cradle)
 	await _tap()
 	await _until(func() -> bool: return spare.net_socket == "RinseCradle", "the spare in the cradle")
 	var from := Time.get_ticks_msec()
 	await _pump_strokes(4, spare)
 	_check(spare.rinsed == 4 and spare.spent, "after 4 strokes it's %s" % spare.detail())
 	print("CHECK rinsed 4")
-	_player._bot_teleport(AT_SHELF)
+	_player._bot_teleport(_at_cradle(2.2))
 	_tell("your turn")
 	await _until(func() -> bool: return not spare.spent, "a clean spare")
 	var took := (Time.get_ticks_msec() - from) / 1000.0
 	# 10 good strokes, each with the handle's way back up but the last.
 	_check(took > 16.0, "rinsing took only %.1f s" % took)
 	await _told("rinsed")
-	await _aim_in(AT_CRADLE, cradle, "Cartridge2")
+	await _aim_in(_at_cradle(), cradle, "Cartridge2")
 	await _tap()
 	await _until(func() -> bool: return spare.net_holder == _player.peer_id(), "the clean spare in hand")
 	await _fit()
@@ -249,7 +279,7 @@ func _late() -> void:
 			_check(_named("Cartridge2").spent and _named("Cartridge2").rinsed == 0, "the spare is %s" % _named("Cartridge2").detail())
 			_check(crate.sealed and crate.detail() == "sealed", "the crate is %s" % crate.detail())
 			await _until(func() -> bool: return not _customers().visible, "the crate to hide what's in it")
-			_player._bot_look_from(AT_CRATE + Vector3(0, 0, 0.3), crate.get_node("Band"))
+			_player._bot_look_from(_player._bot_by_item(crate), crate.get_node("Band"))
 			await _until(func() -> bool: return _stands() and _player.interact_target() != null, "to aim at the crate")
 			crate.request_pickup()
 			await _until(func() -> bool: return crate.net_holder == _player.peer_id(), "the crate in hand")
@@ -265,7 +295,7 @@ func _late() -> void:
 			await _pump_strokes(6, spare)
 			_check(not spare.spent and spare.detail() == "fresh", "after 10 strokes it's %s" % spare.detail())
 			_check(_player.hud_state().hint == "The cartridge is clean", "the pump says: %s" % _player.hud_state().hint)
-			_player._bot_teleport(AT_SHELF)
+			_player._bot_teleport(_at_cradle(2.2))
 			_tell("rinsed")
 		"used":
 			_check(crate.detail() == "empty" and _customers().net_state == HELD, "the crate is %s" % crate.detail())
@@ -284,7 +314,7 @@ func _late() -> void:
 func _check_cargo() -> void:
 	_check(_crates().size() == 1 and _customers() != null, "the cargo isn't aboard")
 	var crate: Node = _crates()[0]
-	_check(crate.sealed and crate.global_position.distance_to(AT_CRATE) < 1.6, "the crate: %s at %s" % [crate.describe(), crate.global_position])
+	_check(crate.sealed and crate.global_position.distance_to(root.get_node("Main/World/CargoSpot").global_position) < 0.6, "the crate: %s at %s" % [crate.describe(), crate.global_position])
 	await _until(func() -> bool: return not _customers().visible, "the crate to hide what's in it")
 	_check(_customers().net_socket == "CrateSocket" and not _customers().spent, "in it: %s" % _customers().describe())
 
@@ -330,14 +360,14 @@ func _named(item_name: String) -> Node:
 
 
 func _clip_it() -> void:
-	await _aim(AT_DESK, _clip)
+	await _aim(_at_desk(), _clip)
 	await _tap()
 	await _until(func() -> bool: return _board.state.taken == "recycler" and _crates().size() == 1 and _customers() != null, "the job and its cargo")
 
 
 ## A tap does nothing to a sealed crate. Holding E opens it.
 func _open(crate: Node) -> void:
-	await _aim(AT_CRATE, crate.socket)
+	await _aim(_player._bot_by_item(crate), crate.socket)
 	_check(_player.hud_state().hint == "Hold E: break the seal on the customer's crate", "the crate says: %s" % _player.hud_state().hint)
 	await _tap()
 	await _seconds(0.5)
@@ -352,7 +382,7 @@ func _open(crate: Node) -> void:
 ## more. tools/rinse_test.sh covers the timing itself. A push that came late, on a busy
 ## computer, is wasted and made again.
 func _pump_strokes(count: int, cartridge: Node) -> void:
-	await _aim(AT_CRADLE, _pump)
+	await _aim(_at_pump(), _pump)
 	var goal: int = cartridge.rinsed + count
 	await _until(func() -> bool: return _pump.holder == 0, "a free pump")
 	_check(_player.hud_state().hint == "E: take the pump's handle (rinsed %d of 10)" % cartridge.rinsed, "the pump says: %s" % _player.hud_state().hint)
@@ -361,15 +391,15 @@ func _pump_strokes(count: int, cartridge: Node) -> void:
 		await _until(func() -> bool: return not _pump.is_recovering() and _pump.is_green(_pump.needle(), false), "the needle in the green")
 		await _tap()
 		await _until(func() -> bool: return _pump._heard == _pump._pushes, "the host's answer to a push")
-	_player._bot_teleport(_player.global_position + Vector3(0, 0, 2))
+	_player._bot_teleport(_at_cradle(2.2))
 	await _until(func() -> bool: return _pump.holder == 0, "to let go of the pump")
-	await _aim(AT_CRADLE, _pump)
+	await _aim(_at_pump(), _pump)
 
 
 ## Fits what's in the hand into the recycler.
 func _fit() -> void:
 	await _until(func() -> bool: return _named("Cartridge1").net_state != SECURED, "a free socket")
-	await _aim(AT_RECYCLER, root.find_child("RecyclerSocket", true, false))
+	await _aim(_at_recycler(), root.find_child("RecyclerSocket", true, false))
 	await _tap()
 
 
@@ -399,7 +429,7 @@ func _aim_docket(from: Vector3) -> void:
 
 ## Holds E on the flight lever until the ship leaves.
 func _leave() -> void:
-	await _aim(AT_LEVER, get_first_node_in_group("flight_lever"))
+	await _aim(_at_lever(), get_first_node_in_group("flight_lever"))
 	await _until(func() -> bool: return _player.hud_state().hint.begins_with("Hold E: leave for"), "a lever that leaves")
 	_e(true)
 	await _until(_ship.is_travelling, "the ship to leave")

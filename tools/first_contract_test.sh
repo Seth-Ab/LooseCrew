@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Headless check of the scripted first contract (scripts/systems/contract_scripts/recycler.gd)
-# aboard the Jerry-Rig. tools/first_contract_test.gd plays each of its three endings in a
+# aboard the Jerry-Rig v2, or with --world=jerry_rig the first one. tools/first_contract_test.gd plays each of its three endings in a
 # session of its own, with a host, a client and a late joiner who comes after the failure:
 #   raced     by the straight route. The client gives the job up and takes it again first,
 #             which takes the crate away and brings a new one. The late joiner picks the
@@ -14,14 +14,21 @@
 # time the players need after the failure. The three sessions run at the same time, on PORT,
 # PORT + 5 and PORT + 10.
 #
-# Pass --latency=MS to run it with simulated delay.
+# Pass --latency=MS to run it with simulated delay, and --world=NAME for the other ship.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
 PORT="${PORT:-24840}"
 LOG_DIR="$(mktemp -d)"
-WATCHDOG_S=150
-EXTRA_ARGS=("$@")
+WATCHDOG_S=200
+WORLD=jerry_rig_v2
+EXTRA_ARGS=()
+for arg in "$@"; do
+	case "$arg" in
+		--world=*) WORLD="${arg#--world=}" ;;
+		*) EXTRA_ARGS+=("$arg") ;;
+	esac
+done
 PIDS=()
 fail() {
 	[ "${#PIDS[@]}" -eq 0 ] || kill "${PIDS[@]}" 2>/dev/null || true
@@ -31,7 +38,7 @@ fail() {
 }
 run() {  # run ROLE: one headless instance logging to ENDING-ROLE.log
 	: >"$LOG_DIR/$ENDING-$1.log"
-	ROLE="$1" "$GODOT" --headless --path . -s res://tools/first_contract_test.gd -- --contracts=recycler,soup,goats \
+	ROLE="$1" "$GODOT" --headless --path . -s res://tools/first_contract_test.gd -- --world="$WORLD" --contracts=recycler,soup,goats \
 		${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} >"$LOG_DIR/$ENDING-$1.log" 2>&1 &
 	PIDS+=($!)
 }
