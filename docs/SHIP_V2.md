@@ -67,6 +67,18 @@ In the first part of playtest 1 (one player, 2026-12-29) the ship looked good, b
 - **The engine room isn't as high as in the picture,** because the hull is round: a higher ceiling would reach out of it.
 - **The crew deck's ceiling went up with the hold's,** to 3.5 m over its floor, so that the galleries and the hold keep one ceiling with no edge between them.
 
+## Bigger cabins after playtest 3
+
+After playtest 3 the owner said the bedrooms still felt really small. The hull had room, so each cabin grew and two closets moved a deck down. No outline of the hull changed.
+
+| What | Before | Now |
+| --- | --- | --- |
+| Cabin, clear | 4.1 × 5.5 m | 4.4 × 6.23 m (z −6.85 to 12.75, out to x ±10.35) |
+| Cabins' doors (z) | −2.0, 0.3, 9.5 | −1.665, 1.025, 11.4. Cabins 3 and 6 open off the crew deck's aft passage |
+| Cable store | Crew deck, 3.65 m deep | Main deck, x −9.1 to −5.65, z 10.55 to 12.75, 3 m high, upright walls, off the aft passage |
+| Breakers, crew deck | Crew deck, 3.65 m deep | Main deck, x 5.65 to 9.1, the same way |
+| Hold's and galleries' frames (z) | −0.85 and 1.3 | −0.32 (the wall between two cabins) and 2.15 |
+
 ## A smaller observation deck
 
 On a second walk alone, on the bigger ship (2026-12-29), the size was right. One thing changed (#208): the observation deck's railing almost touched the gas column, which stands free in the picture. The deck now ends at z 15.15 instead of 16.1, and the engine room and what's in it stayed the same.
@@ -237,7 +249,7 @@ What's solid in each room. The gray blocks for it are still there, only not draw
 | --- | --- |
 | Bridge | Finished: [the bridge](#the-bridge). In the pit, y 2.9: the desk, its middle at z −24, and two seats at (±1.2, −22.26). Up in the room: the star projector at (−2.95, −20.2) and a second desk at (3, −20.45). Contract terminal on the starboard wall |
 | Mess | Finished: [the mess hall](#the-mess-hall). Table 4 × 1 with benches, middle at (−3.8, −12.9). Galley counter along the port wall. Couches with backs and a low table round (4.4, −12.9), two arcade machines and a jukebox by the aft wall. A fridge, a bookcase, a cupboard and a plant fill the corners. The middle, x −1.2 to 1.2, stays clear |
-| Cabin | Finished: [the cabins](#the-cabins). Bunk 2 × 0.9 along the outer wall under the window, a locker beside the doorway, 0.4 m from it so that a rail fits between, one wall empty |
+| Cabin | Finished: [the cabins](#the-cabins). Bunk 2 × 0.9 along the outer wall under the window, a locker on the gallery wall 2.6 m along from the doorway, a corner to sit by the window, one wall empty |
 | Workshop | Finished: [the workshop](#the-workshop). Bench 3.6 × 1.3 at (0, −10.4). Shelves on the fore wall, both sides of the doorway, with their tops at 0.9 m. Counter with pump and tap in the aft port corner |
 | Hold | Finished: [the hold](#the-hold). Crates at the sides of the fore half, clear of the rails in the fore corners. A lane 2 m wide stays clear from the workshop to the side hatches |
 | Gun room | Finished: [the gun rooms](#the-gun-rooms). The gun at the opening, shell racks at both ends of the outer wall and on the aft wall, two ammunition boxes |
@@ -357,7 +369,7 @@ The hold, both galleries and the crew deck's aft passage are finished as one spa
 
 - **Big panels, a different one in each bay** (reworked after a walk on 2026-12-29: the small plates looked busy, patchy and all alike). Between two frames there's one thing: a ribbed panel, a vent, lockers, a service panel with dials, pipes, cable trays, a cargo track or plain sheets, up to 1.75 m wide. Port has petrol accents and starboard oxide ones. The paint is less worn, too. The passages keep their small plates, because there they looked right. So that the two belong together, a few bays of the hold, the galleries and the aft passage have small plates too (`patched`), and a few stretches of the port passage have big sheets. Some bays are brushed steel, moulded plastic or padding.
 - **Slopes cut the upper corners off,** 1.02 m up and in, over the cabins' doors and round the aft passage, so the hold is eight-sided from the galleries up. They're solid and in the [layout](./design/jerry-rig-v2/layout.py) (`SLOPES`). Otherwise what's solid is what the gray box had, but for the pit, which is gone, and the crane. The railings look thinner than what stops people, so nobody slips through.
-- **Frames 8 cm deep** stand in line on both decks and across the ceilings, at z −5.6, −3.3, −0.85, 1.3, 3.49, 5.9 and 8.2: clear of the cabins' doors, the side doors and the gravity switch. A steel beam runs along the crew deck's edge.
+- **Frames 8 cm deep** stand in line on both decks and across the ceilings, at z −5.6, −3.3, −0.32, 2.15, 3.49, 5.9 and 8.2: clear of the cabins' doors, the side doors and the gravity switch. A steel beam runs along the crew deck's edge.
 - **Flat where hands go:** behind the uprights in the corners and beside the doors, behind the ladder and at the switch.
 - **[The cargo lift](#the-cargo-lift)** is in the aft half: a platform with a striped edge, flush with the floor when it's up.
 - **The customer's place** is marked on the floor between the port crates and the port door, x −3.3 to −2.1 and z −1.45 to −0.25. Nothing puts a crate there yet.
@@ -500,9 +512,11 @@ Finished after [`gun.jpg`](./design/jerry-rig-v2/img/gun.jpg): [`gun_room.gd`](.
 
 The six crew cabins (`cabin.gd`, one script with a table of what differs), after `cab_moss.jpg`, `cab_burp.jpg`, `cab_dot.jpg`, `cab_fern.jpg`, `cab_ink.jpg` and `cab_tick.jpg`. Cabin 1 to 6 follow that order.
 
-- **One shape.** A heavy eight-sided frame to walk through, slopes at the floor and ceiling, a bunk in an alcove under an eight-sided window with the sky outside, a tall numbered locker, a fold-down desk, a shelf nook, a rug. Starboard cabins are mirrored; signs are not.
-- **One thing each,** big, with an accent color and light of its own: plants (1), a tub with a brass tap (2), rocks and a punching bag (3), an aquarium (4), a record player with a brass horn (5), a honeycomb wall (6).
-- **The empty wall** is at the door end, beyond the frame: a calm padded panel in a brass frame with hooks, kept free for decorations bought later. The `DecorWall` node in each scene marks it.
+- **One shape, all in sight from the door.** The eight sides are in the ends and the ceiling: slopes at the floor and ceiling and shallow ribs flat on the walls. No frame stands in the room. A bunk in an alcove with shallow side housings under an eight-sided window with the sky outside, a tall numbered locker beside the door and not in view from it, a fold-down desk, a shelf nook, a coat on hooks, a rug. Starboard cabins are mirrored; signs are not. The middle, about 2.5 × 2.5 m, is clear.
+- **A corner to sit** by the window at the door end: a padded chair in the cabin's color, a small round table with a cup and something of theirs, and a lamp on the wall.
+- **One thing each,** big (drawn an eighth bigger than before), with an accent color and light of its own: plants (1), a tub with a brass tap (2), rocks and a punching bag (3), an aquarium (4), a record player with a brass horn (5), a honeycomb wall (6).
+- **Light:** a warm ceiling lamp, about a third brighter than before, and small ones by the bunk, the belongings and the chair. The colored glow stays near what glows.
+- **The empty wall** is at the door end: a calm padded panel in a brass frame with hooks, kept free for decorations bought later. The `DecorWall` node in each scene marks it.
 
 ### The washroom
 
@@ -515,7 +529,7 @@ The washroom (`washroom.gd`).
 
 ## The stores
 
-Seven store rooms — five on the main deck (`parts`, `tools`, `air`, `filters`, `gas`) and two on the crew deck (`pantry`, `cables`) — share open four-tier steel racks with worn oxide or umber edge bands, angled ceiling slopes with gauges and vents, stepped structural ribs, overhead pipes and thick doorway sills, after [`store.jpg`](./design/jerry-rig-v2/img/store.jpg). Shared shapes live in `store_parts.gd` and common room framing in `store_base.gd`. Everything decorative is built strictly inside its `GrayBlock` or within 12 cm of a wall, and lookalike reserve items (air bottles, cartridges, spare gas cells) sit behind straps, iron retaining bars or padlocked wire cages so nobody mistakes them for items they can take.
+Seven store rooms — six on the main deck (`parts`, `tools`, `air`, `filters`, `gas`, `cables`) and one on the crew deck (`pantry`) — share open four-tier steel racks with worn oxide or umber edge bands, angled ceiling slopes with gauges and vents, stepped structural ribs, overhead pipes and thick doorway sills, after [`store.jpg`](./design/jerry-rig-v2/img/store.jpg). Shared shapes live in `store_parts.gd` and common room framing in `store_base.gd`. Everything decorative is built strictly inside its `GrayBlock` or within 12 cm of a wall, and lookalike reserve items (air bottles, cartridges, spare gas cells) sit behind straps, iron retaining bars or padlocked wire cages so nobody mistakes them for items they can take.
 
 - **Parts** (`store_parts_room.gd`): bins, tins and coils along the hull, and a spare fan in a bolted ring.
 - **Tools** (`store_tools.gd`): a bench with a vise and a grinder, a tool board, a drill press and a rack of prybars.
@@ -553,7 +567,7 @@ The main deck's starboard passage (`starboard_passage.gd`), sister to the port p
 The main deck's two cross-passages (`cross_passage.gd`), 11 m wide and 1.9 m deep, linking the port and starboard sides at the bow and the stern.
 
 - **Eight-sided bays, not one flat box:** heavy stepped gun-gray frames across the passages divide them into short octagonal segments centered on the doors, with low corner slopes, an inner upper slope (and flat band behind the inner wall's grab rail), and three overhead pipes along the outer corner ending in flanged end-wall boxes.
-- **Wayfinding:** lit `door_sign()`s over the doors (with the aft hold sign on its upper slope), bolted floor plates at the open turns into the port and starboard passages, and steel-framed `FORE LOOP` / `AFT LOOP` direction boards on both end walls.
+- **Wayfinding:** lit `door_sign()`s over the doors (with the aft hold sign on its upper slope), bolted floor plates at the open turns into the port and starboard passages, and steel-framed `FORE LOOP` / `AFT LOOP` direction boards: on both end walls fore, and on the hold's wall aft, whose ends have the doors to the cable store and the crew breakers.
 - **Fore passage:** centered on the suit room and workshop crossing with a flat bordered steel deck plate, an `AIRLOCK LOG` terminal to port, and a framed `MAIN DECK MAP` loop schematic on the fore wall.
 - **Aft passage:** warmer, darker and grimy toward the engine room (`umber`, `alloy`, `oxide`), with a grated floor, an `ENGINE LOG` terminal, and thick flanged pipes punching through the engine bulkhead into a brass `ENGINE FEED` crossover manifold with twin pressure gauges, a warm amber warning lamp and a red shutoff valve wheel.
 - **Light:** three warm ceiling trays in each passage (two shadow lights, one center fill light), shifting deeper amber in the aft passage, plus a red alarm light each.
@@ -572,7 +586,7 @@ The crew-deck landing (`landing_v2.gd`), where the fore ladder comes up between 
 Two breaker closets (`starboard_breakers.gd`), sisters to the port passage's (`breaker_closet.gd`), mirrored cleanly to starboard so every sign and label stays readable.
 
 - **Breakers, starboard (`breakers_starboard`):** locked breaker banks on three walls under cold green light, overhead conduits and a hanging cable loom. The fore bank has a breaker switch taped over with crossed masking tape and a crooked `DO NOT FLIP` sticker; the outer cabinet opens at waist height into a warm-lit `STBD FEED` inspection niche holding a wrapped double-decker sandwich on wax paper, a thermos and a chipped petrol mug.
-- **Breakers, crew deck (`breakers_crew`):** taller crew-deck electrical room whose outer starboard wall leans in 0.90 m above y 6.1, dressed with ribbed umber slope panels, trapezoidal fore/aft upper walls and four bent conduits climbing to the ceiling. The outer cabinet holds three analog power meters and a main-bus disconnect under a compact breaker strip; the side cabinet splits into twin banks flanking a brass `CREW BUS` chase; the fore wall pairs a locked breaker bank with a warm amber-lit open junction box overflowing with a tangled bird's nest of jumper cables (`TEMP JUMPER - LEAVE`).
+- **Breakers, crew deck (`breakers_crew`):** the crew deck's electrical room, on the main deck under cabin 6, 3 m high with upright walls, off the aft passage. The outer cabinet holds three analog power meters and a main-bus disconnect under a compact breaker strip, four conduits climb from it to the ceiling; the side cabinet splits into twin banks flanking a brass `CREW BUS` chase; the fore wall pairs a locked breaker bank with a warm amber-lit open junction box overflowing with a tangled bird's nest of jumper cables (`TEMP JUMPER - LEAVE`).
 - **Rails and alarms:** flat plates beside both doorways keep the upright grab rails clear, and each closet has a red alarm light.
 
 Pictures of all of them: `tools/ship_shots.sh --world=jerry_rig_v2 --views=gun,shells,gun-starboard,shells-starboard,cabin-1,cabin-2,cabin-3,cabin-4,cabin-5,cabin-6,wash,shower,starboard,starboard-mending,cross-fore,cross-aft,landing,landing-wall,breakers-starboard,breakers-crew,store-parts,store-tools,store-air,store-filters,store-gas,store-pantry,store-cables`. A view takes 1.2 to 2.2 ms to draw at 1600×900 on the Windows PC, with at most 3 ms allowed.

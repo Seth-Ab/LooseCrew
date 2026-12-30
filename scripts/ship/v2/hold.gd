@@ -11,7 +11,7 @@ extends WornRoom
 ## their frames stand in line with these. Their railings are V2Room's.
 
 ## The frames' places along the ship: clear of the cabins' doors, the side doors and the switch.
-const FRAMES: Array[float] = [-5.6, -3.3, -0.85, 1.3, 3.49, 5.9, 8.2]
+const FRAMES: Array[float] = [-5.6, -3.3, -0.32, 2.15, 3.49, 5.9, 8.2]
 ## What the bays between the frames are, by the wall and the middle of each along it. No two
 ## beside each other or across from each other are the same.
 const BAYS := {
@@ -36,7 +36,7 @@ const UPRIGHT := 0.3
 const LADDER_SIDE := 2.6
 const SWITCH := Vector2(3.63, 4.15)
 ## Lamps in the ceiling (x, z), and those that burn. Each of these has a light in the scene.
-const LAMPS: Array[Vector2] = [Vector2(-1.4, -4.45), Vector2(1.4, 0.225), Vector2(-1.4, 4.71), Vector2(1.4, 7.05)]
+const LAMPS: Array[Vector2] = [Vector2(-1.4, -4.45), Vector2(1.4, 0.92), Vector2(-1.4, 4.71), Vector2(1.4, 7.05)]
 const LIT: Array[int] = [0, 1, 3]
 ## Bars instead of plates along the side walls' feet.
 const GRATE := 0.4
@@ -134,6 +134,9 @@ func _side(kit: WornKit, side: String, fore: float, aft: float) -> void:
 
 
 func _bay(kit: WornKit, side: String, on: ShipKit.Wall, middle: float) -> void:
+	if on.length < 0.65:  # A sliver between a frame and a doorway.
+		flat_plates(kit, on, ["ash"])
+		return
 	V2Panels.bay(kit, on, nearest(BAYS[side], middle), PAINTS.get(side, PAINTS.port), TEXTS.get(side, {}).get(nearest_key(BAYS[side], middle), ""))
 
 

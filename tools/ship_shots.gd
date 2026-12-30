@@ -107,12 +107,12 @@ const V2 := {
 	"shells": [Vector3(-6.3, 1.75, -8.55), Vector3(-7.7, 1.1, -9.9), 90.0, Vector3(0, 0, 2), 0.0],
 	"gun-starboard": [Vector3(6, 1.65, -4.1), Vector3(9.1, 1.35, -3.8), 85.0, Vector3(0, 0, 2), 0.0],
 	"shells-starboard": [Vector3(7, 1.65, -7.3), Vector3(6.9, 1.35, -10.4), 80.0, Vector3(0, 0, 2), 0.0],
-	"cabin-1": [Vector3(-6, 5.3, -4.45), Vector3(-9.8, 4.4, -3.85), 92.0, Vector3(0, 0, 2), 0.0],
-	"cabin-2": [Vector3(-7.5, 5.15, 0.25), Vector3(-8.5, 4.5, 4.55), 82.0, Vector3(0, 0, 2), 0.0],
-	"cabin-3": [Vector3(-6, 5.3, 7.15), Vector3(-9.8, 4.4, 7.75), 92.0, Vector3(0, 0, 2), 0.0],
-	"cabin-4": [Vector3(7.5, 5.15, -2.35), Vector3(8.5, 4.5, -6.65), 82.0, Vector3(0, 0, 2), 0.0],
-	"cabin-5": [Vector3(7.5, 5.15, 0.25), Vector3(8.5, 4.5, 4.55), 82.0, Vector3(0, 0, 2), 0.0],
-	"cabin-6": [Vector3(6, 5.3, 7.15), Vector3(9.8, 4.4, 7.75), 92.0, Vector3(0, 0, 2), 0.0],
+	"cabin-1": [Vector3(-6.15, 5.15, -1.665), Vector3(-9, 4.4, -3.785), 92.0, Vector3(0, 0, 2), 0.0],
+	"cabin-2": [Vector3(-6.15, 5.15, 1.025), Vector3(-9, 4.4, 3.145), 92.0, Vector3(0, 0, 2), 0.0],
+	"cabin-3": [Vector3(-6.15, 5.15, 11.4), Vector3(-9, 4.4, 9.28), 92.0, Vector3(0, 0, 2), 0.0],
+	"cabin-4": [Vector3(6.15, 5.15, -1.665), Vector3(9, 4.4, -3.785), 92.0, Vector3(0, 0, 2), 0.0],
+	"cabin-5": [Vector3(6.15, 5.15, 1.025), Vector3(9, 4.4, 3.145), 92.0, Vector3(0, 0, 2), 0.0],
+	"cabin-6": [Vector3(6.15, 5.15, 11.4), Vector3(9, 4.4, 9.28), 92.0, Vector3(0, 0, 2), 0.0],
 	"wash": [Vector3(5.95, 5.2, -8.05), Vector3(9.45, 4.3, -8.05), 90.0, Vector3(0, 0, 2), 0.0],
 	"shower": [Vector3(7.2, 5.1, -7.6), Vector3(8, 4.4, -9.1), 90.0, Vector3(0, 0, 2), 0.0],
 	"starboard": [Vector3(4.55, 1.65, -8.2), Vector3(4.75, 1.45, 2), 72.0, Vector3(0, 0, 2), 0.0],
@@ -124,14 +124,14 @@ const V2 := {
 	"landing": [Vector3(-4.6, 5.15, -7.4), Vector3(1.2, 4.85, -8.5), 75.0, Vector3(0, 0, 2), 0.0],
 	"landing-wall": [Vector3(-0.1, 5.05, -7.15), Vector3(0.05, 4.95, -9.05), 76.0, Vector3(0, 0, 2), 0.0],
 	"breakers-starboard": [Vector3(6.15, 1.48, 1.55), Vector3(8.65, 1.12, 1.25), 74.0, Vector3(0, 0, 2), 0.0],
-	"breakers-crew": [Vector3(5.45, 5.05, 11.65), Vector3(8.6, 4.95, 11.4), 78.0, Vector3(0, 0, 2), 0.0],
+	"breakers-crew": [Vector3(5.95, 1.65, 11.65), Vector3(9, 0.9, 11.6), 90.0, Vector3(0, 0, 2), 0.0],
 	"store-parts": [Vector3(-6.15, 1.52, -11.3), Vector3(-6.55, 1.4, -13.65), 78.0, Vector3(0, 0, 2), 0.0],
 	"store-tools": [Vector3(6.15, 1.52, -11.3), Vector3(6.48, 1.32, -13.6), 78.0, Vector3(0, 0, 2), 0.0],
 	"store-air": [Vector3(-5.85, 1.6, 4.7), Vector3(-8.65, 1.4, 4.7), 82.0, Vector3(0, 0, 2), 0.0],
 	"store-filters": [Vector3(-5.85, 1.6, 8.6), Vector3(-8.65, 1.4, 8.6), 82.0, Vector3(0, 0, 2), 0.0],
 	"store-gas": [Vector3(6.15, 1.65, 3.7), Vector3(8.0, 1.1, 5.8), 85.0, Vector3(0, 0, 2), 0.0],
 	"store-pantry": [Vector3(-7.2, 5.1, -8.95), Vector3(-7.75, 4.9, -7.2), 82.0, Vector3(0, 0, 2), 0.0],
-	"store-cables": [Vector3(-5.95, 5.1, 11.65), Vector3(-8.95, 4.85, 11.65), 82.0, Vector3(0, 0, 2), 0.0],
+	"store-cables": [Vector3(-5.95, 1.65, 11.65), Vector3(-9, 0.9, 11.65), 90.0, Vector3(0, 0, 2), 0.0],
 	"out-hero": [Vector3(-31, 11, -40), Vector3(0, 2.6, -3), 38.0, Vector3(0, 0, 2), 0.0],
 	"out-side": [Vector3(-73, 3.6, -0.7), Vector3(0, 3.6, -0.7), 33.0, Vector3(0, 0, 2), 0.0],
 	"out-stern": [Vector3(-25, 10, 48), Vector3(0, 3, 12), 36.0, Vector3(0, 0, 2), 0.0],
@@ -158,7 +158,7 @@ const V2_PERF_VIEWS: Array[String] = ["pass", "term", "closet", "passage-fore", 
 	"gun", "shells", "gun-starboard", "shells-starboard", "cabin-1", "cabin-2", "cabin-3", "cabin-4", "cabin-5", "cabin-6", "wash", "shower", "starboard", "starboard-mending", "cross-fore", "cross-aft", "landing", "landing-wall", "breakers-starboard", "breakers-crew", "store-parts", "store-tools", "store-air", "store-filters", "store-gas", "stabilizer", "stabilizer-fore", "store-pantry", "store-cables", "lift", "lift-down", "lift-moving", "bay", "bay-up", "out-hero", "out-stern"]
 ## Doors that are open in these pictures. All others are closed.
 const V2_OPEN: Array[Array] = [["port", "breakers_port"], ["suit", "breakers_bow"],
-	["crew_aft", "breakers_crew"], ["crew_aft", "cables"], ["gun_starboard", "shells_starboard"], ["mess", "pantry"], ["port", "air"], ["starboard", "stabilizer"], ["port", "filters"], ["port", "gun_port"], ["port", "parts"], ["starboard", "breakers_starboard"], ["starboard", "gas"], ["starboard", "gun_starboard"], ["starboard", "tools"]]
+	["aft", "breakers_crew"], ["aft", "cables"], ["gun_starboard", "shells_starboard"], ["mess", "pantry"], ["port", "air"], ["starboard", "stabilizer"], ["port", "filters"], ["port", "gun_port"], ["port", "parts"], ["starboard", "breakers_starboard"], ["starboard", "gas"], ["starboard", "gun_starboard"], ["starboard", "tools"]]
 const PERF_WARM_UP_MS := 700
 const PERF_MS := 3000
 ## macOS won't show more than 120 frames a second, even without vsync. So the view is

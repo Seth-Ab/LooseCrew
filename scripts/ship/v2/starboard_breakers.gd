@@ -4,7 +4,7 @@ extends WornRoom
 ## un-mirrored labels.
 ## - breakers_starboard: mirrored to starboard with an inspection niche holding a forgotten
 ##   lunch sandwich & mug, and a taped-over breaker switch on the fore bank.
-## - breakers_crew: taller crew-deck electrical room with the outer hull leaning in above y 6.1,
+## - breakers_crew: the crew deck's electrical room, on the main deck under the cabins, with
 ##   power meters, twin breaker cabinets, and a warm amber-lit bird's nest of jumper cables.
 
 const MIX := {"ash": 4, "putty": 3, "gun": 2, "umber": 2}
@@ -16,8 +16,6 @@ func _dress() -> void:
 	var bounds := inner()
 	var low := V2Layout.floor_y(room)
 	var top := V2Layout.top_y(room)
-	var lean_y := V2Layout.leans_from(room) if is_crew else top
-	var lean_in := (top - lean_y) if is_crew else 0.0
 
 	var kit := WornKit.new(531 if is_crew else 519)
 	kit.handles = false
@@ -43,45 +41,32 @@ func _dress() -> void:
 	var side_start := side_cab.position.x - side_cab.size.x / 2.0
 	var outer_front := outer_cab.position.x - outer_cab.size.x / 2.0
 
-	# Starboard outer wall (upright up to lean_y, then leaning 45 deg in for breakers_crew).
+	# Starboard outer wall.
+	kit.plates(flat_wall("starboard", star_x, fore_z, aft_z, over, top), 0.3, MIX)
+	var cab_seam := flat_wall("starboard", star_x, fore_z, aft_z, over - 0.04, over + 0.04)
+	kit.plate("soot", Vector2(cab_seam.length, cab_seam.height), cab_seam.at(cab_seam.length / 2.0, cab_seam.height / 2.0, -0.015), 0.004, 0.8)
+	# Conduits and cable loom above the cabinet.
 	if is_crew:
-		var up_w := flat_wall("starboard", star_x, fore_z + 0.044, aft_z - 0.044, over, lean_y)
-		var wide_w := flat_wall("starboard", star_x, fore_z - 0.14, aft_z + 0.14, low - 0.14, top + 0.14)
-		kit.plate("soot", Vector2(wide_w.length, wide_w.height), wide_w.at(wide_w.length / 2.0, wide_w.height / 2.0, -0.011), 0.008, 0.8)
-		kit.plate("ash", Vector2(up_w.length, up_w.height), up_w.at(up_w.length / 2.0, up_w.height / 2.0), 0.015)
-		# Vertical gun corner posts at fore-starboard and aft-starboard above OuterShelf to seal grazing rays.
-		for cz: float in [fore_z + 0.021, aft_z - 0.021]:
-			kit.block("gun", Vector3(0.042, lean_y - over, 0.042), ShipKit.at(star_x - 0.021, (over + lean_y) / 2.0, cz))
+		for i in 4:
+			var cz := fore_z + 0.28 + i * 0.44
+			kit.duct([Vector3(star_x - 0.05, over, cz), Vector3(star_x - 0.05, top, cz)], 0.028, ["oxide", "ash", "brass", "putty"][i])
 	else:
-		kit.plates(flat_wall("starboard", star_x, fore_z, aft_z, over, lean_y), 0.3, MIX)
-		var cab_seam := flat_wall("starboard", star_x, fore_z, aft_z, over - 0.04, over + 0.04)
-		kit.plate("soot", Vector2(cab_seam.length, cab_seam.height), cab_seam.at(cab_seam.length / 2.0, cab_seam.height / 2.0, -0.015), 0.004, 0.8)
-	if is_crew:
-		_leaning_starboard(kit, star_x, fore_z, aft_z, lean_y, top, over)
-	else:
-		# Conduits and cable loom above the starboard cabinet.
 		kit.loom(Vector3(star_x - 0.06, over + 0.5, fore_z + 0.04), Vector3(star_x - 0.06, over + 0.4, aft_z - 0.95), 7, 0.03, 0.12)
 		for i in 4:
 			var cz := aft_z - 0.95 + i * 0.24
 			kit.duct([Vector3(star_x - 0.05, over, cz), Vector3(star_x - 0.05, top, cz)], 0.032, "oxide" if i % 2 else "ash")
 
 	# Aft wall behind/above SideShelf (inset 4.4 cm from corner posts, with deep corner backing).
-	var aft_star := star_x - 0.044 if is_crew else star_x
-	kit.plates(flat_wall("aft", aft_z, port_x + 0.044, aft_star, over, lean_y), 0.3, MIX)
+	var aft_star := star_x
+	kit.plates(flat_wall("aft", aft_z, port_x + 0.044, aft_star, over, top), 0.3, MIX)
 	kit.plates(flat_wall("aft", aft_z, port_x + 0.044, side_start, low, over), 0.3, MIX)
 	backing(kit, flat_wall("aft", aft_z, side_start, star_x, low, over))
 	var aft_c := flat_wall("aft", aft_z, port_x, port_x + 0.06, low, top)
 	kit.plate("soot", Vector2(aft_c.length, aft_c.height), aft_c.at(aft_c.length / 2.0, aft_c.height / 2.0, -0.015), 0.004, 0.8)
-	if is_crew:
-		var aft_sc := flat_wall("aft", aft_z, star_x - 0.06, star_x, over, lean_y)
-		kit.plate("soot", Vector2(aft_sc.length, aft_sc.height), aft_sc.at(aft_sc.length / 2.0, aft_sc.height / 2.0, -0.015), 0.004, 0.8)
-		_upper_trapezoid(kit, "aft", aft_z, port_x + 0.044, star_x, lean_y, top, lean_in)
-
 	# Fore wall (facing +Z, seen right through the doorway!).
-	backing(kit, flat_wall("fore", fore_z, port_x, star_x, low, lean_y))
+	backing(kit, flat_wall("fore", fore_z, port_x, star_x, low, top))
 	if is_crew:
-		_crew_fore_wall(kit, fore_z, port_x + 0.044, outer_front, aft_star, low, over, lean_y)
-		_upper_trapezoid(kit, "fore", fore_z, port_x + 0.044, star_x, lean_y, top, lean_in)
+		_crew_fore_wall(kit, fore_z, port_x + 0.044, outer_front, aft_star, low, over, top)
 	else:
 		_starboard_fore_wall(kit, fore_z, port_x + 0.044, outer_front, star_x, low, over, top)
 
@@ -103,8 +88,7 @@ func _dress() -> void:
 
 	# Floor and ceiling (ceiling stops at star_x - lean_in in breakers_crew).
 	kit.deck(bounds, low, 0.8)
-	var ceil_rect := Rect2(port_x, fore_z, bounds.size.x - lean_in, bounds.size.y)
-	kit.plates(ceiling_wall(ceil_rect, top), 0.0, {"gun": 3, "ash": 1})
+	kit.plates(ceiling_wall(bounds, top), 0.0, {"gun": 3, "ash": 1})
 	var lamp: Light3D = get_node("Light")
 	kit.tube_lamp(ShipKit.at(lamp.position.x, top + 0.02, lamp.position.z, Vector3(PI / 2.0, PI / 2.0, 0)), LAMP_LONG, "cool")
 
@@ -225,9 +209,9 @@ func _crew_side_cabinet(kit: WornKit, block: GrayBlock) -> void:
 	var deep := size.z - V2Fittings.GRILLE_REACH - 0.02
 	var front_z := deep - size.z / 2.0
 	kit.block("gun", Vector3(size.x, size.y, deep), on * ShipKit.at(0, 0, (deep - size.z) / 2.0))
-	var bank_w := 1.06
-	V2Fittings.breakers(kit, on * ShipKit.at(-0.79, 0, front_z), Vector2(bank_w, size.y), 10, 67)
-	V2Fittings.breakers(kit, on * ShipKit.at(0.79, 0, front_z), Vector2(bank_w, size.y), 11, 71)
+	var bank_w := 0.82
+	V2Fittings.breakers(kit, on * ShipKit.at(-0.65, 0, front_z), Vector2(bank_w, size.y), 10, 67)
+	V2Fittings.breakers(kit, on * ShipKit.at(0.65, 0, front_z), Vector2(bank_w, size.y), 11, 71)
 	var mid := on * ShipKit.at(0, 0, front_z)
 	kit.plate("soot", Vector2(0.46, size.y - 0.08), mid, 0.012, 0.85)
 	for i in 3:
@@ -260,14 +244,14 @@ func _starboard_fore_wall(kit: WornKit, fore_z: float, port_x: float, outer_fron
 
 ## Crew fore wall: breaker bank on the left + warm amber-lit open bird's nest of cables on the right!
 func _crew_fore_wall(kit: WornKit, fore_z: float, port_x: float, outer_front: float, star_x: float, low: float, over: float, lean_y: float) -> void:
-	const PANEL := Vector2(1.56, 1.90)
+	const PANEL := Vector2(1.4, 1.90)
 	var panel_x := port_x + 0.18 + PANEL.x / 2.0
 	var panel_y := low + 1.22
 	V2Fittings.breakers(kit, ShipKit.at(panel_x, panel_y, fore_z), PANEL, 14, 73)
 	flat_plates(kit, flat_wall("fore", fore_z, port_x, panel_x + PANEL.x / 2.0, panel_y + PANEL.y / 2.0, lean_y), ["ash", "putty"], 0.8, false)
 	kit.plates(flat_wall("fore", fore_z, port_x, panel_x + PANEL.x / 2.0, low, panel_y - PANEL.y / 2.0), 0.0, MIX, Rect2(), WornKit.PLATE_SIZES, false)
 	kit.plates(flat_wall("fore", fore_z, port_x, panel_x - PANEL.x / 2.0, panel_y - PANEL.y / 2.0, panel_y + PANEL.y / 2.0), 0.0, MIX, Rect2(), WornKit.PLATE_SIZES, false)
-	# Flat steel wall behind the open bird's-nest junction cabinet on the right half (x = 7.54..8.95).
+	# Flat steel wall behind the open bird's-nest junction cabinet on the right half.
 	V2Panels.calm(kit, flat_wall("fore", fore_z, panel_x + PANEL.x / 2.0, outer_front, low, lean_y), "steel")
 	kit.plates(flat_wall("fore", fore_z, outer_front, star_x, over, lean_y), 0.0, MIX, Rect2(), WornKit.PLATE_SIZES, false)
 	_cable_birds_nest(kit, ShipKit.at((panel_x + PANEL.x / 2.0 + outer_front) / 2.0, low + 1.30, fore_z + V2Panels.DEPTH + 0.004))
@@ -305,53 +289,3 @@ func _cable_birds_nest(kit: WornKit, at: Transform3D) -> void:
 			kit.block("paper" if i % 6 == 0 else "sand", Vector3(0.034, 0.020, 0.020), at * ShipKit.at(mx, my, bulge))
 	kit.sticker(Vector2(0.38, 0.08), at * ShipKit.at(0.0, -box.y / 2.0 - 0.08, 0.012), "paper", "jumper, Dot")
 	kit.hazard(Vector2(0.86, 0.05), at * ShipKit.at(0.0, -box.y / 2.0 - 0.16, 0.004))
-
-
-## Leaning outer starboard hull wall (y = 6.1..7.0) and bent overhead conduits in breakers_crew.
-func _leaning_starboard(kit: WornKit, star_x: float, fore_z: float, aft_z: float, lean_y: float, top: float, over: float) -> void:
-	var cut := top - lean_y
-	var on := ShipKit.Wall.new()
-	var up := (Vector3.UP + Vector3.LEFT).normalized()
-	var into := (Vector3.LEFT - Vector3.UP).normalized()
-	on.frame = Transform3D(Basis(Vector3.BACK, up, into), Vector3(star_x, lean_y, fore_z))
-	on.length = aft_z - fore_z
-	on.height = cut * sqrt(2.0)
-	kit.plate("soot", Vector2(on.length, on.height + 0.03), on.at(on.length / 2.0, (on.height + 0.03) / 2.0, -0.01), 0.008, 0.8)
-	V2Panels.sheet(kit, on, Rect2(0, 0.02, on.length, on.height - 0.04), "umber", 0.020, false)
-	kit.tube("gun", 0.024, [Vector3(star_x - 0.01, lean_y, fore_z), Vector3(star_x - 0.01, lean_y, aft_z)], Transform3D.IDENTITY, false, 0.55, 0.0, 8)
-	# Four conduits rising from OuterShelf and hugging the 45 deg leaning hull (clear of 0.020 sheet, <= 0.105 m horizontal off wall).
-	for i in 4:
-		var cz := fore_z + 0.28 + i * 0.44
-		var bend := on.at(cz - fore_z, 0.03, 0.050).origin
-		var head := on.at(cz - fore_z, on.height - 0.02, 0.050).origin
-		kit.duct([
-			Vector3(star_x - 0.042, over, cz),
-			Vector3(star_x - 0.042, lean_y - 0.04, cz),
-			bend,
-			head,
-		], 0.018, ["oxide", "ash", "brass", "putty"][i])
-
-
-## Trapezoidal upper wall patch on fore/aft walls above y = lean_y where the starboard wall leans in,
-## with recessed soot backing across the y = lean_y seam so no 7 mm gap exposes the bare wall.
-func _upper_trapezoid(kit: WornKit, side: String, at_z: float, port_x: float, star_x: float, lean_y: float, top: float, lean_in: float) -> void:
-	var out := Vector3.BACK if side == "fore" else Vector3.FORWARD
-	var corners := PackedVector3Array([
-		Vector3(port_x, lean_y, at_z),
-		Vector3(star_x, lean_y, at_z),
-		Vector3(star_x - lean_in, top, at_z),
-		Vector3(port_x, top, at_z),
-	])
-	if side == "aft":
-		corners.reverse()
-	var back_z := at_z - out.z * 0.014
-	var back_corners := PackedVector3Array([
-		Vector3(port_x - 0.044, lean_y - 0.02, back_z),
-		Vector3(star_x, lean_y - 0.02, back_z),
-		Vector3(star_x - lean_in, top, back_z),
-		Vector3(port_x - 0.044, top, back_z),
-	])
-	if side == "aft":
-		back_corners.reverse()
-	piece(kit, "soot", back_corners, out, 0.004, 0.0)
-	piece(kit, "ash", corners, out, 0.03)
