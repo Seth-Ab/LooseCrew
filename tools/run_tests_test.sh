@@ -60,7 +60,7 @@ same "the hull's lettering" "$(picks assets/fonts/saira_stencil_one/SairaStencil
 same "the bridge window" "$(picks scripts/ship/wheelhouse.gd)" "cosmetics $SHIP rooms smoke travel"
 same "a room" "$(picks scripts/ship/artillery_room.gd)" "cosmetics $SHIP rooms smoke"
 same "the kit" "$(picks scripts/ship/ship_kit.gd)" "controls cosmetics doors items look movement rooms smoke upgrades v2 worn"
-same "the new ship's kit" "$(picks scripts/ship/worn_kit.gd assets/worn/worn_paint.png)" "doors items movement:v2,v2_routes rooms v2 worn"
+same "the new ship's kit" "$(picks scripts/ship/worn_kit.gd assets/worn/worn_paint.png)" "doors item_looks items movement:v2,v2_routes rooms v2 worn"
 same "a room item" "$(picks assets/cosmetics/pilot_mug.tres)" "cosmetics rooms"
 same "a contract" "$(picks assets/contracts/soup.tres)" "chart contract cosmetics first_contract payout rooms save shop travel v2_job"
 same "the shop" "$(picks scripts/systems/shop.gd)" "contract first_contract payout rooms save shop travel v2_job"

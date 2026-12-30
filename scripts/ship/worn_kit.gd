@@ -57,6 +57,7 @@ const COLORS := {
 	"door": Color("#b5611f"),  # A way through.
 	"grip": Color("#d79a12"),  # Something to hold.
 	"air": Color("#2f7ab8"),  # A tank to breathe from. Scenery bottles are petrol and navy.
+	"filter": Color("#3f9a74"),  # A recycler cartridge's filter. A fresh one shines ("working").
 	# What shines.
 	"amber": Color("#ffc88a"), "screen": Color("#ff9a2e"), "cool": Color("#9fe8d0"), "working": Color("#3fea8c"), "failed": Color("#ff3a20"),
 	# What the paint wears down to.

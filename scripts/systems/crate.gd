@@ -20,7 +20,6 @@ var _open: Node3D
 
 
 func _ready() -> void:
-	_build()
 	super()
 	add_collision_exception_with(socket)
 	_show_lid()
@@ -93,36 +92,16 @@ func _update_visuals() -> void:
 
 # --- Looks ------------------------------------------------------------------------------
 
+## CrateLooks has what it looks like.
+func dress() -> void:
+	($Band as MeshInstance3D).mesh = CrateLooks.band()
+	_closed = CrateLooks.closed(self)
+	_open = CrateLooks.opened(self)
+	for part: Node3D in [CrateLooks.box(self), _closed, _open]:
+		add_child(part)
+	_show_lid()
+
+
 func _show_lid() -> void:
 	_closed.visible = sealed
 	_open.visible = not sealed
-
-
-func _build() -> void:
-	var kit := ShipKit.new()
-	var side := SIZE.y - WALL  # The lid is the rest.
-	var middle := -WALL / 2.0
-	kit.block("bone", Vector3(SIZE.x, WALL, SIZE.z), ShipKit.at(0, (WALL - SIZE.y) / 2.0, 0), 0.008)
-	for way: float in [-1.0, 1.0]:
-		kit.block("bone", Vector3(SIZE.x, side, WALL), ShipKit.at(0, middle, way * (SIZE.z - WALL) / 2.0), 0.008)
-		kit.block("bone", Vector3(WALL, side, SIZE.z), ShipKit.at(way * (SIZE.x - WALL) / 2.0, middle, 0), 0.008)
-		for x: float in [-1.0, 1.0]:
-			kit.block("dark", Vector3(0.05, side, 0.012), ShipKit.at(x * 0.24, middle, way * SIZE.z / 2.0), 0.004)
-	add_child(kit.build("Box"))
-	for way: float in [1.0, -1.0]:
-		var face := ShipKit.at(0, 0, way * (SIZE.z / 2.0 + 0.001), Vector3(0, 0.0 if way > 0.0 else PI, 0))
-		add_child(ShipKit.lettering("Halfway Depot", face * ShipKit.at(0, 0.115, 0), Vector2(0.38, 0.06)))
-		add_child(ShipKit.lettering("Recycler cartridge\nIf used: half pay", face * ShipKit.at(0, -0.12, 0), Vector2(0.38, 0.042), "ink", 700))
-
-	var top := (SIZE.y - WALL) / 2.0
-	kit = ShipKit.new()
-	kit.block("bone", Vector3(SIZE.x, WALL, SIZE.z), ShipKit.at(0, top, 0), 0.008)
-	kit.block("tape", Vector3(SIZE.x + 0.006, 0.004, 0.07), ShipKit.at(0, SIZE.y / 2.0, 0), 0.001)
-	kit.block("alarm", Vector3(0.12, 0.006, 0.09), ShipKit.at(0, SIZE.y / 2.0, 0), 0.002)
-	_closed = kit.build("LidClosed")
-	add_child(_closed)
-	# Hanging down behind it.
-	kit = ShipKit.new()
-	kit.block("bone", Vector3(SIZE.x, SIZE.z * 0.9, WALL), ShipKit.at(0, top - SIZE.z * 0.45, -(SIZE.z + WALL) / 2.0 - 0.004), 0.008)
-	_open = kit.build("LidOpen")
-	add_child(_open)

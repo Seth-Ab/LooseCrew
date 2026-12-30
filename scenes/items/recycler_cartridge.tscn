@@ -9,28 +9,12 @@ bounce = 0.15
 [sub_resource type="BoxShape3D" id="BoxShape3D_cartridge"]
 size = Vector3(0.26, 0.42, 0.26)
 
-[sub_resource type="BoxMesh" id="BoxMesh_cartridge"]
-size = Vector3(0.26, 0.42, 0.26)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cartridge"]
-albedo_color = Color(0.3, 0.75, 0.55, 1)
-roughness = 0.6
-
-[sub_resource type="BoxMesh" id="BoxMesh_band"]
-size = Vector3(0.27, 0.08, 0.27)
-
-[sub_resource type="BoxMesh" id="BoxMesh_cap"]
-size = Vector3(0.28, 0.07, 0.28)
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_port"]
-top_radius = 0.06
-bottom_radius = 0.06
-height = 0.06
-radial_segments = 12
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_port"]
-albedo_color = Color(0.145, 0.157, 0.184, 1)
-roughness = 0.6
+[sub_resource type="CylinderMesh" id="CylinderMesh_band"]
+top_radius = 0.1461
+bottom_radius = 0.1461
+height = 0.08
+radial_segments = 8
+rings = 0
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_item"]
 properties/0/path = NodePath(".:net_state")
@@ -85,28 +69,10 @@ grip_radius = 0.15
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 shape = SubResource("BoxShape3D_cartridge")
 
-[node name="Shell" type="MeshInstance3D" parent="."]
-mesh = SubResource("BoxMesh_cartridge")
-surface_material_override/0 = SubResource("StandardMaterial3D_cartridge")
-
 [node name="Band" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0, 0)
-mesh = SubResource("BoxMesh_band")
-
-[node name="CapTop" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.14, 0)
-mesh = SubResource("BoxMesh_cap")
-surface_material_override/0 = SubResource("StandardMaterial3D_port")
-
-[node name="CapBottom" type="MeshInstance3D" parent="."]
-position = Vector3(0, -0.14, 0)
-mesh = SubResource("BoxMesh_cap")
-surface_material_override/0 = SubResource("StandardMaterial3D_port")
-
-[node name="Port" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.23, 0)
-mesh = SubResource("CylinderMesh_port")
-surface_material_override/0 = SubResource("StandardMaterial3D_port")
+position = Vector3(0, -0.105, 0)
+rotation_degrees = Vector3(0, 22.5, 0)
+mesh = SubResource("CylinderMesh_band")
 
 [node name="StateLabel" type="Label3D" parent="."]
 top_level = true

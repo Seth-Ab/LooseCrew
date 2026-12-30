@@ -389,7 +389,7 @@ What to look at, then and next time:
 **The items,** in the new ship's worn paint ([how they're dressed](./SHIP_V2.md#the-items)). Only looks.
 
 - [x] The air tank and the plain tank, which set the pattern, with a preview of every item in each state (#268). Still to be watched in play: is the band bright enough, or too bright, and does anyone reach for a bottle that's only scenery?
-- [ ] The cartridge and the crate (#269).
+- [x] The recycler cartridge and the customer's crate, whose looks now say what state they're in (#269). Still to be watched in play: does everyone see which cartridge is spent without the label, in red light too, and is a cartridge's green band ever taken for a fresh filter?
 - [ ] The grappling hook, fuel hose, docket and code book (#270).
 
 **Walk on 2026-12-29, one player alone, through the finished rooms:** the port passage and the breaker closets look good. The hold's many small panels looked busy, repetitive and patchy, its upper half and the suit room were too square, the airlock was cramped, the crane across the hold seemed useless, and door frames flickered as the head moved. All of that is reworked. A second playtest the same day: much better. A few busy walls are welcome, so the hold got some of the passage's small plates and the passage some big sheets. Everything looked like the same drywall, so metal, plastic, paint, rubber and padding now each look their own way, and pipes have closed ends. An idea for stage 5: a rock's knock throws panels off the wall, and the crew puts them back.

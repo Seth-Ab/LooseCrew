@@ -17,10 +17,44 @@ var rinsed := 0
 ## Whether it belongs to a customer. It comes in a Crate.
 var customers := false
 
+var _shell: MeshInstance3D
+var _handle: MeshInstance3D
+var _filter: MeshInstance3D
+# What's drawn now, so that nothing is built again while it stays the same.
+var _drawn_customers := false
+
 
 func _ready() -> void:
 	super()
 	_show_owner()
+
+
+## CartridgeLooks has what it looks like, by the state above.
+func dress() -> void:
+	_shell = _add_part("Looks")
+	_handle = _add_part("Handle")
+	_filter = _add_part("Filter")
+	_dress_shell()
+	_dress_filter()
+
+
+func _add_part(part_name: String) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.name = part_name
+	add_child(part)
+	return part
+
+
+func _dress_shell() -> void:
+	_drawn_customers = customers
+	_shell.mesh = CartridgeLooks.shell(self, customers)
+	_handle.mesh = CartridgeLooks.handle(self, customers)
+
+
+func _dress_filter() -> void:
+	var mesh := CartridgeLooks.filter(rinsed if spent else CartridgeLooks.FRESH)
+	if _filter.mesh != mesh:
+		_filter.mesh = mesh
 
 
 func detail() -> String:
@@ -74,15 +108,15 @@ func _apply_ours() -> void:
 	print("[item] %s is ours" % name)
 
 
-## A customer's has a pale shell, so nobody takes it for the ship's own.
 func _show_owner() -> void:
 	display_name = "Customer's cartridge" if customers else "Cartridge"
-	var shell: MeshInstance3D = $Shell
-	shell.material_override = CrewMesh.material(ShipKit.color("pale")) if customers else null
 
 
 func _update_visuals() -> void:
 	super()
+	_dress_filter()
+	if customers != _drawn_customers:
+		_dress_shell()
 	# In its crate the crate's label says it all, and a sealed crate hides it.
 	var crate := ItemSocket.find(get_tree(), socket_name()) as CrateSocket if state() == State.SECURED else null
 	if crate:

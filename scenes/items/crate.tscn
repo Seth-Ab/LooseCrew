@@ -13,9 +13,6 @@ size = Vector3(0.6, 0.4, 0.4)
 [sub_resource type="BoxShape3D" id="BoxShape3D_top"]
 size = Vector3(0.52, 0.05, 0.34)
 
-[sub_resource type="BoxMesh" id="BoxMesh_band"]
-size = Vector3(0.61, 0.04, 0.41)
-
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_item"]
 properties/0/path = NodePath(".:net_state")
 properties/0/spawn = true
@@ -65,7 +62,6 @@ shape = SubResource("BoxShape3D_crate")
 
 [node name="Band" type="MeshInstance3D" parent="."]
 position = Vector3(0, 0.02, 0)
-mesh = SubResource("BoxMesh_band")
 
 [node name="StateLabel" type="Label3D" parent="."]
 top_level = true
