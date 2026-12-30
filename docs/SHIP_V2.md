@@ -272,7 +272,8 @@ Every room of the new ship is dressed with the parts in [`worn_kit.gd`](../scrip
 **The look**
 
 - **Dull and dirty.** Plates are bone, putty and ash gray, with ribs in gun gray. Petrol, oxide, olive, sand and navy are for single things. All of them are in `WornKit.COLORS`, and no other script has a color of its own.
-- **Few things glow:** tubes, bulkhead lamps and small lamps on panels.
+- **Few things glow:** tubes, bulkhead lamps, door signs and small lamps on panels.
+- **Signs** are real parts across every room, finished and gray alike: lit dark-steel boxes (`door_sign()`) on brackets over doorways (which dim with the lamps in an alarm), unlit rolled-rim enamel plates (`name_plate()`) for shelves and work areas, and inlaid steel floor plates (`floor_plate()`) at open doorways.
 - **Materials differ by how they shine,** since a playtest on 2026-12-29 where everything looked like drywall. A part's color says what it's made of (`WornKit.STUFF`): painted steel has a soft gloss, bare metal (`steel`, `alloy`, `iron`, `brass` and the decks) is brushed and mirrors lamps, plastic (`cream`, `shell`) is smooth and never chips, and rubber and sewn padding (`pad`, `pad_dark`) hardly shine. The lamps in the mirror are made up by the shader, so they cost next to nothing, and they dim in an alarm.
 - **Pipes end in something:** a flange, and in a wall a box they go into. Their ends are closed.
 - **Paint chips** down to dark metal with a rusty rim, most along edges and in patches. Dirt runs down walls and gathers in corners, and dust lies on whatever faces up.

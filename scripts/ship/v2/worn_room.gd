@@ -34,9 +34,6 @@ const PIPE := 0.05
 ## A frame's wide band and the narrow one on it: along the wall, and off it.
 const BANDS: Array[Vector2] = [Vector2(0.28, 0.05), Vector2(0.18, 0.08)]
 
-## What the signs here say, for tests: {"text", "at"}.
-var signs: Array[Dictionary] = []
-
 
 func _ready() -> void:
 	super()
@@ -347,7 +344,7 @@ func _dress_doorways(kit: WornKit, top: float) -> void:
 			var on_wall := place * ShipKit.at(0, top - over / 2.0, 0)
 			kit.plate("ash", board, on_wall, 0.02, 0.85)  # Dull: a lamp's glare hides letters.
 			kit.bolts(on_wall * ShipKit.at(0, 0, 0.02), board, 0.04, 0.011)
-			_sign(kit, V2Layout.title(door.to), on_wall * ShipKit.at(0, 0, 0.02), column - 0.16)
+			_sign(kit, V2Layout.title(door.to), on_wall * ShipKit.at(0, 0, 0.02), column - 0.12, minf(WornKit.SIGN_HIGH, over - 0.02))
 		else:
 			_sign_on_slope(kit, V2Layout.title(door.to), at, into, column)
 
@@ -361,33 +358,28 @@ func slope_seams(kit: WornKit) -> void:
 		kit.tube("gun", 0.032, [face.at(0.0, 0.0, 0.01).origin, face.at(face.length, 0.0, 0.01).origin], Transform3D.IDENTITY, false, 0.55, 0.0, 8)
 
 
-## Where a slope comes down to the frame, the name is on a board at its foot.
+## Where a slope comes down to the frame, the door sign sits near its foot, standing a little
+## less off the slope so it keeps inside the 12 cm reach limit.
 func _sign_on_slope(kit: WornKit, text: String, at: Vector3, into: Vector3, wide: float) -> void:
-	const BOARD := 0.3
 	for slope: Dictionary in slopes():
 		var along := at.x if slope.wall in ["fore", "aft"] else at.z
 		var face := slope_face(slope, along, along)
 		if face.frame.basis.z.dot(into) > 0.5 and along > slope.from and along < slope.to:
-			var place := face.at(0, BOARD / 2.0 + 0.02, V2Panels.DEPTH + 0.012)
-			kit.plate("ash", Vector2(wide, BOARD), place, 0.015)
-			kit.bolts(place * ShipKit.at(0, 0, 0.015), Vector2(wide, BOARD), 0.04, 0.011)
-			_sign(kit, text, place * ShipKit.at(0, 0, 0.015), wide - 0.2)
+			var place := face.at(0, WornKit.SIGN_HIGH / 2.0 + 0.04, V2Panels.DEPTH)
+			_sign(kit, text, place, wide - 0.16, WornKit.SIGN_HIGH, 0.024)
 
 
-## Sprayed on, and less worn than the wall: people have to read it.
-func _sign(kit: WornKit, text: String, place: Transform3D, width: float) -> void:
-	var worn_by := kit.wear
-	var rusty_by := kit.rust
-	kit.wear = 0.35
-	kit.rust = 0.1
-	kit.stencil(text.to_upper(), place, minf(LETTERS, width / (text.length() * 0.78)))
-	kit.wear = worn_by
-	kit.rust = rusty_by
+## A lit door sign, sized to its text within `width`, and recorded for tests.
+func _sign(kit: WornKit, text: String, place: Transform3D, width: float, high := WornKit.SIGN_HIGH, off := WornKit.SIGN_OFF) -> void:
+	var wide := clampf(WornKit.sign_width(text), 0.72, minf(width, 1.8))
+	kit.door_sign(text, place, wide, high, off)
 	signs.append({"text": text, "at": place.origin})
 
 
 func _floor_name(kit: WornKit, text: String, at: Vector3, into: Vector3) -> void:
-	_sign(kit, text, Transform3D(Basis((-into).cross(Vector3.UP), -into, Vector3.UP), at), 1.5)
+	var place := Transform3D(Basis((-into).cross(Vector3.UP), -into, Vector3.UP), at)
+	kit.floor_plate(text, place)
+	signs.append({"text": text, "at": at})
 
 
 # --- Rails ---------------------------------------------------------------------------------------

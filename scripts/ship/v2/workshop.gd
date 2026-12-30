@@ -80,14 +80,12 @@ func _fore(kit: WornKit) -> void:
 		V2Panels.sheet(kit, on, Rect2(0, 0, on.length, 0.88), "ash")
 		V2Panels.sheets(kit, on, Rect2(0, 0.88, on.length, 1.32), "bone")
 		V2Panels.sheets(kit, on, Rect2(0, 2.2, on.length, _top - 2.2), "ash")
-		_sign(kit, "Spares", on.at(on.length / 2.0, 2.55, V2Panels.DEPTH), 1.2)
+		kit.name_plate("Spares", on.at(on.length / 2.0, 2.55, V2Panels.DEPTH), 0.86)
 		for shelf: String in SHELF_NAMES:
 			for x: float in SHELF_NAMES[shelf]:
 				if x > free.x and x < free.y:
 					var place := on.at(x - free.x, 2.02, V2Panels.DEPTH)
-					kit.plate("petrol", Vector2(0.92, 0.2), place, 0.012)
-					kit.bolts(place * ShipKit.at(0, 0, 0.012), Vector2(0.92, 0.2), 0.03, 0.008)
-					_sign(kit, SHELF_NAMES[shelf][x], place * ShipKit.at(0, 0, 0.012), 0.8)
+					kit.name_plate(SHELF_NAMES[shelf][x], place, 0.92, "petrol")
 					# Clips for what stands there.
 					for way: float in [-0.3, 0.3]:
 						kit.block("alloy", Vector3(0.05, 0.16, 0.05), on.at(x - free.x + way, 1.36, V2Panels.DEPTH + 0.025))
@@ -104,9 +102,7 @@ func _aft(kit: WornKit) -> void:
 		V2Panels.sheet(kit, on, Rect2(0, 0, on.length, 0.97), "ash")
 		V2Panels._moulded(kit, on, Rect2(0, 0.97, on.length, 1.03), "cream")
 		V2Panels.sheets(kit, on, Rect2(0, 2.0, on.length, _top - 2.0), "ash")
-		var name := on.at(on.length / 2.0, 2.24, V2Panels.DEPTH)
-		kit.plate("petrol", Vector2(1.72, 0.2), name, 0.012)
-		_sign(kit, "Rinse cartridges", name * ShipKit.at(0, 0, 0.012), 1.56)
+		kit.name_plate("Rinse cartridges", on.at(on.length / 2.0, 2.24, V2Panels.DEPTH), 1.56, "petrol")
 
 
 ## A board with a tool on every peg, and a strap over them.
@@ -117,7 +113,7 @@ func _tools(kit: WornKit, on: ShipKit.Wall) -> void:
 	var board := Rect2(0, 1.05, on.length, 1.25)
 	V2Panels.sheet(kit, on, board, "shell", 0.03)
 	V2Panels.sheets(kit, on, Rect2(0, 2.3, on.length, _top - 2.3), "ash")
-	_sign(kit, "Tools", on.at(on.length / 2.0, 2.62, V2Panels.DEPTH), 1.0)
+	kit.name_plate("Tools", on.at(on.length / 2.0, 2.62, V2Panels.DEPTH), 0.86)
 	var count := 7
 	for i in count:
 		var hung := on.at((i + 0.5) * on.length / count, 2.18, 0.03) * Transform3D(Basis.from_scale(Vector3.ONE * 1.3), Vector3.ZERO)
