@@ -27,6 +27,14 @@ WATCHDOG_S=150
 EXTRA_ARGS=("$@")
 PIDS=()
 fail() {
+	# When the host quits, the others say what they were waiting for and quit too.
+	local pid i
+	for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+		for pid in "${PIDS[@]}"; do
+			if kill -0 "$pid" 2>/dev/null; then sleep 0.2; continue 2; fi
+		done
+		break
+	done
 	kill "${PIDS[@]}" 2>/dev/null || true
 	grep -HE "^(FAIL|  FAILED)" "$LOG_DIR"/*.log | head -40 || true
 	echo "FAIL: $1 (logs in $LOG_DIR)"

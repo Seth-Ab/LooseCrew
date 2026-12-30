@@ -260,8 +260,10 @@ func _holds() -> void:
 	await _until(func() -> bool: return _docket() != null and _docket().net_holder == _player.peer_id(), "the docket in hand")
 
 
+## The terminal is aimed at by its glass: its own place is on the floor under it, and from
+## the side the cabinet is just out of reach that way.
 func _aim(from: Vector3, target: Node3D) -> void:
-	_player._bot_look_from(from, target)
+	_player._bot_look_from(from, _terminal.glass if target == _terminal else target)
 	await _until(func() -> bool: return _stands() and _player.interact_target() == target, "to aim at %s" % target.name)
 
 
@@ -301,7 +303,7 @@ func _last() -> void:
 	await _until(func() -> bool: return _docket() == null, "the terminal to keep the docket")
 	_final()
 	_tell("done")
-	await _until(func() -> bool: return not root.get_node("Network").is_in_session(), "the host to quit")
+	await _until(func() -> bool: return not root.get_node("Network").is_in_session(), "the host to quit", true)
 	await process_frame
 	_check(_funds.funds == 0, "the funds after the session: %d" % _funds.funds)
 
@@ -354,9 +356,19 @@ func _check(ok: bool, what: String) -> void:
 		print("  FAILED: %s" % what)
 
 
-func _until(true_when: Callable, what: String) -> void:
+## Waits, and says for what if it takes too long or the session ends first. `at_end` is for
+## waiting for that end.
+func _until(true_when: Callable, what: String, at_end := false) -> void:
 	var deadline := Time.get_ticks_msec() + LIMIT_S * 1000.0
-	while not true_when.call():
+	var network := root.get_node("Network")
+	var playing: bool = network.is_in_session()
+	while true:
+		if playing and not at_end and not network.is_in_session():
+			_check(false, "the session ended while waiting for %s" % what)
+			_finish()
+			await create_timer(60.0).timeout  # quit() comes first.
+		if true_when.call():
+			return
 		if Time.get_ticks_msec() > deadline:
 			_check(false, "waited %.0f s for %s" % [LIMIT_S, what])
 			_finish()
