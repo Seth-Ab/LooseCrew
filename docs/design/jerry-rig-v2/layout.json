@@ -1471,6 +1471,150 @@
    "cut": 0.9,
    "mitre_from": 1.32,
    "mitre_to": 1.32
+  },
+  {
+   "room": "gun_port",
+   "wall": "fore",
+   "from": -8.95,
+   "to": -5.8,
+   "cut": 0.55,
+   "mitre_from": 1,
+   "mitre_to": 1
+  },
+  {
+   "room": "gun_port",
+   "wall": "aft",
+   "from": -8.95,
+   "to": -5.8,
+   "cut": 0.55,
+   "mitre_from": 1,
+   "mitre_to": 1
+  },
+  {
+   "room": "gun_port",
+   "wall": "starboard",
+   "from": -8.1,
+   "to": -0.1,
+   "cut": 0.55,
+   "mitre_from": 1,
+   "mitre_to": 1
+  },
+  {
+   "room": "gun_port",
+   "wall": "port",
+   "from": -8.1,
+   "to": -5.75,
+   "cut": 0.55,
+   "mitre_from": 1,
+   "mitre_to": 0
+  },
+  {
+   "room": "gun_port",
+   "wall": "port",
+   "from": -1.85,
+   "to": -0.1,
+   "cut": 0.55,
+   "mitre_from": 0,
+   "mitre_to": 1
+  },
+  {
+   "room": "gun_starboard",
+   "wall": "fore",
+   "from": 5.8,
+   "to": 8.95,
+   "cut": 0.55,
+   "mitre_from": 1,
+   "mitre_to": 1
+  },
+  {
+   "room": "gun_starboard",
+   "wall": "aft",
+   "from": 5.8,
+   "to": 8.95,
+   "cut": 0.55,
+   "mitre_from": 1,
+   "mitre_to": 1
+  },
+  {
+   "room": "gun_starboard",
+   "wall": "port",
+   "from": -8.1,
+   "to": -0.1,
+   "cut": 0.55,
+   "mitre_from": 1,
+   "mitre_to": 1
+  },
+  {
+   "room": "gun_starboard",
+   "wall": "starboard",
+   "from": -8.1,
+   "to": -5.75,
+   "cut": 0.55,
+   "mitre_from": 1,
+   "mitre_to": 0
+  },
+  {
+   "room": "gun_starboard",
+   "wall": "starboard",
+   "from": -1.85,
+   "to": -0.1,
+   "cut": 0.55,
+   "mitre_from": 0,
+   "mitre_to": 1
+  },
+  {
+   "room": "shells_port",
+   "wall": "fore",
+   "from": -7.9,
+   "to": -5.8,
+   "cut": 0.55,
+   "mitre_from": 0,
+   "mitre_to": 1
+  },
+  {
+   "room": "shells_port",
+   "wall": "aft",
+   "from": -8.35,
+   "to": -5.8,
+   "cut": 0.55,
+   "mitre_from": 0,
+   "mitre_to": 1
+  },
+  {
+   "room": "shells_port",
+   "wall": "starboard",
+   "from": -10.25,
+   "to": -8.4,
+   "cut": 0.55,
+   "mitre_from": 1,
+   "mitre_to": 1
+  },
+  {
+   "room": "shells_starboard",
+   "wall": "fore",
+   "from": 5.8,
+   "to": 7.9,
+   "cut": 0.55,
+   "mitre_from": 1,
+   "mitre_to": 0
+  },
+  {
+   "room": "shells_starboard",
+   "wall": "aft",
+   "from": 5.8,
+   "to": 8.35,
+   "cut": 0.55,
+   "mitre_from": 1,
+   "mitre_to": 0
+  },
+  {
+   "room": "shells_starboard",
+   "wall": "port",
+   "from": -10.25,
+   "to": -8.4,
+   "cut": 0.55,
+   "mitre_from": 1,
+   "mitre_to": 1
   }
  ],
  "nose": {
