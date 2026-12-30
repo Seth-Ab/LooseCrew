@@ -8,46 +8,60 @@
 script = ExtResource("1_room")
 room = "suit"
 
-[node name="Hooks1" type="StaticBody3D" parent="."]
-position = Vector3(3.17, 0.95, -20.1)
+[node name="Bay1" type="StaticBody3D" parent="."]
+position = Vector3(-2.08, 1.1, -20.54)
 script = ExtResource("2_block")
-size = Vector3(0.36, 1.9, 0.38)
-tint = "tug"
+size = Vector3(0.92, 2.2, 0.42)
+tint = "slate"
 
-[node name="Hooks2" type="StaticBody3D" parent="."]
-position = Vector3(3.17, 0.95, -19.65)
+[node name="Bay2" type="StaticBody3D" parent="."]
+position = Vector3(-1.16, 1.1, -20.54)
 script = ExtResource("2_block")
-size = Vector3(0.36, 1.9, 0.38)
-tint = "tug"
+size = Vector3(0.92, 2.2, 0.42)
+tint = "slate"
 
-[node name="Hooks3" type="StaticBody3D" parent="."]
-position = Vector3(3.17, 0.95, -19.2)
+[node name="Bay3" type="StaticBody3D" parent="."]
+position = Vector3(-0.24, 1.1, -20.54)
 script = ExtResource("2_block")
-size = Vector3(0.36, 1.9, 0.38)
-tint = "tug"
+size = Vector3(0.92, 2.2, 0.42)
+tint = "slate"
 
-[node name="Hooks4" type="StaticBody3D" parent="."]
-position = Vector3(3.17, 0.95, -18.75)
+[node name="Bay4" type="StaticBody3D" parent="."]
+position = Vector3(0.68, 1.1, -20.54)
 script = ExtResource("2_block")
-size = Vector3(0.36, 1.9, 0.38)
-tint = "tug"
+size = Vector3(0.92, 2.2, 0.42)
+tint = "slate"
 
-[node name="Hooks5" type="StaticBody3D" parent="."]
-position = Vector3(3.17, 0.95, -18.3)
+[node name="Bay5" type="StaticBody3D" parent="."]
+position = Vector3(1.60, 1.1, -20.54)
 script = ExtResource("2_block")
-size = Vector3(0.36, 1.9, 0.38)
-tint = "tug"
+size = Vector3(0.92, 2.2, 0.42)
+tint = "slate"
 
-[node name="Hooks6" type="StaticBody3D" parent="."]
-position = Vector3(3.17, 0.95, -17.85)
+[node name="Bay6" type="StaticBody3D" parent="."]
+position = Vector3(2.52, 1.1, -20.54)
 script = ExtResource("2_block")
-size = Vector3(0.36, 1.9, 0.38)
-tint = "tug"
+size = Vector3(0.92, 2.2, 0.42)
+tint = "slate"
+
+[node name="BayHeader" type="StaticBody3D" parent="."]
+position = Vector3(0.22, 2.375, -20.54)
+script = ExtResource("2_block")
+size = Vector3(5.57, 0.35, 0.42)
+tint = "dark"
+
+[node name="OuterDoor" type="StaticBody3D" parent="."]
+position = Vector3(-3.35, 1.45, -18.5)
+rotation_degrees = Vector3(0, 0, 90)
+script = ExtResource("2_block")
+shape = "cylinder"
+size = Vector3(2.6, 0.3, 2.6)
+tint = "dark"
 
 [node name="Bench" type="StaticBody3D" parent="."]
-position = Vector3(-1.92, 0.225, -20.05)
+position = Vector3(-2.75, 0.225, -16.46)
 script = ExtResource("2_block")
-size = Vector3(0.45, 0.45, 1.9)
+size = Vector3(1.3, 0.45, 0.42)
 tint = "bone"
 
 [node name="Terminal" type="StaticBody3D" parent="."]
@@ -56,10 +70,22 @@ script = ExtResource("2_block")
 size = Vector3(0.6, 1.5, 0.4)
 tint = "navy"
 
+[node name="Cabinet" type="StaticBody3D" parent="."]
+position = Vector3(2.05, 0.95, -16.44)
+script = ExtResource("2_block")
+size = Vector3(1.4, 1.9, 0.38)
+tint = "slate"
+
+[node name="Crate" type="StaticBody3D" parent="."]
+position = Vector3(-3.05, 0.35, -20.25)
+script = ExtResource("2_block")
+size = Vector3(0.7, 0.7, 0.7)
+tint = "olive"
+
 [node name="Light1" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(0.45, 2.72, -19.85)
-light_color = Color(1, 0.78, 0.5, 1)
-light_energy = 1.8
+position = Vector3(-1.55, 2.72, -18.5)
+light_color = Color(1, 0.84, 0.64, 1)
+light_energy = 2.6
 shadow_enabled = true
 distance_fade_enabled = true
 distance_fade_begin = 30.0
@@ -69,15 +95,31 @@ omni_range = 6.5
 omni_attenuation = 1.0
 
 [node name="Light2" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(0.45, 2.72, -17.45)
-light_color = Color(1, 0.78, 0.5, 1)
-light_energy = 1.8
+position = Vector3(1.6, 2.72, -18.5)
+light_color = Color(1, 0.84, 0.64, 1)
+light_energy = 2.6
 shadow_enabled = true
 distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
 omni_range = 6.5
+omni_attenuation = 1.0
+
+[node name="PortholeGlow" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(-2.9, 1.45, -18.5)
+light_color = Color(0.66, 0.82, 1, 1)
+light_energy = 0.6
+shadow_enabled = false
+omni_range = 2.6
+omni_attenuation = 1.0
+
+[node name="SealedGlow" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(-3.1, 2.35, -19.8)
+light_color = Color(1, 0.24, 0.12, 1)
+light_energy = 0.8
+shadow_enabled = false
+omni_range = 2.2
 omni_attenuation = 1.0
 
 [node name="TerminalGlow" type="OmniLight3D" parent="."]
@@ -89,7 +131,7 @@ omni_range = 1.8
 omni_attenuation = 1.0
 
 [node name="AlarmLight" type="OmniLight3D" parent="."]
-position = Vector3(0.45, 2.75, -18.65)
+position = Vector3(0, 2.75, -18.5)
 light_color = Color(1, 0.1, 0.05, 1)
 shadow_enabled = true
 omni_range = 7.0

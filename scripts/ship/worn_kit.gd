@@ -196,6 +196,14 @@ class Hall:
 		return out
 
 
+## For big rooms: old paint, but looked after. Heavier wear is patchy on a big panel.
+func tidy() -> void:
+	wear = 0.5
+	rust = 0.2
+	dust = 0.3
+	grime = 0.55
+
+
 func _init(seed := 1) -> void:
 	_random.seed = seed
 	_count = seed * 1009
@@ -564,19 +572,26 @@ func door_frame(clear: Vector2, place: Transform3D, lining := 0.15, wide := 0.15
 	const COLLAR := 0.08
 	var worn_by := wear
 	wear *= 1.15
-	_door_ring("gun", clear, wide + COLLAR, depth * 0.6, place)
-	_door_ring("door", clear, wide, depth, place)
+	# The collar starts behind the frame: in the opening, both would be in the same place and flicker.
+	_door_ring("gun", clear, wide + COLLAR, depth * 0.6, place, 0.03)
+	# The frame laps over the lining, which reaches in behind it, so nothing shows between them.
+	const LAP := 0.004
+	_door_ring("door", clear, wide, depth, place, -LAP)
+	var deep := lining + depth / 2.0
+	var middle := depth / 2.0 - deep / 2.0
 	for side: float in [-1.0, 1.0]:
-		plate("door", Vector2(lining, clear.y), place * Transform3D(Basis(Vector3.UP, -side * PI / 2.0), Vector3(side * (clear.x / 2.0 + 0.01), clear.y / 2.0, -lining / 2.0)), 0.01)
+		plate("door", Vector2(deep, clear.y), place * Transform3D(Basis(Vector3.UP, -side * PI / 2.0), Vector3(side * (clear.x / 2.0 + 0.01), clear.y / 2.0, middle)), 0.01)
 		for y: float in [0.25, clear.y - 0.25]:
 			bolt(place * ShipKit.at(side * (clear.x + wide) / 2.0, y, depth), 0.014)
-	plate("door", Vector2(clear.x, lining), place * ShipKit.at(0, clear.y + 0.01, -lining / 2.0, Vector3(PI / 2.0, 0, 0)), 0.01)
+	plate("door", Vector2(clear.x, deep), place * ShipKit.at(0, clear.y + 0.01, middle, Vector3(PI / 2.0, 0, 0)), 0.01)
 	wear = worn_by
 
 
-## Two posts and a lintel round an opening, in one piece each.
-func _door_ring(tint: String, clear: Vector2, wide: float, depth: float, place: Transform3D) -> void:
+## Two posts and a lintel round an opening, in one piece each, `off` from its edge.
+func _door_ring(tint: String, clear: Vector2, wide: float, depth: float, place: Transform3D, off := 0.0) -> void:
 	var cut := wide * 1.05
+	clear += Vector2(2.0 * off, off)
+	wide -= off
 	var on := place * ShipKit.at(0, 0, depth / 2.0)
 	var x := clear.x / 2.0
 	var post := PackedVector2Array([Vector2(x, 0), Vector2(x + wide, 0), Vector2(x + wide, clear.y + wide - cut),
@@ -608,7 +623,8 @@ func beam(from: Vector3, to: Vector3, size := Vector2(0.2, 0.28), tint := "gun")
 # --- Decks ----------------------------------------------------------------------------------------
 
 ## Deck plates over `area` (x and z) at height `y`: every other one has raised treads. `size`
-## is about how big one is.
+## is about how big one is. Big ones are for big rooms, with coarser treads that don't shimmer
+## from far away.
 func deck(area: Rect2, y := 0.0, size := 1.1) -> void:
 	var floor_wall := _floor_wall(area, y)
 	_on = floor_wall
@@ -623,9 +639,10 @@ func deck(area: Rect2, y := 0.0, size := 1.1) -> void:
 			var place := floor_wall.at((i + 0.5) * cell.x, (j + 0.5) * cell.y)
 			plate(tint, cell - Vector2.ONE * 0.016, place * ShipKit.at(0, 0, -0.03), 0.03, 0.5)
 			if (i + j) % 2 == 0:
-				var treads := floori((cell.y - 0.2) / 0.075)
+				var step := 0.075 if size < 1.4 else 0.16
+				var treads := floori((cell.y - 0.2) / step)
 				for k in treads:
-					block(tint, Vector3(cell.x - 0.2, 0.026, 0.012), place * ShipKit.at(0, (k - (treads - 1) / 2.0) * 0.075, 0.003), 0.45)
+					block(tint, Vector3(cell.x - 0.2, step * 0.35, 0.012), place * ShipKit.at(0, (k - (treads - 1) / 2.0) * step, 0.003), 0.45)
 			bolts(place, cell, 0.06, 0.017)
 	_on = null
 

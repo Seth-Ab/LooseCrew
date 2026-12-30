@@ -4,7 +4,7 @@ extends SceneTree
 const KIT := "res://scripts/ship/worn_kit.gd"
 const PREVIEW := "res://scripts/ship/worn_preview.gd"
 const SHADERS: Array[String] = ["worn_paint.gdshaderinc", "worn_paint.gdshader", "worn_decal.gdshader", "worn_lamp.gdshader"]
-const NOT_PARTS: Array[String] = ["build", "solid"]
+const NOT_PARTS: Array[String] = ["build", "solid", "tidy"]
 ## Two halls: the concept picture's, and a passage of the new ship.
 const HALLS: Array[Vector3] = [Vector3(2.5, 2.7, 0.55), Vector3(1.7, 3.0, 0.4)]
 

@@ -54,6 +54,7 @@ func _run() -> void:
 		_check_in_ship()
 		_check_doorways()
 		_check_sizes()
+		_check_slopes()
 		_check_railings()
 		_check_rails()
 		_check_blocks()
@@ -119,7 +120,9 @@ func _check_doorways() -> void:
 		var through := Vector3.BACK if across else Vector3.RIGHT
 		var middle := Vector3(door.x, floor_y, door.z)
 		for into: float in [-0.13, -0.02, 0.02, 0.13]:
-			for y: float in [0.1, 1.0, door.height - 0.1]:
+			# Slopes run on over the open ones, over everybody's head.
+			var sloped: bool = door.height >= 3.0 and _layout.data.slopes.any(func(one: Dictionary) -> bool: return one.room in [door.from, door.to])
+			for y: float in [0.1, 1.0, 2.4 if sloped else door.height - 0.1]:
 				var from: Vector3 = middle + through * into + Vector3.UP * y
 				var width: float = _reach(from, along) + _reach(from, -along)
 				_check(absf(width - door.width) < TOLERANCE, "%s is %.3f m wide, not %.2f (%.1f m up)" % [name, width, door.width, y])
@@ -128,6 +131,8 @@ func _check_doorways() -> void:
 				var from: Vector3 = middle + through * into + along * side * door.width + Vector3.UP
 				var height: float = 1.0 + _reach(from, Vector3.UP, _rail_rids)  # Ceiling rails pass under an open one's top.
 				var want: float = _layout.top_y(door.from) - floor_y if door.height >= 3.0 else door.height
+				if sloped and height < want:
+					want = maxf(height, 2.4)
 				_check(absf(height - want) < TOLERANCE, "%s is %.3f m high, not %.2f" % [name, height, want])
 				_check(absf(_reach(from, Vector3.DOWN) - 1.0) < TOLERANCE, "%s has a step or a hole in it" % name)
 		for into: float in [-0.7, -0.35, 0.0, 0.35, 0.7]:
@@ -166,7 +171,8 @@ func _check_sizes() -> void:
 					var ceiling: float = _layout.ceiling_y(room, from.y)
 					if not Geometry2D.is_point_in_polygon(from, outline) or floor_y + y > ceiling - 0.1 \
 							or _in_opening(room, at, y) or not _is_shell(room, at, into) \
-							or not _is_in_air(Vector3(from.x, floor_y + y, from.y), room, skip):
+							or not _is_in_air(Vector3(from.x, floor_y + y, from.y), room, skip) \
+							or _is_on_slope(room, Vector3(from.x, floor_y + y, from.y), into):
 						continue
 					var hit := _ray(Vector3(from.x, floor_y + y, from.y), Vector3(-into.x, 0, -into.y), 3.0, skip)
 					measured += 1
@@ -176,6 +182,9 @@ func _check_sizes() -> void:
 						var got: float = hit.position.distance_to(Vector3(from.x, floor_y + y, from.y))
 						_check(absf(got - 0.3) < TOLERANCE, "%s's wall at %s is %.3f m off, %.1f m up" % [room, at, 0.3 - got, y])
 		var from := Vector3(middle.x, floor_y + 1.0, middle.y)
+		var node: Node3D = _ship.get_node("Rooms").get_children().filter(func(one: Node) -> bool: return one.room == room)[0]
+		while node.off_slopes(Vector3(from.x, _layout.top_y(room) - 0.02, from.z)) < INF:  # Away from the wall.
+			from -= Vector3(signf(from.x) * 0.1, 0, 0) if absf(from.x) > 1.0 else Vector3(0, 0, 0.1)
 		var up := _ray(from, Vector3.UP, 20.0, skip)
 		var down := _ray(from, Vector3.DOWN, 20.0, skip)
 		var top: float = _layout.ceiling_y(room, middle.y)
@@ -183,6 +192,35 @@ func _check_sizes() -> void:
 		_check(not down.is_empty() and absf(down.position.y - floor_y) < TOLERANCE, "%s's floor isn't at %.2f" % [room, floor_y])
 	_check(measured > 1500, "only %d places on the walls were measured" % measured)
 	print("  %d places on the walls measured" % measured)
+
+
+## Whether a slope is between a place in the room and the wall behind it.
+func _is_on_slope(room: String, at: Vector3, into: Vector2) -> bool:
+	var node: Node3D = _ship.get_node("Rooms").get_children().filter(func(one: Node) -> bool: return one.room == room)[0]
+	for step in 8:
+		if node.off_slopes(at - Vector3(into.x, 0, into.y) * 0.29 * step / 7.0) < 0.0:
+			return true
+	return false
+
+
+## The slopes in the corners are where the layout has them: they stop a ray straight at their
+## middle, and people walk under them without bumping their heads.
+func _check_slopes() -> void:
+	for slope: Dictionary in _layout.data.slopes:
+		var node: Node3D = _ship.get_node("Rooms").get_children().filter(func(one: Node) -> bool: return one.room == slope.room)[0]
+		var face: RefCounted = node.slope_face(slope, slope.from, slope.to)
+		for part: float in [0.3, 0.5, 0.7]:
+			for up: float in [0.1, 0.5, 0.9]:
+				var on: Transform3D = face.at(face.length * part, face.height * up)
+				var off: float = slope.cut * up
+				var along: float = on.origin.x if slope.wall in ["fore", "aft"] else on.origin.z
+				if along < slope.from + slope.mitre_from * off or along > slope.to - slope.mitre_to * off \
+						or not _is_in_air(on.origin + on.basis.z * 0.2, slope.room):
+					continue  # Behind the next slope, or something that stands there.
+				var hit := _ray(on.origin + on.basis.z * 0.2, -on.basis.z, 1.0, _rail_rids)
+				_check(not hit.is_empty() and absf(hit.position.distance_to(on.origin)) < TOLERANCE, "the slope %s %s isn't at %s" % [slope.room, slope.wall, on.origin])
+		_check(_layout.top_y(slope.room) - slope.cut - _layout.floor_y(slope.room) > HEIGHT + 0.3, "the slope %s %s comes down to people's heads" % [slope.room, slope.wall])
+	print("  %d slopes in the corners" % _layout.data.slopes.size())
 
 
 ## Whether a place on a wall, some height over the floor, is in a doorway, a window or a
@@ -407,7 +445,8 @@ func _check_reach(room: Node3D, faces: PackedVector3Array) -> void:
 			if on.x > -0.01 and on.x < room.wall_length(wall) + 0.01:
 				off = minf(off, on.y)
 		var corner := Vector2(maxf(0.0, RADIUS - off), maxf(0.0, RADIUS - minf(at.y - low, high - at.y)))
-		_check(RADIUS - corner.length() < DRESSED + 0.001, "%s's dressing is %.3f m into a player at %s" % [room.name, RADIUS - corner.length(), at.snappedf(0.01)])
+		var deep := minf(RADIUS - corner.length(), room.off_slopes(at))
+		_check(deep < DRESSED + 0.001, "%s's dressing is %.3f m into a player at %s" % [room.name, deep, at.snappedf(0.01)])
 
 
 ## Where the air of a room starts.
@@ -523,8 +562,10 @@ func _check_hold() -> void:
 	var tall := CylinderShape3D.new()
 	tall.radius = RADIUS
 	tall.height = 1.8
-	for x: float in [-2.0, hold.WINCH_X, 0.0, 0.6, 2.0]:  # Over the head of someone who jumps.
-		_check(_solids_in(tall, Vector3(x, 3.0, 2.4)).is_empty(), "the crane or the winch hangs too low at x %.1f" % x)
+	for z: float in [-5.5, hold.WINCH_Z, 1.8, 7.4, 9.0]:  # Over the head of someone who jumps.
+		_check(_solids_in(tall, Vector3(0.0, 3.0, z)).is_empty(), "the crane or the winch hangs too low at z %.1f" % z)
+	var beam: Node3D = hold.get_node("CraneBeam")
+	_check(beam.position.z - beam.size.z / 2.0 < -5.8 and beam.position.z + beam.size.z / 2.0 > lift.z1, "the crane doesn't run from the crates to over the lift")
 	for body: Node3D in [hold.get_node("CraneBeam"), hold.get_node("CraneHoist"), winch]:
 		for shape: CollisionShape3D in body.find_children("*", "CollisionShape3D", true, false):
 			var half: Vector3 = shape.shape.get_debug_mesh().get_aabb().size / 2.0

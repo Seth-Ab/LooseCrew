@@ -1,8 +1,9 @@
 class_name V2Hold
 extends WornRoom
-## The hold, two decks tall and the middle of the ship (docs/PLAN.md, V2, 4C): patched plates
-## under the galleries, a steel beam along the crew deck's edge, crates of other ships strapped
-## down in the fore half, a bare crane under the ceiling and, aft, the cargo lift's place.
+## The hold, two decks tall and the middle of the ship (docs/PLAN.md, V2, 4C): big panels
+## (V2Panels) under the galleries, a steel beam along the crew deck's edge, crates of other ships
+## strapped down in the fore half and, aft, the cargo lift's place. A bare crane runs under the
+## ceiling from over the crates to over the lift.
 ## Compare it with v2_hold.jpg in docs/design/jerry-rig-v2/img/
 ## (tools/ship_shots.sh --world=jerry_rig_v2 --views=hold).
 ##
@@ -11,8 +12,22 @@ extends WornRoom
 
 ## The frames' places along the ship: clear of the cabins' doors, the side doors and the switch.
 const FRAMES: Array[float] = [-5.6, -3.3, -0.85, 1.3, 3.49, 5.9, 8.2]
-const MIX := {"bone": 7, "putty": 7, "gun": 2, "ash": 3, "olive": 1}
-const DARK_MIX := {"putty": 5, "ash": 4, "gun": 3}
+## What the bays between the frames are, by the wall and the middle of each along it. No two
+## beside each other or across from each other are the same.
+const BAYS := {
+	"port": {-6.1: "blank", -4.5: "track", -2.1: "service", -0.2: "locker", 4.9: "cables", 7.1: "ribbed", 9.2: "vent"},
+	"starboard": {-6.1: "blank", -4.5: "pipes", -2.1: "track", -0.2: "vent", 4.7: "locker", 7.1: "service", 9.2: "ribbed"},
+	"fore": {-2.4: "ribbed", 2.4: "cables"},
+	"aft": {-2.5: "service", 2.2: "plain"},
+}
+const TEXTS := {"port": {7.1: "HOLD"}, "starboard": {9.2: "2 T MAX"}}
+## Each side has a color of its own, to tell them apart.
+const PAINTS := {
+	"port": {"main": "bone", "lower": "putty", "kick": "gun", "header": "ash", "accent": "petrol"},
+	"starboard": {"main": "bone", "lower": "putty", "kick": "gun", "header": "ash", "accent": "oxide"},
+}
+const CEILING_TINTS: Array[String] = ["ash", "putty", "ash", "gun"]
+const DECK_PLATES := 1.75
 ## The beam along the crew deck's edge: how high and how deep.
 const EDGE := 0.3
 const EDGE_DEEP := 0.11
@@ -35,7 +50,7 @@ const CRATES := {
 	"CratesTop": ["oxide", "RUSH"],
 }
 const STRAP := "wire_brown"
-const WINCH_X := -1.1
+const WINCH_Z := -1.9
 
 var _area: Rect2
 var _whole: Rect2
@@ -53,6 +68,7 @@ func _dress() -> void:
 	for i in 2:
 		var kit := WornKit.new(222 + i)
 		kit.handles = false
+		kit.tidy()
 		var fore := _area.position.y if i == 0 else middle
 		var aft := middle if i == 0 else _area.end.y
 		for side: String in ["port", "starboard"]:
@@ -70,6 +86,7 @@ func _dress() -> void:
 		add_child(mesh)
 	var cargo := WornKit.new(41)
 	cargo.handles = false
+	cargo.tidy()
 	for block: String in CRATES:
 		_crates(cargo, get_node(block), CRATES[block][0], CRATES[block][1])
 	add_child(cargo.build("Cargo"))
@@ -98,7 +115,7 @@ func _side(kit: WornKit, side: String, fore: float, aft: float) -> void:
 		if not door_spans(side).any(func(door: Vector2) -> bool: return here.x < door.y and here.y > door.x):
 			framed.append(here)
 	for free in between(fore, aft, taken + framed):
-		kit.plates(flat_wall(side, at, free.x, free.y, 0.0, under), 0.24, MIX)
+		_bay(kit, side, flat_wall(side, at, free.x, free.y, 0.0, under), (free.x + free.y) / 2.0)
 	for one in framed:
 		if one.x >= fore and one.y <= aft:
 			_post(kit, flat_wall(side, at, one.x, one.y, 0.0, under))
@@ -106,6 +123,23 @@ func _side(kit: WornKit, side: String, fore: float, aft: float) -> void:
 	var across := signf(at)
 	kit.plate("deck_dark", Vector2(V2Layout.HALF_WALL, aft - fore + V2Layout.HALF_WALL),
 		ShipKit.at(at + across * V2Layout.HALF_WALL / 2.0, _deck_y - 0.01, (fore + aft + (V2Layout.HALF_WALL if aft == _area.end.y else -V2Layout.HALF_WALL)) / 2.0, Vector3(-PI / 2.0, 0, 0)), 0.01, 0.5)
+
+
+func _bay(kit: WornKit, side: String, on: ShipKit.Wall, middle: float) -> void:
+	V2Panels.bay(kit, on, nearest(BAYS[side], middle), PAINTS.get(side, PAINTS.port), TEXTS.get(side, {}).get(nearest_key(BAYS[side], middle), ""))
+
+
+## What a table by places along a wall has for the one closest to `at`.
+static func nearest(table: Dictionary, at: float) -> String:
+	return table[nearest_key(table, at)]
+
+
+static func nearest_key(table: Dictionary, at: float) -> float:
+	var best: float = table.keys()[0]
+	for key: float in table:
+		if absf(key - at) < absf(best - at):
+			best = key
+	return best
 
 
 ## The fore or the aft wall. Behind the uprights and the ladder it's flat.
@@ -128,7 +162,7 @@ func _end(kit: WornKit, side: String) -> void:
 	for one in beside:
 		flat_plates(kit, flat_wall(side, at, one.x, one.y, 0.0, under), ["ash"])
 	for free in between(from + UPRIGHT, beam_to, [Vector2(beside[0].x, beside[1].y)] as Array[Vector2]):
-		kit.plates(flat_wall(side, at, free.x, free.y, 0.0, under), 0.24, MIX)
+		_bay(kit, side, flat_wall(side, at, free.x, free.y, 0.0, under), (free.x + free.y) / 2.0)
 	_edge(kit, flat_wall(side, at, from + UPRIGHT, beam_to, under, _deck_y))
 	kit.plate("deck_dark", Vector2(_area.size.x, V2Layout.HALF_WALL),
 		ShipKit.at(0, _deck_y - 0.01, at + (-1.0 if side == "fore" else 1.0) * V2Layout.HALF_WALL / 2.0, Vector3(-PI / 2.0, 0, 0)), 0.01, 0.5)
@@ -171,7 +205,7 @@ func _ceiling(kit: WornKit, fore: float, aft: float) -> void:
 		if lamp.y > fore and lamp.y < aft:
 			trays.append(lamp)
 			lamp_tray(kit, Vector3(lamp.x, _top, lamp.y), LAMPS.find(lamp) in LIT)
-	ceiling(kit, Rect2(_whole.position.x, fore, _whole.size.x, aft - fore), _top, trays, DARK_MIX)
+	V2Panels.ceiling(kit, Rect2(_whole.position.x, fore, _whole.size.x, aft - fore), _top, trays, CEILING_TINTS, Vector2(2.4, 2.2))
 	for side: float in [-1.0, 1.0]:  # The other half of this is the gallery's.
 		kit.block("gun", Vector3(0.05, 0.06, aft - fore), ShipKit.at(side * (_whole.end.x - 0.023), _top - 0.03, (fore + aft) / 2.0))
 	for z in FRAMES:
@@ -183,7 +217,7 @@ func _ceiling(kit: WornKit, fore: float, aft: float) -> void:
 ## The gratings along the side walls, and plates between them.
 func _floor_fore(kit: WornKit, fore: float, aft: float) -> void:
 	_gratings(kit, fore, aft)
-	kit.deck(Rect2(_area.position.x + GRATE, fore, _area.size.x - 2.0 * GRATE, aft - fore))
+	kit.deck(Rect2(_area.position.x + GRATE, fore, _area.size.x - 2.0 * GRATE, aft - fore), 0.0, DECK_PLATES)
 
 
 ## Round the cargo lift's place, which is flush with the floor. The lift itself is #233.
@@ -195,10 +229,10 @@ func _floor_aft(kit: WornKit, fore: float, aft: float) -> void:
 	var to := _area.end.x - GRATE
 	kit.plate("soot", Vector2(to - from, aft - fore), ShipKit.at((from + to) / 2.0, -0.07, (fore + aft) / 2.0, Vector3(-PI / 2.0, 0, 0)), 0.01, 0.8)
 	_gratings(kit, fore, aft)
-	kit.deck(Rect2(from, fore, to - from, rim.position.y - fore))
-	kit.deck(Rect2(from, rim.position.y, rim.position.x - from, rim.size.y))
-	kit.deck(Rect2(rim.end.x, rim.position.y, to - rim.end.x, rim.size.y))
-	kit.deck(Rect2(from, rim.end.y, to - from, aft - rim.end.y))
+	kit.deck(Rect2(from, fore, to - from, rim.position.y - fore), 0.0, DECK_PLATES)
+	kit.deck(Rect2(from, rim.position.y, rim.position.x - from, rim.size.y), 0.0, DECK_PLATES)
+	kit.deck(Rect2(rim.end.x, rim.position.y, to - rim.end.x, rim.size.y), 0.0, DECK_PLATES)
+	kit.deck(Rect2(from, rim.end.y, to - from, aft - rim.end.y), 0.0, DECK_PLATES)
 	# Its edge, in stripes on steel, then a dark gap round the platform.
 	var middle := rim.get_center()
 	for way: float in [-1.0, 1.0]:
@@ -280,29 +314,37 @@ func _crate(kit: WornKit, size: Vector3, place: Transform3D, tint: String, text:
 		kit.stencil(text, face, minf(clear * 0.3, wide * 0.6 / (text.length() * 0.78)))
 
 
-## A bare beam across the hold with its hoist drawn up. The blocks round it are what's solid.
+## A bare beam all along the hold, with its hoist drawn up over the lift. The blocks round it are
+## what's solid. It's to carry crates between their places and the lift once that's there (#233).
 func _crane() -> void:
+	const PAINT := "sand"
 	var kit := WornKit.new(7)
+	kit.tidy()
 	var block: GrayBlock = get_node("CraneBeam")
 	block.drawn = false
 	var at := block.position
-	var half := block.size.x / 2.0
+	var long := block.size.z
 	var low := at.y - block.size.y / 2.0 + 0.06
 	var high := _top - 0.12
 	for y: float in [low + 0.02, high - 0.02]:
-		kit.block("ash", Vector3(block.size.x, 0.04, 0.24), Transform3D(Basis.IDENTITY, Vector3(at.x, y, at.z)))
-	kit.block("ash", Vector3(block.size.x, high - low, 0.035), Transform3D(Basis.IDENTITY, Vector3(at.x, (low + high) / 2.0, at.z)))
-	for i in 8:
-		kit.block("ash", Vector3(0.02, high - low - 0.04, 0.2), Transform3D(Basis.IDENTITY, Vector3(at.x + lerpf(-half + 0.02, half - 0.02, i / 7.0), (low + high) / 2.0, at.z)))
-	for x: float in [-0.86, 0.0, 0.86]:
-		kit.block("gun", Vector3(0.3, _top - high, 0.26), Transform3D(Basis.IDENTITY, Vector3(at.x + x * half, (_top + high) / 2.0, at.z)))
-	kit.stencil("2 T", ShipKit.at(at.x - 0.1, (low + high) / 2.0, at.z + 0.018), 0.14)
+		kit.block(PAINT, Vector3(0.24, 0.04, long), ShipKit.at(at.x, y, at.z))
+	kit.block(PAINT, Vector3(0.035, high - low, long), ShipKit.at(at.x, (low + high) / 2.0, at.z))
+	var stiffeners := roundi(long / 1.0)
+	for i in stiffeners + 1:
+		kit.block(PAINT, Vector3(0.2, high - low - 0.04, 0.02), ShipKit.at(at.x, (low + high) / 2.0, at.z + lerpf(0.02 - long / 2.0, long / 2.0 - 0.02, float(i) / stiffeners)))
+	for z in FRAMES:  # It hangs from the frames.
+		kit.block("gun", Vector3(0.26, _top - high, 0.3), ShipKit.at(at.x, (_top + high) / 2.0, z))
+	for end: float in [-1.0, 1.0]:  # A buffer, so that the trolley stays on.
+		kit.block("gun", Vector3(0.28, 0.16, 0.08), ShipKit.at(at.x, low + 0.1, at.z + end * (long / 2.0 - 0.05)))
+	for side: float in [-1.0, 1.0]:
+		for z: float in [-4.0, 5.2]:
+			kit.stencil("2 T", ShipKit.at(at.x + side * 0.018, (low + high) / 2.0, z + 0.25, Vector3(0, side * PI / 2.0, 0)), 0.16, "ink")
 	_hoist(kit, get_node("CraneHoist"))
 	add_child(kit.build("Crane"))
 	# Where today's winch goes, on the beam's underside.
-	var place := Vector3(WINCH_X, low, at.z)
+	var place := Vector3(at.x, low, WINCH_Z)
 	var mounts := ShipKit.new()
-	mounts.upgrade("winch", mounts.mount("Cargo winch", Vector2(0.7, 0.24), Transform3D(Basis(Vector3.RIGHT, PI / 2.0), place)), _winch(place))
+	mounts.upgrade("winch", mounts.mount("Cargo winch", Vector2(0.24, 0.7), Transform3D(Basis(Vector3.RIGHT, PI / 2.0), place)), _winch(place))
 	add_child(mounts.build("Mounts"))
 
 

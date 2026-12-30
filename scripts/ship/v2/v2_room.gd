@@ -62,6 +62,8 @@ func _ready() -> void:
 	if not is_dressed():
 		for door in V2Layout.doorways(room):
 			_door_signs(door)
+	for slope in slopes():
+		_solid_slope(slope)
 	for guard: Dictionary in V2Layout.data.railing.guards:
 		if guard.room == room:
 			_railing(Vector2(guard.x, guard.z0), Vector2(guard.x, guard.z1))
@@ -105,6 +107,34 @@ func to_wall(wall: int, at: Vector2, y: float) -> Vector2:
 func from_wall(wall: int, along: float, into: float, y: float) -> Vector3:
 	var at := _beside(wall, along, _depth(wall, y, false) + into)
 	return Vector3(at.x, y, at.y)
+
+
+## The slopes in this room's corners (docs/SHIP_V2.md), as the layout has them.
+func slopes() -> Array:
+	return V2Layout.data.slopes.filter(func(one: Dictionary) -> bool: return one.room == room)
+
+
+## A slope's face between two places along its wall: X along it, Y up and Z into the room.
+func slope_face(slope: Dictionary, from: float, to: float) -> ShipKit.Wall:
+	var out := _slope_foot(slope, from, to)
+	var up := out.frame.basis.y
+	var into := out.frame.basis.z
+	out.frame.basis.y = (up + into).normalized()
+	out.frame.basis.z = (into - up).normalized()
+	out.height = slope.cut * sqrt(2.0)
+	return out
+
+
+## How far a place is in front of the nearest slope beside it, or INF. With a bit of slack at a
+## slope's ends, for what closes them.
+func off_slopes(at: Vector3) -> float:
+	var off := INF
+	for slope: Dictionary in slopes():
+		var face := slope_face(slope, slope.from, slope.to)
+		var here := face.frame.affine_inverse() * at
+		if here.x > -0.04 and here.x < face.length + 0.04 and here.y > -0.01 and here.y < face.height + 0.01:
+			off = minf(off, here.z)
+	return off
 
 
 ## For V2View: where this room looks down into a tall one, as the two ends of each edge.
@@ -325,6 +355,35 @@ func _pane(wall: int, hole: Dictionary) -> void:
 			var at := _beside(wall, corner[0], corner[1])
 			rings[i].append(Vector3(at.x, hole.top if i else hole.bottom, at.y))
 	_prism("glass", rings[0], rings[1], ShipKit.GLASS)
+
+
+# --- Slopes -----------------------------------------------------------------------------------
+
+## The flat wall behind a slope, from its lower edge up.
+func _slope_foot(slope: Dictionary, from: float, to: float) -> ShipKit.Wall:
+	var low := V2Layout.top_y(room) - float(slope.cut)
+	var line := 0.0
+	var on_side: bool = slope.wall in ["port", "starboard"]
+	var first: bool = slope.wall in ["port", "fore"]
+	line = INF if first else -INF
+	for point in _outline:
+		var at := point.x if on_side else point.y
+		line = minf(line, at) if first else maxf(line, at)
+	line += V2Layout.HALF_WALL * (1.0 if first else -1.0)
+	return WornRoom.flat_wall(slope.wall, line, from, to, low, low + slope.cut)
+
+
+## A solid wedge in the corner. A mitred end meets the one on the next wall.
+func _solid_slope(slope: Dictionary) -> void:
+	var ends: Array[PackedVector3Array] = []
+	for end: Array in [[slope.from, slope.mitre_from], [slope.to, -slope.mitre_to]]:
+		var ring := PackedVector3Array()
+		var points: Array[Vector2] = [Vector2(0, 0), Vector2(0, slope.cut), Vector2(slope.cut, slope.cut)]
+		for point in points:  # Off the wall, and up it.
+			var along: float = end[0] + end[1] * point.x
+			ring.append(_slope_foot(slope, along, along).at(0, point.y, point.x).origin)
+		ends.append(ring)
+	_prism("wall", ends[0], ends[1])
 
 
 # --- Railings ------------------------------------------------------------------------------

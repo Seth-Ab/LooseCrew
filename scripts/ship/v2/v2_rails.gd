@@ -44,6 +44,8 @@ const UPPER_RING := 1.5
 const UPRIGHT := Vector2(0.4, 1.9)
 ## The rails along the hold's ceiling, from its side walls.
 const HOLD_CEILING_IN := 0.4
+## The two along the suit room's ceiling, from its middle and from its ends.
+const SUIT_CEILING := Vector2(0.95, 0.5)
 
 ## The passages round the hold, and what's in the middle of each deck's loop.
 const LOOPS := {"main": ["fore", "starboard", "aft", "port"], "crew": ["landing", "gallery_starboard", "crew_aft", "gallery_port"]}
@@ -58,7 +60,7 @@ const LONG_WALLS := {
 const SIDES := {"port": Vector2.LEFT, "starboard": Vector2.RIGHT, "fore": Vector2.UP, "aft": Vector2.DOWN}
 ## Rooms with an upright beside a doorway, and the room that doorway goes to.
 const DOORS := {
-	"suit": "fore", "airlock": "suit", "breakers_bow": "suit", "parts": "port", "tools": "starboard",
+	"suit": "fore", "breakers_bow": "suit", "parts": "port", "tools": "starboard",
 	"gun_port": "port", "gun_starboard": "starboard", "shells_port": "gun_port", "shells_starboard": "gun_starboard",
 	"breakers_port": "port", "breakers_starboard": "starboard", "air": "port", "filters": "port", "gas": "starboard",
 	"pantry": "mess", "wash": "landing", "cables": "crew_aft", "breakers_crew": "crew_aft",
@@ -94,6 +96,7 @@ func _ready() -> void:
 		for to: String in WAYS[id]:
 			_both_sides(id, to)
 	_hold()
+	_suit()
 	_gas_column()
 	_desk()
 	_hose_rack()
@@ -324,6 +327,17 @@ func _hold() -> void:
 			ends = Vector2(minf(ends.x, point.y), maxf(ends.y, point.y))
 		_rail("HoldCeiling%s" % ("Port" if side < 0.0 else "Starboard"),
 			Vector3(x, top - UNDER_CEILING, ends.x + inside), Vector3(x, top - UNDER_CEILING, ends.y - inside))
+
+
+## Two along the ceiling, from the round outer door to the other end, for whoever brings something
+## in without gravity.
+func _suit() -> void:
+	var middle := _middle("suit")
+	var half := absf(V2Layout.outline("suit")[0].x - middle.x) - V2Layout.HALF_WALL - SUIT_CEILING.y
+	var y := V2Layout.top_y("suit") - UNDER_CEILING
+	for side: float in [-1.0, 1.0]:
+		var z := middle.y + side * SUIT_CEILING.x
+		_rail("SuitCeiling%s" % ("Fore" if side < 0.0 else "Aft"), Vector3(middle.x - half, y, z), Vector3(middle.x + half, y, z))
 
 
 ## A ring round it over the floor, and one a bit over the observation deck's railing, in reach
