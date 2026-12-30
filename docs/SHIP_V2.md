@@ -102,6 +102,8 @@ On a second walk alone, on the bigger ship (2026-12-29), the size was right. One
 | Gas hose store (`gas`) | x 5.65 to 9.1, z 2.75 to 6.2 | 3.15 × 3.15 | Hoses and spare gas cells. |
 | Gravity stabilizer (`stabilizer`) | x 5.65 to 9.1, z 6.2 to 10.55 | 3.15 × 4.05 | Spinning rings on a mount, clear of the way fore, aft and to port. |
 | Engine room (`engine`) | (-6.95, 12.75) · (-6.95, 20.2) · (-5.75, 24.35) · (5.75, 24.35) · (6.95, 20.2) · (6.95, 12.75) | 13.60 × 11.30 at most | Two decks tall. Gas column at z 17.6, four drive bays in the stern wall, catwalks round the column and along the sides. Its aft corners are cut off. |
+| Cable store (`cables`) | x -9.1 to -5.65, z 10.55 to 12.75 | 3.15 × 1.90 | Was on the crew deck until the cabins grew after playtest 3. |
+| Breakers, crew deck (`breakers_crew`) | x 5.65 to 9.1, z 10.55 to 12.75 | 3.15 × 1.90 | For the crew deck, but a deck below it since the cabins grew. |
 
 ### Crew deck
 
@@ -114,15 +116,13 @@ On a second walk alone, on the bigger ship (2026-12-29), the size was right. One
 | Washroom (`wash`) | x 5.65 to 9.6, z -9.25 to -6.85 | 3.65 × 2.10 |  |
 | Port gallery (`gallery_port`) | x -5.65 to -3.65, z -6.85 to 10.55 | 1.70 × 17.10 | Part of the loop. Open to the hold, with a railing. |
 | Starboard gallery (`gallery_starboard`) | x 3.65 to 5.65, z -6.85 to 10.55 | 1.70 × 17.10 | Part of the loop. Open to the hold, with a railing. |
-| Cabin 1 (`cabin_1`) | x -10.05 to -5.65, z -6.85 to -1.05 | 4.10 × 5.50 | Over the port gun. |
-| Cabin 2 (`cabin_2`) | x -10.05 to -5.65, z -1.05 to 4.75 | 4.10 × 5.50 |  |
-| Cabin 3 (`cabin_3`) | x -10.05 to -5.65, z 4.75 to 10.55 | 4.10 × 5.50 |  |
-| Cabin 4 (`cabin_4`) | x 5.65 to 10.05, z -6.85 to -1.05 | 4.10 × 5.50 | Over the starboard gun. |
-| Cabin 5 (`cabin_5`) | x 5.65 to 10.05, z -1.05 to 4.75 | 4.10 × 5.50 |  |
-| Cabin 6 (`cabin_6`) | x 5.65 to 10.05, z 4.75 to 10.55 | 4.10 × 5.50 |  |
+| Cabin 1 (`cabin_1`) | x -10.35 to -5.65, z -6.85 to -0.32 | 4.40 × 6.23 | Over the port gun. |
+| Cabin 2 (`cabin_2`) | x -10.35 to -5.65, z -0.32 to 6.21 | 4.40 × 6.23 |  |
+| Cabin 3 (`cabin_3`) | x -10.35 to -5.65, z 6.21 to 12.75 | 4.40 × 6.24 |  |
+| Cabin 4 (`cabin_4`) | x 5.65 to 10.35, z -6.85 to -0.32 | 4.40 × 6.23 | Over the starboard gun. |
+| Cabin 5 (`cabin_5`) | x 5.65 to 10.35, z -0.32 to 6.21 | 4.40 × 6.23 |  |
+| Cabin 6 (`cabin_6`) | x 5.65 to 10.35, z 6.21 to 12.75 | 4.40 × 6.24 |  |
 | Crew deck aft passage (`crew_aft`) | x -5.65 to 5.65, z 10.55 to 12.75 | 11.00 × 1.90 | Part of the loop. Its fore edge is a railing over the hold. |
-| Cable store (`cables`) | x -9.6 to -5.65, z 10.55 to 12.75 | 3.65 × 1.90 |  |
-| Breakers, crew deck (`breakers_crew`) | x 5.65 to 9.6, z 10.55 to 12.75 | 3.65 × 1.90 | Today's electrical room, moved. |
 | Observation deck (`observation`) | x -6.95 to 6.95, z 12.75 to 15.15 | 13.60 × 2.10 | A balcony over the engine room, with a railing at its aft edge. |
 
 ### Doorways
@@ -166,16 +166,16 @@ The middle of the opening on the wall's line, and its clear size. The 3 m high o
 | Landing and washroom | 5.65 | -8.05 | 1 | 2.2 | By hand |
 | Landing and port gallery | -4.65 | -6.85 | 1.7 | 3 | No door |
 | Landing and starboard gallery | 4.65 | -6.85 | 1.7 | 3 | No door |
-| Port gallery and Cabin 1 | -5.65 | -2 | 1.15 | 2.2 | By hand |
-| Port gallery and Cabin 2 | -5.65 | 0.3 | 1.15 | 2.2 | By hand |
-| Port gallery and Cabin 3 | -5.65 | 9.5 | 1.15 | 2.2 | By hand |
-| Starboard gallery and Cabin 4 | 5.65 | -2 | 1.15 | 2.2 | By hand |
-| Starboard gallery and Cabin 5 | 5.65 | 0.3 | 1.15 | 2.2 | By hand |
-| Starboard gallery and Cabin 6 | 5.65 | 9.5 | 1.15 | 2.2 | By hand |
+| Port gallery and Cabin 1 | -5.65 | -1.665 | 1.15 | 2.2 | By hand |
+| Port gallery and Cabin 2 | -5.65 | 1.025 | 1.15 | 2.2 | By hand |
+| Crew deck aft passage and Cabin 3 | -5.65 | 11.4 | 1.15 | 2.2 | By hand |
+| Starboard gallery and Cabin 4 | 5.65 | -1.665 | 1.15 | 2.2 | By hand |
+| Starboard gallery and Cabin 5 | 5.65 | 1.025 | 1.15 | 2.2 | By hand |
+| Crew deck aft passage and Cabin 6 | 5.65 | 11.4 | 1.15 | 2.2 | By hand |
 | Crew deck aft passage and port gallery | -4.65 | 10.55 | 1.7 | 3 | No door |
 | Crew deck aft passage and starboard gallery | 4.65 | 10.55 | 1.7 | 3 | No door |
-| Crew deck aft passage and cable store | -5.65 | 11.65 | 1 | 2.2 | By hand |
-| Crew deck aft passage and breakers, crew deck | 5.65 | 11.65 | 1 | 2.2 | By hand |
+| Aft passage and cable store | -5.65 | 11.65 | 1 | 2.2 | By hand |
+| Aft passage and breakers, crew deck | 5.65 | 11.65 | 1 | 2.2 | By hand |
 | Crew deck aft passage and observation deck | -3.8 | 12.75 | 1.4 | 2.2 | By itself |
 | Crew deck aft passage and observation deck | 3.8 | 12.75 | 1.4 | 2.2 | By itself |
 
