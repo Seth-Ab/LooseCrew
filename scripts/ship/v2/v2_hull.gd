@@ -14,6 +14,9 @@ const EXTERIOR_LAYER := 2
 const SHIP_LAYER := 1
 const PAINT_SHADER := preload("res://scripts/ship/v2/v2_hull_paint.gdshader")
 const CurrentHull := preload("res://scripts/ship/jerry_rig_hull.gd")  # For its name mask.
+const Frames := preload("res://scripts/ship/v2/v2_window_frames.gd")
+const NoseFrame := preload("res://scripts/ship/v2/v2_nose_frame.gd")
+const SkyScript := preload("res://scripts/ship/v2/v2_sky.gd")
 
 ## Bone and oxide, the paint the ship starts with.
 static var BONE_AND_OXIDE := {
@@ -44,7 +47,8 @@ const POD_FACE := 12.75
 const BELLY_HALF := 1.6
 const HINGE := BELLY_HALF + 0.08
 const AIRLOCK := Vector2(1.45, -18.5)  # (y, z) on port side.
-const RIBS: Array[float] = [-15.6, -7.7, 15.2, 21.6]
+## The first one is the frame the nose runs on from.
+const RIBS: Array[float] = [-20.86, -15.6, -7.7, 15.2, 21.6]
 const NOZZLES: Array[Vector2] = [Vector2(-3.4, 1.9), Vector2(3.4, 1.9), Vector2(-3.4, 5.9), Vector2(3.4, 5.9)]
 const COWL_INSIDE := 1.78
 const COWL_OUTSIDE := 1.98
@@ -53,12 +57,32 @@ const DISH_Z := -6.65
 const GUN_CLEAR := 1.4
 const DISH_CLEAR := 1.3
 
+## The side strakes of plates: which band of the side (belly to waterline, the stripe, up to the
+## roof), from how far up it to how far, and the paint.
+const STRAKES: Array = [
+	[0, 0.00, 0.34, "low"],
+	[0, 0.34, 0.68, "low"],
+	[0, 0.68, 1.00, "low"],
+	[1, 0.00, 1.00, "accent"],
+	[2, 0.00, 0.26, "skin"],
+	[2, 0.26, 0.54, "skin"],
+	[2, 0.54, 0.80, "skin"],
+	[2, 0.80, 1.00, "skin"],
+]
+## Past this far from a window, a warm pane stands in for the room behind it: V2View doesn't
+## draw rooms further off (V2View.OUT_REACH).
+const FAR_PANE := 55.0
+
+## The nose: how far below the sill the skin turns in toward the glass, how far the glass's
+## feet are out and up from the sill there, and how far forward the brow reaches over it.
+const COAMING := 0.36
+const FOOT := Vector2(0.2, 0.07)
+const BROW_Z := -22.15
+
 const NAME_Y := 1.05
 const NAME_Z := 7.8
 const NAME_SIZE := Vector2(12.0, 2.578)
 
-static var _stars_shader: Shader
-static var _planet_shader: Shader
 static var _win_shader: Shader
 static var _name_tex: ImageTexture
 
@@ -72,6 +96,7 @@ var _solid := PackedVector3Array()
 var _random := RandomNumberGenerator.new()
 var _doors: Array[Node3D] = []
 var _window_boxes: Array[Dictionary] = []  # {side, z0, z1, y0, y1} for cutting plates.
+var _windows_at: Array[Dictionary] = []  # Frames.place() of each, with "exit" and "hole".
 var _exterior_culling := false
 
 
@@ -94,9 +119,9 @@ func _ready() -> void:
 			light.shadow_caster_mask &= ~EXTERIOR_LAYER
 
 
-## While the camera is outside the ship (menu, EVA, outside shots), hide enclosed rooms
-## (keeping Bridge visible through the glass nose) and the cargo lift's below-hull bay/guides
-## when the belly doors are shut. Cuts ~2.7M hidden interior triangles and hides room pokes.
+## While the camera is outside the ship (menu, turrets, outside shots), the cargo lift's bay and
+## guides are hidden when the belly doors are shut. Which rooms show through the windows is
+## V2View's.
 func _process(_delta: float) -> void:
 	var world := _world()
 	if world == null or not world.has_node("Rooms"):
@@ -112,7 +137,7 @@ func _process(_delta: float) -> void:
 		_apply_outside_cull(world)
 		_exterior_culling = true
 	elif _exterior_culling:
-		_restore_inside(world, view)
+		_restore_inside(world)
 		_exterior_culling = false
 
 
@@ -130,16 +155,6 @@ static func is_outside(at: Vector3) -> bool:
 func _apply_outside_cull(world: Node) -> void:
 	var lift := world.get_node_or_null("CargoLift")
 	var lift_up: bool = lift == null or lift.mode == CargoLift.Mode.TOP
-	for room: Node3D in world.get_node("Rooms").get_children():
-		var keep := room.name == "Bridge" or (not lift_up and room.name == "Hold")
-		if room.visible != keep:
-			room.visible = keep
-	for group_name: String in ["Doors", "Rails"]:
-		var grp := world.get_node_or_null(group_name)
-		if grp:
-			for child: Node3D in grp.get_children():
-				if child.visible:
-					child.visible = false
 	if lift and lift_up:
 		for sub_name: String in ["LoadingBay", "Guides"]:
 			var sub := lift.get_node_or_null(sub_name) as Node3D
@@ -160,7 +175,7 @@ func _apply_outside_cull(world: Node) -> void:
 						n3d.visible = false
 
 
-func _restore_inside(world: Node, view: Node) -> void:
+func _restore_inside(world: Node) -> void:
 	var lift := world.get_node_or_null("CargoLift")
 	if lift:
 		var guides := lift.get_node_or_null("Guides") as Node3D
@@ -172,8 +187,6 @@ func _restore_inside(world: Node, view: Node) -> void:
 				var n3d := child as Node3D
 				if n3d:
 					n3d.visible = true
-	if view:
-		view._seen_from = Vector3.INF
 
 
 ## Paints it in BONE_AND_OXIDE but for the colors in `colors`.
@@ -203,6 +216,7 @@ func _build() -> void:
 	_faces = {}
 	_solid = PackedVector3Array()
 	_window_boxes.clear()
+	_windows_at.clear()
 	_collect_windows()
 	_skin()
 	_plates()
@@ -218,14 +232,16 @@ func _build() -> void:
 	_sides()
 	_fittings()
 	add_child(_mesh("Mesh", _faces))
+	add_child(Frames.build(_windows_at))  # On the rooms' layer, and lit as they are.
+	add_child(NoseFrame.inner())  # The same.
 	_add_body()
 
 
 # --- The shape -----------------------------------------------------------------------------
 
 ## Half beam, bottom, top and roundness at `z`.
-func station(z: float) -> Array[float]:
-	var hull: Array = _data.hull
+static func station(z: float) -> Array[float]:
+	var hull: Array = V2Layout.data.hull
 	var i := 0
 	while i < hull.size() - 2 and z > hull[i + 1][0]:
 		i += 1
@@ -237,7 +253,7 @@ func station(z: float) -> Array[float]:
 
 
 ## How far the skin is from the middle at a height, without the gun's bulge.
-func _round_x(z: float, y: float) -> float:
+static func _round_x(z: float, y: float) -> float:
 	var at := station(z)
 	var v := clampf(absf(y - (at[1] + at[2]) / 2.0) / ((at[2] - at[1]) / 2.0), 0.0, 1.0)
 	return at[0] * pow(maxf(0.0, 1.0 - pow(v, at[3])), 1.0 / at[3])
@@ -318,10 +334,15 @@ func _section(z: float, nose: bool) -> PackedVector2Array:
 		heights.append(lerpf(top, at[2], f))
 	var out := PackedVector2Array([Vector2(0, at[1]), Vector2(belly, low)])
 	var sill: float = _data.nose.sill
+	var turn := minf(sill - COAMING, at[2] - 0.15)
 	for y in heights:
-		var cut := minf(y, sill) if nose else y
+		var cut := minf(y, turn) if nose else y
 		out.append(Vector2(skin_x(z, cut), cut))
-	out.append(Vector2(minf(_sill_x(z), skin_x(z, minf(sill, at[2]))), minf(sill, at[2])) if nose else Vector2(0, at[2]))
+	if not nose:
+		out.append(Vector2(0, at[2]))
+		return out
+	var glass := _sill_x(z)
+	out.append(Vector2(glass + FOOT.x, sill + FOOT.y) if glass > 0.0 else Vector2(0, minf(sill + FOOT.y, at[2])))
 	return out
 
 
@@ -385,7 +406,7 @@ func _skin() -> void:
 					Vector3(side * b[k + 1].x, b[k + 1].y, z1),
 					Vector3(side * b[k].x, b[k].y, z1),
 				])
-				_quad_col(corners, out, col, true, "paint", allow_name, false)
+				_backing(corners, side, out, col, allow_name)
 	# Bow prow cap and stern bulkhead.
 	for end: Array in [[stations[0], Vector3.FORWARD, true, "skin"], [stations[-1], Vector3.BACK, false, "low"]]:
 		var z: float = end[0]
@@ -394,6 +415,62 @@ func _skin() -> void:
 		for side: float in [-1.0, 1.0]:
 			for k in half.size() - 1:
 				_triangle_col(middle, Vector3(side * half[k].x, half[k].y, z), Vector3(side * half[k + 1].x, half[k + 1].y, z), end[1], paint[end[3]], true)
+
+
+## One piece of the sealed skin. It's solid all over, but what's drawn of it has the windows'
+## openings cut out.
+func _backing(corners: PackedVector3Array, side: float, out: Vector3, color: Color, allow_name: bool) -> void:
+	var holes: Array[PackedVector2Array] = []
+	var box := Rect2(corners[0].z, corners[0].y, 0, 0)
+	for corner in corners:
+		box = box.expand(Vector2(corner.z, corner.y))
+	for spot in _windows_at:
+		if spot.side == side and box.intersects(spot.bounds):
+			holes.append(spot.hole)
+	if holes.is_empty():
+		_quad_col(corners, out, color, true, "paint", allow_name, false)
+		return
+	for order: Array in [[0, 1, 2], [0, 2, 3]]:
+		var tri: Array[Vector3] = [corners[order[0]], corners[order[1]], corners[order[2]]]
+		var at := PackedVector2Array([Vector2(tri[0].z, tri[0].y), Vector2(tri[1].z, tri[1].y), Vector2(tri[2].z, tri[2].y)])
+		var area := (at[1] - at[0]).cross(at[2] - at[0])
+		if (tri[1] - tri[0]).cross(tri[2] - tri[0]).length_squared() < 1e-9:
+			continue
+		_solid.append_array(tri)
+		var pieces: Array = [at]
+		for hole in holes:
+			pieces = _without(pieces, hole)
+		for piece: PackedVector2Array in pieces:
+			var cut_up := Geometry2D.triangulate_polygon(piece)
+			for i in range(0, cut_up.size(), 3):
+				var three: Array[Vector3] = []
+				for k in 3:
+					var p := piece[cut_up[i + k]]
+					if absf(area) < 1e-7:
+						three.append(Vector3(tri[0].x, p.y, p.x))
+						continue
+					var b := (p - at[0]).cross(at[2] - at[0]) / area
+					var c := (at[1] - at[0]).cross(p - at[0]) / area
+					three.append(Vector3(tri[0].x + (tri[1].x - tri[0].x) * b + (tri[2].x - tri[0].x) * c, p.y, p.x))
+				_triangle_col(three[0], three[1], three[2], out, color, false, "paint", allow_name, false)
+
+
+## The `pieces` with a convex `hole` taken out. Each is cut into quarters round the hole's middle
+## first, so that none can end up round it.
+static func _without(pieces: Array, hole: PackedVector2Array) -> Array:
+	var middle := Vector2.ZERO
+	for point in hole:
+		middle += point / hole.size()
+	var out := []
+	const WIDE := 100.0
+	for piece: PackedVector2Array in pieces:
+		for quarter: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var far := middle + quarter * WIDE
+			var square := PackedVector2Array([middle, Vector2(far.x, middle.y), far, Vector2(middle.x, far.y)])
+			for part in Geometry2D.intersect_polygons(piece, square):
+				for left in Geometry2D.clip_polygons(part, hole):
+					out.append(left)
+	return out
 
 
 # --- 3D Hull Plates ------------------------------------------------------------------------
@@ -406,12 +483,35 @@ func _collect_windows() -> void:
 		if not ("windows" in room):
 			continue
 		for window: Dictionary in room.windows:
-			var side := signf(window.x)
-			var y: float = V2Layout.floor_y(room.room) + (window.sill + window.top) / 2.0
-			# Tight glass cutout: plates tuck cleanly right behind the heavy octagon frame!
-			var hw: float = window.width * 0.5 + 0.04
-			var hh: float = (window.top - window.sill + 0.1) * 0.5 + 0.04
-			_window_boxes.append({"side": side, "z0": window.z - hw, "z1": window.z + hw, "y0": y - hh, "y1": y + hh})
+			var spot := Frames.place(room.room, window)
+			var lining := Frames.ring(spot, spot.size + Vector2.ONE * 0.012, spot.cut, Frames.GLASS_AT)
+			spot.exit = Frames.out_to_skin(spot, lining)
+			var hole := PackedVector2Array()
+			for point: Vector3 in spot.exit:
+				hole.append(Vector2(point.z, point.y))
+			spot.hole = Geometry2D.offset_polygon(hole, 0.008)[0]
+			var bounds := Rect2(hole[0], Vector2.ZERO)
+			for point in hole:
+				bounds = bounds.expand(point)
+			spot.bounds = bounds.grow(0.02)
+			spot.collar = Frames.out_to_skin(spot, Frames.ring(spot, spot.size + Vector2.ONE * 0.38, spot.cut + 0.1, Frames.GLASS_AT))
+			# The plate round the collar, which takes the whole of every row of plates it touches.
+			var box := Rect2(spot.collar[0].z, spot.collar[0].y, 0, 0)
+			for point: Vector3 in spot.collar:
+				box = box.expand(Vector2(point.z, point.y))
+			box = box.grow(0.1)
+			var low := box.position.y
+			var high := box.end.y
+			var middle := box.get_center().x
+			for strake: Array in STRAKES:
+				var from := _strake_y(middle, strake[0], strake[1])
+				var to := _strake_y(middle, strake[0], strake[2])
+				if from < box.end.y and to > box.position.y:
+					low = minf(low, from)
+					high = maxf(high, to)
+			spot.box = Rect2(box.position.x, low, box.size.x, high - low)
+			_windows_at.append(spot)
+			_window_boxes.append({"side": spot.side, "z0": spot.box.position.x, "z1": spot.box.end.x, "y0": low + 0.01, "y1": high - 0.01})
 
 
 ## Subtracts a list of blocked [z0, z1] intervals from [a, b], returning remaining free spans.
@@ -495,19 +595,9 @@ func _plates() -> void:
 	bay_edges.append(stern_z)
 
 	# 1) SIDE STRAKES (belly edge -> waterline -> upper side -> shoulder).
-	var side_strakes: Array = [
-		[0, 0.00, 0.34, "low"],
-		[0, 0.34, 0.68, "low"],
-		[0, 0.68, 1.00, "low"],
-		[1, 0.00, 1.00, "accent"],
-		[2, 0.00, 0.26, "skin"],
-		[2, 0.26, 0.54, "skin"],
-		[2, 0.54, 0.80, "skin"],
-		[2, 0.80, 1.00, "skin"],
-	]
 	for side: float in [-1.0, 1.0]:
-		for s_idx in side_strakes.size():
-			var st: Array = side_strakes[s_idx]
+		for s_idx in STRAKES.size():
+			var st: Array = STRAKES[s_idx]
 			for b in range(0, bay_edges.size(), 2):
 				var bz0 := bay_edges[b]
 				var bz1 := bay_edges[b + 1]
@@ -613,7 +703,7 @@ func _plates() -> void:
 			for row: Array in [[0, "low"], [1, "accent"], [2, "skin"]]:
 				var h := _random.randf_range(0.020, 0.032)
 				var col := _varied_color(row[1], 0.05)
-				_build_nose_chin_plate(side, pz0, pz1, row[0], sill - 0.03, h, col)
+				_build_nose_chin_plate(side, pz0, pz1, row[0], sill - COAMING - 0.04, h, col)
 
 
 func _build_belly_plate(side: float, z0: float, z1: float, bf0: float, bf1: float, h: float, col: Color) -> void:
@@ -845,146 +935,88 @@ func _skirt_quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, out: Vector3, c
 
 # --- The nose ------------------------------------------------------------------------------
 
-## Glass nose with minimal haze, thin smooth round struts, red curved hood with lip,
-## prow lamp cluster, twin chin headlamps, and bow manoeuvring thrusters.
+## The nose as one shape: the hull's skin carries on forward over the glass as its brow, down
+## its sides to the sill, where a sloped coaming turns it into the chin. The ribs between the
+## panes are v2_nose_frame.gd's, and their outer part is drawn here.
 func _nose() -> void:
 	var nose: Dictionary = _data.nose
 	var z: float = nose.z
 	var sill: float = nose.sill
-	var glass := PackedVector2Array()
-	for point: Array in nose.rings[0].points:
-		glass.append(Vector2(point[0] + GLASS, point[1] + (GLASS if point[1] > sill else 0.0)))
-	var outline := PackedVector2Array([Vector2(skin_x(z, sill), sill)])
+	_seal_nose()
+
+	# The outer part of every rib, and a boss where they meet.
+	for beam: Dictionary in NoseFrame.beams():
+		var place: Transform3D = beam.place
+		var step: float = beam.step
+		var deep: float = NoseFrame.OUT - NoseFrame.MEET + step
+		_box("trim", Vector3(NoseFrame.WIDE + step, beam.long, deep), place * Transform3D(Basis.IDENTITY, Vector3(0, 0, NoseFrame.MEET + deep / 2.0)))
+		var count := int((beam.long - 0.3) / 0.36)
+		for i in count:
+			var along: float = ((i + 0.5) / count - 0.5) * (beam.long - 0.3)
+			_box("bare", Vector3(0.035, 0.035, 0.02), place * Transform3D(Basis.IDENTITY, Vector3(-0.066, along, NoseFrame.OUT + step + 0.008)))
+	for joint in NoseFrame.joints():
+		_plate("trim", _octagon(Vector2.ONE * NoseFrame.BOSS, 0.08), 0.075, joint * Transform3D(Basis.IDENTITY, Vector3(0, 0, NoseFrame.OUT - 0.04)))
+
+	# The brow: from the hull's section at the frame, forward to a lip round the glass.
+	const COUNT := 16
+	var back := PackedVector3Array()
+	var lip := PackedVector3Array()
+	var under := PackedVector3Array()
+	var hull_half := PackedVector2Array()
 	for p in _section(z, false):
-		if p.y > sill + 0.05:
-			outline.append(p)
-	var shape := outline.duplicate()
-	for i in range(outline.size() - 2, -1, -1):
-		shape.append(Vector2(-outline[i].x, outline[i].y))
-	for i in glass.size():
-		shape.append(Vector2(-glass[i].x, glass[i].y))
-	for i in range(glass.size() - 1, -1, -1):
-		shape.append(glass[i])
-	var cut := Geometry2D.triangulate_polygon(shape)
-	for i in range(0, cut.size(), 3):
-		var corners: Array[Vector3] = []
-		for k in 3:
-			corners.append(Vector3(shape[cut[i + k]].x, shape[cut[i + k]].y, z))
-		_triangle(corners[0], corners[1], corners[2], Vector3.FORWARD, "accent", true)
-	# Inner lip closing any slit between interior panes and exterior collar.
-	var lip := PackedVector2Array()
-	var rim := PackedVector2Array()
-	for i in glass.size():
-		lip.append(Vector2(nose.rings[0].points[i][0], nose.rings[0].points[i][1]))
-		rim.append(glass[i])
-	for i in range(glass.size() - 1, -1, -1):
-		lip.append(Vector2(-lip[i].x, lip[i].y))
-		rim.append(Vector2(-glass[i].x, glass[i].y))
-	for i in lip.size() - 1:
-		_quad(PackedVector3Array([
-			Vector3(lip[i].x, lip[i].y, z), Vector3(lip[i + 1].x, lip[i + 1].y, z),
-			Vector3(rim[i + 1].x, rim[i + 1].y, z), Vector3(rim[i].x, rim[i].y, z)
-		]), Vector3.FORWARD, "trim", PackedVector2Array(), true)
-	# Chin deck in front of the glass.
-	var tip: float = nose.rings[2].z
-	var across: float = nose.rings[2].points[0][0]
-	_quad(PackedVector3Array([
-		Vector3(-across, sill, tip - 0.16), Vector3(across, sill, tip - 0.16),
-		Vector3(across, sill, tip), Vector3(-across, sill, tip)
-	]), Vector3.UP, "trim", PackedVector2Array(), true)
-
-	# Flat cockpit glass panes (transparent, low haze).
-	var inside := Vector3(0, 4.6, nose.rings[1].z + 0.6)
-	for pane: Array in V2Room.nose_panes():
-		var corners: PackedVector3Array = pane[0]
-		for i in range(1, corners.size() - 1):
-			var moved: Array[Vector3] = []
-			for corner: Vector3 in [corners[0], corners[i], corners[i + 1]]:
-				moved.append(corner - (pane[1] as Vector3) * GLASS)
-			_triangle(moved[0], moved[1], moved[2], -(pane[1] as Vector3), "glass", true, "glass")
-			var p0: Vector3 = corners[0]
-			var out_of: Vector3 = -(pane[1] as Vector3)
-			var clockwise := (corners[i + 1] - p0).cross(corners[i] - p0).dot(out_of) > 0.0
-			_solid.append_array([p0, corners[i], corners[i + 1]] if clockwise else [p0, corners[i + 1], corners[i]])
-
-	# Thin smooth cylindrical struts along every glass seam + fine cross mullions.
-	for edge: Array in V2Room.nose_edges():
-		var a: Vector3 = edge[0]
-		var b: Vector3 = edge[1]
-		var oa := a + (a - inside).normalized() * 0.135
-		var ob := b + (b - inside).normalized() * 0.135
-		_rod(oa, ob, 0.052, "trim", 10)
-	# Extra subtle center-line canopy rib and mid-height cross bars like v2hero.jpg.
-	var r0_top := Vector3(0, nose.rings[0].points[2][1] + GLASS, nose.rings[0].z)
-	var r1_top := Vector3(0, nose.rings[1].points[2][1] + GLASS, nose.rings[1].z)
-	var r2_top := Vector3(0, nose.rings[2].points[2][1] + GLASS, nose.rings[2].z)
-	var r2_sill := Vector3(0, sill + 0.02, nose.rings[2].z - 0.12)
-	_rod(r0_top + Vector3(0, 0.06, 0), r1_top + Vector3(0, 0.06, 0), 0.042, "trim", 10)
-	_rod(r1_top + Vector3(0, 0.06, 0), r2_top + Vector3(0, 0.05, -0.05), 0.042, "trim", 10)
-	_rod(r2_top + Vector3(0, 0.05, -0.05), r2_sill, 0.042, "trim", 10)
+		if p.y > sill - COAMING - 0.001:
+			hull_half.append(p)
+	hull_half.insert(0, Vector2(skin_x(z, sill - COAMING), sill - COAMING))
+	var t := inverse_lerp(z, nose.rings[1].z, BROW_Z)
+	var glass := PackedVector2Array()
+	for i in 3:
+		var a := Vector2(nose.rings[0].points[i][0], nose.rings[0].points[i][1])
+		var b := Vector2(nose.rings[1].points[i][0], nose.rings[1].points[i][1])
+		glass.append(a.lerp(b, t))
+	var crown: float = glass[2].y
+	var rim_half := PackedVector2Array([glass[0] + FOOT, glass[1] + Vector2(0.27, 0.06), glass[2] + Vector2(0.2, 0.27), Vector2(0, crown + 0.33)])
+	var tuck_half := PackedVector2Array([glass[0] + Vector2(0.16, 0.05), glass[1] + Vector2(0.14, 0.02), glass[2] + Vector2(0.1, 0.13), Vector2(0, crown + 0.14)])
+	var outer := _spread(hull_half, COUNT)
+	var rim := _spread(rim_half, COUNT)
+	var tuck := _spread(tuck_half, COUNT)
+	for i in range(-COUNT, COUNT + 1):
+		var k := COUNT - absi(i)  # From the sill (0) up to the crown (COUNT).
+		var side := 1.0 if i < 0 else -1.0
+		back.append(Vector3(side * outer[k].x, outer[k].y, z))
+		lip.append(Vector3(side * rim[k].x, rim[k].y, BROW_Z - 0.28 * smoothstep(0.35, 1.0, float(k) / COUNT)))
+		under.append(Vector3(side * tuck[k].x, tuck[k].y, lip[-1].z + 0.08))
+	var axis := Vector3(0, sill, z)
+	for i in COUNT * 2:
+		var k := COUNT - absi(i - COUNT)
+		var out := (back[i] + back[i + 1]) / 2.0 - axis
+		out.z = -1.0
+		var high := k >= 7
+		var mid_a := back[i].lerp(lip[i], 0.55) + (back[i] - axis).normalized() * 0.05
+		var mid_b := back[i + 1].lerp(lip[i + 1], 0.55) + (back[i + 1] - axis).normalized() * 0.05
+		_quad_col(PackedVector3Array([back[i], back[i + 1], mid_b, mid_a]), out, _varied_color("skin", 0.05))
+		_quad(PackedVector3Array([mid_a, mid_b, lip[i + 1], lip[i]]), out, "accent" if high else "skin")
+		# The lip's rolled edge, and the return under it to just off the ribs.
+		var proud_a := lip[i] + Vector3(0, 0, -0.08)
+		var proud_b := lip[i + 1] + Vector3(0, 0, -0.08)
+		_quad(PackedVector3Array([lip[i], lip[i + 1], proud_b, proud_a]), out + Vector3(0, 0, 1), "trim")
+		_quad(PackedVector3Array([proud_a, proud_b, under[i + 1], under[i]]), Vector3.FORWARD, "trim")
+		_quad(PackedVector3Array([under[i], under[i + 1], under[i + 1] + Vector3(0, 0, 0.16), under[i] + Vector3(0, 0, 0.16)]), axis - (under[i] + under[i + 1]) / 2.0, "dark")
+		if i % 2 == 0:
+			_box("bare", Vector3(0.05, 0.05, 0.04), Transform3D(Basis.IDENTITY, proud_a.lerp(under[i], 0.4) + Vector3(0, 0, -0.022)))
+	# The sill's rail of plate along the glass's feet, from the brow round the chin.
+	var feet: Array[Vector3] = []
+	for ring in 3:
+		var p: Array = nose.rings[ring].points[0]
+		feet.append(Vector3(p[0] + FOOT.x, sill + FOOT.y, nose.rings[ring].z - (0.14 if ring == 2 else 0.0)))
 	for side: float in [-1.0, 1.0]:
-		var p0 := Vector3(side * (nose.rings[0].points[1][0] + GLASS), nose.rings[0].points[1][1], nose.rings[0].z)
-		var p1 := Vector3(side * (nose.rings[1].points[1][0] + GLASS), nose.rings[1].points[1][1], nose.rings[1].z)
-		var p2 := Vector3(side * (nose.rings[2].points[1][0] + GLASS), nose.rings[2].points[1][1], nose.rings[2].z)
-		var p0m := p0.lerp(Vector3(side * (nose.rings[0].points[0][0] + GLASS), sill, nose.rings[0].z), 0.5)
-		var p1m := p1.lerp(Vector3(side * (nose.rings[1].points[0][0] + GLASS), sill, nose.rings[1].z), 0.5)
-		var p2m := p2.lerp(Vector3(side * (nose.rings[2].points[0][0] + GLASS), sill, nose.rings[2].z), 0.5)
-		_rod(p0m + Vector3(side * 0.04, 0, 0), p1m + Vector3(side * 0.04, 0, 0), 0.032, "trim", 8)
-		_rod(p1m + Vector3(side * 0.04, 0, 0), p2m + Vector3(side * 0.04, 0, -0.03), 0.032, "trim", 8)
-
-	# Heavy bolted cockpit collar frame.
-	var ring_pts: Array[Vector3] = []
-	for p in glass:
-		ring_pts.append(Vector3(p.x + 0.12, p.y + 0.08, z - 0.12))
-	for i in range(glass.size() - 1, -1, -1):
-		ring_pts.append(Vector3(-glass[i].x - 0.12, glass[i].y + 0.08, z - 0.12))
-	for i in ring_pts.size() - 1:
-		_bar(ring_pts[i], ring_pts[i + 1], 0.36, "trim")
-		for t: float in [0.18, 0.5, 0.82]:
-			_box("bare", Vector3(0.09, 0.09, 0.05), Transform3D(Basis.IDENTITY, ring_pts[i].lerp(ring_pts[i + 1], t) + Vector3(0, 0, -0.20)))
-
-	# Curved red (accent) visor hood hugging the top of the canopy seamlessly with a dark front lip!
-	var top_w: float = glass[2].x
-	var top_y: float = glass[2].y
-	var mid_w: float = glass[1].x
-	var mid_y: float = glass[1].y
-	var hood_back: Array[Vector3] = []
-	var hood_mid: Array[Vector3] = []
-	var hood_front: Array[Vector3] = []
-	var hood_under: Array[Vector3] = []
-	const HOOD_SEG := 10
-	for i in HOOD_SEG + 1:
-		var u := lerpf(-1.0, 1.0, float(i) / HOOD_SEG)
-		var au := absf(u)
-		# Follow exact canopy arch from starboard corner (mid_w, mid_y) across top crown (top_w, top_y) to port corner.
-		var fx: float
-		var fy: float
-		if au <= 0.65:
-			var t := au / 0.65
-			fx = signf(u) * lerpf(0.0, top_w + 0.18, t)
-			fy = lerpf(top_y + 0.28, top_y + 0.12, t * t)
-		else:
-			var t := (au - 0.65) / 0.35
-			fx = signf(u) * lerpf(top_w + 0.18, mid_w + 0.18, t)
-			fy = lerpf(top_y + 0.12, mid_y + 0.30, t)
-		var reach := lerpf(0.95, 0.22, au * au)
-		var bx := fx * 1.03
-		var by := _skin_y(z + 0.65, minf(absf(bx), station(z + 0.65)[0] * 0.98), true) + 0.04
-		hood_back.append(Vector3(bx, maxf(by, fy + 0.05), z + 0.65))
-		hood_mid.append(Vector3(fx, fy + 0.16, z - 0.15))
-		hood_front.append(Vector3(fx * 0.97, fy - 0.06, z - 0.15 - reach))
-		hood_under.append(Vector3(fx * 0.94, fy - 0.20, z - 0.10 - reach * 0.85))
-	for i in HOOD_SEG:
-		var u_mid := lerpf(-1.0, 1.0, (i + 0.5) / HOOD_SEG)
-		var n_up := Vector3(u_mid * 0.5, 0.88, -0.22).normalized()
-		_quad(PackedVector3Array([hood_back[i], hood_back[i + 1], hood_mid[i + 1], hood_mid[i]]), n_up, "accent", PackedVector2Array(), true)
-		_quad(PackedVector3Array([hood_mid[i], hood_mid[i + 1], hood_front[i + 1], hood_front[i]]), n_up, "accent", PackedVector2Array(), true)
-		_quad(PackedVector3Array([hood_front[i], hood_front[i + 1], hood_under[i + 1], hood_under[i]]), Vector3.FORWARD, "trim", PackedVector2Array(), true)
-		_quad(PackedVector3Array([hood_under[i], hood_under[i + 1], hood_mid[i + 1] - Vector3(0, 0.24, 0), hood_mid[i] - Vector3(0, 0.24, 0)]), Vector3.DOWN, "dark", PackedVector2Array(), false)
-		_rod(hood_front[i], hood_front[i + 1], 0.065, "trim", 8)
-	for end_i: int in [0, HOOD_SEG]:
-		var out_x := Vector3(-1 if end_i == 0 else 1, 0, 0)
-		_quad(PackedVector3Array([hood_back[end_i], hood_mid[end_i], hood_front[end_i], hood_under[end_i]]), out_x, "accent", PackedVector2Array(), false)
+		var line: Array[Vector3] = []
+		for foot in feet:
+			line.append(Vector3(side * foot.x, foot.y, foot.z))
+		line.append(Vector3(0, feet[2].y, feet[2].z))
+		for i in line.size() - 1:
+			var y := line[i].direction_to(line[i + 1])
+			var x := y.cross(Vector3.UP).normalized()
+			_box("trim", Vector3(0.17, line[i].distance_to(line[i + 1]) + 0.08, 0.13 + 0.004 * i), Transform3D(Basis(x, y, x.cross(y)), (line[i] + line[i + 1]) / 2.0 - Vector3(0, 0.02, 0)))
 
 	# Lamp cluster right at the nose prow tip (v2hero.jpg).
 	var prow_z: float = _data.hull[0][0]
@@ -1010,6 +1042,56 @@ func _nose() -> void:
 		for k: float in [-0.20, 0.20]:
 			_tube("trim", 0.15, 0.26, 14, rcs * Transform3D(Basis.IDENTITY, Vector3(k, 0, 0.0)))
 			_disc("dark", 0.11, 14, rcs * Transform3D(Basis.IDENTITY, Vector3(k, 0, 0.265)))
+
+
+## `count` + 1 points along a line, evenly far apart.
+static func _spread(line: PackedVector2Array, count: int) -> PackedVector2Array:
+	var long := 0.0
+	for i in line.size() - 1:
+		long += line[i].distance_to(line[i + 1])
+	var out := PackedVector2Array()
+	for n in count + 1:
+		var left := long * n / count
+		var i := 0
+		while i < line.size() - 2 and left > line[i].distance_to(line[i + 1]):
+			left -= line[i].distance_to(line[i + 1])
+			i += 1
+		out.append(line[i].lerp(line[i + 1], clampf(left / maxf(line[i].distance_to(line[i + 1]), 0.001), 0.0, 1.0)))
+	return out
+
+
+## What keeps the nose shut to the rays that come from outside, none of it drawn: the panes, and
+## the wall round them at the frame.
+func _seal_nose() -> void:
+	var nose: Dictionary = _data.nose
+	var z: float = nose.z
+	var sill: float = nose.sill
+	var glass := PackedVector2Array()
+	for point: Array in nose.rings[0].points:
+		glass.append(Vector2(point[0] + GLASS, point[1] + (GLASS if point[1] > sill else 0.0)))
+	var outline := PackedVector2Array([Vector2(skin_x(z, sill), sill)])
+	for p in _section(z, false):
+		if p.y > sill + 0.05:
+			outline.append(p)
+	var shape := outline.duplicate()
+	for i in range(outline.size() - 2, -1, -1):
+		shape.append(Vector2(-outline[i].x, outline[i].y))
+	for i in glass.size():
+		shape.append(Vector2(-glass[i].x, glass[i].y))
+	for i in range(glass.size() - 1, -1, -1):
+		shape.append(glass[i])
+	var cut := Geometry2D.triangulate_polygon(shape)
+	for i in cut.size():
+		_solid.append(Vector3(shape[cut[i]].x, shape[cut[i]].y, z))
+	for pane: Array in V2Room.nose_panes():
+		var corners: PackedVector3Array = pane[0]
+		for i in range(1, corners.size() - 1):
+			var three: Array[Vector3] = []
+			for corner: Vector3 in [corners[0], corners[i], corners[i + 1]]:
+				three.append(corner - (pane[1] as Vector3) * GLASS)
+			if (three[2] - three[0]).cross(three[1] - three[0]).dot(pane[1]) > 0.0:
+				three = [three[0], three[2], three[1]]
+			_solid.append_array(three)
 
 
 # --- Stern cowls & bulkhead ----------------------------------------------------------------
@@ -1347,73 +1429,70 @@ func _airlock() -> void:
 		_rod(p0, p1, 0.032, "trim", 8)
 
 
-## Heavy eight-sided window frames with recessed glowing panes and cross bars,
-## always read dynamically from the rooms' `windows` arrays.
+## The collar of each side window on the skin, round where the frame through the hull comes out,
+## the plate it sits on, and a warm pane for when the room behind is too far to be drawn.
 func _windows() -> void:
-	var world := _world()
-	if world == null or not world.has_node("Rooms"):
-		return
-	const CABIN_TINTS: Array[String] = ["rose", "cool", "warm"]
-	var cabin_i := 0
-	for room: Node in world.get_node("Rooms").get_children():
-		if not ("windows" in room):
-			continue
-		var is_mess: bool = room.room == "mess"
-		for window: Dictionary in room.windows:
-			var side := signf(window.x)
-			var y: float = V2Layout.floor_y(room.room) + (window.sill + window.top) / 2.0
-			var at := _on_side(side, window.z, y)
-			var size := Vector2(window.width, window.top - window.sill + 0.12)
-			var glow := "warm" if is_mess else CABIN_TINTS[cabin_i % CABIN_TINTS.size()]
-			if not is_mess:
-				cabin_i += 1
-			# Heavy chamfered outer octagon housing.
-			_beveled_octagon_frame("trim", size + Vector2.ONE * 0.40, size + Vector2.ONE * 0.04, 0.34, 0.24, 0.18, at)
-			# Dark recessed inner liner.
-			_plate("dark", _octagon(size + Vector2.ONE * 0.06, 0.25), 0.13, at)
-			# Lit pane recessed inside the frame (warm amber / teal, controlled brightness so bars read!).
-			_plate(glow, _octagon(size - Vector2.ONE * 0.04, 0.22), 0.155, at, "win_glow")
-			# Cross-bar mullions: sleek vertical divider on mess windows, horizontal bar on cabins (like v2hero.jpg).
-			if is_mess:
-				_box("trim", Vector3(0.065, size.y - 0.02, 0.055), at * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.185)))
-			else:
-				_box("trim", Vector3(size.x - 0.02, 0.085, 0.065), at * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.19)))
-			# Perimeter bolts on the frame corners.
-			for bx: float in [-1.0, 1.0]:
-				for by: float in [-1.0, 1.0]:
-					_box("dark", Vector3(0.075, 0.075, 0.045), at * Transform3D(Basis.IDENTITY, Vector3(bx * (size.x * 0.44), by * (size.y * 0.56), 0.19)))
-					_box("dark", Vector3(0.075, 0.075, 0.045), at * Transform3D(Basis.IDENTITY, Vector3(bx * (size.x * 0.56), by * (size.y * 0.36), 0.19)))
-
-
-## Hollow 8-sided beveled frame standing `high` proud of `place` (so the glass recesses inside!).
-func _beveled_octagon_frame(role: String, outer_sz: Vector2, inner_sz: Vector2, outer_cut: float, inner_cut: float, high: float, place: Transform3D) -> void:
-	var outer := _octagon(outer_sz, outer_cut)
-	var mid := _octagon(outer_sz - Vector2.ONE * 0.08, outer_cut - 0.03)
-	var inner := _octagon(inner_sz, inner_cut)
-	var count := outer.size()
-	for i in count:
-		var j := (i + 1) % count
-		var edge_n := Vector3(outer[i].x + outer[j].x, outer[i].y + outer[j].y, 0).normalized()
-		# Outer skirt from hull up to bevel shoulder.
-		_quad(PackedVector3Array([
-			place * Vector3(outer[i].x, outer[i].y, -0.06), place * Vector3(outer[j].x, outer[j].y, -0.06),
-			place * Vector3(outer[j].x, outer[j].y, high * 0.72), place * Vector3(outer[i].x, outer[i].y, high * 0.72)
-		]), place.basis * edge_n, role)
-		# Outer chamfered bevel up to front face.
-		_quad(PackedVector3Array([
-			place * Vector3(outer[i].x, outer[i].y, high * 0.72), place * Vector3(outer[j].x, outer[j].y, high * 0.72),
-			place * Vector3(mid[j].x, mid[j].y, high), place * Vector3(mid[i].x, mid[i].y, high)
-		]), place.basis * (edge_n + Vector3.BACK).normalized(), role)
-		# Front face ring.
-		_quad(PackedVector3Array([
-			place * Vector3(mid[i].x, mid[i].y, high), place * Vector3(mid[j].x, mid[j].y, high),
-			place * Vector3(inner[j].x, inner[j].y, high), place * Vector3(inner[i].x, inner[i].y, high)
-		]), place.basis.z, role)
-		# Recessed inner bevel going down to the dark liner.
-		_quad(PackedVector3Array([
-			place * Vector3(inner[i].x, inner[i].y, high), place * Vector3(inner[j].x, inner[j].y, high),
-			place * Vector3(inner[j].x, inner[j].y, 0.11), place * Vector3(inner[i].x, inner[i].y, 0.11)
-		]), place.basis * (-edge_n), "dark")
+	const HIGH := 0.085
+	const TINTS: Array[String] = ["rose", "cool", "warm"]
+	var cabins := 0
+	for spot in _windows_at:
+		var side: float = spot.side
+		var exit: PackedVector3Array = spot.exit
+		var collar: PackedVector3Array = spot.collar
+		var count := exit.size()
+		var middle := Vector3.ZERO
+		for point in exit:
+			middle += point / count
+		var out_way := _side_normal(side, middle.z, middle.y)
+		var box: Rect2 = spot.box
+		var plate := _varied_color("skin", 0.04)
+		# Where each point of the collar goes on the plate's edge: the corners of the eight
+		# sides go to the corners of the plate, and what's between along its edge.
+		var corners := PackedVector2Array()
+		for i in range(0, count, Frames.STEPS):
+			var point := collar[i]
+			corners.append(Vector2(box.end.x if point.z > middle.z else box.position.x, box.end.y if point.y > middle.y else box.position.y))
+		var lip: Array[Vector3] = []
+		var face: Array[Vector3] = []
+		var brim: Array[Vector3] = []
+		var foot: Array[Vector3] = []
+		var far: Array[Vector3] = []
+		for i in count:
+			var normal := _side_normal(side, collar[i].z, collar[i].y)
+			lip.append(exit[i] + _side_normal(side, exit[i].z, exit[i].y) * HIGH)
+			brim.append(collar[i] + normal * (HIGH - 0.03))
+			face.append(lip[i].lerp(brim[i], 0.82) + normal * 0.024)
+			foot.append(collar[i] - normal * 0.008)
+			var k := i / Frames.STEPS
+			var to := corners[k].lerp(corners[(k + 1) % corners.size()], float(i % Frames.STEPS) / Frames.STEPS)
+			var at := Vector3(side * skin_x(to.x, to.y), to.y, to.x)
+			far.append(at + _side_normal(side, at.z, at.y) * 0.02)
+		for i in count:
+			var j := (i + 1) % count
+			var radial := (exit[i] + exit[j]) / 2.0 - middle
+			radial -= out_way * radial.dot(out_way)
+			radial = radial.normalized()
+			_quad(PackedVector3Array([exit[i] - out_way * 0.01, exit[j] - out_way * 0.01, lip[j], lip[i]]), -radial, "dark")
+			_quad(PackedVector3Array([lip[i], lip[j], face[j], face[i]]), out_way, "trim")
+			_quad(PackedVector3Array([face[i], face[j], brim[j], brim[i]]), out_way + radial, "trim")
+			_quad(PackedVector3Array([brim[i], brim[j], foot[j], foot[i]]), radial + out_way * 0.2, "trim")
+			# The plate round it, in two bands so that it follows the skin's curve.
+			var half_i := (foot[i] + far[i]) / 2.0
+			var half_j := (foot[j] + far[j]) / 2.0
+			half_i = Vector3(side * skin_x(half_i.z, half_i.y), half_i.y, half_i.z) + out_way * 0.02
+			half_j = Vector3(side * skin_x(half_j.z, half_j.y), half_j.y, half_j.z) + out_way * 0.02
+			var on_i := collar[i] + out_way * 0.02
+			var on_j := collar[j] + out_way * 0.02
+			_quad_col(PackedVector3Array([on_i, on_j, half_j, half_i]), out_way, plate)
+			_quad_col(PackedVector3Array([half_i, half_j, far[j], far[i]]), out_way, plate)
+		for i in range(0, count, 2):
+			var at := face[i].lerp(lip[i], 0.45)
+			_box("bare", Vector3(0.042, 0.042, 0.03), Transform3D(_facing(out_way), at + out_way * 0.012))
+		var tint := "warm" if spot.room == "mess" else TINTS[cabins % TINTS.size()]
+		if spot.room != "mess":
+			cabins += 1
+		for i in count:
+			_triangle(middle - out_way * 0.01, exit[i] - out_way * 0.01, exit[(i + 1) % count] - out_way * 0.01, out_way, tint, false, "win_glow")
 
 
 # --- Thick bolted structural frames --------------------------------------------------------
@@ -1841,227 +1920,14 @@ func _hazard_strip(at: Transform3D, length: float, height: float, stripes: int) 
 
 # --- Space backdrop (layer 2 only, never seen from inside) ---------------------------------
 
+## The sky round the ship, and a few rocks by the bow of the place it's at.
 func _add_backdrop() -> void:
 	var backdrop := Node3D.new()
 	backdrop.name = "SpaceBackdrop"
 	add_child(backdrop)
-
-	# 1) Full-sky starfield sphere (layer 2, fog_disabled, varied sizes & temperatures).
-	var star_sphere := SphereMesh.new()
-	star_sphere.radius = 480.0
-	star_sphere.height = 960.0
-	star_sphere.radial_segments = 32
-	star_sphere.rings = 16
-	var star_mat := ShaderMaterial.new()
-	star_mat.shader = _get_stars_shader()
-	var stars := MeshInstance3D.new()
-	stars.name = "Stars"
-	stars.mesh = star_sphere
-	stars.material_override = star_mat
-	stars.layers = EXTERIOR_LAYER
-	stars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	backdrop.add_child(stars)
-
-	# 2) Giant banded gas giant: asymmetrically framing bow-left in out-hero & ExteriorView
-	#    (like v2hero.jpg) with dark moody bands and night side so the ship pops cleanly!
-	var planet_sphere := SphereMesh.new()
-	planet_sphere.radius = 98.0
-	planet_sphere.height = 196.0
-	planet_sphere.radial_segments = 64
-	planet_sphere.rings = 32
-	var planet_mat := ShaderMaterial.new()
-	planet_mat.shader = _get_planet_shader()
-	var planet := MeshInstance3D.new()
-	planet.name = "GasGiant"
-	planet.mesh = planet_sphere
-	planet.material_override = planet_mat
-	planet.position = Vector3(198.0, -8.0, 128.0)
-	planet.rotation_degrees = Vector3(16.0, 22.0, -26.0)
-	planet.layers = EXTERIOR_LAYER
-	planet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	backdrop.add_child(planet)
-
-	# 3) A few small drifting asteroid rocks near the bow-left silhouette (only visible near bow in out-hero).
-	var rock_mat := StandardMaterial3D.new()
-	rock_mat.albedo_color = Color("#3a3026")
-	rock_mat.roughness = 0.94
-	rock_mat.disable_fog = true
-	var rock_specs: Array = [
-		[Vector3(10.0, 7.2, -31.5), Vector3(0.45, 0.34, 0.38), Vector3(0.3, 0.7, 0.2)],
-		[Vector3(18.0, 11.4, -38.0), Vector3(0.60, 0.44, 0.50), Vector3(0.8, 0.2, 0.5)],
-	]
-	for idx in rock_specs.size():
-		var spec: Array = rock_specs[idx]
-		var rock := MeshInstance3D.new()
-		rock.name = "Rock%d" % idx
-		rock.mesh = _rock_mesh(idx * 37 + 11)
-		rock.material_override = rock_mat
-		rock.position = spec[0]
-		rock.scale = spec[1]
-		rock.rotation = spec[2]
-		rock.layers = EXTERIOR_LAYER
-		rock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		backdrop.add_child(rock)
-
-
-static func _rock_mesh(seed_val: int) -> ArrayMesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_val
-	var sm := SphereMesh.new()
-	sm.radius = 1.0
-	sm.height = 2.0
-	sm.radial_segments = 10
-	sm.rings = 6
-	var arrays := sm.get_mesh_arrays()
-	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	for i in verts.size():
-		var v := verts[i]
-		var n := 0.78 + 0.38 * sin(v.x * 3.1 + seed_val) * cos(v.y * 2.7 - seed_val) + 0.18 * sin(v.z * 5.3)
-		verts[i] = v * n
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	for i in idx:
-		st.add_vertex(verts[i])
-	st.generate_normals()
-	return st.commit()
-
-
-static func _get_stars_shader() -> Shader:
-	if _stars_shader == null:
-		_stars_shader = Shader.new()
-		_stars_shader.code = """
-shader_type spatial;
-render_mode unshaded, cull_front, depth_draw_never, fog_disabled;
-
-varying vec3 dir;
-
-float hash3(vec3 p) {
-	p = fract(p * vec3(443.8975, 397.2973, 491.1871));
-	p += dot(p, p.yxz + 19.19);
-	return fract((p.x + p.y) * p.z);
-}
-
-vec3 hash33(vec3 p) {
-	p = fract(p * vec3(443.8975, 397.2973, 491.1871));
-	p += dot(p, p.yxz + 19.19);
-	return fract((p.xxy + p.yxx) * p.zyx);
-}
-
-float star_layer(vec3 d, float scale, float density, float size_scale, out vec3 tint) {
-	vec3 p = d * scale;
-	vec3 id = floor(p);
-	vec3 f = fract(p) - 0.5;
-	float h = hash3(id);
-	tint = vec3(1.0);
-	if (h < density) {
-		return 0.0;
-	}
-	vec3 rnd = hash33(id + 7.3);
-	vec3 off = (rnd - 0.5) * 0.65;
-	float dist = length(f - off);
-	float bright = smoothstep(density, 1.0, h);
-	float radius = mix(0.035, 0.105, bright) * size_scale;
-	float core = smoothstep(radius, radius * 0.15, dist);
-	float halo = smoothstep(radius * 2.4, 0.0, dist) * 0.25 * bright;
-	tint = mix(vec3(0.76, 0.86, 1.0), vec3(1.0, 0.90, 0.72), rnd.x);
-	return (core + halo) * mix(0.45, 1.65, bright);
-}
-
-void vertex() {
-	dir = normalize(VERTEX);
-}
-
-void fragment() {
-	vec3 d = normalize(dir);
-	vec3 t1, t2, t3;
-	float s1 = star_layer(d, 58.0, 0.982, 1.05, t1);
-	float s2 = star_layer(d + 1.37, 115.0, 0.984, 0.95, t2);
-	float s3 = star_layer(d - 2.19, 210.0, 0.986, 0.85, t3);
-	vec3 col = t1 * s1 + t2 * s2 * 0.72 + t3 * s3 * 0.45;
-	// Very faint deep space backdrop so pure black never clips cleanly.
-	ALBEDO = col + vec3(0.002, 0.003, 0.005);
-}
-"""
-	return _stars_shader
-
-
-static func _get_planet_shader() -> Shader:
-	if _planet_shader == null:
-		_planet_shader = Shader.new()
-		_planet_shader.code = """
-shader_type spatial;
-render_mode unshaded, fog_disabled;
-
-varying vec3 obj_n;
-varying vec3 world_n;
-
-float hash(vec3 p) {
-	p = fract(p * 0.3183099 + 0.1);
-	p *= 17.0;
-	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-}
-
-float vnoise(vec3 x) {
-	vec3 i = floor(x);
-	vec3 f = fract(x);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(
-		mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
-		    mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
-		mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
-		    mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
-}
-
-float fbm(vec3 p) {
-	float v = 0.0;
-	float a = 0.5;
-	for (int i = 0; i < 4; i++) {
-		v += a * vnoise(p);
-		p = p * 2.05 + vec3(13.1, 7.7, 5.3);
-		a *= 0.5;
-	}
-	return v;
-}
-
-void vertex() {
-	obj_n = normalize(NORMAL);
-	world_n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-}
-
-void fragment() {
-	vec3 n = normalize(obj_n);
-	vec3 wn = normalize(world_n);
-	// Bold, moody, high-contrast swirling gas giant bands matching v2hero.jpg (linear RGB!).
-	float swirl1 = fbm(vec3(n.x * 2.4, n.y * 7.5, n.z * 2.4));
-	float swirl2 = fbm(vec3(n.x * 5.6 + 3.1, n.y * 14.0, n.z * 5.6));
-	float lat = n.y * 8.5 + (swirl1 - 0.5) * 2.2 + (swirl2 - 0.5) * 0.65;
-	float z1 = 0.5 + 0.5 * sin(lat * 2.6);
-	float z2 = 0.5 + 0.5 * cos(lat * 5.4 + swirl1 * 3.0);
-	float z3 = smoothstep(0.38, 0.72, 0.5 + 0.5 * sin(lat * 1.4 - 0.8));
-
-	// Darker moody linear-space palette so the ship pops cleanly in front of the planet!
-	vec3 dark_belt = vec3(0.008, 0.010, 0.009);
-	vec3 olive_band = vec3(0.025, 0.030, 0.022);
-	vec3 warm_ochre = vec3(0.095, 0.062, 0.028);
-	vec3 pale_cream = vec3(0.155, 0.115, 0.062);
-
-	vec3 band = mix(dark_belt, olive_band, z1);
-	band = mix(band, warm_ochre, z2 * (0.45 + 0.55 * z3));
-	band = mix(band, pale_cream, smoothstep(0.60, 0.92, z1 * z2) * 0.72);
-	band = mix(band, vec3(0.014, 0.024, 0.026), smoothstep(0.05, 0.75, -n.y) * 0.58);
-
-	// Dramatic crescent lighting with a deep dark night side across the aft/lower limb!
-	vec3 sun_dir = normalize(vec3(-0.74, 0.56, -0.37));
-	float ndl = dot(wn, sun_dir);
-	float lit = smoothstep(0.08, 0.76, ndl);
-	float rim = pow(clamp(1.0 - max(dot(normalize(NORMAL), normalize(VIEW)), 0.0), 0.0, 1.0), 3.0);
-	vec3 atmo = vec3(0.055, 0.062, 0.048) * rim * (0.06 + 0.94 * lit);
-	ALBEDO = band * (0.006 + 0.994 * lit) + atmo * 0.45;
-}
-"""
-	return _planet_shader
+	var sky := SkyScript.new()
+	sky.name = "Sky"
+	backdrop.add_child(sky)
 
 
 # --- Geometry primitives -------------------------------------------------------------------
@@ -2330,13 +2196,13 @@ func _material(surface: String) -> Material:
 	if surface == "win_glow":
 		if _win_shader == null:
 			_win_shader = Shader.new()
-			_win_shader.code = """
+			_win_shader.code = ("""
 shader_type spatial;
-render_mode unshaded, fog_disabled;
+render_mode unshaded, blend_mix, depth_draw_never, fog_disabled;
 varying vec3 lit_col;
 varying vec3 pos_at;
 void vertex() {
-	pos_at = VERTEX;
+	pos_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	lit_col = mix(COLOR.rgb / 12.92, pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, COLOR.rgb));
 }
 void fragment() {
@@ -2344,8 +2210,13 @@ void fragment() {
 	float v = clamp((pos_at.y - 4.4) / 1.3, 0.0, 1.0);
 	float depth = mix(1.06, 0.72, v);
 	ALBEDO = lit_col * depth;
+	// Nothing near: the room itself is there to be seen through the glass.
+	ALPHA = smoothstep(%.1f - 10.0, %.1f, distance(CAMERA_POSITION_WORLD, pos_at));
+	if (ALPHA <= 0.0) {
+		discard;
+	}
 }
-"""
+""") % [FAR_PANE, FAR_PANE]
 		var wm := ShaderMaterial.new()
 		wm.shader = _win_shader
 		return wm
