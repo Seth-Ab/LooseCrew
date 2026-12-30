@@ -15,16 +15,16 @@ const FRAMES: Array[float] = [-5.6, -3.3, -0.85, 1.3, 3.49, 5.9, 8.2]
 ## What the bays between the frames are, by the wall and the middle of each along it. No two
 ## beside each other or across from each other are the same.
 const BAYS := {
-	"port": {-6.1: "blank", -4.5: "track", -2.1: "service", -0.2: "locker", 4.9: "cables", 7.1: "ribbed", 9.2: "vent"},
-	"starboard": {-6.1: "blank", -4.5: "pipes", -2.1: "track", -0.2: "vent", 4.7: "locker", 7.1: "service", 9.2: "ribbed"},
-	"fore": {-2.4: "ribbed", 2.4: "cables"},
-	"aft": {-2.5: "service", 2.2: "plain"},
+	"port": {-6.1: "blank", -4.5: "track", -2.1: "service", -0.2: "locker", 4.9: "cables", 7.1: "ribbed", 9.2: "patched"},
+	"starboard": {-6.1: "blank", -4.5: "pipes", -2.1: "steel", -0.2: "vent", 4.7: "patched", 7.1: "service", 9.2: "ribbed"},
+	"fore": {-2.4: "patched", 2.4: "cables"},
+	"aft": {-2.5: "service", 2.2: "steel"},
 }
 const TEXTS := {"port": {7.1: "HOLD"}, "starboard": {9.2: "2 T MAX"}}
 ## Each side has a color of its own, to tell them apart.
 const PAINTS := {
-	"port": {"main": "bone", "lower": "putty", "kick": "gun", "header": "ash", "accent": "petrol"},
-	"starboard": {"main": "bone", "lower": "putty", "kick": "gun", "header": "ash", "accent": "oxide"},
+	"port": {"main": "bone", "lower": "putty", "kick": "alloy", "header": "ash", "accent": "petrol"},
+	"starboard": {"main": "bone", "lower": "putty", "kick": "alloy", "header": "ash", "accent": "oxide"},
 }
 const CEILING_TINTS: Array[String] = ["ash", "putty", "ash", "gun"]
 const DECK_PLATES := 1.75
