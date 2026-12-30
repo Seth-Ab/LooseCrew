@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/ship/alarm_light.gd" id="5_alarm"]
 [ext_resource type="PackedScene" path="res://scenes/ship/gas_tank_v2.tscn" id="6_tank"]
 [ext_resource type="PackedScene" path="res://scenes/ship/hose_rack_v2.tscn" id="7_rack"]
+[ext_resource type="PackedScene" path="res://scenes/ship/v2/spares_socket.tscn" id="9_rack"]
 
 [node name="Engine" type="Node3D"]
 script = ExtResource("1_room")
@@ -191,3 +192,14 @@ omni_range = 12.0
 omni_attenuation = 1.0
 script = ExtResource("5_alarm")
 strength = 1.8
+
+[node name="Spares" type="Node3D" parent="."]
+
+[node name="EngineAirTank" parent="Spares" instance=ExtResource("9_rack")]
+position = Vector3(1.8, 0.75, 13.17)
+accepted_type = &"air_tank"
+tag = "10"
+stand = "wall"
+plate = "AIR TANKS"
+plate_at = Vector3(0, 0.86, -0.15)
+plate_wide = 0.5

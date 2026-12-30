@@ -270,7 +270,7 @@ Aboard since #220, in the looks they have on today's ship. Both ships use the sa
 | Hose rack | Free on the floor aft of the column, at z 20.6. Each hose's 9 m reach every port from there. It has a rail of its own on top |
 | Thruster bays | In the stern wall. The ports and levers of the upper two are down where people reach them, in the middle |
 | Oxygen recycler | Engine room, starboard wall, z 17 |
-| Spares and air tanks | A spare cartridge on the workshop's starboard shelf, two tanks on the port one, and four more in the air store, so there's one for each of six |
+| Spares and air tanks | A spare cartridge on the workshop's starboard shelf. Two air tanks on its port one and four in the air store, so there's one for each of six. Every tank starts in [a rack](#the-tank-racks) |
 | Rinse pump | The workshop's counter |
 | Cargo | Beside the lane in the hold, at (1.9, −2.6) |
 
@@ -337,6 +337,24 @@ The typeface is called Haul and was drawn for this game, after stock fonts looke
 - **The yard's signs are plain nouns:** `FIRE`, `TOOLS`, `EMPTY`. No jokes, no sentences, no orders but `KEEP CLEAR`.
 - **The crew's notes** are a few words in lower case about one real thing, with a name if it's somebody's: `bulb out`, `jumper, Dot`, `48, counted`. Few of them.
 - **Contracts and the shop** read like a freight listing: what it is, how many, what it needs. The customer's line says something a customer would, and never a punch line.
+
+## The tank racks
+
+Every tank aboard starts in a rack (`spares_socket.gd`, under `Spares` in each room's scene), and there are a few empty ones where a crew would want to put a tank down. A rack is the workshop's mount with its lamp and number. It stands on a shelf, on a floor stand or hangs on a wall bracket (`stand`), and a plate over each group says what goes there. It takes a tank that's put in with E, or one let go within 0.2 m of its mount, never from further. A floor or wall rack is solid at the back, the sides and below, and open in front.
+
+| Socket | Where | Takes | Starts with |
+| --- | --- | --- | --- |
+| `WorkshopAirTank1`, `2` | Workshop, port fore shelf | Air tank | `AirTank1`, `AirTank2` |
+| `WorkshopTank` | The same shelf | Tank | `Tank1` |
+| `AirStoreAirTank1` to `4` | Air store, the shelf on the outer wall | Air tank | `AirTank3` to `AirTank6` |
+| `AirStoreTank` | Air store, floor stand on the door's wall, aft of the door | Tank | `Tank2` |
+| `HoldTank` | Hold, floor stand on the starboard wall at z 4.2 | Tank | `Tank3` |
+| `HoldSpareTank` | Hold, floor stand on the port wall at z 4.75 | Tank | Empty |
+| `HoldSpareAirTank` | Hold, floor stand on the port wall at z 5.35 | Air tank | Empty |
+| `SuitAirTank1`, `2` | Suit room, on the wall over the bench, by the outer door | Air tank | Empty |
+| `EngineAirTank` | Engine room, on the fore wall between the middle and the starboard way in | Air tank | Empty |
+
+A save keeps which rack each tank is in. A tank that a save had lying loose, or worn, starts in the rack it starts a session in, or in a free one if that's taken.
 
 ## The items
 
@@ -434,7 +452,7 @@ The suit room (`suit_room.gd`) is the airlock too: people suit up there to go ou
 The workshop (`workshop.gd`, 4D, #224) is on the shortest way from the bow to the hold. It has no picture of its own; the shelves are after [`store.jpg`](./design/jerry-rig-v2/img/store.jpg).
 
 - **The bench** in the middle has a steel top with a rubber mat, drawers and open bins on both sides, and a long lamp low over it.
-- **The spares** are on both sides of the way to the bow, each kind under its name: `AIR TANKS`, `SPARE TANK`, `CARTRIDGES`, `HOOK`. Each has a place on the shelves (`spares_socket.gd`, under `Spares` in the room's scene): a socket with a mount shaped for its item, a number and a lamp that's green while it's full. Two are for air tanks, one for a tank, two for cartridges and one for the hook. Two air tanks and one spare cartridge start in theirs. The hook and the workshop's tank start on the bench, so their places start empty.
+- **The spares** are on both sides of the way to the bow, each kind under its name: `AIR TANKS`, `TANKS`, `CARTRIDGES`, `HOOK`. Each has a place on the shelves (`spares_socket.gd`, under `Spares` in the room's scene): a socket with a mount shaped for its item, a number and a lamp that's green while it's full. Two are for air tanks, one for a tank, two for cartridges and one for the hook. Two air tanks, a tank and one spare cartridge start in theirs. The hook starts on the bench, so its place starts empty.
 - **The tool wall** is aft to starboard. The tools are only looks.
 - **The rinse counter** in the aft port corner has the pump, the cradle and the hose that work, in the current ship's looks.
 - **Behind the rails** the wall is flat, and what's different from bay to bay is over them.
@@ -546,7 +564,7 @@ Seven store rooms — six on the main deck (`parts`, `tools`, `air`, `filters`, 
 
 - **Parts** (`store_parts_room.gd`): bins, tins and coils along the hull, and a spare fan in a bolted ring.
 - **Tools** (`store_tools.gd`): a bench with a vise and a grinder, a tool board, a drill press and a rack of prybars.
-- **Air** (`store_air.gd`): the four working air tanks on their shelf (top y 0.9), under plates `AIR 01` to `04`. Reserve bottles behind bars, and a filling station with four gauges.
+- **Air** (`store_air.gd`): the four working air tanks in [racks](#the-tank-racks) on their shelf (top y 0.9), under one plate, `AIR TANKS`. A tank stands in a floor rack aft of the door. Reserve bottles behind bars, and a filling station with four gauges.
 - **Filters** (`store_filters.gd`): clean cartridges on the outer wall, glowing softly, and a crooked pile of spent ones: `SPENT - DO NOT BREATHE`, `RINSE ME :(`.
 - **Gas hoses** (`store_gas.gd`): three spare fuel cells in a locked cage, hose drums and a windlass. It gave the aft half of its length to [the stabilizer room](#the-stabilizer-room).
 - **Pantry** (`store_pantry.gd`): sacks, jars and ration boxes, nets of odd fruit and a cold box. Warmer and cleaner than the others.
