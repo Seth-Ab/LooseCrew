@@ -1,7 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/ship/v2/v2_room.gd" id="1_room"]
+[ext_resource type="Script" path="res://scripts/ship/v2/store_gas.gd" id="1_room"]
 [ext_resource type="Script" path="res://scripts/ship/v2/gray_block.gd" id="2_block"]
+[ext_resource type="Script" path="res://scripts/ship/alarm_light.gd" id="3_alarm"]
 
 [node name="Gas" type="Node3D"]
 script = ExtResource("1_room")
@@ -21,12 +22,37 @@ tint = "plum"
 
 [node name="Light" type="OmniLight3D" parent="." groups=["room_lights"]]
 position = Vector3(7.375, 2.6, 6.65)
-light_color = Color(1, 0.74, 0.86, 1)
-light_energy = 1
+light_color = Color(1, 0.84, 0.64, 1)
+light_energy = 1.45
 shadow_enabled = true
 distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 6.5
-omni_attenuation = 0.5
+omni_range = 6.8
+omni_attenuation = 0.7
+
+[node name="ForeLight" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(7.375, 2.45, 4.15)
+light_color = Color(1, 0.82, 0.58, 1)
+light_energy = 0.8
+shadow_enabled = false
+omni_range = 4.2
+omni_attenuation = 0.9
+
+[node name="CageLight" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(7.375, 1.85, 9.25)
+light_color = Color(0.95, 0.62, 0.76, 1)
+light_energy = 0.85
+shadow_enabled = false
+omni_range = 4.2
+omni_attenuation = 0.9
+
+[node name="AlarmLight" type="OmniLight3D" parent="."]
+position = Vector3(6.65, 2.72, 5.2)
+light_color = Color(1, 0.1, 0.05, 1)
+shadow_enabled = false
+omni_range = 5.5
+omni_attenuation = 1.0
+script = ExtResource("3_alarm")
+strength = 0.7

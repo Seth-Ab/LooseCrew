@@ -1,22 +1,23 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/ship/v2/v2_room.gd" id="1_room"]
+[ext_resource type="Script" path="res://scripts/ship/v2/shell_locker.gd" id="1_room"]
 [ext_resource type="Script" path="res://scripts/ship/v2/gray_block.gd" id="2_block"]
+[ext_resource type="Script" path="res://scripts/ship/alarm_light.gd" id="alarm"]
 
 [node name="ShellsPort" type="Node3D"]
 script = ExtResource("1_room")
 room = "shells_port"
 
 [node name="Shells" type="StaticBody3D" parent="."]
-position = Vector3(-6.8, 0.7, -10)
+position = Vector3(-6.8, 1.175, -10)
 script = ExtResource("2_block")
-size = Vector3(1.9, 1.4, 0.5)
+size = Vector3(1.9, 2.35, 0.5)
 tint = "slate"
 
 [node name="Light" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(-7, 2.6, -9.1)
-light_color = Color(1, 0.62, 0.5, 1)
-light_energy = 1
+position = Vector3(-6.8, 2.45, -9.15)
+light_color = Color(1, 0.72, 0.48, 1)
+light_energy = 0.9
 shadow_enabled = true
 distance_fade_enabled = true
 distance_fade_begin = 30.0
@@ -24,3 +25,12 @@ distance_fade_shadow = 14.0
 distance_fade_length = 4.0
 omni_range = 3.8
 omni_attenuation = 0.5
+
+[node name="AlarmLight" type="OmniLight3D" parent="."]
+position = Vector3(-7.0, 2.6, -9.3)
+light_color = Color(1, 0.1, 0.05, 1)
+shadow_enabled = false
+omni_range = 3.5
+omni_attenuation = 1.0
+script = ExtResource("alarm")
+strength = 0.6

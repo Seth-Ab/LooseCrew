@@ -375,11 +375,11 @@ What to look at, then and next time:
 - [ ] 4B: Engine room and observation deck. Four drive bays, hoses, gas tanks and the recycler (#223). Finished in looks ([the engine room](./SHIP_V2.md#the-engine-room)), with catwalks and a deeper stern wall after a walk on 2026-12-30; left are `tools/engine_test.sh` and `tools/emergency_test.sh` for this ship.
 - [x] 4C: Hold, with its galleries, the crew deck's aft passage, cargo and a crane that is only looks ([the hold](./SHIP_V2.md#the-hold), #222). Reworked after a walk on 2026-12-29: big, varied panels, slopes that make the upper half eight-sided, calmer paint and the crane along the hold. The crane is now a bridge on two runways, with its hoist on a trolley, so that it looks like it goes left and right too (#250). It has no pit (owner, 2026-12-29): a cargo lift goes there (#233), and the gravity stabilizer gets a room of its own (#232).
 - [ ] 4D: Workshop. Spares, bench and rinse pump (#224). Finished in looks ([the workshop](./SHIP_V2.md#the-workshop)); sockets for the spares are left.
-- [ ] 4E: Six cabins from one scene. The ones nobody lives in are locked (#225).
+- [ ] 4E: Six cabins from one script. The ones nobody lives in are locked (#225). Finished in looks ([the cabins](./SHIP_V2.md#the-cabins)), with the washroom; locking them waits for saves that know their crew (#159).
 - [x] 4F: Mess and rec hall ([the mess hall](./SHIP_V2.md#the-mess-hall), #226).
-- [ ] 4G: Two gun rooms, one each side. The guns stay cold until M5 (#227).
+- [ ] 4G: Two gun rooms, one each side. The guns stay cold until M5 (#227). Finished in looks ([the gun rooms](./SHIP_V2.md#the-gun-rooms)).
 - [x] 4H: Suit room. Its outer door stays shut until #13 and #184 are decided (#228). Reworked after the same walk: the airlock is part of it now, one eight-sided room for suiting up and bringing things in ([the suit room](./SHIP_V2.md#the-suit-room)).
-- [ ] The other passages and small rooms (#229).
+- [ ] The other passages and small rooms (#229). Finished in looks ([the passages](./SHIP_V2.md#the-other-passages), [the stores](./SHIP_V2.md#the-stores)).
 - [ ] 4I: The hull (#230) and its paints (#234).
 - [ ] 4J: Switch over: every test passes on v2, old saves load, v2 becomes the default and the current ship is removed (#231).
 

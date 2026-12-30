@@ -117,6 +117,13 @@ SLOPES = [
     ("crew_aft", "port", 10.55, 12.6, CUT, 0, 1), ("crew_aft", "aft", -5.5, 5.5, CUT, 1, 1), ("crew_aft", "starboard", 10.55, 12.6, CUT, 0, 1),
     ("suit", "fore", -3.5, 3.35, 0.8, 0, 0), ("suit", "aft", -3.5, -1.05, 0.8, 0, 0), ("suit", "aft", 1.05, 2.8, 0.8, 0, 0),
     ("mess", "fore", -6.47, 6.47, 0.9, 0.58, 0.58), ("mess", "aft", -9.31, 9.31, 0.9, 1.32, 1.32),  # As much as its sides lean in.
+    # The gun rooms and their shell lockers are eight-sided. The outer wall's slope stops at the blister.
+    ("gun_port", "fore", -8.95, -5.8, 0.55, 1, 1), ("gun_port", "aft", -8.95, -5.8, 0.55, 1, 1), ("gun_port", "starboard", -8.1, -0.1, 0.55, 1, 1),
+    ("gun_port", "port", -8.1, -5.75, 0.55, 1, 0), ("gun_port", "port", -1.85, -0.1, 0.55, 0, 1),
+    ("gun_starboard", "fore", 5.8, 8.95, 0.55, 1, 1), ("gun_starboard", "aft", 5.8, 8.95, 0.55, 1, 1), ("gun_starboard", "port", -8.1, -0.1, 0.55, 1, 1),
+    ("gun_starboard", "starboard", -8.1, -5.75, 0.55, 1, 0), ("gun_starboard", "starboard", -1.85, -0.1, 0.55, 0, 1),
+    ("shells_port", "fore", -7.9, -5.8, 0.55, 0, 1), ("shells_port", "aft", -8.35, -5.8, 0.55, 0, 1), ("shells_port", "starboard", -10.25, -8.4, 0.55, 1, 1),
+    ("shells_starboard", "fore", 5.8, 7.9, 0.55, 1, 0), ("shells_starboard", "aft", 5.8, 8.35, 0.55, 1, 0), ("shells_starboard", "port", -10.25, -8.4, 0.55, 1, 1),
 ]
 TERMINALS = {
     "suit": (-1.7, -16.45), "fore": (-3.6, -15.75), "port": (-5.35, -6.6), "starboard": (5.35, 7.6), "aft": (1.9, 12.4),
