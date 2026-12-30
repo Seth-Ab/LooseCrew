@@ -43,7 +43,8 @@ const POD_X := 10.6
 const POD_R := 2.2
 const POD_FACE := 12.75
 const BELLY_HALF := 1.6  # The cargo lift's doors (the layout's `lift`).
-const WELL := 0.62  # How deep the space behind them is.
+## Their hinges are further out than the opening, so that open they're clear of the platform.
+const HINGE := BELLY_HALF + 0.08
 const AIRLOCK := Vector2(1.45, -18.5)  # Height and z of the round outer door, on the port side.
 const RIBS: Array[float] = [-15.6, -7.7, 15.2, 21.6]
 ## Nozzles stand at the drive bays.
@@ -412,38 +413,40 @@ func _stern() -> void:
 			_box("trim", Vector3(0.5, 0.09, 0.12), Transform3D(Basis.IDENTITY, Vector3(side * 6.2, 2.6 + k * 0.33, z + 0.07)))
 
 
-## The well behind the belly doors, and the two leaves.
+## The two leaves under the cargo lift, and a frame round them. The shaft behind them is the
+## lift's (CargoLift).
 func _belly() -> void:
 	var lift: Dictionary = _data.lift
 	var z0: float = lift.z0
 	var z1: float = lift.z1
 	var mid := (z0 + z1) / 2.0
 	var y := _skin_y(mid, BELLY_HALF, false)
-	var roof: float = station(mid)[1] + WELL
 	var c := [Vector3(-BELLY_HALF, y, z0), Vector3(BELLY_HALF, y, z0), Vector3(BELLY_HALF, y, z1), Vector3(-BELLY_HALF, y, z1)]
-	var up := Vector3(0, roof - y, 0)
 	for i in 4:
 		var a: Vector3 = c[i]
 		var b: Vector3 = c[(i + 1) % 4]
 		var inward := Vector3(0, 0, mid) - (a + b) / 2.0
 		inward.y = 0.0
-		_quad(PackedVector3Array([a, b, b + up, a + up]), inward, "dark", PackedVector2Array(), true)
 		_box("mark", Vector3(absf(b.x - a.x) + 0.3, 0.05, absf(b.z - a.z) + 0.3), Transform3D(Basis.IDENTITY, (a + b) / 2.0 + Vector3(0, -0.02, 0) - inward.normalized() * 0.16))
-	_quad(PackedVector3Array([c[0] + up, c[1] + up, c[2] + up, c[3] + up]), Vector3.DOWN, "dark", PackedVector2Array(), true)
+	# A skirt past each end of the doors: from below, nothing gets by them.
+	for end: float in [z0 - 0.03, z1 + 0.03]:
+		_box("low", Vector3(2.0 * HINGE, 0.12, 0.014), Transform3D(Basis.IDENTITY, Vector3(0, y - 0.05, end)), true)
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
 		var door := Node3D.new()
 		door.name = "BellyDoorPort" if i == 0 else "BellyDoorStarboard"
-		door.position = Vector3(side * BELLY_HALF, y - 0.06, mid)
+		door.position = Vector3(side * HINGE, y - 0.06, mid)
 		var own := {}
 		var kept := _faces
 		_faces = own
-		var long := z1 - z0 - 0.02
-		var middle := Vector3(-side * BELLY_HALF / 2.0, 0, 0)
-		_box("low", Vector3(BELLY_HALF - 0.01, 0.09, long), Transform3D(Basis.IDENTITY, middle))
+		var long := z1 - z0 + 0.04  # Over the opening's ends: no slit.
+		var middle := Vector3(-side * HINGE / 2.0, 0, 0)
+		_box("low", Vector3(HINGE - 0.005, 0.09, long), Transform3D(Basis.IDENTITY, middle))
 		for k in 4:
-			_box("trim", Vector3(BELLY_HALF - 0.14, 0.04, 0.14), Transform3D(Basis.IDENTITY, middle + Vector3(0, -0.06, (k - 1.5) * long / 4.2)))
-		_box("accent", Vector3(0.16, 0.05, long - 0.1), Transform3D(Basis.IDENTITY, Vector3(-side * (BELLY_HALF - 0.14), -0.062, 0)))
+			_box("trim", Vector3(HINGE - 0.21, 0.04, 0.14), Transform3D(Basis.IDENTITY, middle + Vector3(0, -0.06, (k - 1.5) * long / 4.2)))
+		_box("accent", Vector3(0.16, 0.05, long - 0.1), Transform3D(Basis.IDENTITY, Vector3(-side * (HINGE - 0.21), -0.062, 0)))
+		if i == 0:  # A lip over the seam between the two.
+			_box("low", Vector3(0.09, 0.012, long), Transform3D(Basis.IDENTITY, Vector3(HINGE, 0.052, 0)))
 		_faces = kept
 		door.add_child(_mesh("Leaf", own))
 		var body := StaticBody3D.new()
@@ -452,9 +455,15 @@ func _belly() -> void:
 		body.collision_mask = 0
 		var shape := CollisionShape3D.new()
 		shape.shape = BoxShape3D.new()
-		shape.shape.size = Vector3(BELLY_HALF - 0.01, 0.09, long)
+		shape.shape.size = Vector3(HINGE - 0.005, 0.09, long)
 		shape.position = middle
 		body.add_child(shape)
+		if i == 0:
+			var lip := CollisionShape3D.new()
+			lip.shape = BoxShape3D.new()
+			lip.shape.size = Vector3(0.09, 0.012, long)
+			lip.position = Vector3(HINGE, 0.052, 0)
+			body.add_child(lip)
 		door.add_child(body)
 		add_child(door)
 		_doors.append(door)

@@ -244,20 +244,30 @@ func _floor_fore(kit: WornKit, fore: float, aft: float) -> void:
 	kit.deck(Rect2(_area.position.x + GRATE, fore, _area.size.x - 2.0 * GRATE, aft - fore), 0.0, DECK_PLATES)
 
 
-## Round the cargo lift's place, which is flush with the floor. The lift itself is #233.
+## Round the cargo lift's place. The platform in it and what moves with it are CargoLift's.
 func _floor_aft(kit: WornKit, fore: float, aft: float) -> void:
 	var lift: Dictionary = V2Layout.data.lift
 	var place := Rect2(lift.x0, lift.z0, lift.x1 - lift.x0, lift.z1 - lift.z0)
 	var rim := place.grow(LIFT_EDGE)
 	var from := _area.position.x + GRATE
 	var to := _area.end.x - GRATE
-	kit.plate("soot", Vector2(to - from, aft - fore), ShipKit.at((from + to) / 2.0, -0.07, (fore + aft) / 2.0, Vector3(-PI / 2.0, 0, 0)), 0.01, 0.8)
+	# The dark under the plates, round the opening.
+	for under: Rect2 in [Rect2(from, fore, to - from, place.position.y - fore), Rect2(from, place.end.y, to - from, aft - place.end.y),
+			Rect2(from, place.position.y, place.position.x - from, place.size.y), Rect2(place.end.x, place.position.y, to - place.end.x, place.size.y)]:
+		if under.size.x > 0.0 and under.size.y > 0.0:
+			kit.plate("soot", under.size, ShipKit.at(under.get_center().x, -0.07, under.get_center().y, Vector3(-PI / 2.0, 0, 0)), 0.01, 0.8)
+	# The floor's cut sides, down to where the lift's lining starts.
+	var cut := V2Room.SLAB - 0.03
+	for way: float in [-1.0, 1.0]:
+		for side: Array in [[place.size.y - 0.03, Vector3(place.get_center().x + way * place.size.x / 2.0, -0.03 - cut / 2.0, place.get_center().y), -way * PI / 2.0],
+				[place.size.x, Vector3(place.get_center().x, -0.03 - cut / 2.0, place.get_center().y + way * place.size.y / 2.0), PI if way > 0.0 else 0.0]]:
+			kit.plate("gun", Vector2(side[0], cut), Transform3D(Basis(Vector3.UP, side[2]), side[1]), 0.012, 0.6)
 	_gratings(kit, fore, aft)
 	kit.deck(Rect2(from, fore, to - from, rim.position.y - fore), 0.0, DECK_PLATES)
 	kit.deck(Rect2(from, rim.position.y, rim.position.x - from, rim.size.y), 0.0, DECK_PLATES)
 	kit.deck(Rect2(rim.end.x, rim.position.y, to - rim.end.x, rim.size.y), 0.0, DECK_PLATES)
 	kit.deck(Rect2(from, rim.end.y, to - from, aft - rim.end.y), 0.0, DECK_PLATES)
-	# Its edge, in stripes on steel, then a dark gap round the platform.
+	# Its edge, in stripes on steel.
 	var middle := rim.get_center()
 	for way: float in [-1.0, 1.0]:
 		for bar: Array in [
@@ -266,15 +276,6 @@ func _floor_aft(kit: WornKit, fore: float, aft: float) -> void:
 			var on := ShipKit.at(middle.x + bar[1].x, -0.03, middle.y + bar[1].y) * Transform3D(Basis(Vector3.UP, bar[2]) * Basis(Vector3.RIGHT, -PI / 2.0), Vector3.ZERO)
 			kit.plate("gun", bar[0], on, 0.03)
 			kit.hazard(bar[0] - Vector2(0.02, 0.05), on * ShipKit.at(0, 0, 0.03))
-	kit.plate("soot", place.size, ShipKit.at(middle.x, -0.05, middle.y, Vector3(-PI / 2.0, 0, 0)), 0.01, 0.8)
-	var platform := place.grow(-0.02)
-	flat_deck(kit, platform, 0.0, 3)
-	for x: float in [-1.0, 1.0]:
-		for z: float in [-1.0, 1.0]:
-			var corner := middle + platform.size * Vector2(x, z) * 0.5 - Vector2(x, z) * 0.17
-			kit.plate("gun", Vector2(0.24, 0.24), ShipKit.at(corner.x, 0, corner.y, Vector3(-PI / 2.0, 0, 0)), 0.008)
-			kit.bolts(ShipKit.at(corner.x, 0.008, corner.y, Vector3(-PI / 2.0, 0, 0)), Vector2(0.24, 0.24), 0.05, 0.014)
-	kit.stencil("CARGO LIFT", ShipKit.at(middle.x, 0, middle.y, Vector3(-PI / 2.0, 0, 0)), 0.26)
 
 
 func _gratings(kit: WornKit, fore: float, aft: float) -> void:

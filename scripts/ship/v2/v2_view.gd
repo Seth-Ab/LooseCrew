@@ -189,10 +189,13 @@ func update(eye: Vector3) -> void:
 		return
 	_seen_from = eye
 	var space := space_at(eye) if enabled else ""
-	if space == "":
+	if space == "" and enabled and eye.y < CargoLift.BELOW_Y:
+		seen = _seen_from_bay()
+	elif space == "":
 		_show_all()
 		return
-	seen = seen_from(eye, space)
+	else:
+		seen = seen_from(eye, space)
 	var before := drawn
 	drawn = {}
 	for one: String in seen:
@@ -209,6 +212,17 @@ func update(eye: Vector3) -> void:
 	for thing: Node3D in _things:
 		_set_shown(thing, _things[thing].any(func(space: String) -> bool: return drawn.has(space)))
 	_all = false
+
+
+## From the loading bay under the hold, all there is of the ship to see is what shows from
+## the cargo lift's opening.
+func _seen_from_bay() -> Dictionary:
+	var lift: Dictionary = V2Layout.data.lift
+	var out := {}
+	for x: float in [lift.x0 + 0.1, lift.x1 - 0.1]:
+		for z: float in [lift.z0 + 0.1, lift.z1 - 0.1]:
+			out.merge(seen_from(Vector3(x, 0.1, z), lift.room))
+	return out
 
 
 func _show_all() -> void:
