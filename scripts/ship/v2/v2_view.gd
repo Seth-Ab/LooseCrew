@@ -18,8 +18,15 @@ extends Node
 ## With the usual four sizes, lamps went on taking the bigger ones from each other, and every
 ## frame drew shadows again in which nothing had moved.
 ##
+## Windows are ways too: out of a room into space ("out"), and from there into the rooms behind
+## the glass. So from inside, a window that shows another one shows the room there, and from
+## outside (a turret, the menu) the rooms behind the windows that are in view and near enough
+## are drawn. The hull and the sky are hidden while no window is in view.
+##
 ## It answers for the main camera only. A second one in the same world needs its own answer.
 
+const WindowFrames := preload("res://scripts/ship/v2/v2_window_frames.gd")
+const SideWindow := preload("res://scripts/ship/v2/v2_side_window.gd")
 ## A bit of slack round every opening (m), for what's right at its edge.
 const MARGIN := 0.03
 ## This close to an opening, the camera can be in it: nothing narrows the view there.
@@ -31,6 +38,10 @@ const RAIL_STEP := 0.5
 const SHADOW_SLOTS := Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_16
 ## The engine room and the observation deck in it are one space.
 const SAME_SPACE := {"observation": "engine"}
+## Space, round the ship.
+const OUT := "out"
+## From outside, a window further off than this (m) shows a warm pane and not its room.
+const OUT_REACH := 55.0
 
 
 ## A way to look out of one space into another.
@@ -68,6 +79,10 @@ var _things := {}  # Node3D -> the spaces it's in or next to.
 var _shut := {}  # V2Door -> whether it was closed when the lamps were last worked out.
 var _seen_from := Vector3.INF
 var _all := false
+var _faced := Basis()
+var _to_lamps := false  # While a lamp's light is being followed, which stays in the ship.
+var _exterior: Node3D
+var _lift: Node
 var _slots_before: Array[int] = []
 # While a view is being worked out.
 var _eye := Vector3.ZERO
@@ -78,7 +93,10 @@ var _found := {}
 func _ready() -> void:
 	process_priority = 100  # After every player has put the camera where it belongs.
 	_find_portals()
+	_find_windows()
 	_find_things()
+	_exterior = get_node_or_null("../Exterior")
+	_lift = get_node_or_null("../CargoLift")
 	for door: V2Door in _shut:
 		_shut[door] = door.is_shut()
 	for lamp in _lamps:
@@ -112,6 +130,17 @@ static func space_at(at: Vector3) -> String:
 	return space_of(room)
 
 
+## Whether `at` is out in space. A place in a doorway, a hatch or the skin is in no room either,
+## but has one right beside it.
+static func is_outside(at: Vector3, beside := 0.7) -> bool:
+	if LoadingBay.holds(at) or space_at(at) != "":
+		return false
+	for way: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.UP, Vector3.DOWN, Vector3.FORWARD, Vector3.BACK]:
+		if space_at(at + way * beside) != "":
+			return false
+	return true
+
+
 ## Every space that shows from `eye` in `space`, up to `reach` away: {space: the spaces the
 ## view goes through on the way there, itself included, as keys}.
 func seen_from(eye: Vector3, space: String, reach := INF) -> Dictionary:
@@ -127,7 +156,7 @@ func seen_from(eye: Vector3, space: String, reach := INF) -> Dictionary:
 ## `planes` are the sides of what the view has been narrowed to, with the outside in front.
 func _look_out(space: String, planes: Array[Plane], way: Array[String]) -> void:
 	for portal: Portal in _portals.get(space, []):
-		if portal.to in way or portal.door and portal.door.is_shut():
+		if portal.to in way or portal.door and portal.door.is_shut() or _to_lamps and portal.to == OUT:
 			continue
 		var beyond := portal.plane.distance_to(_eye)
 		var next := planes
@@ -171,8 +200,13 @@ func _sides_of(shape: PackedVector3Array) -> Array[Plane]:
 
 func _process(_delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
-	if camera:
-		update(camera.global_position)
+	if camera == null:
+		return
+	# From outside, what's in view counts, so a turn of the head does too.
+	if not camera.global_basis.is_equal_approx(_faced) and is_outside(camera.global_position):
+		_seen_from = Vector3.INF
+	_faced = camera.global_basis
+	update(camera.global_position)
 
 
 ## Shows what can be seen from `eye`, if anything has changed since the last time.
@@ -191,11 +225,19 @@ func update(eye: Vector3) -> void:
 	var space := space_at(eye) if enabled else ""
 	if space == "" and enabled and LoadingBay.holds(eye):
 		seen = _seen_from_bay(eye)
+	elif space == "" and enabled and is_outside(eye):
+		seen = _seen_from_outside(eye)
 	elif space == "":
 		_show_all()
 		return
 	else:
 		seen = seen_from(eye, space)
+		var blister: Dictionary = V2Layout.data.blister
+		if V2Layout.room_of(eye) == "" and absf(eye.z - blister.z) < blister.opening / 2.0 and eye.y < V2Layout.data.ceilings.main \
+				and absf(eye.x) > 9.1 and absf(eye.x) < blister.reaches_x:
+			seen.merge(seen_from(Vector3(eye.x + signf(eye.x) * 3.0, eye.y, eye.z), OUT, OUT_REACH))  # All glass round the gunner.
+			seen[OUT] = {OUT: true}
+	_show_exterior(seen.has(OUT) or LoadingBay.holds(eye) or _lift != null and _lift.mode != CargoLift.Mode.TOP)
 	var before := drawn
 	drawn = {}
 	for one: String in seen:
@@ -214,6 +256,26 @@ func update(eye: Vector3) -> void:
 	_all = false
 
 
+## From out in space: the rooms behind the windows that face the camera, are in its view and are
+## near enough, and what shows through them.
+func _seen_from_outside(eye: Vector3) -> Dictionary:
+	_eye = eye
+	_reach = OUT_REACH
+	_found = {OUT: {OUT: true}}
+	var way: Array[String] = [OUT]
+	var planes: Array[Plane] = []
+	var camera := get_viewport().get_camera_3d()
+	if camera and camera.global_position.distance_to(eye) < 0.01:
+		planes.assign(camera.get_frustum())
+	_look_out(OUT, planes, way)
+	return _found
+
+
+func _show_exterior(on: bool) -> void:
+	if _exterior and _exterior.visible != on:
+		_exterior.visible = on
+
+
 ## From the loading bay under the hold and on the lift down to it, all there is of the ship to see is what shows from
 ## the cargo lift's opening.
 func _seen_from_bay(eye: Vector3) -> Dictionary:
@@ -230,6 +292,7 @@ func _seen_from_bay(eye: Vector3) -> Dictionary:
 func _show_all() -> void:
 	seen = {}
 	drawn = {}
+	_show_exterior(true)
 	if _all:
 		return
 	for lamp in _lamps:
@@ -252,7 +315,9 @@ func _set_lamp(lamp: Lamp, on: bool) -> void:
 
 
 func _light_up(lamp: Lamp) -> void:
+	_to_lamps = true
 	lamp.lights = seen_from(lamp.light.global_position, lamp.space, lamp.reach)
+	_to_lamps = false
 
 
 # --- What there is ---------------------------------------------------------------------------
@@ -289,6 +354,26 @@ func _find_portals() -> void:
 				Vector3(ladder.opening[1] + more, y, ladder.opening[3] + more), Vector3.UP, null)
 
 
+## Out of every window into space: the rooms' side windows, the bridge's glass nose, and the
+## gunners' blisters.
+func _find_windows() -> void:
+	for room: V2Room in get_node("../Rooms").get_children():
+		for window: Dictionary in room.windows:
+			var spot := WindowFrames.place(room.room, window)
+			var half: Vector3 = spot.right * (spot.size.x / 2.0 + MARGIN) + Vector3.UP * (spot.size.y / 2.0 + MARGIN)
+			var middle: Vector3 = spot.middle
+			_add_portal(room.room, OUT, middle - half, middle + half, -(spot.into as Vector3), null)
+	for pane: Array in V2Room.nose_panes():
+		_add_opening(V2Layout.data.nose.room, OUT, pane[0], -(pane[1] as Vector3), null)
+	var blister: Dictionary = V2Layout.data.blister
+	for room: String in blister.rooms:
+		var side := signf(V2Layout.outline(room)[0].x)
+		var corners := PackedVector3Array()
+		for point: Vector2 in SideWindow.opening_points():
+			corners.append(Vector3(side * (9.1 + V2Layout.HALF_WALL), point.y, point.x))
+		_add_opening(room, OUT, corners, Vector3(side, 0, 0), null)
+
+
 ## Both ways through a flat opening between two opposite corners, across `out`, which points from the
 ## first space into the second.
 func _add_portal(from: String, to: String, a: Vector3, b: Vector3, out: Vector3, door: V2Door) -> void:
@@ -297,12 +382,20 @@ func _add_portal(from: String, to: String, a: Vector3, b: Vector3, out: Vector3,
 	var corners := PackedVector3Array([a, Vector3(b.x, a.y, b.z), b, Vector3(a.x, b.y, a.z)])
 	if absf(out.y) > 0.5:
 		corners = PackedVector3Array([a, Vector3(b.x, a.y, a.z), b, Vector3(a.x, a.y, b.z)])
+	_add_opening(from, to, corners, out, door)
+
+
+## The same, for an opening with these corners in order.
+func _add_opening(from: String, to: String, corners: PackedVector3Array, out: Vector3, door: V2Door) -> void:
+	var box := AABB(corners[0], Vector3.ZERO)
+	for corner in corners:
+		box = box.expand(corner)
 	for way: Array in [[from, to, out], [to, from, -out]]:
 		var portal := Portal.new()
 		portal.to = space_of(way[1])
 		portal.corners = corners
-		portal.plane = Plane(way[2], a)
-		portal.box = AABB(a, Vector3.ZERO).expand(b)
+		portal.plane = Plane(way[2], corners[0])
+		portal.box = box
 		portal.door = door
 		var own := space_of(way[0])
 		if not _portals.has(own):

@@ -177,6 +177,11 @@ func amount(ms := -1) -> float:
 	return lerpf(_from, goal, smoothstep(0.0, 1.0, clampf(seconds / _ride_s(goal), 0.0, 1.0)))
 
 
+## Whether the iris has closed behind the ball, so that nothing shows through the opening.
+func is_shut() -> bool:
+	return amount() > 0.02
+
+
 ## The yaw that points straight out of this side.
 func base_yaw() -> float:
 	return -side * PI / 2.0
