@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Headless check of a trip aboard the Jerry-Rig: leaving, travelling, stopping and
+# Headless check of a trip aboard the Jerry-Rig v2, or with --world=jerry_rig the Jerry-Rig: leaving, travelling, stopping and
 # arriving (ShipState), the lever and the docket on the pilot's desk.
 #
 # Bots take each step once they see what it needs, and tell each other what they've seen
@@ -49,7 +49,8 @@
 #
 # And on PORT + 5, a trip through rocks (RockKnocks): the 6 parsecs to the depot at 7.5x,
 # so 48 s. --knocks=2,12,3 warns 2 s in, hits 12 s later and warns again 3 s after that,
-# so knocks hit at about 14, 29 and 44 s, and the last warning would come too late.
+# so knocks hit at about 14, 29 and 44 s, and the last warning would come too late. (Aboard
+# the v2 both are longer, see below.)
 #   rocks-host (--bot-knocks-host)  turns gravity off, takes the job and leaves. It turns
 #                                   gravity on 3 s after the first knock.
 #   rocks-client (--bot-knocks)     holds on to the bridge floor for the first knock, and
@@ -62,7 +63,8 @@
 # peer, also what still rolls. The other trips
 # run with --knocks=1,1,1 and must have none, because their lanes are clear.
 #
-# Pass --latency=MS to run it with simulated delay.
+# Pass --world=jerry_rig to run it aboard today's ship (default jerry_rig_v2) and
+# --latency=MS to run it with simulated delay.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
@@ -71,13 +73,32 @@ LOG_DIR="$(mktemp -d)"
 LOG_WAIT_S=60
 WATCHDOG_S=150
 
-EXTRA_ARGS=("$@")
+WORLD=jerry_rig_v2
+EXTRA_ARGS=()
+for arg in "$@"; do
+	case "$arg" in
+		--world=*) WORLD="${arg#*=}" ;;
+		*) EXTRA_ARGS+=("$arg") ;;
+	esac
+done
+[ -f "scenes/ship/${WORLD}.tscn" ] || { echo "FAIL: unknown world '$WORLD'"; exit 2; }
+# The v2 takes a few times as long to load. The late joiner in the rocks has to be in
+# while the second warning is still running, so there the warnings are 30 s and the trip
+# 3.4x, 106 s, with knocks at about 32, 65 and 98 s.
+ROCKS_SCALE=7.5
+ROCKS_KNOCKS=2,12,3
+if [ "$WORLD" = jerry_rig_v2 ]; then
+	ROCKS_SCALE=3.4
+	ROCKS_KNOCKS=2,30,3
+	LOG_WAIT_S=120
+	WATCHDOG_S=300
+fi
 PIDS=()
 NAMES=()
 run() {  # run NAME PORT ARGS...: start one headless instance logging to NAME.log
 	local name="$1" port="$2"; shift 2
 	: >"$LOG_DIR/$name.log"
-	"$GODOT" --headless --path . -- --port="$port" --world=jerry_rig --log-players "$@" \
+	"$GODOT" --headless --path . -- --port="$port" --world="$WORLD" --log-players "$@" \
 		${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} >"$LOG_DIR/$name.log" 2>&1 &
 	PIDS+=($!)
 	NAMES+=("$name")
@@ -119,7 +140,7 @@ start_all() {  # starts each of them as soon as it can, in any order
 LEFT=()
 run host "$PORT" --host --bot-travel-host --contracts=seeds,inspector,goats --travel-scale=50 --fuel=25 --knocks=1,1,1
 run fitted "$((PORT + 10))" --host --bot-travel-fitted --contracts=beacon --travel-scale=15 --engine-preset=fitted
-run rocks-host "$((PORT + 5))" --host --bot-knocks-host --contracts=recycler --no-contract-scripts --travel-scale=7.5 --knocks=2,12,3
+run rocks-host "$((PORT + 5))" --host --bot-knocks-host --contracts=recycler --no-contract-scripts --travel-scale="$ROCKS_SCALE" --knocks="$ROCKS_KNOCKS"
 start_when host "^\[net\] hosting" "hosting" client "$PORT" --join=127.0.0.1 --bot-travel --quit-on-end
 start_when host "^\[ship\] travelling .* speed 0\.0000" "the ship stopped on its way" late "$PORT" --join=127.0.0.1 --bot-travel-late --quit-on-end
 start_when host "^\[ship\] docked" "the ship docked" after "$PORT" --join=127.0.0.1 --bot-travel-after --quit-on-end

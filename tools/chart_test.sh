@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Headless check of plotting a course by hand (StarChart, CodeBook). tools/chart_test.gd
-# plays every part:
+# Headless check of plotting a course by hand (StarChart, CodeBook) aboard the Jerry-Rig v2,
+# or with --world=jerry_rig the Jerry-Rig. tools/chart_test.gd plays every part:
 #   looks   without a session: from every place, every heading in the code book meets its
 #           place on the chart, with the line on the map running to it, the page fits its
 #           paper, all text fits the chart's glass, and no name on the map (ChartProjection)
@@ -15,14 +15,25 @@
 # The chart must show the same on both clients, the ship must fly the course and not the
 # shortest way, and move along it on every chart and map. The lost book must come back to its hook.
 #
-# Pass --latency=MS to run it with simulated delay.
+# Pass --world=jerry_rig to run it aboard today's ship (default jerry_rig_v2) and
+# --latency=MS to run it with simulated delay.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
 export PORT="${PORT:-24740}"
 LOG_DIR="$(mktemp -d)"
 WATCHDOG_S=150
-EXTRA_ARGS=("$@")
+WORLD=jerry_rig_v2
+EXTRA_ARGS=()
+for arg in "$@"; do
+	case "$arg" in
+		--world=*) WORLD="${arg#*=}" ;;
+		*) EXTRA_ARGS+=("$arg") ;;
+	esac
+done
+[ -f "scenes/ship/${WORLD}.tscn" ] || { echo "FAIL: unknown world '$WORLD'"; exit 2; }
+# The v2 takes a few times as long to load.
+[ "$WORLD" != jerry_rig_v2 ] || WATCHDOG_S=300
 PIDS=()
 fail() {
 	kill "${PIDS[@]}" 2>/dev/null || true
@@ -32,7 +43,7 @@ fail() {
 }
 run() {  # run ROLE: one headless instance logging to ROLE.log
 	: >"$LOG_DIR/$1.log"
-	ROLE="$1" "$GODOT" --headless --path . -s res://tools/chart_test.gd -- --contracts=recycler,inspector --no-contract-scripts \
+	ROLE="$1" "$GODOT" --headless --path . -s res://tools/chart_test.gd -- --contracts=recycler,inspector --no-contract-scripts --world="$WORLD" \
 		${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} >"$LOG_DIR/$1.log" 2>&1 &
 	PIDS+=($!)
 }
