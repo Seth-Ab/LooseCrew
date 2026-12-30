@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ship/bridge_console.tscn" id="1_base"]
+[ext_resource type="Script" path="res://scripts/ship/v2/v2_console.gd" id="2_console"]
+[ext_resource type="Script" path="res://scripts/ship/v2/v2_docket_clip.gd" id="3_clip"]
+[ext_resource type="Script" path="res://scripts/ship/v2/v2_flight_lever.gd" id="4_lever"]
+[ext_resource type="Script" path="res://scripts/ship/v2/v2_desk_wing.gd" id="5_wing"]
+
+[node name="BridgeConsole" instance=ExtResource("1_base")]
+script = ExtResource("2_console")
+
+[node name="DocketClip" parent="." index="7"]
+script = ExtResource("3_clip")
+accepted_type = &"docket"
+
+[node name="FlightLever" parent="." index="8"]
+script = ExtResource("4_lever")
+
+[node name="WingPort" parent="." index="9"]
+script = ExtResource("5_wing")
+
+[node name="WingStarboard" parent="." index="10"]
+script = ExtResource("5_wing")
+side = 1
