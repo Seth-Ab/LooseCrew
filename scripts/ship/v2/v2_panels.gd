@@ -175,9 +175,12 @@ static func sheets(kit: WornKit, on: ShipKit.Wall, area: Rect2, tint: String, pr
 
 ## A sloped wall or a ceiling: whole sheets from edge to edge, or ribs, or slats over half of it.
 static func slope(kit: WornKit, on: ShipKit.Wall, design: String, tint: String) -> void:
-	WornRoom.backing(kit, on)
 	var foot := 0.02 if on.frame.basis.z.y < -0.5 and on.frame.basis.z.y > -0.95 and on.height > 0.25 else 0.0
-	var all := Rect2(0, foot, on.length, on.height - foot)
+	var head := 0.02 if foot > 0.0 else 0.0
+	# The dark behind a sloped one goes on past its top, or there's a gap at the ceiling.
+	var up := on.height + (0.03 if foot > 0.0 else 0.0)
+	kit.plate("soot", Vector2(on.length, up), on.at(on.length / 2.0, up / 2.0, -0.01), 0.008, 0.8)
+	var all := Rect2(0, foot, on.length, on.height - foot - head)
 	match design:
 		"ribbed":
 			sheet(kit, on, all, tint)
@@ -267,9 +270,9 @@ static func _padded(kit: WornKit, on: ShipKit.Wall, area: Rect2) -> void:
 static func _pipes(kit: WornKit, on: ShipKit.Wall, area: Rect2) -> void:
 	const TINTS: Array[String] = ["petrol", "steel", "oxide", "brass", "ash"]
 	const BOX := 0.16  # What they all come out of and go into.
-	kit.plate("deck_dark", area.size - Vector2.ONE * 0.012, on.at(area.get_center().x, area.get_center().y), 0.006, 0.8)
+	kit.plate("deck_dark", Vector2(area.size.x - 0.14 - GAP, area.size.y - GAP), on.at(area.get_center().x, area.get_center().y), 0.006, 0.8)
 	for side: float in [-1.0, 1.0]:
-		kit.block("gun", Vector3(0.07, area.size.y, 0.09), on.at(area.get_center().x + side * (area.size.x / 2.0 - 0.035), area.get_center().y, 0.045))
+		kit.block("gun", Vector3(0.07, area.size.y, 0.09), on.at(area.get_center().x + side * (area.size.x / 2.0 - 0.035 - GAP / 2.0), area.get_center().y, 0.045))
 	var inner := area.size.x - 0.3
 	var count := maxi(3, roundi(inner / 0.24))
 	for i in count:
@@ -277,10 +280,10 @@ static func _pipes(kit: WornKit, on: ShipKit.Wall, area: Rect2) -> void:
 		var radius: float = [0.05, 0.035, 0.05, 0.028, 0.042][i % 5]
 		kit.duct([on.at(x, area.position.y + BOX - 0.015, 0.055).origin, on.at(x, area.end.y - BOX + 0.015, 0.055).origin], radius, TINTS[i % TINTS.size()])
 	for y: float in [area.position.y + BOX / 2.0, area.end.y - BOX / 2.0]:
-		kit.plate("alloy", Vector2(area.size.x - 0.14, BOX), on.at(area.get_center().x, y), 0.112)
-		kit.bolts(on.at(area.get_center().x, y, 0.112), Vector2(area.size.x - 0.14, BOX), 0.035, 0.01)
+		kit.plate("alloy", Vector2(area.size.x - 0.14 - GAP, BOX), on.at(area.get_center().x, y), 0.112)
+		kit.bolts(on.at(area.get_center().x, y, 0.112), Vector2(area.size.x - 0.14 - GAP, BOX), 0.035, 0.01)
 	for y: float in [0.2, 0.8]:
-		kit.plate("iron", Vector2(area.size.x - 0.14, 0.05), on.at(area.get_center().x, area.position.y + area.size.y * y, 0.006), 0.02, 0.42, 0.45)
+		kit.plate("iron", Vector2(area.size.x - 0.14 - GAP, 0.05), on.at(area.get_center().x, area.position.y + area.size.y * y, 0.006), 0.02, 0.42, 0.45)
 
 
 ## A steel rail with holes to strap cargo to, all along the bay.

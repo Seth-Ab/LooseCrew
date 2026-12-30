@@ -40,8 +40,9 @@ func _dress() -> void:
 	for free in between(area.position.x, area.end.x, taken + framed):
 		V2Panels.bay(kit, flat_wall("aft", aft, free.x, free.y, low, top - cut), V2Hold.nearest(BAYS, (free.x + free.y) / 2.0), PAINT)
 	for side: String in ["port", "starboard"]:
-		for free in between(fore, aft, door_spans(side)):
+		for free in between(fore, aft - 0.048, door_spans(side)):
 			V2Panels.bay(kit, flat_wall(side, wall_at(side), free.x, free.y, low, top - cut), "blank", PAINT)
+		backing(kit, flat_wall(side, wall_at(side), aft - 0.048, aft, low, top - cut))
 	for slope: Dictionary in slopes():
 		if slope.wall != "aft":
 			V2Panels.slope(kit, slope_face(slope, fore, aft), "ribbed", "putty")

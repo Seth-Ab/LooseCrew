@@ -268,18 +268,23 @@ static func _rounded_rect_loop(w: float, h: float, r: float, offset: float, axis
 static func rounded_tabletop(kit: WornKit, top_tint: String, band_tint: String, size: Vector3,
 		corner_r: float, place: Transform3D, rivets := true) -> void:
 	var r := minf(corner_r, minf(size.x, size.z) * 0.45)
-	# Inner top slab slightly inset so the metal band wraps flush at the exact outer perimeter.
+	# Inner top slab fits cleanly inside the metal band with zero coplanar overlap.
 	var band_t := 0.012
-	var poly := _rounded_rect_2d(size.x - band_t * 1.4, size.z - band_t * 1.4, maxf(0.02, r - band_t * 0.7), 6)
+	var poly := _rounded_rect_2d(size.x - band_t * 2.0, size.z - band_t * 2.0, maxf(0.02, r - band_t), 6)
 	kit.prism(top_tint, poly, size.y, place * ShipKit.at(0, 0, 0, Vector3(-PI / 2.0, 0, 0)), PackedVector2Array(), 0.48)
-	# Outer metal edge band with slight lip rounding (ring prism).
+	# Outer metal edge band with rolled lips (band stops clear of the lips so no faces overlap).
 	var outer := _rounded_rect_2d(size.x, size.z, r, 6)
 	var inner := _rounded_rect_2d(size.x - band_t * 2.0, size.z - band_t * 2.0, maxf(0.02, r - band_t), 6)
-	kit.prism(band_tint, outer, size.y - 0.004, place * ShipKit.at(0, 0, 0, Vector3(-PI / 2.0, 0, 0)), inner, 0.38)
-	# Smooth rolled lip around top and bottom of the metal band.
+	kit.prism(band_tint, outer, maxf(0.008, size.y - 0.016), place * ShipKit.at(0, 0, 0, Vector3(-PI / 2.0, 0, 0)), inner, 0.38)
+	# Smooth rolled lip around top and bottom of the metal band (same 6-seg corners, strictly outside top slab).
+	var lip_2d := _rounded_rect_2d(size.x - band_t, size.z - band_t, maxf(0.02, r - band_t * 0.5), 6)
 	for sy: float in [-1.0, 1.0]:
-		var loop := _rounded_rect_loop(size.x - 0.008, size.z - 0.008, maxf(0.02, r - 0.004), sy * (size.y * 0.5 - 0.005), "y")
-		kit.tube(band_tint, 0.006, loop, place, false, 0.38, 0.35, 6)
+		var loop := PackedVector3Array()
+		var ly := sy * (size.y * 0.5 - 0.007)  # Below the slab's own top.
+		for p in lip_2d:
+			loop.append(Vector3(p.x, ly, p.y))
+		loop.append(loop[0])
+		kit.tube(band_tint, 0.0045, loop, place, false, 0.38, 0.35, 6)
 	if rivets:
 		var hx := size.x * 0.5
 		var hz := size.z * 0.5
@@ -786,10 +791,10 @@ static func fridge_1950s(kit: WornKit, block: GrayBlock, turn := 0.0) -> void:
 	var badge_y := upper_y + upper_h * 0.20
 	var badge_z: float = door_z_at.call(0.04, badge_y - upper_y, upper_h)
 	var badge_at := on * ShipKit.at(0.04, badge_y, badge_z + 0.002)
-	kit.prism("alloy", _rounded_rect_2d(0.32, 0.020, 0.008, 4), 0.008, badge_at, PackedVector2Array(), 0.55)
-	kit.prism("alloy", _rounded_rect_2d(0.25, 0.068, 0.026, 5), 0.012, badge_at, PackedVector2Array(), 0.55)
-	kit.prism("cream", _rounded_rect_2d(0.225, 0.050, 0.020, 5), 0.016, badge_at, PackedVector2Array(), 0.45)
-	kit._letters("COLDER", WornKit.STENCIL_FONT, 0.028, 0.18, badge_at * ShipKit.at(0, 0, 0.011), "ink")
+	kit.prism("alloy", _rounded_rect_2d(0.32, 0.020, 0.008, 4), 0.004, badge_at * ShipKit.at(0, 0, 0.002), PackedVector2Array(), 0.55)
+	kit.prism("alloy", _rounded_rect_2d(0.25, 0.068, 0.026, 5), 0.004, badge_at * ShipKit.at(0, 0, 0.006), PackedVector2Array(), 0.55)
+	kit.prism("cream", _rounded_rect_2d(0.225, 0.050, 0.020, 5), 0.004, badge_at * ShipKit.at(0, 0, 0.010), PackedVector2Array(), 0.45)
+	kit._letters("COLDER", WornKit.STENCIL_FONT, 0.028, 0.18, badge_at * ShipKit.at(0, 0, 0.015), "ink")
 	# Crew notes held by chunky domed magnets (following the door curve with >= 4 mm clearance).
 	var notes: Array = [
 		[0.06, upper_y - 0.04, 0.16, 0.10, "NOT YOURS", "warning", upper_y, upper_h],

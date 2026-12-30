@@ -208,11 +208,11 @@ func _corner_rib(kit: WornKit, wall: int, foot: int, beside: int) -> void:
 	var q_top := p_top + s_off
 	# Main heavy gun-gray corner rib covering both cut panel edges.
 	kit.tube("gun", 0.052, [q_low, q_bend, q_top], Transform3D.IDENTITY, false, 0.55, 0.0, 8)
-	# Secondary alloy spine conduit proud on its face.
-	var spine_low := q_low + b_vert * 0.036
-	var spine_bend := q_bend + (b_vert + b_slope).normalized() * 0.036
-	var spine_top := q_top + b_slope * 0.036
-	kit.tube("alloy", 0.020, [spine_low, spine_bend, spine_top], Transform3D.IDENTITY, false, 0.45, 0.35, 8)
+	# Secondary alloy spine conduit proud on its face (10-sided so no facet parallels the 8-sided rib).
+	var spine_low := q_low + b_vert * 0.052
+	var spine_bend := q_bend + (b_vert + b_slope).normalized() * 0.052
+	var spine_top := q_top + b_slope * 0.052
+	kit.tube("alloy", 0.018, [spine_low, spine_bend, spine_top], Transform3D.IDENTITY, false, 0.45, 0.35, 10)
 	# Floor foot collar, knee gusset at the bend, and ceiling junction flange.
 	kit.turned("gun", [Vector2(0.082, 0), Vector2(0.082, 0.038), Vector2(0.062, 0.055), Vector2(0, 0.055)],
 		Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), q_low), 0.55, 0.0, 10)
@@ -248,7 +248,7 @@ func _frame(kit: WornKit, wall: int) -> void:
 	var on := ShipKit.Wall.new()
 	on.frame = Transform3D(Basis(Vector3.UP.cross(into), Vector3.UP, into), _at(wall + 1, _low))
 	on.height = _top - _low
-	frame(kit, on, 0.0, _top - _bend + 0.12, _top - _bend)
+	frame(kit, on, 0.0, _top - _bend, _top - _bend)
 
 
 ## Panels round a window, and its frame, which reaches back to the glass.
@@ -298,7 +298,7 @@ func _jars(kit: WornKit, on: ShipKit.Wall) -> void:
 			kit.turned("alloy", [Vector2(RADIUS * 0.9, high - 0.005), Vector2(RADIUS * 0.9, high + 0.022), Vector2(0, high + 0.022)], foot, 0.42, 0.45, 14)
 		kit.tube("brass", 0.005, [on.at(x0 + 0.02, y + 0.075, 0.112).origin, on.at(x1 - 0.02, y + 0.075, 0.112).origin], Transform3D.IDENTITY, false, 0.42, 0.45, 6)
 	# Pan rail below the lower shelf with hanging skillets and ladle (<= 0.115 m off raw wall).
-	var rail_y := 1.28
+	var rail_y := 1.34
 	kit.tube("steel", 0.009, [on.at(x0 + 0.04, rail_y, 0.068).origin, on.at(x1 - 0.04, rail_y, 0.068).origin], Transform3D.IDENTITY, false, 0.4, 0.45, 8)
 	for bx: float in [x0 + 0.05, x1 - 0.05]:
 		kit.turned("iron", [Vector2(0.018, 0), Vector2(0.014, 0.036)], on.at(bx, rail_y, 0.035), 0.42, 0.45, 8)
@@ -421,8 +421,8 @@ func _ceiling(kit: WornKit) -> void:
 				number += 1
 	for beam in beams:
 		var on := ceiling_wall(Rect2(-beam.x, beam.y - 0.14, 2.0 * beam.x, 0.28), _top)
-		for band in BANDS:
-			kit.plate("gun", Vector2(band.x, 2.0 * beam.x), on.at(0.14, beam.x), band.y)
+		kit.plate("gun", Vector2(BANDS[0].x, 2.0 * beam.x), on.at(0.14, beam.x), BANDS[0].y)
+		kit.plate("gun", Vector2(BANDS[1].x, 2.0 * beam.x), on.at(0.14, beam.x, BANDS[0].y), BANDS[1].y - BANDS[0].y)
 	for at in LAMPS:
 		lamp_tray(kit, Vector3(at.x, _top, at.y), true)
 
@@ -477,6 +477,7 @@ func _strings() -> void:
 	var kit := WornKit.new(31)
 	var random := RandomNumberGenerator.new()
 	random.seed = 31
+	var seen_hooks := {}
 	for string: Array in STRINGS:
 		var hooks: Array = string[0]
 		for i in hooks.size() - 1:
@@ -497,6 +498,10 @@ func _strings() -> void:
 				_bulb(kit, hang.call(along / long), random)
 				along += random.randf_range(BULBS.x, BULBS.y)
 			for hook: Vector3 in [from, to]:
+				var hk := Vector2i(roundi(hook.x * 100.0), roundi(hook.z * 100.0))
+				if seen_hooks.has(hk):
+					continue
+				seen_hooks[hk] = true
 				kit.tube("iron", 0.007, [hook + Vector3(0, HOOK, 0), hook + Vector3(0.012, 0.01, 0), hook + Vector3(0, -0.012, 0), hook + Vector3(-0.014, 0.008, 0)], Transform3D.IDENTITY, true, 0.42, 0.45, 6)
 	var mesh := kit.build("Strings")
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -661,7 +666,7 @@ func _galley(kit: WornKit) -> void:
 	for sz: float in [-1.0, 1.0]:
 		kit.block("steel", Vector3(sd, SINK_DEEP, 0.012), sink_frame * ShipKit.at(0, -SINK_DEEP * 0.5, sz * (sw * 0.5 - 0.006)), 0.35, 0.55)
 	for sx: float in [-1.0, 1.0]:
-		kit.block("steel", Vector3(0.012, SINK_DEEP, sw), sink_frame * ShipKit.at(sx * (sd * 0.5 - 0.006), -SINK_DEEP * 0.5, 0), 0.35, 0.55)
+		kit.block("steel", Vector3(0.012, SINK_DEEP, sw - 0.024), sink_frame * ShipKit.at(sx * (sd * 0.5 - 0.006), -SINK_DEEP * 0.5, 0), 0.35, 0.55)
 	# Draining board grooves on fore side of sink.
 	var drain_at := _wall_xform(p1_fore + t1 * (sink_s0 - 0.24) + n1 * ((sink_back + sink_front) * 0.5), t1, n1, top_y)
 	for gi in 5:
@@ -718,7 +723,7 @@ func _galley(kit: WornKit) -> void:
 	# Underside grease filter mesh and warm under-hood strip lamp.
 	kit.block("soot", Vector3(0.28, 0.008, 0.66), hood_at * ShipKit.at(0.02, 0.002, 0), 0.85)
 	for fi in 6:
-		kit.block("iron", Vector3(0.26, 0.006, 0.012), hood_at * ShipKit.at(0.02, -0.002, -0.25 + fi * 0.10), 0.45, 0.45)
+		kit.block("iron", Vector3(0.24, 0.006, 0.012), hood_at * ShipKit.at(0.035, -0.002, -0.25 + fi * 0.10), 0.45, 0.45)
 	kit.lamp("amber", Vector3(0.04, 0.008, 0.54), hood_at * ShipKit.at(-0.12, -0.002, 0), 0.55)
 	# --- 5. Continuous Cabinets Under Both Counters ---
 	const KICK_H := 0.12
@@ -829,7 +834,7 @@ static func _cabinet_door(kit: WornKit, tint: String, width: float, height: floa
 			kit.block("soot", Vector3(0.004, 0.016, width * 0.55), place * ShipKit.at(0.023, height * 0.25 - vi * 0.042, 0), 0.85)
 	kit.block("iron", Vector3(0.022, 0.14, 0.018), place * ShipKit.at(0.028, 0.06, width * 0.5 - 0.055), 0.42, 0.45)
 	for hy: float in [-height * 0.34, height * 0.34]:
-		kit.block("iron", Vector3(0.016, 0.075, 0.018), place * ShipKit.at(0.016, hy, -width * 0.5 + 0.006), 0.42, 0.45)
+		kit.block("iron", Vector3(0.016, 0.075, 0.018), place * ShipKit.at(0.018, hy, -width * 0.5 + 0.006), 0.42, 0.45)
 
 
 # --- To starboard: couches, the projection and the arcade --------------------------------------------------
@@ -927,9 +932,10 @@ func _arcade(kit: WornKit, block: GrayBlock, tint: String, title: String) -> voi
 	var high := size.y * 0.5
 	var place := block.transform * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
 	var across := place * Transform3D(Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT), Vector3.ZERO)
-	# Smoothly rounded side profile (4 convex sections with bevelled/curved noses).
+	# Smoothly rounded side profile (5 strictly convex sections with bevelled/curved noses).
 	var side: Array[PackedVector2Array] = [
-		[Vector2(-deep, -high), Vector2(deep - 0.08, -high), Vector2(deep - 0.08, -0.02), Vector2(deep - 0.04, 0.01), Vector2(-deep, 0.01)],
+		[Vector2(-deep, -high), Vector2(deep - 0.08, -high), Vector2(deep - 0.08, -0.02), Vector2(-deep, -0.02)],
+		[Vector2(-deep, -0.02), Vector2(deep - 0.08, -0.02), Vector2(deep - 0.04, 0.01), Vector2(-deep, 0.01)],
 		[Vector2(-deep, 0.01), Vector2(deep - 0.04, 0.01), Vector2(deep - 0.005, 0.05), Vector2(deep - 0.005, 0.11), Vector2(deep - 0.04, 0.15), Vector2(deep - 0.24, 0.22), Vector2(-deep, 0.22)],
 		[Vector2(-deep, 0.22), Vector2(deep - 0.24, 0.22), Vector2(deep - 0.33, 0.67), Vector2(-deep, 0.67)],
 		[Vector2(-deep, 0.67), Vector2(deep - 0.33, 0.67), Vector2(deep - 0.12, 0.70), Vector2(deep - 0.09, 0.75), Vector2(deep - 0.09, high - 0.05), Vector2(deep - 0.15, high), Vector2(-deep + 0.05, high), Vector2(-deep, high - 0.05)],
@@ -966,8 +972,8 @@ func _arcade(kit: WornKit, block: GrayBlock, tint: String, title: String) -> voi
 	for i in 5:
 		SoftParts.rounded_box(kit, "alloy", Vector3(size.x - 0.12, 0.038, 0.016), 0.006, shutter * ShipKit.at(0, (i - 2) * 0.042, 0.004), 0.45, 0.3, 2)
 	# Rounded marquee box.
-	SoftParts.rounded_box(kit, "bone", Vector3(size.x - 0.08, 0.17, 0.024), 0.01, place * ShipKit.at(0, 0.79, deep - 0.105), 0.5, 0.0, 2)
-	kit.stencil(title, place * ShipKit.at(0, 0.79, deep - 0.092), 0.085, "warning")
+	SoftParts.rounded_box(kit, "bone", Vector3(size.x - 0.08, 0.17, 0.024), 0.01, place * ShipKit.at(0, 0.79, deep - 0.093), 0.5, 0.0, 2)
+	kit.stencil(title, place * ShipKit.at(0, 0.79, deep - 0.080), 0.085, "warning")
 	# Rounded coin door.
 	SoftParts.rounded_box(kit, "gun", Vector3(0.30, 0.34, 0.024), 0.01, place * ShipKit.at(0, -0.45, deep - 0.075), 0.55, 0.0, 2)
 	kit.plate("soot", Vector2(0.05, 0.008), place * ShipKit.at(0, -0.36, deep - 0.062), 0.002, 0.8)
@@ -1046,14 +1052,17 @@ func _bookcase(kit: WornKit) -> void:
 	var on := _front(block)
 	var random := RandomNumberGenerator.new()
 	random.seed = 8
-	kit.block("umber", Vector3(size.x - 0.02, CASE, 0.028), on * ShipKit.at(0, CASE / 2.0, 0.014 - size.z))
+	kit.block("umber", Vector3(size.x - 0.072, CASE - 0.034, 0.028), on * ShipKit.at(0, (CASE - 0.034) / 2.0, 0.014 - size.z))
 	for way: float in [-1.0, 1.0]:
-		SoftParts.rounded_box(kit, "umber", Vector3(0.036, CASE, size.z), 0.012,
-			on * ShipKit.at(way * (size.x / 2.0 - 0.018), CASE / 2.0, -size.z / 2.0), 0.58, 0.0, 2)
+		SoftParts.rounded_box(kit, "umber", Vector3(0.036, CASE - 0.034, size.z), 0.012,
+			on * ShipKit.at(way * (size.x / 2.0 - 0.018), (CASE - 0.034) / 2.0, -size.z / 2.0), 0.58, 0.0, 2)
 	for i in 5:
-		var y: float = [0.08, 0.43, 0.78, 1.13, CASE - 0.018][i]
-		SoftParts.rounded_box(kit, "umber", Vector3(size.x - 0.05, 0.034, size.z), 0.01,
-			on * ShipKit.at(0, y, -size.z / 2.0), 0.58, 0.0, 2)
+		var y: float = [0.08, 0.43, 0.78, 1.13, CASE - 0.017][i]
+		var shelf_w := size.x if i == 4 else size.x - 0.072
+		var shelf_d := size.z if i == 4 else size.z - 0.028
+		var shelf_z := -size.z / 2.0 if i == 4 else -size.z / 2.0 + 0.014
+		SoftParts.rounded_box(kit, "umber", Vector3(shelf_w, 0.034, shelf_d), 0.01,
+			on * ShipKit.at(0, y, shelf_z), 0.58, 0.0, 2)
 		if i == 4:
 			continue
 		kit.tube("brass", 0.006, [on * Vector3(-size.x / 2.0 + 0.03, y + 0.11, -0.015), on * Vector3(size.x / 2.0 - 0.03, y + 0.11, -0.015)], Transform3D.IDENTITY, false, 0.42, 0.45, 6)
@@ -1188,8 +1197,8 @@ func _on_table(kit: WornKit) -> void:
 	# Rounded wooden serving tray with raised rim and carry handles.
 	SoftParts.rounded_box(kit, "umber", Vector3(size.x, 0.018, size.z), 0.008, on * ShipKit.at(0, 0.009, 0), 0.6, 0.0, 2)
 	for way: float in [-1.0, 1.0]:
-		SoftParts.rounded_box(kit, "umber", Vector3(size.x, 0.062, 0.018), 0.007, on * ShipKit.at(0, 0.031, way * (size.z * 0.5 - 0.009)), 0.6, 0.0, 2)
-		SoftParts.rounded_box(kit, "umber", Vector3(0.018, 0.062, size.z), 0.007, on * ShipKit.at(way * (size.x * 0.5 - 0.009), 0.031, 0), 0.6, 0.0, 2)
+		SoftParts.rounded_box(kit, "umber", Vector3(size.x, 0.044, 0.018), 0.007, on * ShipKit.at(0, 0.040, way * (size.z * 0.5 - 0.009)), 0.6, 0.0, 2)
+		SoftParts.rounded_box(kit, "umber", Vector3(0.018, 0.044, size.z - 0.036), 0.007, on * ShipKit.at(way * (size.x * 0.5 - 0.009), 0.040, 0), 0.6, 0.0, 2)
 		kit.tube("iron", 0.009, [Vector3(way * (size.x * 0.5 - 0.012), 0.048, -0.09), Vector3(way * (size.x * 0.5 - 0.012), 0.088, -0.07),
 			Vector3(way * (size.x * 0.5 - 0.012), 0.088, 0.07), Vector3(way * (size.x * 0.5 - 0.012), 0.048, 0.09)], on, true, 0.42, 0.45, 6)
 	# Big stew pot with side handles and domed lid.
@@ -1201,12 +1210,14 @@ func _on_table(kit: WornKit) -> void:
 	for k in 4:
 		kit.turned("sand", [Vector2(0.082, 0), Vector2(0.15, 0.072), Vector2(0.138, 0.072), Vector2(0.075, 0.016), Vector2(0, 0.016)],
 			on * ShipKit.at(-0.14, 0.018 + k * 0.032, 0.02, up), 0.5, 0.0, 20)
-	# Four bigger condiment bottles with corks/caps.
+	# Four bigger condiment bottles with corks/caps (label replaces middle band so no surfaces overlap).
 	for i in 4:
 		var high: float = [0.24, 0.19, 0.27, 0.16][i]
 		var bp := on * ShipKit.at(0.18 + i * 0.115, 0.018, 0.09 * (i % 2) - 0.045, up)
-		kit.turned(["warning", "olive", "sand", "steel"][i], [Vector2(0.042, 0), Vector2(0.042, high * 0.58), Vector2(0.019, high * 0.78), Vector2(0.019, high), Vector2(0, high)], bp, 0.5, 0.0, 14)
-		kit.turned("paper", [Vector2(0.044, high * 0.2), Vector2(0.044, high * 0.48)], bp, 0.85, 0.0, 14)
+		var btint: String = ["warning", "olive", "sand", "steel"][i]
+		kit.turned(btint, [Vector2(0.042, 0), Vector2(0.042, high * 0.2)], bp, 0.5, 0.0, 14)
+		kit.turned("paper", [Vector2(0.043, high * 0.2), Vector2(0.043, high * 0.48)], bp, 0.85, 0.0, 14)
+		kit.turned(btint, [Vector2(0.042, high * 0.48), Vector2(0.042, high * 0.58), Vector2(0.019, high * 0.78), Vector2(0.019, high), Vector2(0, high)], bp, 0.5, 0.0, 14)
 	# Napkin holder box.
 	SoftParts.rounded_box(kit, "paper", Vector3(0.15, 0.14, 0.16), 0.012, on * ShipKit.at(0.72, 0.088, 0), 0.88, 0.0, 2)
 	# Three crew-sized mugs with handles & coffee + three big plates beside them.
@@ -1219,11 +1230,17 @@ func _on_table(kit: WornKit) -> void:
 		var plate_b: GrayBlock = get_node("Plate%d" % (i + 1))
 		var pfoot := plate_b.transform * ShipKit.at(0, -plate_b.size.y / 2.0, 0) * ShipKit.at(0, 0, 0, up)
 		kit.turned(["petrol", "oxide", "olive"][i], [Vector2(0.125, 0), Vector2(0.192, 0.015), Vector2(0.185, 0.019), Vector2(0.118, 0.007), Vector2(0, 0.007)], pfoot, 0.45, 0.0, 24)
-	# A game of cards nobody finished, scaled up slightly on the low table.
+	# A game of cards nobody finished, spread cleanly on the low table.
 	var low_table: GrayBlock = get_node("LowTable")
-	for i in 7:
+	var card_spots: Array = [
+		Vector3(-0.34, 0.18, 0.25), Vector3(-0.22, 0.27, -0.18), Vector3(-0.08, 0.22, 0.42),
+		Vector3(0.06, 0.29, -0.35), Vector3(0.20, 0.21, 0.15), Vector3(-0.30, 0.03, -0.48),
+		Vector3(0.24, 0.07, 0.60),
+	]
+	for i in card_spots.size():
+		var c: Vector3 = card_spots[i]
 		kit.block(["paper", "letters", "warning"][i % 3], Vector3(0.082, 0.0025, 0.118),
-			low_table.transform * ShipKit.at(-0.24 + 0.036 * i, low_table.size.y / 2.0 + 0.0055 + i * 0.0007, 0.24 - 0.014 * (i % 3), Vector3(0, i * 0.52, 0)), 0.8)
+			low_table.transform * ShipKit.at(c.x, low_table.size.y / 2.0 + 0.0055, c.y, Vector3(0, c.z, 0)), 0.8)
 	# Real puffy throw pillows with pinched seams, piping and center buttons!
 	for i in 2:
 		var cushion: GrayBlock = get_node("Cushion%d" % (i + 1))
@@ -1252,16 +1269,17 @@ func _on_walls(kit: WornKit) -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = 5
 	for i in 11:
-		var at := Vector2(-0.56 + (i % 4) * 0.36 + random.randf_range(-0.04, 0.04), 0.24 - (i / 4) * 0.25 + random.randf_range(-0.03, 0.03))
-		var place := board * ShipKit.at(at.x, at.y, 0.03 + i * 0.0004, Vector3(0, 0, random.randf_range(-0.13, 0.13)))
+		var at := Vector2(-0.56 + (i % 4) * 0.36 + random.randf_range(-0.025, 0.025), 0.24 - (i / 4) * 0.25 + random.randf_range(-0.015, 0.015))
+		var place := board * ShipKit.at(at.x, at.y, 0.033, Vector3(0, 0, random.randf_range(-0.1, 0.1)))
 		if i in [2, 7, 9]:
-			kit.sticker(Vector2(0.27, 0.12), place, "paper", ["RENT IS DUE", "WHO TOOK MY SPOON", "SING QUIETER"][[2, 7, 9].find(i)])
+			kit.sticker(Vector2(0.26, 0.12), place, "paper", ["RENT IS DUE", "WHO TOOK MY SPOON", "SING QUIETER"][[2, 7, 9].find(i)])
+			kit.turned("warning", [Vector2(0.008, 0), Vector2(0.008, 0.01), Vector2(0, 0.01)], place * ShipKit.at(0, 0.048, 0.004), 0.5, 0.0, 8)
 		else:
 			var size := Vector2(0.19, 0.15) if i % 2 else Vector2(0.15, 0.19)
-			kit.plate("letters", size, place, 0.002, 0.8)
-			kit.plate(["navy", "petrol", "oxide", "sand", "olive"][i % 5], size - Vector2(0.026, 0.04), place * ShipKit.at(0, 0.008, 0.002), 0.001, 0.5)
-			kit.turned(["sand", "letters", "leaf", "oxide"][i % 4], [Vector2(0.028, 0), Vector2(0.028, 0.001), Vector2(0, 0.001)], place * ShipKit.at(0.015, 0.0, 0.003), 0.6, 0.0, 14)
-		kit.turned("warning", [Vector2(0.008, 0), Vector2(0.008, 0.01), Vector2(0, 0.01)], place * ShipKit.at(0, 0.055, 0.002), 0.5, 0.0, 8)
+			kit.plate("letters", size, place, 0.0035, 0.8)
+			kit.plate(["navy", "petrol", "oxide", "sand", "olive"][i % 5], size - Vector2(0.026, 0.04), place * ShipKit.at(0, 0.008, 0.0035), 0.0035, 0.5)
+			kit.turned(["sand", "letters", "leaf", "oxide"][i % 4], [Vector2(0.028, 0), Vector2(0.028, 0.0035), Vector2(0, 0.0035)], place * ShipKit.at(0.015, 0.0, 0.007), 0.6, 0.0, 14)
+			kit.turned("warning", [Vector2(0.008, 0), Vector2(0.008, 0.01), Vector2(0, 0.01)], place * ShipKit.at(0, 0.055, 0.007), 0.5, 0.0, 8)
 	# Bigger mugs on hooks (fore port steel panel is at DEPTH = 0.035, so mugs stay <= 0.118 m off wall!).
 	var hooks := fore.at(7.92, 1.84, V2Panels.DEPTH)
 	kit.plate("umber", Vector2(1.36, 0.13), hooks * ShipKit.at(0, 0.06, 0), 0.012)
@@ -1277,9 +1295,9 @@ func _on_walls(kit: WornKit) -> void:
 	kit.turned("gun", [Vector2(0.2, 0), Vector2(0.2, 0.035), Vector2(0.175, 0.035), Vector2(0.175, 0.018), Vector2(0, 0.018)], clock, 0.5, 0.0, 28)
 	kit.turned("letters", [Vector2(0.172, 0.018), Vector2(0.172, 0.02), Vector2(0, 0.02)], clock, 0.7, 0.0, 28)
 	for i in 12:
-		kit.block("ink", Vector3(0.008, 0.024 if i % 3 else 0.04, 0.002), clock * ShipKit.at(0, 0, 0.021, Vector3(0, 0, i * PI / 6.0)) * ShipKit.at(0, 0.142, 0))
-	kit.block("ink", Vector3(0.012, 0.09, 0.003), clock * ShipKit.at(0, 0, 0.023, Vector3(0, 0, -1.05)) * ShipKit.at(0, 0.035, 0))
-	kit.block("ink", Vector3(0.008, 0.13, 0.003), clock * ShipKit.at(0, 0, 0.025, Vector3(0, 0, 0.9)) * ShipKit.at(0, 0.055, 0))
+		kit.block("ink", Vector3(0.008, 0.024 if i % 3 else 0.04, 0.002), clock * ShipKit.at(0, 0, 0.023, Vector3(0, 0, i * PI / 6.0)) * ShipKit.at(0, 0.142, 0))
+	kit.block("ink", Vector3(0.012, 0.09, 0.003), clock * ShipKit.at(0, 0, 0.0265, Vector3(0, 0, -1.05)) * ShipKit.at(0, 0.035, 0))
+	kit.block("ink", Vector3(0.008, 0.13, 0.003), clock * ShipKit.at(0, 0, 0.031, Vector3(0, 0, 0.9)) * ShipKit.at(0, 0.055, 0))
 	_poster(kit, aft.at(9.05, 1.76, off) * ShipKit.at(0, 0, 0, Vector3(0, 0, 0.012)), "navy", "sand", "SEE THE RINGS", true)
 	_poster(kit, aft.at(10.95, 1.74, off) * ShipKit.at(0, 0, 0, Vector3(0, 0, -0.02)), "oxide", "letters", "TWO MOONS DINER", false)
 
@@ -1301,15 +1319,15 @@ static func _mug_hung(kit: WornKit, tint: String, place: Transform3D) -> void:
 func _poster(kit: WornKit, place: Transform3D, ground: String, world: String, text: String, ringed: bool) -> void:
 	const SIZE := Vector2(0.62, 0.86)
 	kit.plate("umber", SIZE + Vector2.ONE * 0.04, place, 0.012)
-	kit.plate(ground, SIZE, place * ShipKit.at(0, 0, 0.012), 0.002, 0.8)
+	kit.plate(ground, SIZE, place * ShipKit.at(0, 0, 0.012), 0.003, 0.8)
 	var disc := func(radius: float, at: Vector2, tint: String, z: float) -> void:
-		kit.turned(tint, [Vector2(radius, 0), Vector2(radius, 0.0015), Vector2(0, 0.0015)], place * ShipKit.at(at.x, at.y, 0.014 + z), 0.8, 0.0, 30)
+		kit.turned(tint, [Vector2(radius, 0), Vector2(radius, 0.0035), Vector2(0, 0.0035)], place * ShipKit.at(at.x, at.y, 0.015 + z), 0.8, 0.0, 30)
 	disc.call(0.17, Vector2(0, 0.1), world, 0.0)
-	disc.call(0.13, Vector2(-0.03, 0.12), "rug" if ringed else "sand", 0.0016)
+	disc.call(0.13, Vector2(-0.03, 0.12), "rug" if ringed else "sand", 0.0035)
 	if ringed:
 		for i in 2:
-			kit.block(["letters", "oxide"][i], Vector3(0.56 - i * 0.08, 0.016, 0.002), place * ShipKit.at(0, 0.1 - i * 0.03, 0.0185, Vector3(0, 0, 0.3)), 0.8)
+			kit.block(["letters", "oxide"][i], Vector3(0.56 - i * 0.08, 0.016, 0.003), place * ShipKit.at(0, 0.1 - i * 0.03, 0.024, Vector3(0, 0, 0.3)), 0.8)
 	else:
 		disc.call(0.045, Vector2(0.2, 0.31), "letters", 0.0)
 		disc.call(0.03, Vector2(-0.22, -0.06), "navy", 0.0)
-	kit.sticker(Vector2(0.56, 0.13), place * ShipKit.at(0, -0.32, 0.015), "paper", text)
+	kit.sticker(Vector2(0.56, 0.13), place * ShipKit.at(0, -0.32, 0.016), "paper", text)

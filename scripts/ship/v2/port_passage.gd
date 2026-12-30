@@ -139,11 +139,12 @@ func _outer_side(kit: WornKit, fore: float, aft: float, bay_start: float) -> voi
 	taken.append(LADDER)
 	for free in between(fore, aft, taken + ([TERMINAL] as Array[Vector2])):
 		_slope(kit, "port_low", free)
-	for free in between(fore, aft, taken):
-		var low := 0.0 if free.x < TERMINAL.y and free.y > TERMINAL.x else SLOPE + 0.02
-		if low > 0.0:
-			backing(kit, flat_wall("port", _port, free.x, free.y, SLOPE - 0.01, low))
-		_plates_or_calm(kit, flat_wall("port", _port, free.x, free.y, low, _top - SLOPE), CALM_PORT, bay_start)
+		backing(kit, flat_wall("port", _port, free.x, free.y, SLOPE - 0.01, SLOPE + 0.02))
+		_plates_or_calm(kit, flat_wall("port", _port, free.x, free.y, SLOPE + 0.02, _top - SLOPE), CALM_PORT, bay_start)
+	var term_from := maxf(fore, TERMINAL.x)
+	var term_to := minf(aft, TERMINAL.y)
+	if term_to > term_from + 0.02:
+		_plates_or_calm(kit, flat_wall("port", _port, term_from, term_to, 0.0, _top - SLOPE), CALM_PORT, bay_start)
 	for door in doors:
 		_over(kit, "port", _port, door, fore, aft)
 	# Behind the pipes it's dark.
@@ -246,7 +247,7 @@ func _rib(kit: WornKit, z: float) -> void:
 				kit.prism("gun", [outer[i], outer[j], inner0[j], inner0[i]], RIB_BANDS[0].x, place)
 				kit.prism("gun", [inner0[i], inner0[j], inner1[j], inner1[i]], RIB_BANDS[1].x, place)
 	# On the floor it's a strip between the low-slope feet that nobody trips over.
-	kit.plate("gun", Vector2(_starboard - _port - 2.0 * SLOPE - 0.08, RIB_BANDS[0].x), ShipKit.at(_hall.at.x, 0, z, Vector3(-PI / 2.0, 0, 0)), 0.014)
+	kit.plate("gun", Vector2(_starboard - _port - 2.0 * SLOPE - 0.08, RIB_BANDS[0].x - 0.02), ShipKit.at(_hall.at.x, 0, z, Vector3(-PI / 2.0, 0, 0)), 0.014)
 	for y: float in [0.4, 0.75, 1.3, 1.8, 2.3, 2.62]:
 		for along: float in [-0.13, 0.13]:
 			kit.bolt(Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(_starboard - RIB_BANDS[0].y, y, z + along)), 0.012)
@@ -259,8 +260,9 @@ func _rib(kit: WornKit, z: float) -> void:
 
 ## Plates round the lamps, which hang in trays above them. The slab over it is out of sight.
 func _ceiling(kit: WornKit, fore: float, aft: float) -> void:
-	var inside := _starboard - SLOPE
-	var taken: Array[Vector2] = [Vector2(_hole.position.y, _hole.end.y)]
+	var inside := _starboard - SLOPE - 0.032
+	backing(kit, ceiling_wall(Rect2(inside, fore, _starboard - SLOPE - inside + 0.02, aft - fore), _top))
+	var taken: Array[Vector2] = [Vector2(_hole.position.y - 0.005, _hole.end.y + 0.005)]
 	for z in LAMPS:
 		taken.append(Vector2(z - TRAY.y / 2.0, z + TRAY.y / 2.0))
 	for free in between(fore, aft, taken):
@@ -279,7 +281,7 @@ func _ceiling(kit: WornKit, fore: float, aft: float) -> void:
 		if z >= fore and z < aft:
 			lamp_tray(kit, Vector3(LAMP_X, _top, z), z in LIT)
 	if fore < _hole.position.y and aft > _hole.end.y or fore < _hole.end.y and aft > _hole.end.y:
-		var beside := ceiling_wall(Rect2(_hole.end.x, _hole.position.y, inside - _hole.end.x, _hole.size.y), _top)
+		var beside := ceiling_wall(Rect2(_hole.end.x + 0.005, _hole.position.y - 0.005, inside - _hole.end.x - 0.005, _hole.size.y + 0.01), _top)
 		kit.plates(beside, 0.0, DARK_MIX)
 
 

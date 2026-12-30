@@ -8,7 +8,8 @@
 #            points are clear; items start clear of everything.
 #   gaps     the same script's look from all over every room for a gap to the outside.
 #   overlaps tools/v2_test_overlaps.gd: no visible coplanar triangle overlaps (>1 cm^2
-#            within 2 mm) in any doorway across shut, half-open and open door states.
+#            within 2 mm) in any doorway across shut, half-open and open door states, or
+#            anywhere in any finished room.
 #   main, crew, ways
 #            tools/v2_test_walk.gd: the host's player walks through every doorway of each
 #            deck and back, round both loops both ways, up and down the three ladders, and

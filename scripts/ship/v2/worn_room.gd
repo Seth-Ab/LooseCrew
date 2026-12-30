@@ -382,8 +382,8 @@ func _sign_on_slope(kit: WornKit, text: String, at: Vector3, into: Vector3, wide
 		var along := at.x if slope.wall in ["fore", "aft"] else at.z
 		var face := slope_face(slope, along, along)
 		if face.frame.basis.z.dot(into) > 0.5 and along > slope.from and along < slope.to:
-			var place := face.at(0, WornKit.SIGN_HIGH / 2.0 + 0.04, V2Panels.DEPTH)
-			_sign(kit, text, place, wide - 0.16, WornKit.SIGN_HIGH, 0.024)
+			var place := face.at(0, WornKit.SIGN_HIGH / 2.0 + 0.04, V2Panels.DEPTH + 0.012)
+			_sign(kit, text, place, wide - 0.16, WornKit.SIGN_HIGH, 0.016)
 
 
 ## A lit door sign, sized to its text within `width`, and recorded for tests.

@@ -413,13 +413,15 @@ func vent(tint: String, size: Vector2, place: Transform3D) -> void:
 	const DEPTH := 0.035
 	const SLAT := 0.05
 	var count := maxi(3, floori(size.y * 0.62 / SLAT))
-	var hole := Vector2(size.x * 0.72, count * SLAT + 0.02)
+	var hole_y := minf(count * SLAT + 0.02, size.y * 0.82)
+	var step := (hole_y - 0.02) / count
+	var hole := Vector2(size.x * 0.72, hole_y)
 	_frame(tint, size, hole, place, DEPTH)
 	_gloom = 0.85
 	plate("soot", hole, place * ShipKit.at(0, 0, 0.002), 0.004, 0.8)
 	_gloom = 0.0
 	for i in count:
-		block("alloy", Vector3(hole.x, 0.034, 0.007), place * ShipKit.at(0, (i - (count - 1) / 2.0) * SLAT, DEPTH - 0.012, Vector3(0.7, 0, 0)))
+		block("alloy", Vector3(hole.x, minf(0.034, step * 0.68), 0.007), place * ShipKit.at(0, (i - (count - 1) / 2.0) * step, DEPTH - 0.012, Vector3(0.7, 0, 0)))
 	bolts(place * ShipKit.at(0, 0, DEPTH), size)
 
 

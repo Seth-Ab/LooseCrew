@@ -2,7 +2,7 @@ extends SceneTree
 ## Checks the Jerry-Rig v2 for coplanar overlapping triangles that cause Z-fighting:
 ##   1. Around every doorway of the ship (shut, half-open and open), across all drawn meshes
 ##      (both rooms' dressing, shells, V2Door leaves and posts, signs, deck plates, sills).
-##   2. Across whole finished rooms (owned rooms by default with --rooms, or all with --all).
+##   2. Across every finished room (every room whose is_dressed() is true).
 ##
 ## A pair of drawn triangles is reported when they face the same way (dot > 0.995), lie within
 ## PLANE_TOL (2 mm) of the same plane, overlap by more than AREA_MIN (1 cm^2), and at least one
@@ -16,9 +16,6 @@ const NORMAL_QUANT := 40.0
 const PLANE_BIN := 0.004
 const GRID_CELL := 2.0
 
-## Finished rooms owned by this check when --rooms is used without --all.
-const OWNED_ROOMS: Array[String] = ["workshop", "port"]
-
 var _layout: Script = load("res://scripts/ship/v2/v2_layout.gd")
 var _ship: Node3D
 var _space: PhysicsDirectSpaceState3D
@@ -31,12 +28,39 @@ class Tri:
 	var a: Vector3
 	var b: Vector3
 	var c: Vector3
+	var center: Vector3
 	var n: Vector3
 	var d: float
+	var lo: Vector3
+	var hi: Vector3
 	var aabb: AABB
 	var mesh_name: String
 	var surface: int
 	var color: String
+
+
+class OccCache:
+	var tris: Array[Tri]
+	var mesh: TriangleMesh
+	var built := false
+
+	func _init(source: Array[Tri]) -> void:
+		tris = source
+
+	func get_mesh() -> TriangleMesh:
+		if not built:
+			built = true
+			mesh = TriangleMesh.new()
+			if not tris.is_empty():
+				var faces := PackedVector3Array()
+				faces.resize(tris.size() * 3)
+				for i in tris.size():
+					var t := tris[i]
+					faces[i * 3] = t.a
+					faces[i * 3 + 1] = t.b
+					faces[i * 3 + 2] = t.c
+				mesh.create_from_faces(faces)
+		return mesh
 
 
 func _initialize() -> void:
@@ -46,7 +70,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	_report_all = "--all" in args
-	var check_rooms := "--rooms" in args
+	var skip_rooms := "--no-rooms" in args
 	var start_ms := Time.get_ticks_msec()
 	_ship = load(SHIP).instantiate()
 	root.add_child(_ship)
@@ -66,8 +90,10 @@ func _run() -> void:
 	_collect_tris(_ship, static_tris, door_leaf_nodes)
 	var grid := _build_grid(static_tris)
 
-	# Precompute per-doorway static triangles and static occluders once across all 3 door states.
+	# Precompute per-doorway static triangles and lazy occluders once across all 3 door states.
 	var door_data: Array[Dictionary] = []
+	var empty_occ := OccCache.new([])
+	var static_hits := 0
 	for door: Dictionary in _layout.data.doors:
 		var floor_y: float = _layout.floor_y(door.from)
 		var ceil_y: float = minf(_layout.ceiling_y(door.from, door.z), _layout.ceiling_y(door.to, door.z))
@@ -104,15 +130,20 @@ func _run() -> void:
 				if b.intersects(t.aabb):
 					local.append(t)
 					break
+		var occ := OccCache.new(occ_tris)
 		door_data.append({
 			"door": door,
 			"boxes": boxes,
 			"query_box": query_box,
 			"local": local,
-			"occ": _make_tri_mesh(occ_tris),
+			"occ": occ,
 		})
+		# Static-vs-static geometry doesn't move across door states; check once without leaf occlusion.
+		var title := "%s>%s (static) at (%.2f,%.2f)" % [door.from, door.to, door.x, door.z]
+		static_hits += _find_overlaps(local, occ, empty_occ, boxes, title)
 
 	print("  indexed %d static triangles for %d doorways (%.1f s)" % [static_tris.size(), door_data.size(), (Time.get_ticks_msec() - start_ms) / 1000.0])
+	print("  doorways (static): %d overlapping triangle groups (%.1f s)" % [static_hits, (Time.get_ticks_msec() - start_ms) / 1000.0])
 
 	for state_name: String in ["shut", "half", "open"]:
 		var openness := 0.0 if state_name == "shut" else (0.5 if state_name == "half" else 1.0)
@@ -130,17 +161,20 @@ func _run() -> void:
 		var leaf_grid := _build_grid(leaf_tris)
 		var state_hits := 0
 		for entry in door_data:
-			var door: Dictionary = entry.door
-			var boxes: Array = entry.boxes
 			var local_leaves: Array[Tri] = []
 			_query_grid(leaf_tris, leaf_grid, entry.query_box, local_leaves)
-			var combined: Array[Tri] = (entry.local as Array[Tri]) + local_leaves
-			var leaf_occ := _make_tri_mesh(local_leaves)
+			if local_leaves.is_empty():
+				continue
+			var door: Dictionary = entry.door
+			var local_static: Array[Tri] = entry.local
+			var combined: Array[Tri] = local_static + local_leaves
+			var leaf_occ := OccCache.new(local_leaves)
 			var title := "%s>%s (%s) at (%.2f,%.2f)" % [door.from, door.to, state_name, door.x, door.z]
-			state_hits += _find_overlaps(combined, entry.occ, leaf_occ, boxes, title)
+			state_hits += _find_overlaps(combined, entry.occ, leaf_occ, entry.boxes, title, local_static.size())
 		print("  doorways (%s): %d overlapping triangle groups (%.1f s)" % [state_name, state_hits, (Time.get_ticks_msec() - start_ms) / 1000.0])
 
-	if check_rooms:
+	var checked_rooms := 0
+	if not skip_rooms:
 		for door: Node3D in doors_node.doors:
 			door.jump(false)
 		await physics_frame
@@ -152,31 +186,16 @@ func _run() -> void:
 		for node: Node3D in _ship.get_node("Rooms").get_children():
 			if not node.is_dressed():
 				continue
-			if not _report_all and node.room not in OWNED_ROOMS:
-				continue
+			checked_rooms += 1
 			var hits := _check_room(node, static_tris, grid, leaf_tris, leaf_grid)
 			print("  room %s: %d overlapping triangle groups (%.1f s)" % [node.room, hits, (Time.get_ticks_msec() - start_ms) / 1000.0])
 
 	var elapsed := (Time.get_ticks_msec() - start_ms) / 1000.0
 	if _failures == 0:
-		print("PASS: no visible coplanar triangle overlaps in %d doorways across shut/half/open (%.1f s)" % [_layout.data.doors.size(), elapsed])
+		print("PASS: no visible coplanar triangle overlaps in %d doorways (shut/half/open) and %d finished rooms (%.1f s)" % [_layout.data.doors.size(), checked_rooms, elapsed])
 	else:
 		print("FAIL: %d coplanar overlap issues found (%.1f s)" % [_failures, elapsed])
 	quit(1 if _failures else 0)
-
-
-func _make_tri_mesh(tris: Array[Tri]) -> TriangleMesh:
-	var tm := TriangleMesh.new()
-	if tris.is_empty():
-		return tm
-	var faces := PackedVector3Array()
-	faces.resize(tris.size() * 3)
-	for i in tris.size():
-		faces[i * 3] = tris[i].a
-		faces[i * 3 + 1] = tris[i].b
-		faces[i * 3 + 2] = tris[i].c
-	tm.create_from_faces(faces)
-	return tm
 
 
 func _collect_tris(node: Node, out: Array[Tri], skip_nodes: Dictionary) -> void:
@@ -195,18 +214,21 @@ func _collect_tris(node: Node, out: Array[Tri], skip_nodes: Dictionary) -> void:
 				var arrays: Array = node.mesh.surface_get_arrays(s)
 				if arrays.is_empty():
 					continue
-				var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+				var verts: PackedVector3Array = xform * (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)
 				var indices: Variant = arrays[Mesh.ARRAY_INDEX]
 				var colors: Variant = arrays[Mesh.ARRAY_COLOR]
 				var has_colors: bool = colors is PackedColorArray and (colors as PackedColorArray).size() == verts.size()
+				var col_arr: PackedColorArray = colors if has_colors else PackedColorArray()
 				if indices is PackedInt32Array and not indices.is_empty():
-					for i in range(0, indices.size(), 3):
-						_add_tri(out, xform * verts[indices[i]], xform * verts[indices[i + 1]], xform * verts[indices[i + 2]],
-							label, s, colors[indices[i]] if has_colors else Color.WHITE)
+					var idx_arr: PackedInt32Array = indices
+					for i in range(0, idx_arr.size(), 3):
+						var i0 := idx_arr[i]
+						_add_tri(out, verts[i0], verts[idx_arr[i + 1]], verts[idx_arr[i + 2]],
+							label, s, col_arr[i0] if has_colors else Color.WHITE)
 				else:
 					for i in range(0, verts.size(), 3):
-						_add_tri(out, xform * verts[i], xform * verts[i + 1], xform * verts[i + 2],
-							label, s, colors[i] if has_colors else Color.WHITE)
+						_add_tri(out, verts[i], verts[i + 1], verts[i + 2],
+							label, s, col_arr[i] if has_colors else Color.WHITE)
 	for child in node.get_children():
 		_collect_tris(child, out, skip_nodes)
 
@@ -220,11 +242,12 @@ func _add_tri(out: Array[Tri], a: Vector3, b: Vector3, c: Vector3, label: String
 	t.a = a
 	t.b = b
 	t.c = c
+	t.center = (a + b + c) / 3.0
 	t.n = cross / area2
 	t.d = t.n.dot(a)
-	var lo := Vector3(minf(a.x, minf(b.x, c.x)), minf(a.y, minf(b.y, c.y)), minf(a.z, minf(b.z, c.z)))
-	var hi := Vector3(maxf(a.x, maxf(b.x, c.x)), maxf(a.y, maxf(b.y, c.y)), maxf(a.z, maxf(b.z, c.z)))
-	t.aabb = AABB(lo, hi - lo)
+	t.lo = Vector3(minf(a.x, minf(b.x, c.x)), minf(a.y, minf(b.y, c.y)), minf(a.z, minf(b.z, c.z)))
+	t.hi = Vector3(maxf(a.x, maxf(b.x, c.x)), maxf(a.y, maxf(b.y, c.y)), maxf(a.z, maxf(b.z, c.z)))
+	t.aabb = AABB(t.lo, t.hi - t.lo)
 	t.mesh_name = label
 	t.surface = s
 	t.color = col.to_html(false)
@@ -234,11 +257,11 @@ func _add_tri(out: Array[Tri], a: Vector3, b: Vector3, c: Vector3, label: String
 func _build_grid(tris: Array[Tri]) -> Dictionary:
 	var grid := {}
 	for i in tris.size():
-		var b := tris[i].aabb
-		var x0 := floori(b.position.x / GRID_CELL)
-		var x1 := floori(b.end.x / GRID_CELL)
-		var z0 := floori(b.position.z / GRID_CELL)
-		var z1 := floori(b.end.z / GRID_CELL)
+		var t := tris[i]
+		var x0 := floori(t.lo.x / GRID_CELL)
+		var x1 := floori(t.hi.x / GRID_CELL)
+		var z0 := floori(t.lo.z / GRID_CELL)
+		var z1 := floori(t.hi.z / GRID_CELL)
 		for gx in range(x0, x1 + 1):
 			for gz in range(z0, z1 + 1):
 				var key := Vector2i(gx, gz)
@@ -289,10 +312,10 @@ func _check_room(room_node: Node3D, static_tris: Array[Tri], grid: Dictionary, l
 	for t in occ_leaves:
 		if box.intersects(t.aabb):
 			local.append(t)
-	return _find_overlaps(local, _make_tri_mesh(occ_static), _make_tri_mesh(occ_leaves), [box], "room " + room_node.room)
+	return _find_overlaps(local, OccCache.new(occ_static), OccCache.new(occ_leaves), [box], "room " + room_node.room)
 
 
-func _find_overlaps(tris: Array[Tri], static_occ: TriangleMesh, leaf_occ: TriangleMesh, boxes: Array, context: String) -> int:
+func _find_overlaps(tris: Array[Tri], static_occ: OccCache, leaf_occ: OccCache, boxes: Array, context: String, min_pair_hi := 0) -> int:
 	var buckets := {}
 	for i in tris.size():
 		var t := tris[i]
@@ -303,41 +326,64 @@ func _find_overlaps(tris: Array[Tri], static_occ: TriangleMesh, leaf_occ: Triang
 			buckets[key] = []
 		buckets[key].append(i)
 
+	var axes := {}
+	for key: Vector4i in buckets:
+		var list: Array = buckets[key]
+		var ax := absf(key.x)
+		var ay := absf(key.y)
+		var az := absf(key.z)
+		var axis := 0 if ax <= ay and ax <= az else (1 if ay <= az else 2)
+		axes[key] = axis
+		if list.size() > 1:
+			if axis == 0:
+				list.sort_custom(func(ia: int, ib: int) -> bool: return tris[ia].lo.x < tris[ib].lo.x)
+			elif axis == 1:
+				list.sort_custom(func(ia: int, ib: int) -> bool: return tris[ia].lo.y < tris[ib].lo.y)
+			else:
+				list.sort_custom(func(ia: int, ib: int) -> bool: return tris[ia].lo.z < tris[ib].lo.z)
+
+	const AABB_TOL := PLANE_TOL + 0.0005
+	const PLANE_COARSE := PLANE_TOL + 0.003
 	var reported := {}
 	var count := 0
 	for key: Vector4i in buckets:
 		var list_a: Array = buckets[key]
-		var an := Vector3(absf(key.x), absf(key.y), absf(key.z))
-		var axis := 0 if an.x <= an.y and an.x <= an.z else (1 if an.y <= an.z else 2)
-		list_a.sort_custom(func(ia: int, ib: int) -> bool: return tris[ia].aabb.position[axis] < tris[ib].aabb.position[axis])
+		var axis: int = axes[key]
 		for off: int in [0, 1]:
 			var key_b := Vector4i(key.x, key.y, key.z, key.w + off)
 			if not buckets.has(key_b):
 				continue
 			var list_b: Array = buckets[key_b]
-			if off == 1:
-				list_b.sort_custom(func(ia: int, ib: int) -> bool: return tris[ia].aabb.position[axis] < tris[ib].aabb.position[axis])
 			var b_start := 0
 			for ia in list_a.size():
 				var idx_a: int = list_a[ia]
 				var ta := tris[idx_a]
-				var a_min := ta.aabb.position[axis] - PLANE_TOL - 0.001
-				var a_max := ta.aabb.end[axis] + PLANE_TOL + 0.001
+				var a_lo := ta.lo
+				var a_hi := ta.hi
+				var a_min := a_lo[axis] - PLANE_TOL - 0.001
+				var a_max := a_hi[axis] + PLANE_TOL + 0.001
 				if off == 1:
-					while b_start < list_b.size() and tris[list_b[b_start]].aabb.end[axis] < a_min:
+					while b_start < list_b.size() and tris[list_b[b_start]].hi[axis] < a_min:
 						b_start += 1
 				var start_b := ia + 1 if off == 0 else b_start
 				for ib in range(start_b, list_b.size()):
 					var idx_b: int = list_b[ib]
+					if min_pair_hi > 0 and idx_a < min_pair_hi and idx_b < min_pair_hi:
+						continue
 					var tb := tris[idx_b]
-					if tb.aabb.position[axis] > a_max:
+					var b_lo := tb.lo
+					if b_lo[axis] > a_max:
 						break
+					var b_hi := tb.hi
+					if a_hi.x + AABB_TOL < b_lo.x or b_hi.x + AABB_TOL < a_lo.x:
+						continue
+					if a_hi.y + AABB_TOL < b_lo.y or b_hi.y + AABB_TOL < a_lo.y:
+						continue
+					if a_hi.z + AABB_TOL < b_lo.z or b_hi.z + AABB_TOL < a_lo.z:
+						continue
 					if ta.n.dot(tb.n) < NORMAL_DOT:
 						continue
-					if not ta.aabb.grow(PLANE_TOL + 0.0005).intersects(tb.aabb):
-						continue
-					var plane_d := absf(ta.n.dot((tb.a + tb.b + tb.c) / 3.0) - ta.d)
-					if plane_d > PLANE_TOL + 0.003:
+					if absf(ta.n.dot(tb.center) - ta.d) > PLANE_COARSE:
 						continue
 					var res := _overlap_2d(ta, tb)
 					if res.area < AREA_MIN or res.dist > PLANE_TOL:
@@ -382,13 +428,25 @@ func _overlap_2d(ta: Tri, tb: Tri) -> Dictionary:
 	var u := (Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).cross(n).normalized()
 	var v := n.cross(u)
 	var origin := ta.a
-	var proj := func(p: Vector3) -> Vector2:
-		var r := p - origin
-		return Vector2(r.dot(u), r.dot(v))
-	var poly_a := PackedVector2Array([proj.call(ta.a), proj.call(ta.b), proj.call(ta.c)])
+	var rb := ta.b - origin
+	var rc := ta.c - origin
+	var a1 := Vector2(rb.dot(u), rb.dot(v))
+	var a2 := Vector2(rc.dot(u), rc.dot(v))
+	var ra0 := tb.a - origin
+	var ra1 := tb.b - origin
+	var ra2 := tb.c - origin
+	var b0 := Vector2(ra0.dot(u), ra0.dot(v))
+	var b1 := Vector2(ra1.dot(u), ra1.dot(v))
+	var b2 := Vector2(ra2.dot(u), ra2.dot(v))
+	# Fast 2D bounding-box reject before polygon clipping.
+	if maxf(0.0, maxf(a1.x, a2.x)) < minf(b0.x, minf(b1.x, b2.x)) or maxf(b0.x, maxf(b1.x, b2.x)) < minf(0.0, minf(a1.x, a2.x)):
+		return {"area": 0.0, "dist": INF, "center": Vector3.ZERO, "samples": []}
+	if maxf(0.0, maxf(a1.y, a2.y)) < minf(b0.y, minf(b1.y, b2.y)) or maxf(b0.y, maxf(b1.y, b2.y)) < minf(0.0, minf(a1.y, a2.y)):
+		return {"area": 0.0, "dist": INF, "center": Vector3.ZERO, "samples": []}
+	var poly_a := PackedVector2Array([Vector2.ZERO, a1, a2])
 	if _poly_signed_area(poly_a) < 0.0:
 		poly_a.reverse()
-	var poly_b := PackedVector2Array([proj.call(tb.a), proj.call(tb.b), proj.call(tb.c)])
+	var poly_b := PackedVector2Array([b0, b1, b2])
 	if _poly_signed_area(poly_b) < 0.0:
 		poly_b.reverse()
 	var clipped := _clip_convex(poly_b, poly_a)
@@ -447,7 +505,9 @@ static func _clip_convex(subject: PackedVector2Array, clip: PackedVector2Array) 
 	return out
 
 
-func _is_visible(samples: Array[Vector3], n: Vector3, static_occ: TriangleMesh, leaf_occ: TriangleMesh) -> bool:
+func _is_visible(samples: Array[Vector3], n: Vector3, static_occ: OccCache, leaf_occ: OccCache) -> bool:
+	var s_mesh := static_occ.get_mesh()
+	var l_mesh := leaf_occ.get_mesh()
 	var u := (Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).cross(n).normalized()
 	var v := n.cross(u)
 	var dirs: Array[Vector3] = [
@@ -466,10 +526,10 @@ func _is_visible(samples: Array[Vector3], n: Vector3, static_occ: TriangleMesh, 
 				var eye := q + d * dist
 				if not _is_playable_air(eye):
 					continue
-				var hit := static_occ.intersect_segment(eye, target)
+				var hit := s_mesh.intersect_segment(eye, target)
 				if not hit.is_empty() and hit.position.distance_to(target) >= 0.004:
 					continue
-				var lhit := leaf_occ.intersect_segment(eye, target)
+				var lhit := l_mesh.intersect_segment(eye, target)
 				if not lhit.is_empty() and lhit.position.distance_to(target) >= 0.004:
 					continue
 				return true

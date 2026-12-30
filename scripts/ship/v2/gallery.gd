@@ -58,8 +58,8 @@ func _dress() -> void:
 		if side == "starboard":
 			_pipes(kit, slope_face(slope, maxf(cuts[i], slope.from), cuts[i + 1]))
 		if i == 0:  # Its end, by the landing.
-			flat_plates(kit, flat_wall(side, wall, fore, slope.from, top - cut, top), ["gun"])
-			var end := Transform3D(Basis(Vector3(-out, 0, 0), Vector3.UP, Vector3(0, 0, -out)), Vector3(wall, top - cut, slope.from))
+			flat_plates(kit, flat_wall(side, wall, fore, slope.from, top - cut, top - V2Panels.DEPTH), ["gun"])
+			var end := Transform3D(Basis(Vector3(-out, 0, 0), Vector3.UP, Vector3(0, 0, -out)), Vector3(wall, top - cut, slope.from - 0.015))
 			kit.prism("gun", [Vector2(0, 0), Vector2(cut, cut), Vector2(0, cut)], 0.03, end)
 		var trays: Array[Vector2] = []
 		for z in LAMPS:
@@ -69,7 +69,10 @@ func _dress() -> void:
 		V2Panels.ceiling(kit, Rect2(left + (cut if side == "port" else 0.0), cuts[i], wide - cut, on.length), top, trays, CEILING_TINTS)
 		if i == 0:
 			V2Panels.slope(kit, ceiling_wall(Rect2(left if side == "port" else left + wide - cut, fore, cut, slope.from - fore), top), "blank", "gun")
-		kit.block("gun", Vector3(0.05, 0.06, on.length), ShipKit.at(edge + out * 0.023, top - 0.03, (cuts[i] + cuts[i + 1]) / 2.0))
+		var trim_a := maxf(cuts[i], fore + 0.165)
+		var trim_b := minf(cuts[i + 1], aft - 0.165)
+		if trim_b > trim_a:
+			kit.block("gun", Vector3(0.05, 0.06, trim_b - trim_a), ShipKit.at(edge + out * 0.025, top - 0.03, (trim_a + trim_b) / 2.0))
 		for z in V2Hold.FRAMES:
 			if z >= cuts[i] and z < cuts[i + 1]:
 				frame(kit, on, cuts[i + 1] - z if side == "port" else z - cuts[i], wide, cut)
