@@ -414,6 +414,8 @@ func _check_dressing() -> void:
 				var under: float = _layout.top_y(room.room) - (mesh.global_transform * mesh.get_aabb()).position.y
 				_check(under < SOFT, "%s's strings hang %.2f m under the ceiling" % [room.name, under])
 				continue
+			if mesh.name == "Hoses":  # Soft, and they lie on the deck: they're the ship's gas, drawn.
+				continue
 			for vertex in mesh.mesh.get_faces():
 				faces.append(mesh.global_transform * vertex)
 		var tight := TriangleMesh.new()
@@ -442,6 +444,9 @@ func _check_reach(room: Node3D, faces: PackedVector3Array) -> void:
 	var blocks := room.get_children().filter(func(node: Node) -> bool: return node is GrayBlock)
 	var low: float = _layout.floor_y(room.room)
 	var high: float = _layout.top_y(room.room)
+	# What a working part builds round itself is as solid as a block: the drive bays and the rack.
+	var solids := room.find_children("*", "CollisionShape3D", true, false).filter(func(shape: CollisionShape3D) -> bool:
+		return shape.get_parent().name == "Solids" and shape.get_parent().get_parent().get_parent().get_parent() == room.get_node_or_null("Engines"))
 	var seen := {}
 	for at in faces:
 		if seen.has(at.snappedf(0.001)):
@@ -452,6 +457,13 @@ func _check_reach(room: Node3D, faces: PackedVector3Array) -> void:
 		if blocks.any(func(block: GrayBlock) -> bool:
 				var into: Vector3 = (block.global_transform.affine_inverse() * at).abs()
 				return into.x < block.size.x / 2.0 + 0.012 and into.y < block.size.y / 2.0 + 0.012 and into.z < block.size.z / 2.0 + 0.012):
+			continue
+		if solids.any(func(node: CollisionShape3D) -> bool:
+				var into: Vector3 = node.global_transform.affine_inverse() * at
+				if node.shape is CylinderShape3D:
+					return absf(into.y) < node.shape.height / 2.0 + 0.012 and Vector2(into.x, into.z).length() < node.shape.radius + 0.012
+				var half: Vector3 = node.shape.size / 2.0 + Vector3.ONE * 0.012
+				return into.abs().x < half.x and into.abs().y < half.y and into.abs().z < half.z):
 			continue
 		var off := INF
 		for wall: int in room.wall_count():
@@ -511,7 +523,8 @@ func _check_holes(room: Node3D, tight: TriangleMesh) -> void:
 	while looks < 60000:
 		var flat := Vector2(random.randf_range(box.position.x, box.end.x), random.randf_range(box.position.y, box.end.y))
 		var eye := Vector3(flat.x, _layout.floor_y(room.room) + random.randf_range(0.3, 2.6), flat.y)
-		if not Geometry2D.is_point_in_polygon(flat, inner) or _is_blocked(eye):
+		# Nobody looks from over the bridge's sloped ceiling.
+		if not Geometry2D.is_point_in_polygon(flat, inner) or _is_blocked(eye) or eye.y > _layout.ceiling_y(room.room, flat.y):
 			looks += 1
 			continue
 		for i in 50:

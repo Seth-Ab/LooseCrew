@@ -27,12 +27,12 @@ static func terminal(kit: WornKit, place: Transform3D, tint := "screen") -> void
 	kit.bolts(place * ShipKit.at(0, 0.45, 0.272), Vector2(0.4, 0.5), 0.04, 0.01)
 	kit.hazard(Vector2(0.4, 0.05), place * ShipKit.at(0, 0.06, 0.26))
 	# Its desk, and the shutter that's down over the keys.
-	kit.block("oxide", Vector3(0.6, 0.07, 0.29), place * ShipKit.at(0, 0.87, deep / 2.0 - 0.003))
+	kit.block("oxide", Vector3(0.6, 0.07, 0.29), place * ShipKit.at(0, 0.87, deep / 2.0 - 0.001))
 	var shutter := place * ShipKit.at(0, 0.945, 0.185, Vector3(-0.95, 0, 0))
 	for i in 5:
-		kit.block("alloy", Vector3(0.5, 0.034, 0.014), shutter * ShipKit.at(0, (i - 2) * 0.036, 0.012), 0.5)
+		kit.block("alloy", Vector3(0.492, 0.034, 0.014), shutter * ShipKit.at(0, (i - 2) * 0.036, 0.012), 0.5)
 	for side: float in [-1.0, 1.0]:
-		kit.block("gun", Vector3(0.03, 0.2, 0.03), shutter * ShipKit.at(side * 0.262, 0, 0.006))
+		kit.block("gun", Vector3(0.03, 0.2, 0.03), shutter * ShipKit.at(side * 0.262, 0, 0.008))
 	kit.sticker(Vector2(0.2, 0.06), shutter * ShipKit.at(0.08, -0.018, 0.02), "paper", "KEYS LOCKED")
 	# The monitor.
 	var case := place * ShipKit.at(0, 1.25, 0.135, Vector3(-0.13, 0, 0))
@@ -41,12 +41,12 @@ static func terminal(kit: WornKit, place: Transform3D, tint := "screen") -> void
 	kit.block("cream", Vector3(outer.x, outer.y, 0.15), case * ShipKit.at(0, 0, -0.005))
 	kit.block("shell", Vector3(outer.x * 0.8, outer.y * 0.8, 0.06), case * ShipKit.at(0, 0, -0.09))
 	for way: float in [-1.0, 1.0]:
-		kit.block("cream", Vector3(0.055, outer.y, 0.05), case * ShipKit.at(way * (SCREEN.x + 0.055) / 2.0, 0, 0.09))
-		kit.block("cream", Vector3(SCREEN.x, 0.06, 0.05), case * ShipKit.at(0, way * (SCREEN.y + 0.06) / 2.0, 0.09))
-	_bars(kit, case * ShipKit.at(0, 0, 0.071), tint)
+		kit.block("cream", Vector3(0.055, outer.y, 0.045), case * ShipKit.at(way * (SCREEN.x + 0.055) / 2.0, 0, 0.0925))
+		kit.block("cream", Vector3(SCREEN.x, 0.06, 0.045), case * ShipKit.at(0, way * (SCREEN.y + 0.06) / 2.0, 0.0925))
+	_bars(kit, case * ShipKit.at(0, 0, 0.075), tint)
 	# Lamps, not buttons: flush, and behind a lip.
 	for i in 3:
-		kit.lamp([tint, "working", "failed"][i], Vector3(0.022, 0.012, 0.004), case * ShipKit.at(0.1 + i * 0.04, -(SCREEN.y + 0.06) / 2.0, 0.115), [0.12, 0.12, 0.05][i])
+		kit.lamp([tint, "working", "failed"][i], Vector3(0.022, 0.012, 0.007), case * ShipKit.at(0.1 + i * 0.04, -(SCREEN.y + 0.06) / 2.0, 0.1155), [0.12, 0.12, 0.05][i])
 	kit.wear = worn_by
 
 
@@ -66,12 +66,16 @@ static func side_of(block: GrayBlock, turn: float, inset := 0.0) -> ShipKit.Wall
 ## `deep` in front of the shelf's back.
 static func bins(kit: WornKit, on: ShipKit.Wall, area: Rect2, deep: float, columns: int, rows: int, first := 0) -> void:
 	const TINTS: Array[String] = ["petrol", "bone", "olive", "ash", "oxide", "cream", "navy", "putty", "sand"]
-	kit.plate("soot", area.size, on.at(area.get_center().x, area.get_center().y, 0.012 - deep), 0.004, 0.8)
+	kit.plate("soot", area.size - Vector2.ONE * 0.02, on.at(area.get_center().x, area.get_center().y, 0.008 - deep), 0.004, 0.8)
 	var cell := area.size / Vector2(columns, rows)
 	for j in rows + 1:
-		kit.block("alloy", Vector3(area.size.x, 0.03, deep - 0.012), on.at(area.get_center().x, area.position.y + clampf(j * cell.y, 0.015, area.size.y - 0.015), 0.006 - deep / 2.0))
+		var outer_shelf := j == 0 or j == rows
+		var shelf_w := area.size.x if outer_shelf else area.size.x - 0.06
+		var shelf_d := deep - (0.012 if outer_shelf else 0.016)
+		var shelf_z := (0.006 if outer_shelf else 0.004) - deep / 2.0
+		kit.block("alloy", Vector3(shelf_w, 0.03, shelf_d), on.at(area.get_center().x, area.position.y + clampf(j * cell.y, 0.015, area.size.y - 0.015), shelf_z))
 	for i in columns + 1:
-		kit.block("gun", Vector3(0.03, area.size.y, deep - 0.012), on.at(area.position.x + clampf(i * cell.x, 0.015, area.size.x - 0.015), area.get_center().y, 0.006 - deep / 2.0))
+		kit.block("gun", Vector3(0.03, area.size.y - 0.06, deep - 0.012), on.at(area.position.x + clampf(i * cell.x, 0.015, area.size.x - 0.015), area.get_center().y, 0.006 - deep / 2.0))
 	for j in rows:
 		for i in columns:
 			var number := first + i * 2 + j * 5
@@ -106,7 +110,7 @@ static func _bars(kit: WornKit, place: Transform3D, tint: String) -> void:
 	for i in BARS.size():
 		for j in BARS[i]:
 			kit.lamp(tint, Vector3(step.x * 0.78, step.y * 0.58, 0.002),
-				place * ShipKit.at((i - (BARS.size() - 1) / 2.0) * step.x, (j + 0.5) * step.y - SCREEN.y * 0.42, 0.002), 0.17)
+				place * ShipKit.at((i - (BARS.size() - 1) / 2.0) * step.x, (j + 0.5) * step.y - SCREEN.y * 0.42, 0.004), 0.17)
 
 
 ## A wall of breakers behind a locked grille, `size` wide and high round `place`, facing its Z.
@@ -117,7 +121,7 @@ static func breakers(kit: WornKit, place: Transform3D, size: Vector2, tripped :=
 	var random := RandomNumberGenerator.new()
 	random.seed = seed
 	var inner := size - Vector2.ONE * 2.0 * RIM
-	kit.plate("soot", size, place, BACK, 0.8)
+	kit.plate("soot", inner, place, BACK, 0.8)
 	var count := Vector2i(floori((inner.x - 0.02) / BREAKER.x), floori((inner.y - 0.02) / BREAKER.y))
 	for i in count.x:
 		for j in count.y:

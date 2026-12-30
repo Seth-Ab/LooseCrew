@@ -107,7 +107,7 @@ func _slopes(kit: WornKit) -> void:
 	for slope: Dictionary in slopes():
 		var ribs: Array[Vector2] = []
 		for x in RIBS:
-			ribs.append(Vector2(x - 0.02, x + 0.02))
+			ribs.append(Vector2(x - BANDS[0].x / 2.0, x + BANDS[0].x / 2.0))  # A panel ends beside a frame, not under it.
 		for free in between(slope.from, slope.to, ribs):
 			V2Panels.slope(kit, slope_face(slope, free.x, free.y), ["plain", "vent", "ribbed"][number % 3], SLOPE_TINT)
 			number += 1
@@ -115,8 +115,9 @@ func _slopes(kit: WornKit) -> void:
 		var foot := flat_wall(slope.wall, wall_at(slope.wall), slope.from, slope.to, _top - slope.cut, _top)
 		for x: float in [slope.from, slope.to]:
 			if x > _area.position.x + 0.1 and x < _area.end.x - 0.1:
+				var shift := -0.015 if is_equal_approx(x, slope.from) else 0.015
 				kit.prism("gun", [Vector2(0, 0), Vector2(slope.cut, slope.cut), Vector2(0, slope.cut)], 0.03,
-					Transform3D(Basis(foot.frame.basis.z, Vector3.UP, foot.frame.basis.z.cross(Vector3.UP)), Vector3(x, _top - slope.cut, wall_at(slope.wall))))
+					Transform3D(Basis(foot.frame.basis.z, Vector3.UP, foot.frame.basis.z.cross(Vector3.UP)), Vector3(x + shift, _top - slope.cut, wall_at(slope.wall))))
 	# Three pipes along the fore slope, from the outer door to the other end.
 	var over: Dictionary = slopes().filter(func(one: Dictionary) -> bool: return one.wall == "fore")[0]
 	var face := slope_face(over, over.from, over.to)
@@ -187,11 +188,11 @@ func _bays(kit: WornKit) -> void:
 		for bar in 5:
 			kit.block("iron", Vector3(BAY - FIN - 0.12, 0.014, 0.03), place * ShipKit.at(0, 0.106, 0.09 + bar * 0.065), 0.42, 0.45)
 		# The hook, and a bar for its shoulders.
-		kit.plate("iron", Vector2(0.12, 0.16), place * ShipKit.at(0, 1.94, 0.03), 0.02, 0.42, 0.45)
-		kit.tube("iron", 0.018, [Vector3(0, 1.94, 0.05), Vector3(0, 1.94, 0.25), Vector3(0, 1.8, 0.25)], place, false, 0.42, 0.45, 10)
+		kit.plate("iron", Vector2(0.12, 0.16), place * ShipKit.at(0, 1.94, 0.05), 0.012, 0.42, 0.45)
+		kit.tube("iron", 0.018, [Vector3(0, 1.94, 0.062), Vector3(0, 1.94, 0.25), Vector3(0, 1.8, 0.25)], place, false, 0.42, 0.45, 10)
 		kit.tube("iron", 0.015, [Vector3(-0.24, 1.76, 0.25), Vector3(0, 1.82, 0.25), Vector3(0.24, 1.76, 0.25)], place, false, 0.42, 0.45, 8)
 		# Air for it: a gauge, and a hose in a coil.
-		kit.dial(0.06, place * ShipKit.at(0.28, 1.42, 0.03), 0.2 + i * 0.12)
+		kit.dial(0.06, place * ShipKit.at(0.28, 1.42, 0.05), 0.2 + i * 0.12)
 		var coil := PackedVector3Array()
 		for k in 25:
 			var around := Vector2.from_angle(k * TAU / 12.0) * (0.1 + 0.0006 * k)

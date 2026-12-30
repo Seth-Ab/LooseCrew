@@ -362,7 +362,7 @@ func _collide(with: Shape3D, place: Transform3D) -> void:
 ## Covers a wall with mismatched plates, none like another. `extras` is how many of them are
 ## vents, hatches, open bays or dials, and `mix` what they're painted in, as in PLATE_MIX.
 ## An `opening` (from the wall's lower start) is left free, for a doorway.
-func plates(on: ShipKit.Wall, extras := 0.35, mix := PLATE_MIX, opening := Rect2(), sizes := PLATE_SIZES) -> void:
+func plates(on: ShipKit.Wall, extras := 0.35, mix := PLATE_MIX, opening := Rect2(), sizes := PLATE_SIZES, backed := true) -> void:
 	var areas: Array[Rect2] = [Rect2(0, 0, on.length, on.height)]
 	if opening.has_area():
 		# Beside it from floor to ceiling, then over and under it.
@@ -374,9 +374,10 @@ func plates(on: ShipKit.Wall, extras := 0.35, mix := PLATE_MIX, opening := Rect2
 	for area in areas:
 		if area.size.x < 0.04 or area.size.y < 0.04:
 			continue
-		_gloom = 0.6
-		plate("soot", area.size, on.at(area.get_center().x, area.get_center().y, -0.01), 0.008, 0.8)
-		_gloom = 0.0
+		if backed:
+			_gloom = 0.6
+			plate("soot", area.size, on.at(area.get_center().x, area.get_center().y, -0.01), 0.008, 0.8)
+			_gloom = 0.0
 		for cell in _cells(area, sizes):
 			_plate_or_extra(on, cell, extras, _pick(mix), mix)
 	_on = null
@@ -412,13 +413,15 @@ func vent(tint: String, size: Vector2, place: Transform3D) -> void:
 	const DEPTH := 0.035
 	const SLAT := 0.05
 	var count := maxi(3, floori(size.y * 0.62 / SLAT))
-	var hole := Vector2(size.x * 0.72, count * SLAT + 0.02)
+	var hole_y := minf(count * SLAT + 0.02, size.y * 0.82)
+	var step := (hole_y - 0.02) / count
+	var hole := Vector2(size.x * 0.72, hole_y)
 	_frame(tint, size, hole, place, DEPTH)
 	_gloom = 0.85
 	plate("soot", hole, place * ShipKit.at(0, 0, 0.002), 0.004, 0.8)
 	_gloom = 0.0
 	for i in count:
-		block("alloy", Vector3(hole.x, 0.034, 0.007), place * ShipKit.at(0, (i - (count - 1) / 2.0) * SLAT, DEPTH - 0.012, Vector3(0.7, 0, 0)))
+		block("alloy", Vector3(hole.x, minf(0.034, step * 0.68), 0.007), place * ShipKit.at(0, (i - (count - 1) / 2.0) * step, DEPTH - 0.012, Vector3(0.7, 0, 0)))
 	bolts(place * ShipKit.at(0, 0, DEPTH), size)
 
 
@@ -444,7 +447,7 @@ func open_bay(tint: String, size: Vector2, place: Transform3D) -> void:
 	const RIM := 0.04
 	const DEPTH := 0.06
 	_gloom = 0.75
-	plate("soot", size, place, 0.004, 0.8)
+	plate("soot", size - Vector2.ONE * 0.012, place, 0.004, 0.8)
 	var inner := size - Vector2.ONE * 2.0 * RIM
 	var count := floori(inner.x / 0.062)
 	for i in count:
@@ -477,9 +480,9 @@ func dial(radius: float, place: Transform3D, level: float) -> void:
 	wear = 0.0
 	turned("paper", [Vector2(radius * 0.97, 0.016), Vector2(0, 0.016)], place, 0.5, 0.0)
 	for i in 9:
-		var mark := place * ShipKit.at(0, 0, 0.0175, Vector3(0, 0, deg_to_rad(220.0 - i * 32.5))) * ShipKit.at(radius * 0.76, 0, 0)
+		var mark := place * ShipKit.at(0, 0, 0.019, Vector3(0, 0, deg_to_rad(220.0 - i * 32.5))) * ShipKit.at(radius * 0.76, 0, 0)
 		_add(DECAL, _flat(Vector2(radius * 0.2, radius * 0.06)), mark, "ink", 0.6)
-	var hand := place * ShipKit.at(0, 0, 0.019, Vector3(0, 0, deg_to_rad(220.0 - level * 260.0))) * ShipKit.at(radius * 0.3, 0, 0)
+	var hand := place * ShipKit.at(0, 0, 0.022, Vector3(0, 0, deg_to_rad(220.0 - level * 260.0))) * ShipKit.at(radius * 0.3, 0, 0)
 	_add(DECAL, _flat(Vector2(radius * 0.8, radius * 0.07)), hand, "warning", 0.6)
 	wear = worn_by
 
@@ -591,18 +594,15 @@ func door_frame(clear: Vector2, place: Transform3D, lining := 0.15, wide := 0.15
 	const COLLAR := 0.08
 	var worn_by := wear
 	wear *= 1.15
-	# The collar starts behind the frame: in the opening, both would be in the same place and flicker.
-	_door_ring("gun", clear, wide + COLLAR, depth * 0.6, place, 0.03)
-	# The frame laps over the lining, which reaches in behind it, so nothing shows between them.
-	const LAP := 0.004
-	_door_ring("door", clear, wide, depth, place, -LAP)
-	var deep := lining + depth / 2.0
-	var middle := depth / 2.0 - deep / 2.0
+	# The collar wraps strictly outside the orange frame so no miter or face overlaps.
+	_door_collar("gun", clear, wide, COLLAR, depth * 0.6, place)
+	_door_ring("door", clear, wide, depth, place)
+	var middle := -lining / 2.0
 	for side: float in [-1.0, 1.0]:
-		plate("door", Vector2(deep, clear.y), place * Transform3D(Basis(Vector3.UP, -side * PI / 2.0), Vector3(side * (clear.x / 2.0 + 0.01), clear.y / 2.0, middle)), 0.01)
+		plate("door", Vector2(lining, clear.y), place * Transform3D(Basis(Vector3.UP, -side * PI / 2.0), Vector3(side * (clear.x / 2.0 + 0.01), clear.y / 2.0, middle)), 0.01)
 		for y: float in [0.25, clear.y - 0.25]:
 			bolt(place * ShipKit.at(side * (clear.x + wide) / 2.0, y, depth), 0.014)
-	plate("door", Vector2(clear.x, deep), place * ShipKit.at(0, clear.y + 0.01, middle, Vector3(PI / 2.0, 0, 0)), 0.01)
+	plate("door", Vector2(clear.x, lining), place * ShipKit.at(0, clear.y + 0.01, middle, Vector3(PI / 2.0, 0, 0)), 0.01)
 	wear = worn_by
 
 
@@ -623,6 +623,58 @@ func _door_ring(tint: String, clear: Vector2, wide: float, depth: float, place: 
 	prism(tint, mirrored, depth, on)
 	prism(tint, [Vector2(-x, clear.y), Vector2(x, clear.y), post[3], Vector2(x + wide - cut, clear.y + wide),
 		Vector2(cut - wide - x, clear.y + wide), mirrored[1]], depth, on)
+
+
+## Outer steel band wrapping strictly outside _door_ring()'s octagonal edge, as one piece.
+func _door_collar(tint: String, clear: Vector2, wide: float, collar: float, depth: float, place: Transform3D) -> void:
+	var cut := wide * 1.05
+	var w2 := wide + collar
+	var cut2 := cut + collar * (2.0 - sqrt(2.0))
+	var x := clear.x / 2.0
+	var y := clear.y
+	var inner := PackedVector2Array([
+		Vector2(x + wide, 0),
+		Vector2(x + wide, y + wide - cut),
+		Vector2(x + wide - cut, y + wide),
+		Vector2(cut - wide - x, y + wide),
+		Vector2(-x - wide, y + wide - cut),
+		Vector2(-x - wide, 0),
+	])
+	var outer := PackedVector2Array([
+		Vector2(x + w2, 0),
+		Vector2(x + w2, y + w2 - cut2),
+		Vector2(x + w2 - cut2, y + w2),
+		Vector2(cut2 - w2 - x, y + w2),
+		Vector2(-x - w2, y + w2 - cut2),
+		Vector2(-x - w2, 0),
+	])
+	var shape := Shape.new()
+	var z := Vector3(0, 0, depth / 2.0)
+	for i in 5:
+		_side(shape, outer[i], outer[i + 1], z)
+		_side(shape, inner[i + 1], inner[i], z)
+		if i == 0:
+			_side(shape, inner[0], outer[0], z)
+		elif i == 4:
+			_side(shape, outer[5], inner[5], z)
+		var edge := (outer[i + 1] - outer[i]).normalized()
+		var span := absf((inner[i] - outer[i]).dot(edge.orthogonal()))
+		for front: bool in [true, false]:
+			var face := z if front else -z
+			var normal := Vector3.BACK if front else Vector3.FORWARD
+			var pts: Array[Vector2] = [inner[i], outer[i], outer[i + 1], inner[i + 1]]
+			if not front:
+				pts.reverse()
+			var first := shape.vertices.size()
+			for p in pts:
+				shape.vertices.append(Vector3(p.x, p.y, 0) + face)
+				shape.normals.append(normal)
+				shape.uvs.append(Vector2(p.x if front else -p.x, p.y))
+				var d_out := absf((p - outer[i]).dot(edge.orthogonal()))
+				var d_in := absf(span - d_out)
+				shape.uv2s.append(Vector2(minf(d_out, d_in), -1.0))
+			shape.indices.append_array([first, first + 2, first + 1, first, first + 3, first + 2])
+	_add(PAINT, shape, place * ShipKit.at(0, 0, depth / 2.0), tint, 0.55, 0.0)
 
 
 ## An I-beam from one point to another, `size` wide and high. It collides.
@@ -722,7 +774,12 @@ func railing(from: Vector3, to: Vector3, height := 1.0) -> void:
 ## A pipe that goes straight from point to point, with a clamp every so often and a flange on
 ## both ends.
 func duct(points: PackedVector3Array, radius := 0.065, tint := "putty") -> void:
-	tube(tint, radius, points, Transform3D.IDENTITY, false, 0.62, 0.0, 14)
+	var pipe := points.duplicate()
+	if pipe[0].distance_to(pipe[1]) > 0.012:
+		pipe[0] = pipe[0].move_toward(pipe[1], 0.004)
+	if pipe[-1].distance_to(pipe[-2]) > 0.012:
+		pipe[-1] = pipe[-1].move_toward(pipe[-2], 0.004)
+	tube(tint, radius, pipe, Transform3D.IDENTITY, false, 0.62, 0.0, 14)
 	for end: Array in [[points[0], points[1]], [points[-1], points[-2]]]:
 		var out := Transform3D(_along(end[1], end[0]).basis, end[0])
 		turned("alloy", [Vector2(radius * 0.98, -0.035), Vector2(radius * 1.2, -0.035), Vector2(radius * 1.2, 0.0), Vector2(0, 0.0)], out)
@@ -802,17 +859,17 @@ func stencil(text: String, place: Transform3D, height := 0.2, tint := "letters")
 ## Black and ochre stripes, for edges to fall over and things to stay out of. It's duller
 ## than what's there to hold.
 func hazard(size: Vector2, place: Transform3D) -> void:
-	_add(DECAL, _flat(size), place * ShipKit.at(0, 0, LIFT * 0.7), "hazard", 0.55, 0.0, 1.0, PATTERN_HAZARD)
+	_add(DECAL, _flat(size), place * ShipKit.at(0, 0, LIFT), "hazard", 0.55, 0.0, 1.0, PATTERN_HAZARD)
 
 
 ## A label, never quite straight. Its text shrinks to fit.
 func sticker(size: Vector2, place: Transform3D, tint := "paper", text := "") -> void:
 	var worn_by := wear
 	wear *= 0.45
-	var on := place * ShipKit.at(0, 0, LIFT * 0.6, Vector3(0, 0, _random.randf_range(-0.03, 0.03)))
+	var on := place * ShipKit.at(0, 0, LIFT, Vector3(0, 0, _random.randf_range(-0.03, 0.03)))
 	_add(DECAL, _flat(size), on, tint, 0.6)
 	if text:
-		_letters(text, LABEL_FONT, size.y * 0.5, size.x * 0.86, on * ShipKit.at(0, 0, LIFT * 0.4), "ink")
+		_letters(text, LABEL_FONT, size.y * 0.5, size.x * 0.86, on * ShipKit.at(0, 0, LIFT), "ink")
 	wear = worn_by
 
 
@@ -860,13 +917,13 @@ func door_sign(text: String, place: Transform3D, width := 1.2, high := SIGN_HIGH
 	var rusty_by := rust
 	wear = minf(wear, 0.25)
 	rust = minf(rust, 0.08)
-	prism("soot", inner, 0.002, place * ShipKit.at(0, 0, front + 0.001), PackedVector2Array(), 0.95)
+	prism("soot", inner, 0.004, place * ShipKit.at(0, 0, front + 0.002), PackedVector2Array(), 0.95)
 	var face := high - 2.0 * SIGN_EDGE
 	var strip := _flat(Vector2(width - 2.0 * SIGN_EDGE - 0.12, 0.009))
 	strip.uv2s.fill(Vector2(NO_CREASE, -1.0))
-	_add(DECAL, strip, place * ShipKit.at(0, -face * 0.36, front + 0.002 + LIFT), "door", 0.6)
+	_add(DECAL, strip, place * ShipKit.at(0, -face * 0.36, front + 0.004 + LIFT), "door", 0.6)
 	_letters(text.to_upper(), LABEL_FONT, minf(SIGN_LETTERS, face * 0.55), width - 2.0 * SIGN_EDGE - 0.08,
-		place * ShipKit.at(0, face * 0.07, front + 0.002 + LIFT), "amber", LAMP, SIGN_GLOW)
+		place * ShipKit.at(0, face * 0.07, front + 0.004 + LIFT), "amber", LAMP, SIGN_GLOW)
 	wear = worn_by
 	rust = rusty_by
 
@@ -1110,15 +1167,33 @@ static func _prism(outline: PackedVector2Array, depth: float, hole: PackedVector
 	var middle := Vector2.ZERO
 	for point in outline:
 		middle += point / count
+	if hole.is_empty():
+		# Unified planar UVs eliminate diagonal texture seams; per-edge linear distance gives exact edge wear/bevels.
+		for i in count:
+			var j := (i + 1) % count
+			_side(out, outline[i], outline[j], z)
+			var edge := (outline[j] - outline[i]).normalized()
+			var d_mid := absf((middle - outline[i]).dot(edge.orthogonal()))
+			for front: bool in [true, false]:
+				var face := z if front else -z
+				var normal := Vector3.BACK if front else Vector3.FORWARD
+				var first := out.vertices.size()
+				var pts: Array[Vector2] = [outline[i], outline[j], middle]
+				var dists: Array[float] = [0.0, 0.0, d_mid]
+				for k in 3:
+					var p := pts[k]
+					out.vertices.append(Vector3(p.x, p.y, 0) + face)
+					out.normals.append(normal)
+					out.uvs.append(Vector2(p.x if front else -p.x, p.y))
+					out.uv2s.append(Vector2(dists[k], -1.0))
+				out.indices.append_array([first, first + 2, first + 1] if front else [first, first + 1, first + 2])
+		return out
 	for i in count:
 		var j := (i + 1) % count
 		var edge := (outline[j] - outline[i]).normalized()
 		_side(out, outline[i], outline[j], z)
-		var inner: Array[Vector2] = [middle, middle]
-		if not hole.is_empty():
-			inner = [hole[i], hole[j]]
-			_side(out, hole[j], hole[i], z)
-		# Front and back, in one piece per side of the outline.
+		var inner: Array[Vector2] = [hole[i], hole[j]]
+		_side(out, hole[j], hole[i], z)
 		var wide := (inner[0] - outline[i]).dot(edge.orthogonal())
 		for front: bool in [true, false]:
 			var face := z if front else -z
@@ -1134,10 +1209,8 @@ static func _prism(outline: PackedVector2Array, depth: float, hole: PackedVector
 			out.vertices.append_array(corners)
 			for k in 4:
 				out.normals.append(Vector3.BACK if front else Vector3.FORWARD)
-				var from_edge := places[k].y
-				# Halfway across a ring, the inside is the nearest edge. A solid one has none.
 				out.uvs.append(places[k] - Vector2(0, absf(wide) / 2.0))
-				out.uv2s.append(Vector2(NO_CREASE, absf(wide) / 2.0) if hole.size() else Vector2(from_edge, -1.0))
+				out.uv2s.append(Vector2(NO_CREASE, absf(wide) / 2.0))
 			out.indices.append_array([first, first + 2, first + 1, first, first + 3, first + 2])
 	return out
 

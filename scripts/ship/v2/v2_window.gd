@@ -1,8 +1,8 @@
 @tool
 extends "res://scripts/ship/window_view.gd"
 ## The view through the Jerry-Rig v2's bridge windows: the same stars and planet as in the
-## current ship's (window_view.gd), on the glass its V2Room puts into the walls. It's a stand-in
-## until the glass nose comes (#221).
+## current ship's (window_view.gd), on the glass its V2Room puts into the walls. The frames of
+## the glass nose are round it (bridge_deck.gd).
 ##
 ## The side windows are beside the pilots, so the picture is flat from further aft: from
 ## between the star map and the doorway, where all five are ahead.

@@ -46,18 +46,34 @@ size = Vector3(3.6, 0.45, 0.35)
 tint = "bone"
 
 [node name="GalleyFore" type="StaticBody3D" parent="."]
-position = Vector3(-7.89, 3.95, -12.51)
+position = Vector3(-7.926, 3.95, -12.412)
 rotation_degrees = Vector3(0, -24.44, 0)
 script = ExtResource("2_block")
-size = Vector3(0.6, 0.9, 2.1)
+size = Vector3(0.62, 0.9, 2.26)
 tint = "bone"
 
 [node name="GalleyAft" type="StaticBody3D" parent="."]
-position = Vector3(-8.64, 3.95, -10.55)
+position = Vector3(-8.644, 3.95, -10.512)
 rotation_degrees = Vector3(0, -16.59, 0)
 script = ExtResource("2_block")
-size = Vector3(0.6, 0.9, 1.7)
+size = Vector3(0.62, 0.9, 2.06)
 tint = "bone"
+
+[node name="GalleyHood" type="StaticBody3D" parent="."]
+position = Vector3(-8.862, 5.7, -10.095)
+rotation_degrees = Vector3(0, -16.59, 0)
+script = ExtResource("2_block")
+size = Vector3(0.44, 0.8, 0.84)
+tint = "slate"
+drawn = false
+
+[node name="GalleyTap" type="StaticBody3D" parent="."]
+position = Vector3(-8.027, 4.53, -12.576)
+rotation_degrees = Vector3(0, -24.44, 0)
+script = ExtResource("2_block")
+size = Vector3(0.26, 0.26, 0.26)
+tint = "slate"
+drawn = false
 
 [node name="LowTable" type="StaticBody3D" parent="."]
 position = Vector3(4.4, 3.7, -12.9)
@@ -116,6 +132,34 @@ size = Vector3(2, 0.5, 0.2)
 tint = "plum"
 drawn = false
 
+[node name="ArmFore" type="StaticBody3D" parent="."]
+position = Vector3(3.39, 4.07, -14.28)
+script = ExtResource("2_block")
+size = Vector3(0.18, 0.24, 0.56)
+tint = "plum"
+drawn = false
+
+[node name="ArmAft" type="StaticBody3D" parent="."]
+position = Vector3(3.49, 4.07, -11.57)
+script = ExtResource("2_block")
+size = Vector3(0.18, 0.24, 0.56)
+tint = "plum"
+drawn = false
+
+[node name="ArmSideFore" type="StaticBody3D" parent="."]
+position = Vector3(6.03, 4.07, -13.81)
+script = ExtResource("2_block")
+size = Vector3(0.56, 0.24, 0.18)
+tint = "plum"
+drawn = false
+
+[node name="ArmSideAft" type="StaticBody3D" parent="."]
+position = Vector3(6.03, 4.07, -11.99)
+script = ExtResource("2_block")
+size = Vector3(0.56, 0.24, 0.18)
+tint = "plum"
+drawn = false
+
 [node name="Shade1" type="StaticBody3D" parent="."]
 position = Vector3(-5.1, 5.75, -12.9)
 script = ExtResource("2_block")
@@ -162,25 +206,31 @@ tint = "slate"
 drawn = false
 
 [node name="Fridge" type="StaticBody3D" parent="."]
-position = Vector3(-6.21, 4.45, -15.53)
-rotation_degrees = Vector3(0, 30.7, 0)
+position = Vector3(-5.88, 4.44, -9.76)
 script = ExtResource("2_block")
-size = Vector3(0.66, 1.9, 0.55)
+size = Vector3(0.76, 1.88, 0.62)
+tint = "slate"
+drawn = false
+
+[node name="CornerChest" type="StaticBody3D" parent="."]
+position = Vector3(-6.08, 3.96, -15.5)
+rotation_degrees = Vector3(0, 28.5, 0)
+script = ExtResource("2_block")
+size = Vector3(0.84, 0.92, 0.48)
 tint = "slate"
 drawn = false
 
 [node name="Bookcase" type="StaticBody3D" parent="."]
-position = Vector3(6.21, 4.45, -15.53)
-rotation_degrees = Vector3(0, -30.7, 0)
+position = Vector3(5.45, 4.4, -15.67)
 script = ExtResource("2_block")
-size = Vector3(0.66, 1.9, 0.55)
+size = Vector3(0.9, 1.8, 0.44)
 tint = "slate"
 drawn = false
 
 [node name="Cupboard" type="StaticBody3D" parent="."]
-position = Vector3(-8.65, 4.45, -9.61)
+position = Vector3(-4.72, 4.45, -9.66)
 script = ExtResource("2_block")
-size = Vector3(1.2, 1.9, 0.42)
+size = Vector3(1.18, 1.9, 0.42)
 tint = "slate"
 drawn = false
 
@@ -200,45 +250,69 @@ tint = "slate"
 drawn = false
 
 [node name="Tray" type="StaticBody3D" parent="."]
-position = Vector3(-3.8, 4.35, -12.9)
+position = Vector3(-3.8, 4.42, -12.9)
 script = ExtResource("2_block")
-size = Vector3(1.2, 0.2, 0.34)
+size = Vector3(1.75, 0.34, 0.56)
 tint = "slate"
 drawn = false
 
 [node name="Mug1" type="StaticBody3D" parent="."]
-position = Vector3(-5.15, 4.3, -13.12)
+position = Vector3(-5.45, 4.325, -13.12)
 script = ExtResource("2_block")
 shape = "cylinder"
-size = Vector3(0.085, 0.1, 0.085)
+size = Vector3(0.2, 0.15, 0.2)
 tint = "slate"
 drawn = false
 
 [node name="Mug2" type="StaticBody3D" parent="."]
-position = Vector3(-2.55, 4.3, -13.2)
+position = Vector3(-2.2, 4.325, -13.14)
 script = ExtResource("2_block")
 shape = "cylinder"
-size = Vector3(0.085, 0.1, 0.085)
+size = Vector3(0.2, 0.15, 0.2)
 tint = "slate"
 drawn = false
 
 [node name="Mug3" type="StaticBody3D" parent="."]
-position = Vector3(-2.95, 4.3, -12.62)
+position = Vector3(-2.25, 4.325, -12.66)
 script = ExtResource("2_block")
 shape = "cylinder"
-size = Vector3(0.085, 0.1, 0.085)
+size = Vector3(0.2, 0.15, 0.2)
+tint = "slate"
+drawn = false
+
+[node name="Plate1" type="StaticBody3D" parent="."]
+position = Vector3(-5.05, 4.263, -13.12)
+script = ExtResource("2_block")
+shape = "cylinder"
+size = Vector3(0.4, 0.026, 0.4)
+tint = "slate"
+drawn = false
+
+[node name="Plate2" type="StaticBody3D" parent="."]
+position = Vector3(-2.58, 4.263, -13.14)
+script = ExtResource("2_block")
+shape = "cylinder"
+size = Vector3(0.4, 0.026, 0.4)
+tint = "slate"
+drawn = false
+
+[node name="Plate3" type="StaticBody3D" parent="."]
+position = Vector3(-2.64, 4.263, -12.66)
+script = ExtResource("2_block")
+shape = "cylinder"
+size = Vector3(0.4, 0.026, 0.4)
 tint = "slate"
 drawn = false
 
 [node name="Cushion1" type="StaticBody3D" parent="."]
-position = Vector3(3.62, 4.13, -14.41)
+position = Vector3(3.71, 4.13, -14.41)
 script = ExtResource("2_block")
 size = Vector3(0.4, 0.36, 0.18)
 tint = "slate"
 drawn = false
 
 [node name="Cushion2" type="StaticBody3D" parent="."]
-position = Vector3(6.16, 4.13, -13.55)
+position = Vector3(6.16, 4.13, -13.48)
 script = ExtResource("2_block")
 size = Vector3(0.18, 0.36, 0.4)
 tint = "slate"

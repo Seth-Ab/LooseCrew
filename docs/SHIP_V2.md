@@ -223,7 +223,7 @@ Placeholders, and how the gray box has them, as plain blocks in no color that me
 
 | Room | Blocks |
 | --- | --- |
-| Bridge | Desk across the nose, its middle at z −22.3. Two seats at (±1.05, −20.8). Star map in the middle at (0, −19.6). Contract terminal on the starboard wall |
+| Bridge | Finished: [the bridge](#the-bridge). Desk across the nose, its middle at z −22.3. Two seats at (±1.05, −20.8). Dead projector in the middle at (0, −19.6). A second desk to starboard against the starboard wall at (4.83, −18.75). Contract terminal on the starboard wall |
 | Mess | Finished: [the mess hall](#the-mess-hall). Table 4 × 1 with benches, middle at (−3.8, −12.9). Galley counter along the port wall. Couches with backs and a low table round (4.4, −12.9), two arcade machines and a jukebox by the aft wall. A fridge, a bookcase, a cupboard and a plant fill the corners. The middle, x −1.2 to 1.2, stays clear |
 | Cabin | Bunk 2 × 0.9 along the outer wall under the window, a locker beside the doorway, 0.4 m from it so that a rail fits between, one wall empty |
 | Workshop | Finished: [the workshop](#the-workshop). Bench 3.6 × 1.3 at (0, −10.4). Shelves on the fore wall, both sides of the doorway, with their tops at 0.9 m. Counter with pump and tap in the aft port corner |
@@ -238,11 +238,11 @@ Aboard since #220, in the looks they have on today's ship. Both ships use the sa
 
 | What | Where |
 | --- | --- |
-| Console, star chart and lever | The desk across the nose. The star chart is on its port wing until the glass nose comes (#221), and the star map in the middle of the room is still a plain block |
+| Console, star chart and lever | The desk across the nose, in its own worn look (`v2_bridge_console.tscn`). The star chart is on its port wing: at the pedestal in the middle the seats are in the way of its wheels |
 | Code book | On its hook on the bridge's port wall, behind whoever stands at the chart |
 | Contract terminal | Bridge, starboard wall, aft |
-| Windows | Today's stars and planet on the bridge's five panes, a stand-in until #221. The mess hall's four side windows have the same stars, drifting aft on the way, and never the planet |
-| Gas tanks | Up to three in the foot of the gas column, at three quarters of their size |
+| Windows | Today's stars and planet as one picture across the bridge's five panes. The mess hall's four side windows have the same stars, drifting aft on the way, and never the planet |
+| Gas tanks | Up to three glass tubes in the gas column, behind its cage. The gas stands as high as the ship has gas |
 | Hose rack | Free on the floor aft of the column, at z 20.6. Each hose's 9 m reach every port from there. It has a rail of its own on top |
 | Thruster bays | In the stern wall. The ports and levers of the upper two are down where people reach them, in the middle |
 | Oxygen recycler | Engine room, starboard wall, z 17 |
@@ -340,9 +340,9 @@ The hold, both galleries and the crew deck's aft passage are finished as one spa
 
 | View | Finished |
 | --- | --- |
-| `hold`, the picture's, from up at the fore end | 2.83 ms |
-| `hold-fore`, from the workshop's door | 2.17 ms |
-| `hold-aft`, from the aft end | 2.02 ms |
+| `hold`, the picture's, from up at the fore end | 2.96 ms |
+| `hold-fore`, from the workshop's door | 2.31 ms |
+| `hold-aft`, from the aft end | 2.12 ms |
 | `gallery`, down the port one | 2.76 ms |
 | `gallery-starboard`, down the other one to the bow | 2.33 ms |
 | `crew-aft`, across the aft passage | 1.81 ms |
@@ -383,31 +383,45 @@ The workshop (`workshop.gd`, 4D, #224) is on the shortest way from the bow to th
 - **The rinse counter** in the aft port corner has the pump, the cradle and the hose that work, in the current ship's looks.
 - **Behind the rails** the wall is flat, and what's different from bay to bay is over them.
 
+## The bridge
+
+The bridge (`bridge_deck.gd`, #221), after [`v2_cockpit.jpg`](./design/jerry-rig-v2/img/v2_cockpit.jpg).
+
+- **The nose** has eight-sided frames as thick as the wall round the five panes, with struts across the glass, posts up every corner and two ribs that run up over the sloped ceiling.
+- **Over the pilots** hang a switch panel and a lamp to each side, with bundles of cable along the corners and somebody's charm on a cord.
+- **The desk, its wings and the contract terminal** are the ship's own, with the same screens, controls and shapes as on today's ship, drawn by scripts of their own (`v2_console.gd`, `v2_desk_wing.gd`, `v2_flight_lever.gd`, `v2_docket_clip.gd`, `v2_contract_terminal.gd`). Today's ship looks as before.
+- **Two padded seats,** one of them mended with tape. Nobody can sit yet.
+- **In the middle** stands a star projector that hasn't lit for years. The picture has the chart over it: the chart stays on the port wing, because the seats are between the pedestal and whoever stands where its wheels would be in reach.
+- **To starboard,** against the wall under a board of notes, is a second desk with two screens, which only look, and a mug. It's new and solid. It stood out in the room first, where it was in the way of whoever floated aft along that side.
+- **Aft** are the door to the mess, a maintenance terminal and, to port, a locked rack of breakers.
+
+`tools/ship_shots.sh --world=jerry_rig_v2 --views=bridge,bridge-desk,bridge-aft` shows it. A view takes 1.15 to 1.70 ms to draw at 1600×900 on the Windows PC.
+
 ## The mess hall
 
-The mess and rec hall (`mess_hall.gd`, 4F, #226), after [`mess.jpg`](./design/jerry-rig-v2/img/mess.jpg). Everybody starts here.
+The mess and rec hall (`mess_hall.gd`, with rounded shapes in `soft_parts.gd`, 4F, #226), after [`mess.jpg`](./design/jerry-rig-v2/img/mess.jpg). Everybody starts here.
 
-- **To port** are the long table with vinyl benches under three low lamps, and the galley with its tins. The stove and the basin are off and shut.
-- **To starboard** couches stand round a low table with a small ship of light over it, which turns slowly. By the aft wall are two arcade machines, `OUT OF ORDER`.
+- **To port** are the long rounded-corner table with its metal edge band and puffy vinyl benches under three low lamps, and one joined galley counter along both aft-port walls. Its brushed-steel worktops meet at a mitred corner notched cleanly round the hull rib, with cabinets underneath, a recessed sink and tap under the window, a four-burner stove with an oven door and a cooker hood, a splashback, and jars and hanging pans on shelves clear of the ribs and windows.
+- **To starboard** rounded couches with armrests, puffy piped cushions, buttons, a sagging middle and a folded draped blanket stand on a thick fringed rug over smooth deck plates, round a rounded low table with a small ship of light over it, which turns slowly. By the aft wall are two rounded-profile arcade machines, `OUT OF ORDER`.
 - **Two windows on each side** (`v2_side_window.gd`) have the bridge's sky, at half its speed for comfort.
 - **The outer walls lean in** over 2.6 m, so what covers them and the edges of the ceiling and the floor is cut to shape.
-- **Slopes over the walls fore and aft** (`SLOPES` in the layout, 0.9 m) lean in like the outer walls, so the room is eight-sided along its length too.
+- **Slopes over the walls fore and aft** (`SLOPES` in the layout, 0.9 m, mitred to the leaning sides) meet all four corners cleanly in one line, covered by corner ribs from floor to ceiling.
 - **Strings of small lamps** hang as somebody left them: from hooks at uneven places, some lower than others, crossing over the middle, and with bulbs that are askew, weak or gone. They hang 0.65 m under the ceiling at most, over everybody's head, and are soft: nobody bumps into them.
-- **Every corner has something of the crew's** (after a walk on 2026-12-29, when they looked empty): a fridge with notes on it, a bookcase with a radio, the galley's cupboard beside the pantry, and Basil the plant beside a jukebox. All are solid and only looks.
-- **Signs of life:** a rug, cushions and a blanket, supper's tray and three mugs on the table, a game of cards, a target with darts, a board of pictures and notes, a mug for each of six on hooks, posters and a clock. What stands on a table collides, and what's on a wall is at most 12 cm deep.
-- **New and solid,** within what was there: the couches' backs, 0.95 m high, and the lamps over the table, from 2.1 m up. In the picture the couches run round the corner and there are three lamps like these.
+- **Every corner and wall has something of the crew's,** all solid, clear of the windows and only looks: a rounded 1950s fridge with chrome-free handles, a badge and notes beside the pantry door and the galley cupboard, a low coffee sideboard in the fore-port corner under the window, a bookcase with a radio flat against the fore wall clear of the starboard window, and Basil the plant (with its name wrapped around the drum) beside a jukebox.
+- **Signs of life:** crew-sized mugs with handles, plates, bowls, a stew pot and bottles on a wooden tray on the table, bigger mugs on hooks on the fore wall, a game of cards, a bristle dartboard with twenty wedges, rings, wires, numbers, darts and holes, a board of pictures and notes, posters and a clock. What stands on the table collides, and what's on a wall is at most 12 cm deep.
+- **New and solid,** within what was there: the couches' backs and armrests, the lamps over the table, the cooker hood, the sink tap, the low corner sideboard and the plates on the table.
 
 **How long a view takes to draw,** at 1600×900, from `tools/ship_shots.sh --world=jerry_rig_v2 --perf`:
 
 | View | Windows PC (RTX 3060), gray blocks | Finished |
 | --- | --- | --- |
-| `mess`, to the bridge's door | 1.02 ms | 1.65 ms |
-| `mess-port`, the table and the galley | | 1.55 ms |
-| `mess-starboard`, the couches | | 1.64 ms |
-| `workshop`, from its aft end | | 1.73 ms |
-| `spares`, the shelves | 1.01 ms | 1.42 ms |
-| `rinse`, the counter with the pump | 1.00 ms | 1.44 ms |
-| `tools`, the wall of tools | | 1.35 ms |
+| `mess`, to the bridge's door | 1.02 ms | 1.80 ms |
+| `mess-port`, the table and the galley | | 1.68 ms |
+| `mess-starboard`, the couches | | 1.81 ms |
+| `workshop`, from its aft end | | 1.79 ms |
+| `spares`, the shelves | 1.01 ms | 1.55 ms |
+| `rinse`, the counter with the pump | 1.00 ms | 1.49 ms |
+| `tools`, the wall of tools | | 1.50 ms |
 | **At most** | | **3 ms** |
 
 The whole game, hosted at 1920×1080 on the same PC with no limit on its frame rate, before and after these two rooms:
@@ -419,6 +433,18 @@ The whole game, hosted at 1920×1080 on the same PC with no limit on its frame r
 | The workshop, through the open door to the hold | 353 fps | 259 fps |
 | The hold, through the open door to the workshop | 312 fps | 286 fps |
 | The hold, from the crew deck | 234 fps | 234 fps |
+
+## The engine room
+
+The engine room and the observation deck (`engine_room_v2.gd`, `observation_v2.gd`, #223), after [`v2_engine2.jpg`](./design/jerry-rig-v2/img/v2_engine2.jpg).
+
+- **Walls:** leaning at the foot and the top, with big panels in the upright part, a different one in each bay, and heavy frames up into the beams over the ceiling. The foot is flat and set back, because the rails run close in front of it.
+- **The gas column:** a heavy foot, a tapered cap and a cage of bars round three fuel cells. A missing cell is an empty cradle. Its gas swirls in broad waves with no noise in them (`gas_glow.gdshader`), so it can't flicker. It's 1.2 m in radius, so that the upper drives show past it from the observation deck.
+- **Drive bays** (`engine_bay_v2.gd`): round drives with a fan behind a bolted ring, hoops and pipes. The core glows in the kind's color while it runs. An empty bay has a striped lid with its number. What's solid, the ports and the levers are where the current ship's are.
+- **Recycler and hose rack:** new looks (`oxygen_recycler_v2.tscn`, `hose_rack_v2.gd`) round the same collision, socket, lamp and reels.
+- **Workbench:** in the fore corner to starboard, with a tool board over it.
+
+`tools/ship_shots.sh --world=jerry_rig_v2 --views=engine,engine-stern,observation` shows it. A view takes 2.0 to 2.1 ms to draw at 1600×900 on the Windows PC.
 
 ## Where this differs from the pictures
 

@@ -205,13 +205,18 @@ void fragment() {
 	color = mix(color, grime_tint, clamp(grime, 0.0, 1.0) * 0.85);
 	color = mix(color, dust_tint, flat_up * smoothstep(-2.0, 2.6, wide.r) * clamp(amounts.z, 0.0, 1.0));
 
-	// Chips: a few anywhere, and most along the edges.
-	float edge = (1.0 - smoothstep(0.002, 0.017, away)) * smoothstep(-0.7, 0.9, wide.a + 0.5 * near.b);
+	// Chips: a few anywhere, and most along the edges. Fade sub-pixel edge chips so frames don't shimmer from afar.
+	float edge_fade = smoothstep(0.016, 0.004, pixel);
+	float edge = (1.0 - smoothstep(0.002, 0.017 + pixel * 1.5, away)) * smoothstep(-0.7, 0.9, wide.a + 0.5 * near.b) * edge_fade;
+#ifdef DECAL
+	edge = 0.0;
+#endif
 	float bald = 3.45 - 1.36 * wear - 0.45 * wide.r;  // In patches, not evenly spread.
 	float thin = 1.0 - 2.7 * wear;
 	float soft = 0.1 + pixel * 40.0;
-	float core = max(smoothstep(-soft, soft, near.r - bald), edge * smoothstep(-0.3, 0.9, near.g - thin - 0.4));
-	float rim = max(smoothstep(-soft, soft, near.r - bald + 0.36), edge * smoothstep(-0.3, 0.9, near.g - thin));
+	float edge_soft = 0.6 + pixel * 40.0;
+	float core = max(smoothstep(-soft, soft, near.r - bald), edge * smoothstep(-edge_soft, edge_soft, near.g - thin - 0.1));
+	float rim = max(smoothstep(-soft, soft, near.r - bald + 0.36), edge * smoothstep(-edge_soft, edge_soft, near.g - thin + 0.3));
 	float worn_off = step(0.01, wear) * (chips ? 1.0 : 0.0);
 	core *= worn_off;
 	rim *= worn_off;
@@ -238,15 +243,25 @@ void fragment() {
 	}
 
 #ifdef DECAL
-	if (max(core, eaten) > 0.5) {
+	if (max(core, eaten) * smoothstep(0.012, 0.003, pixel) > 0.5) {
 		discard;
 	}
 #endif
 
 	float bevel = stuff == PLASTIC ? MOULDED : BEVEL;
-	float round_ = (1.0 - smoothstep(0.0, bevel + pixel, away)) * clamp(bevel / max(pixel, 0.0001), 0.0, 1.0);
-	NORMAL = normalize(NORMAL - (u_way * bent.x - v_way * bent.y) * (1.0 - hidden)
-			- normalize(edge_way + vec3(1e-9)) * round_ * 0.8);
+	float bevel_fade = smoothstep(bevel * 0.85, bevel * 0.22, pixel);
+	float round_ = (1.0 - smoothstep(0.0, bevel + pixel, away)) * bevel_fade;
+	float detail_fade = smoothstep(0.025, 0.004, pixel);
+	float elen = length(edge_way);
+	vec3 edge_dir = elen > 1e-4 ? edge_way / elen : vec3(0.0);
+	NORMAL = normalize(NORMAL - (u_way * bent.x - v_way * bent.y) * (1.0 - hidden) * detail_fade
+			- edge_dir * round_ * 0.55);
+
+	// Specular anti-aliasing: widen roughness where normals vary rapidly across a pixel (edges, bolts, grazing views).
+	vec3 dndx = dFdx(NORMAL);
+	vec3 dndy = dFdy(NORMAL);
+	float normal_var = clamp(dot(dndx, dndx) + dot(dndy, dndy), 0.0, 1.0);
+	rough = clamp(sqrt(rough * rough + normal_var * 0.6), 0.16, 1.0);
 
 	float gloom = 1.0 - finish.z;
 	ALBEDO = color * gloom;

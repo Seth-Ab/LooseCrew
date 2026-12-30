@@ -25,7 +25,7 @@ func _dress() -> void:
 		var span := _wall_between(wall, a, b, 0.0, top)
 		var into := wall_faces(wall)
 		if into.y > 0.9:  # Fore wall behind the cabinet.
-			backing(kit, _wall_between(wall, a, b, 0.0, top, -0.06, span.length + 0.06))
+			_wall_back(kit, _wall_between(wall, a, b, 0.0, top, -0.06, span.length + 0.06))
 			kit.plates(_wall_between(wall, a, b, over, top), 0.25, MIX)
 			var cab_end := cabinet.position.x + cabinet.size.x / 2.0 - a.x
 			if span.length - cab_end > 0.01:
@@ -33,7 +33,7 @@ func _dress() -> void:
 		elif into.x < -0.5 and absf(into.y) > 0.1:  # Angled starboard wall facing the doorway.
 			var panel := Vector2(1.48, 1.85)
 			var mid := span.length * 0.52
-			backing(kit, _wall_between(wall, a, b, 0.0, top, -0.06, span.length + 0.06))
+			_wall_back(kit, _wall_between(wall, a, b, 0.0, top, -0.06, span.length + 0.06))
 			V2Fittings.breakers(kit, span.at(mid, 1.15), panel, 6, 17)
 			kit.plates(_wall_between(wall, a, b, 1.15 + panel.y / 2.0, top), 0.2, MIX)
 			kit.plates(_wall_between(wall, a, b, 0.0, 1.15 - panel.y / 2.0), 0.0, MIX)
@@ -44,7 +44,7 @@ func _dress() -> void:
 		elif into.y < -0.9:  # Aft wall: a second flat breaker panel clear of the port grab rail.
 			var panel := Vector2(1.1, 1.85)
 			var mid := span.length * 0.42
-			backing(kit, _wall_between(wall, a, b, 0.0, top, -0.06, span.length + 0.06))
+			_wall_back(kit, _wall_between(wall, a, b, 0.0, top, -0.06, span.length + 0.06))
 			V2Fittings.breakers(kit, span.at(mid, 1.15), panel, 4, 23)
 			kit.plates(_wall_between(wall, a, b, 1.15 + panel.y / 2.0, top), 0.2, MIX)
 			kit.plates(_wall_between(wall, a, b, 0.0, 1.15 - panel.y / 2.0), 0.0, MIX)
@@ -57,10 +57,10 @@ func _dress() -> void:
 			var frame_aft := maxf(0.0, door.x - DOOR_SIDE)
 			var frame_fore := minf(span.length, door.y + DOOR_SIDE)
 			if frame_aft > 0.01:
-				backing(kit, _wall_between(wall, a, b, 0.0, top, -0.06, frame_aft))
+				_wall_back(kit, _wall_between(wall, a, b, 0.0, top, -0.06, frame_aft))
 				flat_plates(kit, _wall_between(wall, a, b, 0.0, top, 0.0, frame_aft), ["putty", "ash"], 0.6)
 			if span.length - frame_fore > 0.01:
-				backing(kit, _wall_between(wall, a, b, 0.0, top, frame_fore, span.length + 0.06))
+				_wall_back(kit, _wall_between(wall, a, b, 0.0, top, frame_fore, span.length + 0.06))
 				flat_plates(kit, _wall_between(wall, a, b, 0.0, top, frame_fore, span.length), ["putty", "ash"], 0.6)
 	_dress_doorways(kit, top)
 	_dress_floor_and_ceiling(kit, corners, top)
@@ -73,6 +73,10 @@ func _dress() -> void:
 	add_child(kit.build("Dressing"))
 	for light: Light3D in find_children("AlarmLight*", "Light3D", false):
 		_alarm_lens(light, top)
+
+
+func _wall_back(kit: WornKit, on: ShipKit.Wall) -> void:
+	kit.plate("soot", Vector2(on.length, on.height), on.at(on.length / 2.0, on.height / 2.0, -0.015), 0.004, 0.8)
 
 
 func _cabinet(kit: WornKit, block: GrayBlock, turn: float, seed: int) -> void:

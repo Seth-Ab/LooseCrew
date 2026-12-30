@@ -110,7 +110,7 @@ func _side(kit: WornKit, side: String, fore: float, aft: float) -> void:
 	var corners: Array[Vector2] = [Vector2(_area.position.y, _area.position.y + UPRIGHT), Vector2(_area.end.y - UPRIGHT, _area.end.y)]
 	for corner in corners:
 		if corner.x >= fore - 0.01 and corner.y <= aft + 0.01:
-			flat_plates(kit, flat_wall(side, at, corner.x, corner.y, 0.0, _deck_y), ["ash"])
+			_flat_to_deck(kit, flat_wall(side, at, corner.x, corner.y, 0.0, _deck_y), ["ash"])
 	var taken := door_spans(side)
 	taken.append_array(corners)
 	if side == "port":
@@ -165,7 +165,7 @@ func _end(kit: WornKit, side: String) -> void:
 	else:
 		flat.append(Vector2(beam_to, to))
 	for one in flat:
-		flat_plates(kit, flat_wall(side, at, one.x, one.y, 0.0, _deck_y), ["ash"])
+		_flat_to_deck(kit, flat_wall(side, at, one.x, one.y, 0.0, _deck_y), ["ash"])
 	var beside: Array[Vector2] = [Vector2(door.x - UPRIGHT, door.x), Vector2(door.y, door.y + UPRIGHT)]
 	for one in beside:
 		flat_plates(kit, flat_wall(side, at, one.x, one.y, 0.0, under), ["ash"])
@@ -176,9 +176,22 @@ func _end(kit: WornKit, side: String) -> void:
 		ShipKit.at(0, _deck_y - 0.01, at + (-1.0 if side == "fore" else 1.0) * V2Layout.HALF_WALL / 2.0, Vector3(-PI / 2.0, 0, 0)), 0.01, 0.5)
 
 
+## Flat plates reaching up to the crew deck, with dark backing stopped 15 mm below the slab top.
+static func _flat_to_deck(kit: WornKit, on: ShipKit.Wall, tints: Array[String], size := 1.2) -> void:
+	const DEPTH := 0.015
+	backing(kit, _strip(on, 0.0, on.height - 0.015))
+	var count := maxi(1, roundi(on.length / size))
+	var wide := on.length / count
+	for i in count:
+		var place := on.at((i + 0.5) * wide, on.height / 2.0)
+		var plate := Vector2(wide, on.height) - Vector2.ONE * WornKit.GAP
+		kit.plate(tints[i % tints.size()], plate, place, DEPTH)
+		kit.bolts(place * ShipKit.at(0, 0, DEPTH), plate, 0.035, 0.009)
+
+
 ## Its uprights stand only 5 cm off the wall.
 func _behind_ladder(kit: WornKit, on: ShipKit.Wall) -> void:
-	backing(kit, on)
+	backing(kit, _strip(on, 0.0, on.height - 0.015))
 	kit.plate("ash", Vector2(on.length, on.height) - Vector2.ONE * WornKit.GAP, on.at(on.length / 2.0, on.height / 2.0), 0.008)
 
 
@@ -196,13 +209,13 @@ func _post(kit: WornKit, on: ShipKit.Wall) -> void:
 func _edge(kit: WornKit, on: ShipKit.Wall) -> void:
 	const FLANGE := 0.035
 	const WEB := 0.03
-	backing(kit, on)
-	kit.plate("gun", Vector2(on.length, on.height), on.at(on.length / 2.0, on.height / 2.0), WEB)
+	kit.plate("gun", Vector2(on.length, on.height - 2.0 * FLANGE), on.at(on.length / 2.0, on.height / 2.0), WEB)
 	for y: float in [FLANGE / 2.0, on.height - FLANGE / 2.0]:
 		kit.block("gun", Vector3(on.length, FLANGE, EDGE_DEEP), on.at(on.length / 2.0, y, EDGE_DEEP / 2.0))
 	var count := maxi(1, roundi(on.length / 0.9))
+	var stiff_d := EDGE_DEEP * 0.9 - WEB
 	for i in count + 1:
-		kit.block("gun", Vector3(0.02, on.height - 2.0 * FLANGE, EDGE_DEEP * 0.9), on.at(lerpf(0.01, on.length - 0.01, float(i) / count), on.height / 2.0, EDGE_DEEP * 0.45))
+		kit.block("gun", Vector3(0.02, on.height - 2.0 * FLANGE, stiff_d), on.at(lerpf(0.015, on.length - 0.015, float(i) / count), on.height / 2.0, WEB + stiff_d / 2.0))
 
 
 # --- Over and under ----------------------------------------------------------------------------
@@ -214,8 +227,11 @@ func _ceiling(kit: WornKit, fore: float, aft: float) -> void:
 			trays.append(lamp)
 			lamp_tray(kit, Vector3(lamp.x, _top, lamp.y), LAMPS.find(lamp) in LIT)
 	V2Panels.ceiling(kit, Rect2(_whole.position.x, fore, _whole.size.x, aft - fore), _top, trays, CEILING_TINTS, Vector2(2.4, 2.2))
-	for side: float in [-1.0, 1.0]:  # The other half of this is the gallery's.
-		kit.block("gun", Vector3(0.05, 0.06, aft - fore), ShipKit.at(side * (_whole.end.x - 0.023), _top - 0.03, (fore + aft) / 2.0))
+	var trim_a := maxf(fore, _whole.position.y + 0.165)
+	var trim_b := minf(aft, _whole.end.y - 0.165)
+	if trim_b > trim_a:
+		for side: float in [-1.0, 1.0]:  # The other half of this is the gallery's.
+			kit.block("gun", Vector3(0.05, 0.06, trim_b - trim_a), ShipKit.at(side * (_whole.end.x - 0.025), _top - 0.03, (trim_a + trim_b) / 2.0))
 	for z in FRAMES:
 		if z >= fore and z < aft:
 			for band in BANDS:
@@ -274,7 +290,7 @@ func _customers(kit: WornKit) -> void:
 		for y: float in [-1.0, 1.0]:
 			var corner := CUSTOMER.size * Vector2(x, y) / 2.0
 			kit.plate("letters", MARK, on * ShipKit.at(corner.x - x * MARK.x / 2.0, corner.y - y * MARK.y / 2.0, 0), 0.003)
-			kit.plate("letters", Vector2(MARK.y, MARK.x), on * ShipKit.at(corner.x - x * MARK.y / 2.0, corner.y - y * MARK.x / 2.0, 0), 0.003)
+			kit.plate("letters", Vector2(MARK.y, MARK.x - MARK.y), on * ShipKit.at(corner.x - x * MARK.y / 2.0, corner.y - y * (MARK.x + MARK.y) / 2.0, 0), 0.003)
 	var turned := on * ShipKit.at(0, 0, 0, Vector3(0, 0, PI / 2.0))
 	kit.stencil("CUSTOMER'S", turned * ShipKit.at(0, 0.1, 0), 0.12)
 	kit.stencil("CARGO", turned * ShipKit.at(0, -0.1, 0), 0.12)
@@ -416,7 +432,7 @@ func _carriage(kit: WornKit, block: GrayBlock) -> void:
 		for side: float in [-1.0, 1.0]:
 			var axle := under * ShipKit.at(0, track + WHEEL, end * (block.size.z / 2.0 - 0.17))
 			_wheel(kit, axle * ShipKit.at(side * WHEEL_OFF, 0, 0, Vector3(0, side * PI / 2.0, 0)), WHEEL)
-			kit.block("oxide", Vector3(0.022, track + WHEEL + 0.02, 0.07), under * ShipKit.at(side * 0.133, (track + WHEEL + 0.02) / 2.0, axle.origin.z - under.origin.z))
+			kit.block("oxide", Vector3(0.022, track + WHEEL + 0.02 - SILL, 0.07), under * ShipKit.at(side * 0.133, (SILL + track + WHEEL + 0.02) / 2.0, axle.origin.z - under.origin.z))
 			kit.bolt(axle * ShipKit.at(side * 0.144, 0, 0, Vector3(0, side * PI / 2.0, 0)), 0.024, 0.014)
 
 
@@ -438,7 +454,7 @@ func _hoist(kit: WornKit, block: GrayBlock, flange: float) -> void:
 			_wheel(kit, top * ShipKit.at(x, axle, z * WHEEL_OFF, Vector3(0, 0.0 if z > 0.0 else PI, 0)), WHEEL)
 			kit.block("gun", Vector3(0.05, axle + 0.08, 0.02), top * ShipKit.at(x, (axle - 0.04) / 2.0, z * 0.125))
 			kit.bolt(top * ShipKit.at(x, axle, z * 0.135, Vector3(0, 0.0 if z > 0.0 else PI, 0)), 0.018, 0.01)
-	kit.block("oxide", Vector3(0.56, 0.2, 0.3), top * ShipKit.at(0, -0.14, 0))
+	kit.block("oxide", Vector3(0.55, 0.2, 0.3), top * ShipKit.at(0, -0.14, 0))
 	kit.block("gun", Vector3(0.1, 0.16, 0.24), top * ShipKit.at(0.23, -0.15, 0))
 	for z: float in [-1.0, 1.0]:
 		kit.sticker(Vector2(0.2, 0.06), top * ShipKit.at(-0.06, -0.13, z * 0.15, Vector3(0, 0.0 if z > 0.0 else PI, 0)), "paper", "OUT OF ORDER")

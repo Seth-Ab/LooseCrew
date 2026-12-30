@@ -72,9 +72,12 @@ const V2 := {
 	"door-plain": [Vector3(-1.1, 1.6, -15.7), Vector3(0.1, 1.15, -13.9), 68.0, Vector3(1.5, 0, -15), 90.0],
 	"fore": [Vector3(-4.65, 1.6, -15.2), Vector3(3, 1.4, -15), 68.0, Vector3(0, 0, -15), 0.0],
 	"engine": [Vector3(-5.2, 1.6, 13.6), Vector3(1.5, 2.6, 21), 68.0, Vector3(-3, 0, 17), 0.0],
+	"engine-stern": [Vector3(-2.6, 5.15, 14.9), Vector3(1.0, 3.6, 21), 85.0, Vector3(2.0, 3.5, 13.8), 0.0],
+	"observation": [Vector3(-5.5, 5.15, 14.4), Vector3(2, 4, 14.5), 85.0, Vector3(1.5, 3.5, 14.0), 90.0],
 	# Each ship system in its place.
 	"bridge": [Vector3(0, 5.2, -17.2), Vector3(0, 4.7, -22.3), 68.0, Vector3(-2, 3.5, -19), 0.0],
-	"desk": [Vector3(0, 5.1, -21.45), Vector3(0, 4.7, -22.6), 75.0, Vector3(2, 3.5, -19), 0.0],
+	"bridge-desk": [Vector3(0, 5.1, -21.45), Vector3(0, 4.7, -22.6), 75.0, Vector3(2, 3.5, -19), 0.0],
+	"bridge-aft": [Vector3(0, 5.15, -21.0), Vector3(0, 4.9, -16.1), 75.0, Vector3(2, 3.5, -19), 0.0],
 	"wing-port": [Vector3(-1.67, 5.1, -21.26), Vector3(-2.35, 4.7, -22.05), 75.0, Vector3(2, 3.5, -19), 0.0],
 	"book": [Vector3(-3.3, 5.1, -18.6), Vector3(-5.0, 4.9, -19.24), 60.0, Vector3(2, 3.5, -19), 0.0],
 	"contracts": [Vector3(3.6, 5.1, -16.9), Vector3(5.8, 4.8, -17.3), 68.0, Vector3(2, 3.5, -19), 0.0],
@@ -105,7 +108,7 @@ const OUTSIDE_FOV := 34.0
 const SETTLE_FRAMES := 40
 const PERF_VIEWS: Array[String] = ["engine", "corridor", "menu"]
 const V2_PERF_VIEWS: Array[String] = ["pass", "term", "closet", "passage-fore", "passage-aft", "suit", "suit-door", "suit-aft", "breakers-bow",
-	"hold", "hold-fore", "hold-aft", "gallery", "gallery-starboard", "crew-aft", "workshop", "spares", "rinse", "tools", "mess", "mess-port", "mess-starboard", "engine"]
+	"hold", "hold-fore", "hold-aft", "gallery", "gallery-starboard", "crew-aft", "workshop", "spares", "rinse", "tools", "mess", "mess-port", "mess-starboard", "engine", "engine-stern", "observation"]
 ## Doors that are open in these pictures. All others are closed.
 const V2_OPEN: Array[Array] = [["port", "breakers_port"], ["suit", "breakers_bow"]]
 const PERF_WARM_UP_MS := 700

@@ -11,9 +11,8 @@ const PAINT := {"main": "bone", "lower": "putty", "kick": "alloy", "header": "as
 const CEILING_TINTS: Array[String] = ["ash", "putty", "gun"]
 ## Lamps in the ceiling (x, z). Each has a light in the scene.
 const LAMPS: Array[Vector2] = [Vector2(0, -12.55), Vector2(0, -8.25)]
-## Ribs from over the rails up and across the ceiling (z).
-const RIBS: Array[float] = [-12.0, -9.2]
-const RIB_FOOT := 1.2
+## Ribs flanking the side doorways (z), clear of both ceiling lamp trays.
+const RIBS: Array[float] = [-11.69, -9.31]
 ## What's over the rail beside the side doors, fore and aft of them.
 const SIDES := {"port": ["patched", "moulded"], "starboard": ["steel", "bone"]}
 const SHELF_NAMES := {"ShelfPort": {-2.7: "AIR TANKS"}, "ShelfStarboard": {1.7: "CARTRIDGES", 2.8: "HOOK"}}
@@ -53,23 +52,45 @@ func _dress() -> void:
 
 # --- Walls -----------------------------------------------------------------------------------
 
-## Flat behind the rail. Pipes run under the ceiling to port, and a slope to starboard.
+## Flat behind the rail. Panels end cleanly at the ribs on both sides; pipes and the starboard
+## slope meet the ribs beside the doorway and the fore/aft walls, with nothing ending in midair.
 func _side(kit: WornKit, side: String) -> void:
 	var whole := flat_wall(side, wall_at(side), _area.position.y, _area.end.y, 0.0, _top)
-	var free := between(_area.position.y, _area.end.y, door_spans(side))
+	var rib_spans: Array[Vector2] = []
+	for z in RIBS:
+		rib_spans.append(Vector2(z - BANDS[0].x / 2.0, z + BANDS[0].x / 2.0))
+	var free := between(_area.position.y, _area.end.y, door_spans(side) + rib_spans)
 	for i in free.size():
-		V2Panels.railed(kit, flat_wall(side, wall_at(side), free[i].x, free[i].y, 0.0, _top - SLOPE), SIDES[side][i], PAINT)
+		var wall_high := _top - SLOPE - (0.02 if side == "starboard" else 0.0)
+		if side == "starboard":
+			backing(kit, flat_wall(side, wall_at(side), free[i].x, free[i].y, wall_high, _top - SLOPE))
+		V2Panels.railed(kit, flat_wall(side, wall_at(side), free[i].x, free[i].y, 0.0, wall_high), SIDES[side][i], PAINT)
 		var over := flat_wall(side, wall_at(side), free[i].x, free[i].y, 0.0, _top)
 		if side == "starboard":
 			V2Panels.slope(kit, slope_wall(over), "plain", "putty")
-			for x: float in [0.008, over.length - 0.008]:  # Its open ends.
-				kit.prism("gun", [Vector2(0, 0), Vector2(SLOPE, SLOPE), Vector2(0, SLOPE)], 0.014,
-					Transform3D(Basis(over.frame.basis.z, Vector3.UP, over.frame.basis.z.cross(Vector3.UP)), over.at(x, _top - SLOPE).origin))
 		else:
-			pipes(kit, over)
+			var p_from := free[i].x + (V2Panels.DEPTH if i == 0 else 0.0)
+			var p_to := free[i].y - (V2Panels.DEPTH if i == free.size() - 1 else 0.0)
+			backing(kit, flat_wall(side, wall_at(side), free[i].x, free[i].y, _top - SLOPE, _top))
+			for k in PIPES.size():
+				var y := _top - PIPES[k].y
+				var po := flat_wall(side, wall_at(side), p_from, p_to, 0.0, _top)
+				kit.duct([po.at(0, y, PIPES[k].x).origin, po.at(po.length, y, PIPES[k].x).origin], PIPE, PIPE_TINTS[k])
 	for z in RIBS:
+		var band_wall := flat_wall(side, wall_at(side), z - BANDS[0].x / 2.0, z + BANDS[0].x / 2.0, 0.0, _top)
+		flat_plates(kit, band_wall, ["ash"])
 		var x := z - _area.position.y if side == "starboard" else _area.end.y - z
-		frame(kit, whole, x, _area.size.x / 2.0, SLOPE, RIB_FOOT)
+		var into := whole.frame.basis.z
+		var place := Transform3D(Basis(into, Vector3.UP, into.cross(Vector3.UP)), whole.at(x, 0).origin)
+		# Lower leg from the floor up to the grab rail band, then upper frame from over the rail across the ceiling.
+		var d0 := BANDS[0].y
+		var d1 := BANDS[1].y
+		kit.prism("gun", [Vector2(0, 0), Vector2(d0, 0), Vector2(d0, V2Panels.HAND.x), Vector2(0, V2Panels.HAND.x)], BANDS[0].x, place)
+		kit.prism("gun", [Vector2(d0, 0), Vector2(d1, 0), Vector2(d1, V2Panels.HAND.x), Vector2(d0, V2Panels.HAND.x)], BANDS[1].x, place)
+		for side_b: float in [-1.0, 1.0]:
+			kit.bolt(whole.at(x + side_b * 0.115, 0.35, d0), 0.012)
+			kit.bolt(whole.at(x + side_b * 0.115, 0.72, d0), 0.012)
+		frame(kit, whole, x, _area.size.x / 2.0, SLOPE, V2Panels.HAND.y)
 
 
 ## Behind the shelves: plain, so that the names are the clearest thing there.
@@ -77,7 +98,7 @@ func _fore(kit: WornKit) -> void:
 	for free in between(_area.position.x, _area.end.x, door_spans("fore")):
 		var on := flat_wall("fore", wall_at("fore"), free.x, free.y, 0.0, _top)
 		backing(kit, on)
-		V2Panels.sheet(kit, on, Rect2(0, 0, on.length, 0.88), "ash")
+		V2Panels.sheet(kit, on, Rect2(0, 0, on.length, 0.88), "ash", 0.024)
 		V2Panels.sheets(kit, on, Rect2(0, 0.88, on.length, 1.32), "bone")
 		V2Panels.sheets(kit, on, Rect2(0, 2.2, on.length, _top - 2.2), "ash")
 		kit.name_plate("Spares", on.at(on.length / 2.0, 2.55, V2Panels.DEPTH), 0.86)
@@ -137,7 +158,7 @@ func _spanner(kit: WornKit, hung: Transform3D, long: float) -> void:
 	kit.plate("steel", Vector2(long * 0.09, long * 0.8), hung * ShipKit.at(0, -long / 2.0, 0.008), 0.012)
 	for end: float in [0.0, 1.0]:
 		var at := hung * ShipKit.at(0, -long * (0.06 + 0.88 * end), 0.006)
-		kit.turned("steel", [Vector2(long * 0.1, 0), Vector2(long * 0.1, 0.016), Vector2(long * 0.055, 0.016), Vector2(long * 0.055, 0)], at, 0.42, 0.45, 10)
+		kit.turned("steel", [Vector2(long * 0.1, 0), Vector2(long * 0.1, 0.019), Vector2(long * 0.055, 0.019), Vector2(long * 0.055, 0)], at, 0.42, 0.45, 10)
 
 
 func _hammer(kit: WornKit, hung: Transform3D) -> void:

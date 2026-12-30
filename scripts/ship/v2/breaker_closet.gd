@@ -35,11 +35,11 @@ func _dress() -> void:
 	var fore := bounds.position.y
 	backing(kit, flat_wall("fore", fore, bounds.position.x, bounds.end.x, 0.0, top))
 	V2Fittings.breakers(kit, ShipKit.at(panel_x, 1.2, fore), PANEL, 5, 2)
-	kit.plates(flat_wall("fore", fore, panel_x - PANEL.x / 2.0, bounds.end.x, 1.2 + PANEL.y / 2.0, top), 0.3, MIX)
-	kit.plates(flat_wall("fore", fore, panel_x - PANEL.x / 2.0, bounds.end.x, 0.0, 1.2 - PANEL.y / 2.0), 0.0, MIX)
-	kit.plates(flat_wall("fore", fore, front, panel_x - PANEL.x / 2.0, 0.0, top), 0.3, MIX)
-	kit.plates(flat_wall("fore", fore, bounds.position.x, front, over, top), 0.0, MIX)
-	kit.plates(flat_wall("fore", fore, panel_x + PANEL.x / 2.0, bounds.end.x, 1.2 - PANEL.y / 2.0, 1.2 + PANEL.y / 2.0), 0.0, MIX)
+	kit.plates(flat_wall("fore", fore, panel_x - PANEL.x / 2.0, bounds.end.x, 1.2 + PANEL.y / 2.0, top), 0.3, MIX, Rect2(), WornKit.PLATE_SIZES, false)
+	kit.plates(flat_wall("fore", fore, panel_x - PANEL.x / 2.0, bounds.end.x, 0.0, 1.2 - PANEL.y / 2.0), 0.0, MIX, Rect2(), WornKit.PLATE_SIZES, false)
+	kit.plates(flat_wall("fore", fore, front, panel_x - PANEL.x / 2.0, 0.0, top), 0.3, MIX, Rect2(), WornKit.PLATE_SIZES, false)
+	kit.plates(flat_wall("fore", fore, bounds.position.x, front, over, top), 0.0, MIX, Rect2(), WornKit.PLATE_SIZES, false)
+	kit.plates(flat_wall("fore", fore, panel_x + PANEL.x / 2.0, bounds.end.x, 1.2 - PANEL.y / 2.0, 1.2 + PANEL.y / 2.0), 0.0, MIX, Rect2(), WornKit.PLATE_SIZES, false)
 	# Beside the doorway there's a rail.
 	var door := V2Layout.doorways(room)[0]
 	for beside: Vector2 in [Vector2(bounds.position.y, door.at.y - door.width / 2.0 - DOOR_SIDE), Vector2(door.at.y + door.width / 2.0 + DOOR_SIDE, bounds.end.y)]:
