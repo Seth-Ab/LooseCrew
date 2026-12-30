@@ -107,7 +107,7 @@ func _slopes(kit: WornKit) -> void:
 	for slope: Dictionary in slopes():
 		var ribs: Array[Vector2] = []
 		for x in RIBS:
-			ribs.append(Vector2(x - 0.02, x + 0.02))
+			ribs.append(Vector2(x - BANDS[0].x / 2.0, x + BANDS[0].x / 2.0))  # A panel ends beside a frame, not under it.
 		for free in between(slope.from, slope.to, ribs):
 			V2Panels.slope(kit, slope_face(slope, free.x, free.y), ["plain", "vent", "ribbed"][number % 3], SLOPE_TINT)
 			number += 1
