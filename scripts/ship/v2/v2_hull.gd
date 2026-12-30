@@ -2211,7 +2211,7 @@ void fragment() {
 	float depth = mix(1.06, 0.72, v);
 	ALBEDO = lit_col * depth;
 	// Nothing near: the room itself is there to be seen through the glass.
-	ALPHA = smoothstep(%.1f - 10.0, %.1f, distance(CAMERA_POSITION_WORLD, pos_at));
+	ALPHA = smoothstep(%.1f - 12.0, %.1f - 2.0, distance(CAMERA_POSITION_WORLD, pos_at));
 	if (ALPHA <= 0.0) {
 		discard;
 	}
