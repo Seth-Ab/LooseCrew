@@ -59,6 +59,7 @@ A look with a `species` (`CrewLook.SPECIES`, so far only `moss`) gets another bo
 | `scripts/player/suit_figure.gd` | `SuitFigure`: the suit in the game. Its poses, limbs, hard gear, name and number |
 | `scripts/player/species_head.gd`, `moss_head.gd` | `SpeciesHead`: what every head can do. `MossHead`: the stalks, eyes and lids |
 | `scripts/player/crew_grip.gd` | `CrewGrip`: how a working hand holds what it's on |
+| `scripts/player/crew_hold.gd` | `CrewHold`: how the body holds on to the ship, slides along rails, climbs and pushes off |
 | `scripts/player/crew_suit.gdshader`, `crew_skin.gdshader`, `crew_worn.gdshaderinc` | Worn cloth, leather, rubber and skin, with the ship's own noise, dirt and dust |
 | `scenes/player/crew_preview.tscn`, `tools/crew_shots.sh` | Every pose on a stage, and pictures of them |
 
@@ -67,11 +68,29 @@ A look with a `species` (`CrewLook.SPECIES`, so far only `moss`) gets another bo
 - **The meshes are committed.** After changing the shapes, `SuitRig`'s joints or a head's constants, run `godot --headless --path . -s res://tools/make_crew_meshes.gd` (about 10 s).
 - **Colors** come from the look, dulled by `SuitFigure.dulled()`. The hard gear is made with `WornKit`, so it has the ship's paint.
 - **Elbows and knees** are worked out from where the hand or foot is, and always bend the right way. Half-turned bones at the shoulders, elbows, hips and knees keep the cloth from pinching.
-- **Working hands** end exactly on their target within 0.15 s, like today's. For what's far away the chest turns first, then the shoulder reaches, and only then does the arm stretch: 1.13x at arm's length straight up, and never over 1.35x.
+- **Working hands** end exactly on their target within 0.15 s, like today's. While sliding, that target is a point on the rail near the grip point ([below](#holding-on-and-moving-along)). For what's far away the chest turns first, then the shoulder reaches, and only then does the arm stretch: 1.13x at arm's length straight up, and never over 1.35x.
 - **Fingers:** `CrewBody.holds` says how each working hand holds on. It's worked out on each peer from what's there: a fist round a rail (`along`), or a palm on a wall, an item or a control (`facing`).
 - **Controls:** a hand goes to the `HandControl` its player holds, which is already replicated. A control says where with `hand_place()` and `hand_hold()`. Today's body doesn't do this.
 - **Moss's eyes** turn to the look at once, the head follows, and the stalks lag on springs.
 - **A new head** needs an id in `CrewLook.SPECIES`, a script that extends `SpeciesHead`, a line in `SpeciesHead.make()` and a shape in `tools/make_crew_meshes.gd`. `tools/look_test.sh` then checks it with the rest.
+
+### Holding on and moving along
+
+`CrewHold` (one per `Player`) does this for the species' body only. It's worked out on each peer from `sync_grip_point`, the drawn position and the rail, so **nothing is sent for it and nothing in it moves the player**.
+
+**Reach, grab and pull (owner's decision, 2026-12-29).** The ticket (#238) asked for hand over hand. The owner chose one arm instead: "reach, grab, and pull ... no hand-over hand".
+
+- **One arm works.** It reaches ahead along the rail, grabs, and the body is pulled up to and past the fist. Then the same arm lets go and reaches again. The steps follow the distance covered. Only the reach runs by the clock: 0.26 s at a crawl, 0.14 s at `CLIMB_SPEED`. No hand is on the rail then, unless it's the free one at rest.
+- **A closed fist is on the rail and doesn't move along it.** It goes from up to 0.45 m ahead of the shoulder to as far behind it, or less on a rail that's further off.
+- **A stop ends exactly on the grip point,** about half a second after the player lets go of the key.
+- **Which arm:** the nearer one catches. Going sideways, the one on that side takes over at the next reach. With an item or a crewmate in the right hand, the left does all of it, in the same way.
+- **A ladder's hidden middle rail is the exception.** Players who climb mostly hold that one (`Ladder...Catch`), and there's nothing to see at its grip point. The hand takes the nearest rung instead, at most 0.18 m away, or an upright above the last rung.
+- **Feet** step on the rungs with gravity on, one on the even and one on the odd ones, worked out from how high the body is. That needs `rungs` on the ladder's `GripRail`, which the first ship's cargo ladder and the test room's don't have. There, and in zero-g, the legs hang or trail.
+- **At rest** the body hangs by where the grip is: `SuitFigure.POSES` has `grip_over`, `grip_beside`, `grip_below` and `grip_front`, and `pose_for()` mixes them. The free hand steadies it on the same rail or ladder if it's in reach, but not overhead or on a wall.
+- **Swing:** `CrewBody.swing_goal` makes the legs trail while moving, and a loose spring lets them swing on after a stop or a catch.
+- **Pushing off,** the hand stays on until the arm is straight, for 0.3 s at most.
+
+`crew_preview.tscn -- --view=moves` plays all of it in a loop.
 
 ## Look data
 

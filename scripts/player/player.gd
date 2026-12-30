@@ -360,6 +360,7 @@ var _spawn_jetpack := false
 var _spawn_look := {}
 # The visible body's hand on the grip, picked when the grip starts, or "".
 var _grip_hand := &""
+var _hold := CrewHold.new()  # How a species' body holds on.
 var _shown_velocity := Vector3.ZERO
 var _grip_was_held := false
 # Free orientation (jetpacking): the head holds the whole orientation.
@@ -1589,6 +1590,8 @@ func _pose_crew(delta: float) -> void:
 	var speed := 0.0
 	_crew.reach.clear()
 	_crew.holds.clear()
+	_crew.steps.clear()
+	_crew.swing_goal = Vector3.ZERO
 	if limp:
 		pose = "collapsed" if GameState.gravity_on else "out"
 	elif sync_gripping:
@@ -1608,7 +1611,9 @@ func _pose_crew(delta: float) -> void:
 	elif mate and not limp:
 		_crew.reach[&"hand_r"] = mate.harness_toward(_head.global_position + Vector3.DOWN * 0.5)
 		_crew.holds[&"hand_r"] = {"along": Vector3.UP}
-	if pose == "grip":
+	if _crew.figure:
+		_pose_hold(pose, limp, busy, delta)
+	elif pose == "grip":
 		if _grip_hand == &"":
 			# The nearer hand, or the free one.
 			var on_right := _crew.to_local(sync_grip_point).x < 0.0
@@ -1616,8 +1621,6 @@ func _pose_crew(delta: float) -> void:
 		elif busy and _grip_hand == &"hand_r":
 			_grip_hand = &"hand_l"
 		_crew.reach[_grip_hand] = sync_grip_point
-		if _crew.figure:
-			_crew.holds[_grip_hand] = CrewGrip.on_ship(get_world_3d(), _head.global_position, sync_grip_point)
 	else:
 		_grip_hand = &""
 	if _crew.figure and not limp:
@@ -1634,6 +1637,20 @@ func _pose_crew(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	_body.visible = camera == null \
 		or camera.global_position.distance_to(_head.global_position) > HIDE_DISTANCE
+
+
+## How a crewmate of one of the species holds on, moves along what they hold and pushes off.
+func _pose_hold(pose: String, limp: bool, busy: bool, delta: float) -> void:
+	if limp:
+		_hold.drop()
+	elif pose == "grip":
+		# The grip point came with a position, and the body is drawn a bit further on.
+		_hold.hold(_crew, delta, sync_grip_point, global_position - sync_position, busy, GameState.gravity_on)
+	elif busy and _hold.hand == &"hand_r":
+		_hold.drop()
+	else:
+		_hold.let_go(_crew, delta, sync_velocity, GameState.gravity_on)
+	_grip_hand = _hold.hand
 
 
 ## Puts a free hand on the control this player holds, if there's one.

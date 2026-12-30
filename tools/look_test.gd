@@ -9,12 +9,15 @@ extends SceneTree
 
 ## How far a working palm may be from its target.
 const PALM_TOLERANCE := 0.02
-const OVERALL_TIMEOUT_S := 80.0
+const OVERALL_TIMEOUT_S := 100.0
+## A hand may not get further in a frame than it does at this speed, in meters a second.
+const HAND_SPEED := 16.0
 
 var _failed := false
 # The body whose joints are watched, and the worst seen of each thing, with the pose.
-var _watched: Node3D
+var _watched: Array[Node3D] = []
 var _worst := {}
+var _sliding := 0  # How many are still at it.
 
 
 func _initialize() -> void:
@@ -38,7 +41,9 @@ func _run(main: Node) -> void:
 		_check_sanitize()
 		_check_parts()
 	await _check_body(main)
-	if not _failed:
+	if not _failed and OS.get_environment("PART") == "rails":
+		print("PASS: a species' body holds on by where the grip is, and reaches, grabs and pulls along rails, rings and ladders")
+	elif not _failed:
 		print("PASS: %s" % ("a species' hands stay on target, its elbows and knees bend the right way and its eyes follow the look" \
 			if OS.get_environment("BODY") == "species" else "looks are cleaned up, every part builds, working hands stay on target"))
 	quit(1 if _failed else 0)
@@ -124,9 +129,15 @@ func _check_body(main: Node) -> void:
 		print("  as %s:" % species)
 		mate.look = mate.look.merged({"species": species}, true)
 		mate._show_look()
-		_watched = body
+		_watched = [body]
 		_worst = {}
 		process_frame.connect(_watch_joints)
+		if OS.get_environment("PART") == "rails":
+			await _check_still_grips(mate, body, home)
+			await _check_slides(main, home)
+			process_frame.disconnect(_watch_joints)
+			_report_joints()
+			continue
 		await _check_hands(main, mate, body, home)
 		_check(body.figure._pack.visible and body.figure._pods.visible, "worn gear doesn't show")
 		await _check_moving(mate, body, home)
@@ -278,10 +289,240 @@ func _check_holding(main: Node, mate: Node3D, body: Node3D, home: Vector3) -> vo
 	print("  hand on a crewmate at most %.4f m off" % worst)
 
 
+## A rail of its own, away from the ship's.
+func _add_rail(at: Vector3, turn: Vector3, long: float) -> Node3D:
+	var rail: Node3D = load("res://scenes/ship/grip_rail.tscn").instantiate()
+	rail.length = long
+	rail.position = at
+	rail.rotation = turn
+	root.add_child(rail)
+	return rail
+
+
+## Holding on overhead, beside, below and in front: the hand on the grip point, and no two alike.
+func _check_still_grips(mate: Node3D, body: Node3D, home: Vector3) -> void:
+	root.get_node("GameState").request_gravity(false)
+	var far := home + Vector3(0, 60, 0)
+	var looks := {}
+	var worst := 0.0
+	for grip: Array in [["overhead", Vector3(-0.1, 2.3, -0.1), PI / 2.0], ["beside", Vector3(0.7, 1.45, -0.1), 0.0],
+			["below", Vector3(0.1, 0.95, -0.3), PI / 2.0], ["in front", Vector3(0.1, 1.6, -0.7), PI / 2.0]]:
+		mate.sync_gripping = false
+		mate.sync_position = far
+		mate.sync_velocity = Vector3.ZERO
+		await create_timer(0.1).timeout
+		var rail := _add_rail(far + grip[1], Vector3(0, 0, grip[2]) if grip[2] else Vector3(PI / 2.0, 0, 0), 2.0)
+		await physics_frame
+		await physics_frame
+		mate.sync_grip_point = rail.closest_point(far + Vector3(0, 1.6, 0))
+		mate.sync_gripping = true
+		await create_timer(1.8).timeout
+		worst = maxf(worst, body.limb_position(mate._grip_hand).distance_to(mate.sync_grip_point))
+		_check(mate._hold.closed and mate._hold.rail == rail, "no fist on the rail %s" % grip[0])
+		looks[grip[0]] = body.global_transform.affine_inverse() * (body.limb_position(&"foot_r") + body.limb_position(&"foot_l")) / 2.0
+		rail.free()
+	_check(worst <= PALM_TOLERANCE, "a hand at rest was %.3f m off its grip point" % worst)
+	var nearest := INF
+	for a: String in looks:
+		for b: String in looks:
+			if a < b:
+				nearest = minf(nearest, looks[a].distance_to(looks[b]))
+	_check(nearest > 0.12, "two ways to hold on look alike: the feet are %.2f m apart: %s" % [nearest, looks])
+	print("  still grips at most %.4f m off, the feet at least %.2f m apart" % [worst, nearest])
+	mate.sync_gripping = false
+
+
+## Along a rail, round a ring and up and down a ladder, both ways and with stops partway, with
+## and without an item, and with positions that come late: a closed fist is on the rail and
+## stays where it is, only the short reach is without one, no hand jumps, and every stop ends
+## on the grip point.
+func _check_slides(main: Node, home: Vector3) -> void:
+	var state := root.get_node("GameState")
+	var tanks := get_nodes_in_group("items").filter(func(i: Node) -> bool: return i.item_type == &"air_tank")
+	var free := range(2, 7)
+	for id: int in free:
+		if not main.has_node("Players/%d" % id):
+			main._spawn_player(id)
+	await process_frame
+	for kinds: Array in [["ladder", "ladder by an upright", "ladder with a tank"], ["rail", "ring", "ladder in zero-g", "rail with a tank", "rail, late"]]:
+		state.request_gravity(kinds[0] == "ladder")
+		_sliding = kinds.size()
+		for i in kinds.size():
+			var mate: Node3D = main.get_node("Players/%d" % free[i])
+			mate.look = mate.look.merged({"species": load("res://scripts/player/crew_look.gd").SPECIES.keys()[0]}, true)
+			mate._show_look()
+			_watched.append(mate.get_node("Body/CrewBody"))
+			var tank: Node = tanks[0] if kinds[i].contains("tank") else null
+			_slide_one(mate, home + Vector3(0, 60, 30 * i), kinds[i], tank)
+		while _sliding > 0:
+			await process_frame
+		_watched = _watched.slice(0, 1)
+	state.request_gravity(false)
+
+
+func _slide_one(mate: Node3D, far: Vector3, kind: String, tank: Node) -> void:
+	mate.sync_gripping = false
+	mate.sync_position = far
+	mate.sync_velocity = Vector3.ZERO
+	mate.sync_yaw = 0.0
+	if tank:
+		tank._host_change(1, mate.peer_id(), "", far, Quaternion.IDENTITY, Vector3.ZERO, 0)
+	var rail: Node3D
+	if kind.begins_with("ladder"):
+		rail = _add_rail(far + Vector3(-0.3, 4.0, -0.62), Vector3(0, PI / 2.0, 0), 12.0)
+		rail.rungs = 39
+		rail.rung_reach = 0.3
+		# With a hidden rail round it, as the ships' ladders have.
+		var catch: Node3D = rail.duplicate()
+		catch.rungs = 0
+		catch.blocks_bodies = false
+		catch.catch_radius = 0.3
+		root.add_child(catch)
+		rail.tree_exiting.connect(catch.queue_free)
+		if not kind.contains("upright"):
+			catch.position.x += 0.3  # And one down the middle, where players hold on.
+			catch.visible = false
+	elif kind == "ring":
+		rail = _add_rail(far + Vector3(0, 1.75, -1.6), Vector3.ZERO, 1.0)
+		rail.ring_radius = 0.95
+	else:
+		rail = _add_rail(far + Vector3(0, 1.95, -0.6), Vector3(0, 0, PI / 2.0), 14.0)
+	await create_timer(0.15).timeout
+	await _slide(mate, mate.get_node("Body/CrewBody"), rail, far, kind)
+	mate.sync_gripping = false
+	mate.sync_velocity = Vector3.ZERO
+	mate.sync_yaw = 0.0
+	if tank:
+		tank._host_change(0, 0, "", far, Quaternion.IDENTITY, Vector3.ZERO, 0)
+	rail.free()
+	_sliding -= 1
+
+
+func _slide(mate: Node3D, body: Node3D, rail: Node3D, far: Vector3, kind: String) -> void:
+	var hold: RefCounted = mate._hold
+	var late := kind.ends_with("late")
+	var up := kind.begins_with("ladder")
+	var ring := kind == "ring"
+	# Down a ladder's middle there's a hidden rail, and hands hold the rungs.
+	var middle := up and not kind.contains("upright")
+	var first := rail.position + Vector3(0.1, rail.rung_start - 6.0, 0)
+	var at_rest := 0.181 if middle else PALM_TOLERANCE
+	var way := 0.0
+	var pace := 0.0
+	var off := 0.0
+	var crept := 0.0
+	var fastest := 0.0
+	var off_rail := 0.0
+	var ended := 0.0
+	var grabs := 0
+	var swaps := 0
+	var fist := Vector3.INF
+	var was := {}
+	var before := {}
+	var last_hand: StringName = &""
+	var stepped := {}
+	var open_s := 0.0
+	var next_sample := 0.0
+	var clock := 0.0
+	# Speed and seconds: off, a stop partway, on at full speed, back, slowly on, and a stop.
+	for leg: Array in [[0.0, 0.6], [2.0, 0.9], [0.0, 0.9], [3.0, 0.9], [-3.0, 1.3], [0.4, 1.2], [0.0, 1.0]]:
+		var left: float = leg[1]
+		while left > 0.0:
+			await process_frame
+			var delta := root.get_process_delta_time()
+			left -= delta
+			clock += delta
+			# What was drawn in the last frame, and then where they are in this one.
+			var hand: StringName = mate._grip_hand
+			var palm: Vector3 = body.limb_position(hand) if hand != &"" else Vector3.INF
+			if clock > 0.6 and hand != &"":
+				if hold.closed:
+					var on: Vector3 = rail.closest_point(palm)
+					if middle:
+						on = palm.clamp(first, first + Vector3(0.4, 12, 0))
+						on.y = first.y + roundf((palm.y - first.y) / rail.rung_spacing) * rail.rung_spacing
+						on.z = first.z
+					off = maxf(off, palm.distance_to(on))
+					if fist.is_finite():
+						crept = maxf(crept, palm.distance_to(fist))
+					else:
+						fist = palm
+						grabs += 1
+					off_rail = 0.0
+				else:
+					fist = Vector3.INF
+					off_rail += delta
+					open_s = maxf(open_s, off_rail)
+				if last_hand != &"" and hand != last_hand:
+					swaps += 1
+				last_hand = hand
+				for id: StringName in [&"hand_r", &"hand_l"]:
+					var now: Vector3 = body.global_transform.affine_inverse() * body.limb_position(id)
+					if before.has(id):
+						fastest = maxf(fastest, now.distance_to(before[id]) - HAND_SPEED * maxf(delta, was.delta))
+					before[id] = now
+				was.delta = delta
+				if kind.contains("tank"):
+					_check(hand == &"hand_l", "%s: the hand with the tank holds the rail" % kind)
+					off = maxf(off, body.limb_position(&"hand_r").distance_to(body.reach[&"hand_r"]))
+				for id: StringName in body.steps:
+					# On a rung whenever it isn't between two.
+					var on: float = (body.limb_position(id).y - (rail.position.y - 6.0 + rail.rung_start) - hold.ON_RUNG) / rail.rung_spacing
+					if absf(on - roundf(on)) < 0.05:
+						stepped[[id, roundi(on)]] = true
+			# As _grip_move() does: the velocity follows, and the grip is what's nearest the eyes.
+			pace = lerpf(pace, leg[0], 1.0 - exp(-8.0 * delta))
+			way += pace * delta
+			if not late or clock >= next_sample:
+				# Late ones come in uneven bunches, up to 0.15 s apart.
+				next_sample = clock + [0.03, 0.15, 0.05, 0.1][int(clock * 7.0) % 4]
+				var at := far + (Vector3.UP if up else Vector3.RIGHT) * way
+				var speed := (Vector3.UP if up else Vector3.RIGHT) * pace
+				if ring:
+					var turn := Basis(Vector3.UP, way / 0.95)
+					at = far + Vector3(0, 0, -1.6) + turn * Vector3(0, 0, 1.6)
+					speed = turn * Vector3(pace * 1.6 / 0.95, 0, 0)
+					mate.sync_yaw = wrapf(way / 0.95, -PI, PI)
+				mate.sync_position = at
+				mate.sync_velocity = speed
+				mate.sync_grip_point = rail.closest_point(at + Vector3(0, 1.6, 0)) + (Vector3(0.3, 0, 0) if middle else Vector3.ZERO)
+				mate.sync_gripping = true
+		if leg[0] == 0.0:
+			# After a slow frame the body eases in for a bit longer.
+			var more := 1.0
+			while more > 0.0 and (not hold.closed or body.limb_position(mate._grip_hand).distance_to(mate.sync_grip_point) > at_rest):
+				await process_frame
+				more -= root.get_process_delta_time()
+			fist = Vector3.INF
+			before.clear()
+			ended = maxf(ended, body.limb_position(mate._grip_hand).distance_to(mate.sync_grip_point))
+			_check(hold.closed, "%s: no closed fist after a stop" % kind)
+	print("  %s: fist %.4f m off, crept %.4f, stopped %.4f from the grip point, %d grabs, %d changes of hand, off for %.2f s at most, %d steps" % [
+		kind, off, crept, ended, grabs, swaps, open_s, stepped.size()])
+	_check(off <= PALM_TOLERANCE, "%s: a closed fist was %.3f m off" % [kind, off])
+	_check(crept <= 0.005, "%s: a closed fist slid %.3f m along" % [kind, crept])
+	_check(ended <= at_rest, "%s: a stop ended %.3f m off the grip point" % [kind, ended])
+	_check(fastest <= 0.02, "%s: a hand jumped %.3f m" % [kind, fastest])
+	_check(grabs >= 6 and grabs <= 20, "%s: %d grabs" % [kind, grabs])
+	_check(open_s < 0.35, "%s: no hand on the rail for %.2f s" % [kind, open_s])
+	_check(swaps <= 4, "%s: hands changed %d times" % [kind, swaps])
+	if kind.begins_with("ladder"):
+		if kind.contains("zero-g"):
+			_check(stepped.is_empty(), "feet on the rungs in zero-g")
+		else:
+			_check(stepped.size() >= 8, "%s: only %d steps on the rungs" % [kind, stepped.size()])
+
+
 ## Each frame: elbows and knees bend one way only, elbows don't point forward from an arm
 ## that hangs, knees do, and arms don't stretch, but for a hand that works.
 func _watch_joints() -> void:
-	var figure: Node3D = _watched.figure
+	for body in _watched:
+		if body.figure:
+			_watch(body)
+
+
+func _watch(body: Node3D) -> void:
+	var figure: Node3D = body.figure
 	var rig: GDScript = load("res://scripts/player/suit_rig.gd")
 	var bones: Skeleton3D = figure._bones
 	var chest := bones.get_bone_pose(rig.CHEST).basis
@@ -289,23 +530,23 @@ func _watch_joints() -> void:
 	for id: StringName in figure.hands:
 		var hand: RefCounted = figure.hands[id]
 		var arm: PackedVector3Array = hand.joints
-		_note("elbow bent backward, degrees", -_bend(bones, rig.bone(rig.UPPER, hand.side), rig.bone(rig.FORE, hand.side)))
+		_note(body, "elbow bent backward, degrees", -_bend(bones, rig.bone(rig.UPPER, hand.side), rig.bone(rig.FORE, hand.side)))
 		var out := _sticks_out(arm)
 		if out.length() > 0.04 and arm[0].direction_to(arm[2]).y < 0.3:
-			_note("elbow pointing forward, m", out.dot(chest.z))
+			_note(body, "elbow pointing forward, m", out.dot(chest.z))
 		var length := arm[0].distance_to(arm[1]) + arm[1].distance_to(arm[2])
 		if hand.reached == 0.0 or hand.reached == 1.0:
-			_note("%s arm stretched, times" % ("working" if _watched.reach.has(id) else "free"), length / figure.ARM)
+			_note(body, "%s arm stretched, times" % ("working" if body.reach.has(id) else "free"), length / figure.ARM)
 	for id: StringName in figure.feet:
 		var foot: RefCounted = figure.feet[id]
-		_note("knee bent forward, degrees", -_bend(bones, rig.bone(rig.THIGH, foot.side), rig.bone(rig.SHIN, foot.side)))
+		_note(body, "knee bent forward, degrees", -_bend(bones, rig.bone(rig.THIGH, foot.side), rig.bone(rig.SHIN, foot.side)))
 		if foot.joints[0].direction_to(foot.joints[2]).dot(hips.y) < -0.2:  # Not with the foot up at the hip.
-			_note("knee pointing backward, m", -_sticks_out(foot.joints).dot(hips.z))
+			_note(body, "knee pointing backward, m", -_sticks_out(foot.joints).dot(hips.z))
 
 
-func _note(what: String, much: float) -> void:
+func _note(body: Node3D, what: String, much: float) -> void:
 	if not _worst.has(what) or much > _worst[what][0] or not is_finite(much):
-		_worst[what] = [much, _watched._pose_name]
+		_worst[what] = [much, body._pose_name]
 
 
 ## How far the lower of two bones is turned about the joint between them, in degrees.

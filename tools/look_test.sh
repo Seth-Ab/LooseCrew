@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # Headless check of crew looks (CrewLook) and bodies (CrewBody).
 #
-# First, in two processes (tools/look_test.gd, on PORT + 1 and PORT + 2): bad looks are cleaned up, every
+# First, in three processes (tools/look_test.gd, on PORT + 1 to PORT + 3): bad looks are cleaned up, every
 # part builds, and a crewmate's palm stays within 2 cm of its grip point or the
 # item it carries. The second does all of that for the body of each species, whose hands
 # must also stay on a control and a crewmate, whose elbows and knees must bend the
-# right way in every pose, and whose eyes must follow the look.
+# right way in every pose, and whose eyes must follow the look. The third holds a species'
+# body still on rails overhead, beside, below and in front, and slides six of them along a
+# rail, a ring and a ladder, both ways, with stops, with an item, and with late positions:
+# a closed fist is on the rail and doesn't move along it, and a stop ends on the grip point.
 #
 # Then a host and a client that both ask for a brick suit. The client is a Moss, and
 # so is the last peer to join. The host must keep
@@ -31,6 +34,8 @@ PORT=$((PORT + 1)) "$GODOT" --headless --path . -s res://tools/look_test.gd >"$L
 BODIES_PID=$!
 BODY=species PORT=$((PORT + 2)) "$GODOT" --headless --path . -s res://tools/look_test.gd >"$LOG_DIR/species.log" 2>&1 &
 SPECIES_PID=$!
+BODY=species PART=rails PORT=$((PORT + 3)) "$GODOT" --headless --path . -s res://tools/look_test.gd >"$LOG_DIR/rails.log" 2>&1 &
+RAILS_PID=$!
 
 run() {  # run NAME ARGS...: one headless instance logging to NAME.log
 	local name="$1"; shift
@@ -51,11 +56,12 @@ kill "$WATCHDOG_PID" 2>/dev/null || true
 wait "$WATCHDOG_PID" 2>/dev/null || true
 wait "$BODIES_PID" || STATUS=$?
 wait "$SPECIES_PID" || STATUS=$?
+wait "$RAILS_PID" || STATUS=$?
 [ ! -e "$LOG_DIR/watchdog" ] || fail "an instance was still running after ${WATCHDOG_S} s"
 
-grep -hE "^(PASS|FAIL|  [a-z])" "$LOG_DIR/bodies.log" "$LOG_DIR/species.log" || true
+grep -hE "^(PASS|FAIL|  [a-z])" "$LOG_DIR/bodies.log" "$LOG_DIR/species.log" "$LOG_DIR/rails.log" || true
 [ "$STATUS" -eq 0 ] || fail "look_test.gd exited with status $STATUS"
-for name in bodies species; do
+for name in bodies species rails; do
 	grep -q "^PASS" "$LOG_DIR/$name.log" || fail "look_test.gd didn't finish ($name.log)"
 done
 
