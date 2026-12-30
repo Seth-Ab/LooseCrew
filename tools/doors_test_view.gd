@@ -38,7 +38,8 @@ func _run() -> void:
 	_view = _ship.get_node("View")
 	_view.set_process(false)  # This says where the eyes are.
 	_doors = _ship.get_node("Doors")
-	_lamps = _ship.find_children("*", "Light3D", true, false)
+	# The loading bay's and the lift's own lamps aren't V2View's: CargoLift has them on when they show.
+	_lamps = _ship.find_children("*", "Light3D", true, false).filter(func(lamp: Node) -> bool: return not _ship.get_node("CargoLift").is_ancestor_of(lamp))
 	seed(_state.hash())
 	for i in _doors.doors.size():
 		_doors.doors[i].jump(_state == "open" or _state != "shut" and randf() < 0.5)
@@ -159,9 +160,13 @@ func _ray(from: Vector3, to: Vector3) -> Dictionary:
 ## From outside the ship, or switched off, everything is drawn.
 func _check_whole() -> void:
 	var rooms: int = _layout.rooms().size()
-	for outside: Vector3 in [Vector3(0, 30, 0), Vector3(0, -5, 0), Vector3(20, 2, 0)]:
+	for outside: Vector3 in [Vector3(0, 30, 0), Vector3(0, -5, -12), Vector3(0, -12, 7), Vector3(20, 2, 0)]:
 		_view.update(outside)
 		_check(_rooms_drawn() == rooms, "only %d rooms are drawn from outside, at %s" % [_rooms_drawn(), outside])
+	# In the loading bay, on the lift and beside it.
+	for below: Vector3 in [Vector3(0, -5, 7), Vector3(1.2, -0.6, 8.5), Vector3(-5, -5, 3)]:
+		_view.update(below)
+		_check(_ship.get_node("Rooms/Hold").is_visible_in_tree() and _rooms_drawn() < rooms, "%d rooms are drawn from under the hold, at %s" % [_rooms_drawn(), below])
 	_view.update(Vector3(0, 5.1, -12.0))
 	_check(_rooms_drawn() < rooms, "every room is drawn from the mess")
 	_view.enabled = false

@@ -291,7 +291,10 @@ for worn in "AirTank1 $REPAIR_NAME" "AirTank2 $REPAIR_NAME" "AirTank4 $LATE_NAME
 			own=no
 		fi
 		expect_drawn "$log" "$name" "worn by $wearer" "$own"
-		expect_drawn "$log" "$name" loose yes
+		# Aboard the v2 this one starts in its place in the workshop, and is never loose.
+		rest=loose
+		[ "$name" = AirTank2 ] && grep -q "\[item\] AirTank2 -> secured in WorkshopAirTank2" "$H" && rest="secured in WorkshopAirTank2"
+		expect_drawn "$log" "$name" "$rest" yes
 	done
 done
 expect_drawn "$R" AirTank2 "held by $REPAIR_NAME" yes  # taken into the hand

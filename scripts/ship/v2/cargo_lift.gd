@@ -93,7 +93,8 @@ func _ready() -> void:
 	_area = Rect2(lift.x0, lift.z0, lift.x1 - lift.x0, lift.z1 - lift.z0)
 	process_physics_priority = -100  # The platform moves before whoever stands on it.
 	_hull = get_node_or_null("../Exterior/Hull")
-	_bay = preload("res://scenes/ship/v2/loading_bay.tscn").instantiate()
+	# Not preload(): the player and the bay both name this class, so it would load in a circle.
+	_bay = load("res://scenes/ship/v2/loading_bay.tscn").instantiate()
 	add_child(_bay)
 	_build_platform()
 	_build_barrier()

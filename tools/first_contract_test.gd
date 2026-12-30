@@ -242,7 +242,8 @@ func _use(crate: Node) -> void:
 func _late() -> void:
 	await _until(func() -> bool: return _crates().size() == 1 and _customers() != null, "the cargo")
 	var crate: Node = _crates()[0]
-	_check(_recycler.is_failed() and _named("Cartridge1").spent, "the recycler hasn't failed")
+	# The cargo may be here a moment before the rest of the ship's state.
+	await _until(func() -> bool: return _recycler.is_failed() and _named("Cartridge1").spent, "the recycler, which has failed")
 	match _ending:
 		"raced":
 			_check(_named("Cartridge2").spent and _named("Cartridge2").rinsed == 0, "the spare is %s" % _named("Cartridge2").detail())

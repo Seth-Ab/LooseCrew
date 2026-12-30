@@ -562,7 +562,7 @@ func _check_kinds() -> void:
 	_doors.host_set_all(true)
 	await _seconds(SHUT_S)
 	var open: Array = _doors.doors.filter(func(one: Node3D) -> bool: return one.openness == 1.0)
-	_check(open.size() == 20 and not open.any(func(one: Node3D) -> bool: return one.closes_itself), "20 doors stay as they were left: %s" % _doors.describe())
+	_check(open.size() == 21 and not open.any(func(one: Node3D) -> bool: return one.closes_itself), "21 doors stay as they were left: %s" % _doors.describe())
 	_check(_closing().size() == 18 and _closing().all(func(one: Node3D) -> bool: return one.is_shut()), "18 close by themselves")
 	_doors.host_set_all(false)
 	await _until(_all_shut, "every door to close")

@@ -1,3 +1,4 @@
+class_name LoadingBay
 extends Node3D
 ## The loading bay under the Jerry-Rig v2's cargo lift (docs/SHIP_V2.md, The cargo lift): a
 ## plain, closed, gray room that stands in for wherever the ship is. It isn't a room of the
@@ -35,6 +36,12 @@ func _ready() -> void:
 		_solid("ash", wall, floor_y, top)
 	_dress(place, opening, floor_y, top)
 	add_child(_kit.build("Dressing"))
+
+
+## Whether a place is in here or in the shaft over it, so under the hold's floor but not out
+## in space.
+static func holds(at: Vector3) -> bool:
+	return at.y > -CargoLift.DEPTH - WALL and at.y < 0.0 and AREA.has_point(Vector2(at.x, at.z))
 
 
 static func _round(all: Rect2, hole: Rect2) -> Array[Rect2]:

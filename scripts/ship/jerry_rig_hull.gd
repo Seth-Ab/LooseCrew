@@ -293,6 +293,10 @@ func _mix_paint() -> void:
 	_paint.set_shader_parameter("name_mask", ImageTexture.create_from_image(name_mask()))
 	_paint.set_shader_parameter("name_at", Vector3(section(NAME_Z)[WALL_TOP].x, NAME_Y, NAME_Z))
 	_paint.set_shader_parameter("name_size", NAME_SIZE)
+	_paint.set_shader_parameter("name_deep", 0.01)
+	_paint.set_shader_parameter("soot_from", 9.0)
+	_paint.set_shader_parameter("soot_to", 14.5)
+	_paint.set_shader_parameter("seam_width", 0.02)
 
 
 ## The name as a picture, painted where its alpha is. The shader turns it to read from

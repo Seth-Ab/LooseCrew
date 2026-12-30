@@ -6,6 +6,8 @@ extends SceneTree
 ## back from the scripts that build it.
 
 const ROOMS_DIR := "res://scenes/ship/v2/"
+## Scenes beside the rooms that are parts of them, or under the ship.
+const NOT_ROOMS: Array[String] = ["loading_bay", "spares_socket"]
 const SHIP := "res://scenes/ship/jerry_rig_v2.tscn"
 const LAYOUT_COPIES: Array[String] = ["res://assets/ship/jerry_rig_v2.json", "res://docs/design/jerry-rig-v2/layout.json"]
 ## Colors with a meaning, which plain blocks must not have. Brass and brick look orange here.
@@ -111,6 +113,8 @@ func _check_files() -> void:
 	var files: Array[String] = []
 	for file in DirAccess.get_files_at(ROOMS_DIR):
 		if file.ends_with(".tscn"):
+			if file.get_basename() in NOT_ROOMS:
+				continue
 			files.append(file.get_basename())
 			_check(file.get_basename() in _layout.rooms(), "%s isn't a room in the layout" % file)
 	for room: String in _layout.rooms():
@@ -673,7 +677,10 @@ func _check_hold() -> void:
 	for place: String in free:
 		var box := BoxShape3D.new()
 		box.size = free[place].size
-		_check(_solids_in(box, free[place].get_center()).is_empty(), "%s in the hold isn't clear" % place)
+		# The lift is there itself, with the button on its platform. v2_test_walk.gd walks over it.
+		var lift_itself: Node = _ship.get_node("CargoLift")
+		var solids := _solids_in(box, free[place].get_center()).filter(func(hit: Dictionary) -> bool: return not lift_itself.is_ancestor_of(hit.collider))
+		_check(solids.is_empty(), "%s in the hold isn't clear" % place)
 	for x: float in [lift.x0 + 0.1, 0.0, lift.x1 - 0.1]:
 		for z: float in [lift.z0 + 0.1, lift.z1 - 0.1]:
 			_check(absf(_reach(Vector3(x, 1.0, z), Vector3.DOWN) - 1.0) < 0.002, "the lift's place isn't level with the floor at %.1f, %.1f" % [x, z])

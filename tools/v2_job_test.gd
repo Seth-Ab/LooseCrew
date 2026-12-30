@@ -340,16 +340,21 @@ func _place_for(thing: Node3D, on_foot: bool, rails: Array) -> Vector3:
 	var target: Vector3 = _shape_of(thing).global_position
 	var space := _player.get_world_3d().direct_space_state
 	var room: String = layout.room_of(target)
+	# The cargo lift's button in the loading bay under the ship, which is no room of it and
+	# has no rails. In zero-g people hold on to its walls, floor and posts there.
+	var in_bay: bool = target.y < -1.0
 	var floor_y: float = layout.data.floors.crew if target.y > layout.data.floors.crew and room not in ["engine", "hold"] else 0.0
 	for ring: float in [1.1, 0.8, 1.4, 1.6]:
 		for turn in 24:
 			for up: float in ([0.02] if on_foot else [0.4, 0.02, 0.8, -0.2]):
 				var feet := Vector3(target.x, 0.0, target.z) + Vector3(ring, 0, 0).rotated(Vector3.UP, turn * TAU / 24.0)
 				feet.y = up + (layout.floor_at(room, Vector2(feet.x, feet.z)) if room == "bridge" else floor_y)
+				if in_bay:
+					feet.y = up - load("res://scripts/ship/v2/cargo_lift.gd").DEPTH
 				var eyes := feet + Vector3.UP * EYES
-				if eyes.distance_to(target) > REACH or not layout.holds(feet + Vector3.UP * 0.1) or not _fits(space, feet):
+				if eyes.distance_to(target) > REACH or not (in_bay or layout.holds(feet + Vector3.UP * 0.1)) or not _fits(space, feet):
 					continue
-				if not on_foot and not rails.any(func(rail: Node3D) -> bool: return rail.closest_point(eyes).distance_to(eyes) < REACH):
+				if not on_foot and not in_bay and not rails.any(func(rail: Node3D) -> bool: return rail.closest_point(eyes).distance_to(eyes) < REACH):
 					continue
 				_player.global_position = feet
 				_player.reset_look(0.0, 0.0)
