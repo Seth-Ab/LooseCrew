@@ -3,8 +3,10 @@
 # two from the viewpoints of the concept pictures cast.jpg and face_moss.jpg in
 # docs/design/jerry-rig-v2/img/. It opens a window, so it needs a display.
 #
-#   tools/crew_shots.sh [--views=cast,face,...] [--out=DIR] [--size=1920x900] [--perf]
+#   tools/crew_shots.sh [--scene=items] [--views=cast,face,...] [--out=DIR] [--size=1920x900] [--perf]
 #
+# --scene=items takes them of scenes/items/item_preview.tscn instead: every item in each of
+# its states, a view for each (--views=AirTank,Tank).
 # Images go to DIR, or a new temporary directory. --perf saves none: it measures the time to
 # draw and to pose six of the new bodies and six of today's (or --views) at 1600x900. Keep
 # other programs quiet while it runs, and run it more than once.
@@ -15,6 +17,7 @@ export SHOTS_SCENE="res://scenes/player/crew_preview.tscn" SHOTS_VIEWS="" SHOTS_
 SIZE=1920x900
 for arg in "$@"; do
 	case "$arg" in
+		--scene=items) SHOTS_SCENE="res://scenes/items/item_preview.tscn" ;;
 		--views=*) SHOTS_VIEWS="${arg#*=}" ;;
 		--out=*) SHOTS_OUT="${arg#*=}" ;;
 		--size=*) SIZE="${arg#*=}" ;;

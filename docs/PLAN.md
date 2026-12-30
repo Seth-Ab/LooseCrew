@@ -386,6 +386,12 @@ What to look at, then and next time:
 - [x] 4I: The hull ([how it's built](./SHIP_V2.md#the-hull), #230) and six paints for it in the shop (#234).
 - [ ] 4J: Switch over (#231). Done: v2 is the default ship, every test passes aboard it, and saves made with the first ship load (five are in `tools/saves/`). Left: removing the first ship, which waits for the owner. Until then it's `--world=jerry_rig`.
 
+**The items,** in the new ship's worn paint ([how they're dressed](./SHIP_V2.md#the-items)). Only looks.
+
+- [x] The air tank and the plain tank, which set the pattern, with a preview of every item in each state (#268). Still to be watched in play: is the band bright enough, or too bright, and does anyone reach for a bottle that's only scenery?
+- [ ] The cartridge and the crate (#269).
+- [ ] The grappling hook, fuel hose, docket and code book (#270).
+
 **Walk on 2026-12-29, one player alone, through the finished rooms:** the port passage and the breaker closets look good. The hold's many small panels looked busy, repetitive and patchy, its upper half and the suit room were too square, the airlock was cramped, the crane across the hold seemed useless, and door frames flickered as the head moved. All of that is reworked. A second playtest the same day: much better. A few busy walls are welcome, so the hold got some of the passage's small plates and the passage some big sheets. Everything looked like the same drywall, so metal, plastic, paint, rubber and padding now each look their own way, and pipes have closed ends. An idea for stage 5: a rock's knock throws panels off the wall, and the crew puts them back.
 
 **Playtest 3:** a full job on the new ship, from taking it to getting paid. What to look at:

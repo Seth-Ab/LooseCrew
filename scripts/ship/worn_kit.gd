@@ -56,6 +56,7 @@ const COLORS := {
 	# These carry meaning. Never use them as decoration.
 	"door": Color("#b5611f"),  # A way through.
 	"grip": Color("#d79a12"),  # Something to hold.
+	"air": Color("#2f7ab8"),  # A tank to breathe from. Scenery bottles are petrol and navy.
 	# What shines.
 	"amber": Color("#ffc88a"), "screen": Color("#ff9a2e"), "cool": Color("#9fe8d0"), "working": Color("#3fea8c"), "failed": Color("#ff3a20"),
 	# What the paint wears down to.
@@ -306,9 +307,10 @@ func prism(tint: String, outline: PackedVector2Array, depth: float, place: Trans
 
 
 ## Something round along its transform's Z. `profile` is (distance from Z, height) from the
-## back over the outside to the front, which is one curve if it's `smooth`.
-func turned(tint: String, profile: PackedVector2Array, place: Transform3D, rough := 0.42, metal := 0.45, sides := 20, smooth := false) -> void:
-	_add(PAINT, _lathe(profile, sides, smooth), place, tint, rough, metal)
+## back over the outside to the front, which is one curve if it's `smooth`. The wear starts
+## again on each piece of it, unless it's `whole`: then a patch runs on over a dome.
+func turned(tint: String, profile: PackedVector2Array, place: Transform3D, rough := 0.42, metal := 0.45, sides := 20, smooth := false, whole := false) -> void:
+	_add(PAINT, _lathe(profile, sides, smooth, whole), place, tint, rough, metal)
 
 
 ## A pipe or cable through `points`, along a smooth curve or straight from one to the next.
@@ -473,8 +475,9 @@ func dials(tint: String, size: Vector2, place: Transform3D) -> void:
 	sticker(Vector2(size.x * 0.6, 0.09), place * ShipKit.at(0, -size.y * 0.2, DEPTH), "paper" if _random.randf() < 0.6 else "warning")
 
 
-## A round gauge. `level` goes from 0 to 1.
-func dial(radius: float, place: Transform3D, level: float) -> void:
+## A round gauge. `level` goes from 0 to 1. Without its hand, add one that turns with
+## dial_hand().
+func dial(radius: float, place: Transform3D, level: float, hand := true) -> void:
 	turned("iron", [Vector2(radius * 1.18, 0), Vector2(radius * 1.18, 0.022), Vector2(radius, 0.03), Vector2(radius * 0.96, 0.016)], place)
 	var worn_by := wear
 	wear = 0.0
@@ -482,9 +485,21 @@ func dial(radius: float, place: Transform3D, level: float) -> void:
 	for i in 9:
 		var mark := place * ShipKit.at(0, 0, 0.019, Vector3(0, 0, deg_to_rad(220.0 - i * 32.5))) * ShipKit.at(radius * 0.76, 0, 0)
 		_add(DECAL, _flat(Vector2(radius * 0.2, radius * 0.06)), mark, "ink", 0.6)
-	var hand := place * ShipKit.at(0, 0, 0.022, Vector3(0, 0, deg_to_rad(220.0 - level * 260.0))) * ShipKit.at(radius * 0.3, 0, 0)
-	_add(DECAL, _flat(Vector2(radius * 0.8, radius * 0.07)), hand, "warning", 0.6)
 	wear = worn_by
+	if hand:
+		dial_hand(radius, place * ShipKit.at(0, 0, 0, Vector3(0, 0, dial_turn(level))))
+
+
+## The hand of a dial(). Built on its own, it's turned round Z to dial_turn().
+func dial_hand(radius: float, place := Transform3D.IDENTITY) -> void:
+	var worn_by := wear
+	wear = 0.0
+	_add(DECAL, _flat(Vector2(radius * 0.8, radius * 0.07)), place * ShipKit.at(radius * 0.3, 0, 0.022), "warning", 0.6)
+	wear = worn_by
+
+
+static func dial_turn(level: float) -> float:
+	return deg_to_rad(220.0 - level * 260.0)
 
 
 ## A plate with a rectangular hole, in four pieces.
@@ -1229,8 +1244,11 @@ static func _side(out: Shape, a: Vector2, b: Vector2, z: Vector3) -> void:
 	out.rect((from + to) / 2.0, z, (from - to) / 2.0)
 
 
-static func _lathe(profile: PackedVector2Array, sides: int, smooth := false) -> Shape:
+static func _lathe(profile: PackedVector2Array, sides: int, smooth := false, whole := false) -> Shape:
 	var out := Shape.new()
+	var widest := 0.0
+	for point in profile:
+		widest = maxf(widest, point.x)
 	var along := 0.0
 	for i in profile.size() - 1:
 		var a := profile[i]
@@ -1252,8 +1270,8 @@ static func _lathe(profile: PackedVector2Array, sides: int, smooth := false) -> 
 						bent += Vector2(profile[k + 1].y - profile[k].y, profile[k].x - profile[k + 1].x).normalized()
 					bent = bent.normalized()
 				out.normals.append(Vector3(bent.x * turn.x, bent.x * turn.y, bent.y))
-				out.uvs.append(Vector2(TAU * reach * side / sides, along + (0.0 if point == a else long)) - Vector2(0, long / 2.0 + along))
-				out.uv2s.append(Vector2(NO_CREASE, -1.0) if smooth else Vector2(NO_CREASE, long / 2.0))
+				out.uvs.append(Vector2(TAU * (widest if whole else reach) * side / sides, (0.0 if point == a else long) + (along if whole else -long / 2.0)))
+				out.uv2s.append(Vector2(NO_CREASE, -1.0) if smooth or whole else Vector2(NO_CREASE, long / 2.0))
 			if side < sides:
 				var at := first + side * 2
 				out.indices.append_array([at, at + 1, at + 2, at + 1, at + 3, at + 2])
