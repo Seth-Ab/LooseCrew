@@ -9,9 +9,18 @@ extends Node3D
 ##
 ## "cast" and "face" are seen from the same place, and in much the same light, as the
 ## concept pictures docs/design/jerry-rig-v2/img/cast.jpg and face_moss.jpg.
+##
+## `-- --view=NAME` starts with that view, and `-- --view=moves` goes through the ones that
+## move, each played once, in a loop:
+##
+## "slide", "slide-item", "ring", "climb" (with gravity on) and "climb-drift" play over and
+## over: along the rail, a stop partway, on, and back. "slide-steps" and "climb-steps" show
+## moments of that side by side. They use CrewHold and a real GripRail, as the game does.
 
 ## Name: [where the camera is, what it looks at, its field of view up and down].
 const NEAR := [Vector3(0.0, 1.35, 4.2), Vector3(0, 1.08, 0), 34.0]
+const HIGH := [Vector3(0, 2.0, 7.6), Vector3(0, 1.95, 0), 34.0]
+const FAR := [Vector3(0, 1.7, 6.4), Vector3(0, 1.6, 0), 34.0]
 const VIEWS := {
 	"cast": [Vector3(0, 1.4, 7.6), Vector3(0, 1.12, 0), 23.8],
 	"face": [Vector3(0, 1.72, 2.3), Vector3(0, 1.62, 0), 28.8],
@@ -21,6 +30,9 @@ const VIEWS := {
 	"hand": [Vector3(-1.25, 2.05, 0.95), Vector3(-0.36, 1.6, 0.4), 26.0],
 	"mark": [Vector3(0.3, 1.6, 2.0), Vector3(0, 1.25, 0), 28.0],
 	"six": NEAR, "six-today": NEAR,
+	"over": [Vector3(0, 1.5, 5.0), Vector3(0, 1.35, 0), 34.0], "beside": NEAR, "below": NEAR, "front": NEAR,
+	"slide": FAR, "slide-item": FAR, "ring": [Vector3(0, 2.6, 6.4), Vector3(0, 1.3, 0), 34.0], "climb": HIGH, "climb-drift": HIGH,
+	"slide-steps": [Vector3(0, 1.5, 9.6), Vector3(0, 1.25, 0), 24.0], "climb-steps": [Vector3(0, 1.7, 9.6), Vector3(0, 1.6, 0), 24.0],
 }
 ## View: [the pose, which way they face, whether the stage has gravity].
 const SCENES := {
@@ -28,7 +40,29 @@ const SCENES := {
 	"carry": ["stand", 0.6], "docket": ["stand", 0.6], "rail": ["grip", 2.3], "ladder": ["grip", 2.2], "wall": ["grip", 2.4],
 	"drift": ["drift", 0.5], "jetpack": ["fly", 0.7], "control": ["stand", 2.2], "crewmate": ["drift", 1.3], "out": ["out", 0.5],
 	"collapsed": ["collapsed", 0.0], "hand": ["grip", 0.2], "mark": ["stand", 2.9], "six": ["stand", 0.0], "six-today": ["stand", 0.0],
+	"over": ["grip", 0.5], "beside": ["grip", 0.4], "below": ["grip", 1.1], "front": ["grip", 1.1],
+	"slide": ["grip", 0.0], "slide-item": ["grip", 0.0], "ring": ["grip", 0.0], "climb": ["grip", -2.2], "climb-drift": ["grip", -2.2],
+	"slide-steps": ["grip", 0.0], "climb-steps": ["grip", -2.2],
 }
+## What a still grip is on: where the rail is from the feet, and which way it runs.
+const GRIPS := {
+	"over": [Vector3(-0.12, 2.3, 0.1), Vector3.RIGHT], "beside": [Vector3(-0.72, 1.5, 0.12), Vector3.BACK],
+	"below": [Vector3(-0.12, 0.95, 0.3), Vector3.RIGHT], "front": [Vector3(-0.1, 1.62, 0.7), Vector3.RIGHT],
+}
+## The views that move: where the feet are from the rail, how far each stretch goes in
+## meters, and how fast. It goes to each of the STRETCHES, shares of the way, and rests there.
+const MOVES := {
+	"slide": [Vector3(0, -1.95, -0.62), 3.2, 2.2], "slide-item": [Vector3(0, -1.95, -0.62), 3.2, 2.2], "ring": [Vector3(0, -1.7, 0), 5.4, 2.0],
+	"climb": [Vector3(0.0, 0, -0.62), 1.5, 1.3], "climb-drift": [Vector3(0.0, 0, -0.62), 1.5, 2.0],
+	"slide-steps": [Vector3(0, -1.95, -0.62), 6.0, 2.2], "climb-steps": [Vector3(0.0, 0, -0.62), 2.0, 1.3],
+}
+const STRETCHES: Array[float] = [0.6, 1.0, 0.0]
+const REST_S := 1.0
+const TOUR: Array[String] = ["slide", "ring", "climb", "climb-drift", "slide-item"]
+const RING := 0.9
+## The moments in the side by side views, in seconds, and the space between them.
+const MOMENTS := {"slide-steps": [0.35, 0.5, 0.65, 0.74, 0.85], "climb-steps": [0.3, 0.45, 0.6, 0.72, 0.85]}
+const APART := 1.25
 const SUITS: Array[String] = ["teal", "brick", "olive", "charcoal", "bone", "plum"]
 const TURNS: Array[float] = [10, -6, 6, -5, 5, -12]
 const EYES := Vector3(0, 1.6, 0)
@@ -43,6 +77,10 @@ var _back := 0.0
 var _tank := false
 var _jet := false
 var _gaze := Vector3.ZERO
+var _holds: Array[CrewHold] = []
+var _rail: GripRail
+var _clock := 0.0
+var _touring := false
 
 @onready var _camera: Camera3D = $Camera3D
 
@@ -69,6 +107,15 @@ func _ready() -> void:
 		lamp.shadow_enabled = spec[4]
 		add_child(lamp)
 		lamp.look_at_from_position(spec[0], spec[1])
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--view="):
+			view = arg.trim_prefix("--view=")
+	_touring = view == "moves"
+	if _touring:
+		view = TOUR[0]
+	if not VIEWS.has(view):
+		printerr("Unknown view '%s'. Known: moves, %s" % [view, ", ".join(VIEWS.keys())])
+		view = "stand"
 	show_view(view)
 
 
@@ -79,10 +126,13 @@ func show_view(to: String) -> void:
 	for body in _crew:
 		body.queue_free()
 	_crew.clear()
+	_holds.clear()
+	_rail = null
+	_clock = 0.0
 	for prop in _props.get_children():
 		prop.queue_free()
 	var many := to == "cast" or to.begins_with("six")
-	for i in 6 if many else 2 if to == "crewmate" else 1:
+	for i in 6 if many else 2 if to == "crewmate" else 5 if MOMENTS.has(to) else 1:
 		var body := CrewBody.new()
 		var look := {"number": [7, 23, 4, 88, 12, 51][i], "name": ["Moss", "Burp", "Tick", "Fern", "Dot", "Ink"][i], "suit_color": SUITS[i], "trim_color": "white"}
 		if not (today or to == "six-today"):
@@ -98,6 +148,7 @@ func show_view(to: String) -> void:
 		elif many:
 			body.position = Vector3((i % 3 - 1) * 0.95, 0, -0.9 * (i / 3) + 0.4)
 		_crew.append(body)
+		_holds.append(CrewHold.new())
 	_set_stage()
 	_place_camera()
 
@@ -112,6 +163,14 @@ func _set_stage() -> void:
 	body.reach.clear()
 	body.holds.clear()
 	var kit := WornKit.new(5)
+	if GRIPS.has(view):
+		var way: Vector3 = on.basis * (GRIPS[view][1] as Vector3)
+		_rail = _add_rail(on * (GRIPS[view][0] as Vector3), way, 1.7)
+		_gaze = {"over": Vector3(-0.5, 0, 0), "beside": Vector3(0, -0.5, 0), "below": Vector3(0.6, 0, 0)}.get(view, Vector3.ZERO)
+		for hold in _holds:
+			hold.take(_rail, null)
+	elif MOVES.has(view):
+		_set_track()
 	match view:
 		"walk":
 			body.stride = 0.9
@@ -157,8 +216,134 @@ func _set_stage() -> void:
 
 
 func _grab(hand: StringName, at: Vector3, hold: Dictionary) -> void:
+	if SCENES[view][0] == "grip":
+		_crew[0].grip_pose = CrewHold.pose_for(_crew[0].to_local(at) - CrewHold.CHEST, -1.0 if hand == &"hand_r" else 1.0, 0.0)
 	_crew[0].reach[hand] = at
 	_crew[0].holds[hand] = hold
+
+
+func _add_rail(at: Vector3, way: Vector3, length: float) -> GripRail:
+	var rail: GripRail = load("res://scenes/ship/grip_rail.tscn").instantiate()
+	rail.length = length
+	rail.position = at
+	var across := Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT
+	rail.basis = Basis(way.cross(across).normalized(), way, way.cross(across).normalized().cross(way))
+	_props.add_child(rail)
+	return rail
+
+
+## The rail, ring or ladder of a view that moves, and everyone on it from the start.
+func _set_track() -> void:
+	var frame := Transform3D(Basis(Vector3.UP, _yaw), Vector3.ZERO)
+	if view == "slide-item":
+		_put("res://scenes/items/recycler_cartridge.tscn", frame).name = "Item"
+	for i in _crew.size() if MOMENTS.has(view) and view.begins_with("climb") else 1:
+		var shift := Vector3((i - 2) * APART, 0, 0) if _crew.size() > 1 else Vector3.ZERO
+		if view.begins_with("climb"):
+			for s: float in [-1.0, 1.0]:
+				var rail := _add_rail(shift + frame * Vector3(s * 0.3, 2.1, 0.0), Vector3.UP, 4.2)
+				rail.basis = frame.basis * Basis(Vector3.UP, PI / 2.0)  # Its Z runs along +X.
+				rail.rungs = 14
+				rail.rung_start = 0.2
+				rail.rung_reach = -s * 0.3
+				if s < 0.0:
+					# Crewmates hold the hidden rail down its middle, as aboard the ship.
+					var middle := _add_rail(shift + frame * Vector3(0, 2.1, 0), Vector3.UP, 4.2)
+					middle.visible = false
+					middle.blocks_bodies = false
+					_holds[i].take(middle, rail)
+		elif view == "ring":
+			_rail = _add_rail(Vector3(0, 1.7, 0), Vector3.UP, 1.0)
+			_rail.ring_radius = RING
+		else:
+			_rail = _add_rail(frame * Vector3(0, 1.95, 0.62), frame.basis.x, 14.0 if MOMENTS.has(view) else 4.6)
+	for i in _crew.size():
+		if _holds[i].rail == null:
+			_holds[i].take(_rail, null)
+		_crew[i].settle()
+		var until: float = MOMENTS[view][i] if MOMENTS.has(view) else 0.05
+		_clock = 0.0
+		while _clock < until:
+			_move(i, 1.0 / 120.0)
+
+
+## How far along its rail someone is after `t` seconds: up to speed, a rest, on, and back.
+func _way_along(t: float) -> float:
+	var top: float = MOVES[view][2]
+	var from := 0.0
+	var legs: Array[Array] = []
+	for share in STRETCHES:
+		var to: float = share * MOVES[view][1]
+		legs.append([from, to, absf(to - from) / top])
+		from = to
+	t = fmod(t, _loop_s())
+	for leg in legs:
+		if t < leg[2] + REST_S:
+			# As the game does it: velocity follows with CATCH_DAMPING, so it eases in and out.
+			const LAG := 1.0 / 8.0
+			var gone := t - LAG * (1.0 - exp(-t / LAG))
+			var over := maxf(t - leg[2], 0.0)
+			gone -= over - LAG * (1.0 - exp(-over / LAG))
+			return leg[0] + signf(leg[1] - leg[0]) * gone * top
+		t -= leg[2] + REST_S
+	return 0.0
+
+
+## How long a view that moves takes to play once.
+func _loop_s() -> float:
+	var all := 0.0
+	var from := 0.0
+	for share in STRETCHES:
+		all += absf(share - from) * MOVES[view][1] / MOVES[view][2] + REST_S
+		from = share
+	return all
+
+
+## One frame of someone on a rail that moves along it.
+func _move(i: int, delta: float) -> void:
+	_clock += delta
+	var body := _crew[i]
+	var hold := _holds[i]
+	var far := _way_along(_clock)
+	var frame := Transform3D(Basis(Vector3.UP, _yaw), Vector3.ZERO)
+	var from: Vector3 = MOVES[view][0]
+	if view == "ring":
+		# Outside it, facing its middle.
+		var round_ := far / RING + _yaw
+		body.global_transform = Transform3D(Basis(Vector3.UP, round_ + PI), Basis(Vector3.UP, round_) * Vector3(0, 0.05, RING + 0.68))
+	elif view.begins_with("climb"):
+		body.global_transform = frame.translated_local(from + Vector3(0, 0.05 + far, 0))
+	else:
+		var middle: float = far - (MOVES[view][1] as float) / 2.0
+		body.global_transform = frame.translated_local(Vector3(middle, 0, 0))
+	if MOMENTS.has(view):
+		var end: float = MOMENTS[view][i]
+		var shift := (i - 2) * APART
+		# Everyone ends in their own place, side by side.
+		if view.begins_with("climb"):
+			body.global_position.x += shift
+		else:
+			body.global_position.x = shift + far - _way_along(end)
+	body.reach.clear()
+	body.holds.clear()
+	body.steps.clear()
+	var busy := view == "slide-item"
+	if busy:
+		var hand := body.global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(-0.28, 1.28, 0.55))
+		_props.get_node("Item").global_transform = hand
+		body.reach[&"hand_r"] = hand * (Vector3(0.8, 0, 0.6) * 0.15)
+		body.holds[&"hand_r"] = {"facing": -(hand.basis * Vector3(0.8, 0, 0.6)), "round": true}
+	_hold_on(body, hold, delta, busy, view == "climb" or view == "climb-steps")
+	body.look_basis = body.global_basis
+	body.tick(delta, "grip")
+
+
+func _hold_on(body: CrewBody, hold: CrewHold, delta: float, busy: bool, gravity: bool) -> void:
+	var point := hold.rail.closest_point(body.to_global(EYES))
+	if body.figure:
+		hold.hold(body, delta, point, Vector3.ZERO, busy, gravity)
+	else:
+		body.reach[&"hand_l" if busy or body.to_local(point).x > 0.0 else &"hand_r"] = point
 
 
 ## An item's looks, without the item.
@@ -193,6 +378,7 @@ func _place_camera() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
 		var names := VIEWS.keys()
+		_touring = false
 		show_view(names[posmod(names.find(view) + (1 if event.is_action_pressed("ui_right") else -1), names.size())])
 	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_RIGHT:
 		_yaw += event.screen_relative.x * 0.01
@@ -224,11 +410,21 @@ func _set_again() -> void:
 
 func _process(delta: float) -> void:
 	pose(delta)
+	if _touring and _clock >= _loop_s():
+		show_view(TOUR[(TOUR.find(view) + 1) % TOUR.size()])
 
 
 ## One frame of everybody, for tools/worn_shots.gd to time too.
 func pose(delta: float) -> void:
+	if MOVES.has(view):
+		if not MOMENTS.has(view):
+			_move(0, delta)
+		return
 	for body in _crew:
 		body.look_basis = body.global_basis * Basis.from_euler(_gaze)
 		body.thrust = 1.0 if view == "jetpack" else 0.0
+		if GRIPS.has(view):
+			body.reach.clear()
+			body.holds.clear()
+			_hold_on(body, _holds[0], delta, false, false)
 		body.tick(delta, SCENES[view][0])
