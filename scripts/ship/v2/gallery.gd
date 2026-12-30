@@ -56,6 +56,10 @@ func _dress() -> void:
 				flat_plates(kit, bay, ["ash"])
 			else:
 				V2Panels.bay(kit, bay, V2Hold.nearest(BAYS[side], middle), V2Hold.PAINTS[side])
+		for span: Vector2 in framed:  # Nothing shows past a frame's edges.
+			var behind := Vector2(maxf(span.x, cuts[i]), minf(span.y, cuts[i + 1]))
+			if behind.y > behind.x:
+				backing(kit, flat_wall(side, wall, behind.x, behind.y, low, top - cut))
 		var sheets := between(maxf(cuts[i], slope.from), cuts[i + 1], framed.duplicate())
 		for j in sheets.size():
 			_slope_bay(kit, slope_face(slope, sheets[j].x, sheets[j].y), SLOPES[(i * 4 + j) % SLOPES.size()], side == "starboard")
