@@ -432,7 +432,7 @@ What to look at, then and next time:
 - **Loose pipes** stood in the air in the hold, in front of the workshop's door.
 - The new body wasn't seen, because only `--look=species:moss` shows it.
 
-**The first whole job on the new ship, later the same evening,** two players over the internet: the drums from the berth to the depot, a course plotted by hand, six minutes on the way with four knocks, docked, handed in and paid 1,100 cr, and 500 cr spent at the depot. No errors in the log. Whether playtest 3 has passed is for the owner to say. Not tried: the recycler emergency, an old save, four drives, and more than two players.
+**The first whole job on the new ship, later the same evening,** two players over the internet: the drums from the berth to the depot, a course plotted by hand, six minutes on the way with four knocks, docked, handed in and paid 1,100 cr, and 500 cr spent at the depot. No errors in the log. The owner: "everything's fine for now", so the old ship can go (#231) once this round of work is merged. Not tried: the recycler emergency, an old save, four drives, and more than two players.
 
 **Stage 5: Make the small rooms matter**
 
