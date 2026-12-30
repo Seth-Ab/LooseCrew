@@ -38,7 +38,7 @@ const HEEL_X := 5.86
 const HEEL_Z: Array[float] = [20.6, 24.45]
 const STRIPE := 2.6
 const STRIPE_HIGH := 0.42
-const BULGE_X := 11.35  # Past the gun room's blister glass inside (reaches_x = 11.25).
+const BULGE_X := 11.35  # The pods stand out over this.
 const BULGE_R := 1.7
 const BULGE_FADE := 2.6
 const POD_X := 9.9
@@ -50,7 +50,7 @@ const BELLY_HALF := 1.6
 const HINGE := BELLY_HALF + 0.08
 const AIRLOCK := Vector2(1.45, -18.5)  # (y, z) on port side.
 ## The first one is the frame the nose runs on from.
-const RIBS: Array[float] = [-20.86, -15.6, -7.7, 15.2, 21.6]
+const RIBS: Array[float] = [-20.86, -16.5, -7.7, 15.2, 21.6]
 const NOZZLES: Array[Vector2] = [Vector2(-3.4, 1.9), Vector2(3.4, 1.9), Vector2(-3.4, 5.9), Vector2(3.4, 5.9)]
 const COWL_INSIDE := 1.78
 const COWL_OUTSIDE := 1.98
@@ -1828,7 +1828,7 @@ func _fittings() -> void:
 		for hz: float in [-14.2, -11.6, 16.8, 19.6, 23.4]:
 			_bolted_hatch(_on_side(side, hz, 1.35, 0.035), Vector2(1.15, 0.72), "low")
 		# Upper flank bolted hatches with recessed grab handles.
-		for hz: float in [-10.4, -6.2, 0.4, 5.8, 10.2, 23.4]:
+		for hz: float in [-10.4, -6.2, 0.4, 5.8, 7.5, 23.4]:
 			_bolted_hatch(_on_side(side, hz, 5.45, 0.035), Vector2(1.05, 0.64), "skin")
 		# Small aft lower thruster pod (twin nozzles) like v2stern/v2side.
 		var aft_rcs := _on_side(side, 19.8, 0.95, 0.04)
@@ -2214,7 +2214,7 @@ void fragment() {
 	float depth = mix(1.06, 0.72, v);
 	ALBEDO = lit_col * depth;
 	// Nothing near: the room itself is there to be seen through the glass.
-	ALPHA = smoothstep(%.1f - 10.0, %.1f, distance(CAMERA_POSITION_WORLD, pos_at));
+	ALPHA = smoothstep(%.1f - 12.0, %.1f - 2.0, distance(CAMERA_POSITION_WORLD, pos_at));
 	if (ALPHA <= 0.0) {
 		discard;
 	}

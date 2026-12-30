@@ -19,7 +19,7 @@ const FAR := 450.0
 const STAR_AT := 420.0
 const PLANET_AT := 370.0
 ## Ahead and to starboard, a little up: in the bridge's glass and the starboard windows.
-const HOME := Vector3(0.56, 0.1, -0.82)
+const HOME := Vector3(0.7, 0.1, -0.71)
 const AFT := Vector3(0.55, -0.05, 0.83)
 ## Its radius seen from the ship, in degrees.
 const PLANET_SPAN := 21.0

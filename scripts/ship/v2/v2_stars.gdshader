@@ -55,7 +55,7 @@ void vertex() {
 		float edge = thick + 1.0;
 		spot = vec2(VERTEX.x < 0.0 ? -edge : long_px + edge, VERTEX.y * edge);
 		vec2 at = a + along * spot.x + vec2(-along.y, along.x) * spot.y;
-		// At the far plane's depth, so that the planet and the ship hide it.
+		// At the star's own depth, so that the planet and the ship hide it.
 		POSITION = vec4(at / half_screen * head.w, head.z, head.w);
 	}
 	vec3 tint = mix(vec3(0.66, 0.78, 1.0), vec3(1.0, 0.86, 0.66), fract(own * 13.7));

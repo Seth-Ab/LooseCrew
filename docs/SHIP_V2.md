@@ -276,7 +276,7 @@ Aboard since #220, in the looks they have on today's ship. Both ships use the sa
 | Console, star chart and lever | The desk across the nose, in its own worn look (`v2_bridge_console.tscn`). The star chart is on its port wing, and its map also floats, bigger, over the projector |
 | Code book | On its hook on the bridge's port wall, behind whoever stands at the chart |
 | Contract terminal | Bridge, starboard wall, aft |
-| Windows | Today's stars and planet as one picture across all the panes of the bridge's nose. The mess hall's four side windows have the same stars, drifting aft on the way, and never the planet |
+| Windows | Clear glass in the bridge's nose, the mess hall and the cabins, with the one sky and the ship's own outside behind it. See [Windows](#windows) |
 | Gas tanks | Up to three glass tubes in the gas column, behind its cage. The gas stands as high as the ship has gas |
 | Hose rack | Free on the floor aft of the column, at z 20.6. Each hose's 9 m reach every port from there. It has a rail of its own on top |
 | Thruster bays | In the stern wall. The ports and levers of the upper two are down where people reach them, in the middle |
@@ -455,7 +455,7 @@ The workshop (`workshop.gd`, 4D, #224) is on the shortest way from the bow to th
 The bridge (`bridge_deck.gd`, #221), after [`v2_cockpit.jpg`](./design/jerry-rig-v2/img/v2_cockpit.jpg).
 
 - **Two levels** (owner, 2026-12-30: the first shape was too flat, and the picture's has more levels, more angles and much bigger windows). The room's floor goes up to a heavy eight-sided frame at z −21.1. Fore of it four steps lead down into the pilots' pit, 0.6 m lower, so whoever stands behind sees out over the pilots' heads. For people the steps are a ramp. The [numbers](#the-bridges-nose) are in the layout.
-- **The nose** is flat panes from hip height up to over the pilots' heads, with struts along every edge. `V2Room` builds it from the layout, and the picture outside (`v2_window.gd`) is drawn on the same panes.
+- **The nose** is flat panes from hip height up to over the pilots' heads, in heavy ribs along every edge (`v2_nose_frame.gd`). `V2Room` builds what's solid of it from the layout, and the glass (`v2_window.gd`) is on the same panes.
 - **The walls** are upright to y 5.5 and lean in from there, with big sheets, a band along the bend and a long lamp on each side.
 - **Over the pilots** hang a switch panel and a rail to hold, with bundles of cable down the frame's corners and somebody's charm on a cord.
 - **The desk, its wings and the contract terminal** are the ship's own, with the same screens, controls and shapes as on today's ship, drawn by scripts of their own (`v2_console.gd`, `v2_desk_wing.gd`, `v2_flight_lever.gd`, `v2_docket_clip.gd`, `v2_contract_terminal.gd`). Today's ship looks as before.
@@ -472,7 +472,7 @@ The mess and rec hall (`mess_hall.gd`, with rounded shapes in `soft_parts.gd`, 4
 
 - **To port** are the long rounded-corner table with its metal edge band and puffy vinyl benches under three low lamps, and one joined galley counter along both aft-port walls. Its brushed-steel worktops meet at a mitred corner notched cleanly round the hull rib, with cabinets underneath, a recessed sink and tap under the window, a four-burner stove with an oven door and a cooker hood, a splashback, and jars and hanging pans on shelves clear of the ribs and windows.
 - **To starboard** rounded couches with armrests, puffy piped cushions, buttons, a sagging middle and a folded draped blanket stand on a thick fringed rug over smooth deck plates, round a rounded low table with a small ship of light over it, which turns slowly. By the aft wall are two rounded-profile arcade machines, `OUT OF ORDER`.
-- **Two windows on each side** (`v2_side_window.gd`) have the bridge's sky, at half its speed for comfort.
+- **Two windows on each side** (`v2_side_window.gd`), in frames through the hull's thickness.
 - **The outer walls lean in** over 2.6 m, so what covers them and the edges of the ceiling and the floor is cut to shape.
 - **Slopes over the walls fore and aft** (`SLOPES` in the layout, 0.9 m, mitred to the leaning sides) meet all four corners cleanly in one line, covered by corner ribs from floor to ceiling.
 - **Strings of small lamps** hang as somebody left them: from hooks at uneven places, some lower than others, crossing over the middle, and with bulbs that are askew, weak or gone. They hang 0.65 m under the ceiling at most, over everybody's head, and are soft: nobody bumps into them.
@@ -614,6 +614,14 @@ Two breaker closets (`starboard_breakers.gd`), sisters to the port passage's (`b
 
 Pictures of all of them: `tools/ship_shots.sh --world=jerry_rig_v2 --views=gun,shells,gun-starboard,shells-starboard,cabin-1,cabin-2,cabin-3,cabin-4,cabin-5,cabin-6,wash,shower,starboard,starboard-mending,cross-fore,cross-aft,landing,landing-wall,breakers-starboard,breakers-crew,store-parts,store-tools,store-air,store-filters,store-gas,store-pantry,store-cables`. A view takes 1.2 to 2.2 ms to draw at 1600×900 on the Windows PC, with at most 3 ms allowed.
 
+## Windows
+
+Every window is clear glass (a faint tint, a little dirt at the rim, a soft reflection), and behind it is the real outside. Nothing is painted on a pane, and players, items, hands and the hook stop at the glass.
+
+- **The sky** (`v2_sky.gd`) is one for the whole ship, on the outside's layer, and goes with the camera. It follows `ShipState` on each peer as the first ship's window does, with the same comfort limits, and nothing is sent. The ship flies toward the bow, so on the way the stars spread from a point ahead, pass the sides going aft and close in behind. The planet is ahead to starboard. It slides aft out of sight on leaving and grows where it was on arriving.
+- **Frames** (`v2_window_frames.gd`): each side window has one eight-sided frame through the hull's thickness, the same from both sides, with a rubber gasket at the glass. The hull's skin is cut open where it comes out (it stays solid there for rays), and has a collar on a plate of its own round the hole.
+- **What's drawn:** to `V2View` a window is a way out into space, and from space a way into its room. So a gun blister or a turret shows the rooms behind the windows it can see, and whoever is in them. From outside, rooms show through windows that are in view and within 55 m, and further off a warm pane stands in. The hull and the sky aren't drawn while no window is in view.
+
 ## The cargo lift
 
 A platform 3.2 × 3.2 m in the aft half of the hold, the layout's `lift`, that goes 6.35 m down through the belly to the loading bay (`scripts/ship/v2/cargo_lift.gd`, #233).
@@ -633,11 +641,11 @@ The outside is built in code by `scripts/ship/v2/v2_hull.gd`, in `scenes/ship/je
 
 - **Separate 3D armor plates over a closed skin,** following `skin_x()` and `_skin_y()` in staggered rows 1 to 2.5 m long across the sides, roof, bow chin and belly. Plates have varied heights (1.5 to 3.8 cm), varied seam widths, subtle tone variation, deliberate gray repair clusters and a few teal plates, and are trimmed tightly round the windows, ribs, gun pods, airlock, humps, roof radiators and belly doors. The skin underneath stays sealed and is what collides; plates and fittings don't collide. Its shader (`v2_hull_paint.gdshader`) adds edge wear, metallic chips along plate borders, rust streaks down from seams and vents, stern exhaust soot, the two slanted bow stripes and the painted name.
 - **Fittings and roof work:** four heavy stepped frames with double rows of rivets round the hull, louvred roof radiator bays with hazard borders, rows of slatted vents, bolted hatches with recessed handles, pairs of small round ports, yellow roof rails, side grab bars, navigation lamps, twin manoeuvring thruster pods, dark rounded-end side housings with louvres, smooth three-pipe runs in clamp brackets above the name, and twin landing skids with a ventral keel spine under the belly.
-- **The nose** has clear, low-haze flat panes with thin cylindrical struts, a curved red visor hood with a trim lip, a prow lamp cluster at the tip and pairs of round chin headlamps so the bridge interior shows through cleanly.
+- **The nose** is one shape. The skin carries on forward from the hull's foremost frame as a brow with a rolled lip over the glass, a sloped coaming turns it in below the sill into the chin, and each rib between the panes is one beam seen from both sides: its inner part lit by the bridge, its outer part in the hull's paint.
 - **Gun pods:** smooth 32-sided teardrop pods on both sides, each open round a bolted accent ring, with a dark well behind it that [the ball turret](#the-ball-turrets) rides out of.
 - **Dish, antennas and fins:** a tilted 32-sided parabolic dish with a three-leg tripod and feed horn on the fore hump, twin cross-piece aerial masts with red beacons on the aft hump, and swept stern fins with longitudinal ribs, an accent leading/tip edge and port-red / starboard-green tip lamps.
 - **Nozzles and plumes (`v2_stern_nozzle.gd`):** four 36-sided smooth cowls round 36-sided metallic exhaust bells with 24 external cooling ribs, reinforcing hoops and a dark soot-stained throat that glows in the drive's own color when running, with long soft exhaust plumes, redder at the edge and nearly white inside. Empty bays show shuttered caps. Each nozzle syncs with `EngineView`'s state on load and on every change.
-- **The airlock's round door** is on the port side, heavy bevelled eight-sided windows with cross bars and warm/cool interior light are placed dynamically from the rooms' `windows`, and `JERRY-RIG` is painted across the lower side plates.
+- **The airlock's round door** is on the port side, each of the rooms' `windows` has a bolted eight-sided collar on a plate of its own, with a warm lit pane in it only when seen from far off, and `JERRY-RIG` is painted across the lower side plates.
 - **The belly doors** under the hold are two leaves in a striped, hinged hatch surround. [The cargo lift](#the-cargo-lift) opens them with `show_open(0..1)`, which draws them and moves what's solid with them. A skirt past each end keeps anything from getting by.
 - **The paint is data.** Bone and oxide is `BONE_AND_OXIDE`, a color for each part, and `repaint()` takes others. Yellow is kept strictly to the roof rails, the airlock ring and hazard strips.
 - **Paint is for sale** in the shop, to a ship that has a `HullPaint` (only this one). Each paint is a `ShopItem` of kind `paint` in `assets/shop/`. A bought paint stays the crew's, and going back to one is free wherever the ship is parked. Rails, the airlock ring and hazard marks keep their color in every paint.
@@ -652,7 +660,7 @@ The outside is built in code by `scripts/ship/v2/v2_hull.gd`, in `scenes/ship/je
 | Night haul | 300 cr | yard |
 
 Slate has tarnished brass where the concept picture has yellow, because yellow is for rails. `tools/ship_shots.sh --world=jerry_rig_v2 --views=out-hero --paint=ID` shows one.
-- **Light, space and outside culling:** a warm shadow-casting sun from bow-port-above and a weak cool rim fill light only visual layer 2 (`EXTERIOR_LAYER`), where a procedural starfield, a dark banded gas giant and a few small bow asteroids sit so they never show from inside. While the camera is outside the ship, `v2_hull.gd` hides enclosed interior rooms (keeping the bridge visible through the glass nose) and the cargo lift's below-hull bay and guide posts while the belly doors are shut. `ExteriorView` frames the hero angle for the menu.
+- **Light, space and outside culling:** a warm shadow-casting sun from bow-port-above and a weak cool rim fill light only visual layer 2 (`EXTERIOR_LAYER`), where [the sky](#windows) is too. While the camera is outside the ship, `v2_hull.gd` hides the cargo lift's below-hull bay and guide posts while the belly doors are shut. `ExteriorView` frames the hero angle for the menu.
 
 **How long a view takes to draw,** at 1600×900 with all four engines fitted (`tools/ship_shots.sh --world=jerry_rig_v2 --stage=fitted --perf --views=out-hero,out-stern`, Windows PC RTX 3060, at most 3 ms): `out-hero` 1.14 ms, `out-stern` 1.08 ms (~0.38 s hull build time at startup).
 
