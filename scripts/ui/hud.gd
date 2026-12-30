@@ -1,7 +1,8 @@
 extends CanvasLayer
 ## In-game HUD for the local player: crosshair, what E or the grip would do,
 ## grip/drift/thruster status, a charge bar for pushes and throws, what the
-## player is breathing and how long it lasts, and the blackout fade.
+## player is breathing and how long it lasts, the blackout fade, and whether crewmates
+## can hear the player (Voice).
 
 const OK_COLOR := Color(0.75, 0.95, 1.0)
 const WARN_COLOR := Color(1.0, 0.75, 0.2)
@@ -18,6 +19,7 @@ var _address := ""
 @onready var _status: Label = %Status
 @onready var _charge: ProgressBar = %Charge
 @onready var _air: Label = %Air
+@onready var _voice: Label = %Voice
 @onready var _fade: ColorRect = %Fade
 @onready var _fade_text: Label = %FadeText
 
@@ -40,6 +42,7 @@ func _process(_delta: float) -> void:
 	_fade.visible = state.blackout > 0.0
 	_fade_text.visible = state.blackout > 0.5
 	_captain.text = captain_text(player.peer_id(), get_tree().get_node_count_in_group("players"), _address)
+	show_voice(Voice.status(), Voice.problem() != "")
 	_show_air(player)
 	_place_air()
 
@@ -83,6 +86,11 @@ func _show_air(player: Player) -> void:
 				text += "\nTank on back: %d%%" % roundi(worn.air * 100.0)
 	_air.text = text
 	_air.modulate = color
+
+
+func show_voice(text: String, is_problem: bool) -> void:
+	_voice.text = text
+	_voice.modulate = WARN_COLOR if is_problem else OK_COLOR
 
 
 ## With a big UI scale there isn't always room for the air beside the status, so

@@ -527,6 +527,17 @@ func black_out(wake_at: Vector3) -> void:
 	_throw_charge = -1.0
 
 
+## Owning peer: whether the push-to-talk key is held. It also works at the contract terminal
+## and with a control in hand, but not in a menu.
+func wants_to_talk() -> bool:
+	return not input_locked and Input.is_action_pressed("talk")
+
+
+## Puts a crewmate's voice where their head is.
+func add_voice(speaker: VoiceSpeaker) -> void:
+	_head.add_child(speaker)
+
+
 ## 0 (clear) to 1 (black), for the HUD.
 func blackout_alpha() -> float:
 	if _blackout_t < 0.0:
@@ -1648,6 +1659,7 @@ func _pose_crew(delta: float) -> void:
 	_crew.thrust = clampf(push.length() / JET_ACCEL, 0.0, 1.0) if sync_free and has_jetpack else 0.0
 	_crew.look_basis = _head.global_basis * Basis(Vector3.UP, PI)
 	_crew.set_gear(worn_item() is AirTank, has_jetpack)
+	_crew.talk = 0.0 if limp else Voice.mouth_of(peer_id())
 	_crew.tick(delta, pose)
 	# What's on the back leans with the body.
 	_back.global_transform = _crew.body_transform() * _back_rest

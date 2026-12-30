@@ -1,7 +1,8 @@
 extends Node
 ## This computer's settings (autoload `Settings`): mouse, view, UI scale, window
 ## and drawing. The settings screen (scripts/ui/settings_menu.gd) changes them
-## with change(), which applies them at once and saves them.
+## with change(), which applies them at once and saves them. The Audio ones are used by
+## Voice (scripts/network/voice_chat.gd).
 ##
 ## They're kept in user://settings.json, apart from the crew look, and never go
 ## over the network. Everything read from the file goes through sanitize(), so a
@@ -23,6 +24,7 @@ const MAX_FILE_BYTES := 65536
 
 ## Percentages are whole numbers. A resolution is "WIDTHxHEIGHT". join_address is where this
 ## player last joined a crew: the start screen fills it in, and it isn't on the settings screen.
+## microphone is a device's name, or "Default" for the one the system uses.
 const DEFAULTS := {
 	"mouse_sensitivity": 100,
 	"invert_look": false,
@@ -34,11 +36,18 @@ const DEFAULTS := {
 	"fps_limit": 0,
 	"render_scale": 100,
 	"join_address": "",
+	"microphone": "Default",
+	"mic_level": 100,
+	"voice_mode": "open",
+	"mic_muted": false,
+	"voice_volume": 100,
 }
 ## Settings with a lowest and highest value.
 const RANGES := {
 	"mouse_sensitivity": [10, 400],
 	"field_of_view": [70, 110],
+	"mic_level": [0, 400],
+	"voice_volume": [0, 200],
 }
 ## Settings with a fixed list of values. An fps_limit of 0 is no limit.
 const CHOICES := {
@@ -46,8 +55,10 @@ const CHOICES := {
 	"window_mode": ["windowed", "borderless", "fullscreen"],
 	"fps_limit": [0, 30, 60, 72, 90, 120, 144, 165, 240],
 	"render_scale": [50, 67, 75, 85, 100, 125, 150],
+	"voice_mode": ["open", "push"],
 }
 const MAX_ADDRESS := 253
+const MAX_DEVICE_NAME := 200
 const MIN_RESOLUTION := Vector2i(960, 540)
 const MAX_RESOLUTION := Vector2i(7680, 4320)
 ## Offered in the menu if they fit the screen, along with the screen's own size.
@@ -129,6 +140,8 @@ static func _is_valid(key: String, value: Variant) -> bool:
 		return false
 	if key == "join_address":
 		return is_address(value)
+	if key == "microphone":
+		return value != "" and value.length() <= MAX_DEVICE_NAME
 	if key == "resolution":
 		var size := size_of(value)
 		return value == text_of(size) and size == size.clamp(MIN_RESOLUTION, MAX_RESOLUTION)
@@ -211,7 +224,19 @@ func _save() -> void:
 	if file == null:
 		push_warning("Couldn't save the settings: %s" % error_string(FileAccess.get_open_error()))
 		return
-	file.store_string(JSON.stringify(out, "  ", false))
+	file.store_string(_plain(JSON.stringify(out, "  ", false)))
+
+
+## JSON with only plain ASCII, which is all read() takes. A microphone may be called anything.
+static func _plain(json: String) -> String:
+	var out := ""
+	for i in json.length():
+		var c := json.unicode_at(i)
+		if c > 0xffff:
+			out += "\\u%04x\\u%04x" % [0xd800 + (c - 0x10000 >> 10), 0xdc00 + (c - 0x10000 & 0x3ff)]
+		else:
+			out += json[i] if c < 128 else "\\u%04x" % c
+	return out
 
 
 # --- Use ------------------------------------------------------------------------
@@ -263,6 +288,33 @@ func resolutions() -> Array[String]:
 		var other := size_of(b)
 		return one.x < other.x or (one.x == other.x and one.y < other.y))
 	return out
+
+
+## The microphones to offer: what's here, and the picked one if it's unplugged.
+func microphones() -> Array[String]:
+	var out: Array[String] = ["Default"]
+	for device in AudioServer.get_input_device_list():
+		if not out.has(device) and _is_valid("microphone", device):
+			out.append(device)
+	if microphone_here(values.microphone, PackedStringArray(out)) == "Default" and values.microphone != "Default":
+		out.append(values.microphone)
+	return out
+
+
+## The name `wanted` goes by among these devices now, or "Default" if it isn't one of them.
+## macOS puts a number after each name, which changes when it's plugged in again.
+static func microphone_here(wanted: String, devices: PackedStringArray) -> String:
+	if devices.has(wanted):
+		return wanted
+	for device in devices:
+		if _without_number(device) == _without_number(wanted):
+			return device
+	return "Default"
+
+
+static func _without_number(device: String) -> String:
+	var at := device.rfind(" (")
+	return device.left(at) if at > 0 and device.ends_with(")") and device.substr(at + 2).trim_suffix(")").is_valid_int() else device
 
 
 # --- Display --------------------------------------------------------------------

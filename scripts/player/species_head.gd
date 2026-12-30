@@ -9,6 +9,8 @@ const SHADER := preload("res://scripts/player/crew_skin.gdshader")
 ## While its player is out cold: how far each of the feelers() is bent, as an axis times an
 ## angle in the head's space.
 var droop: Array[Vector3] = []
+## How wide the mouth is open in talking, 0 to 1.
+var talk := 0.0
 
 static var _materials := {}
 

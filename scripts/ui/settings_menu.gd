@@ -8,7 +8,8 @@ extends CanvasLayer
 ## and is saved at once, except a new window mode or resolution: that goes back
 ## by itself after CONFIRM_S unless it's kept.
 ##
-## To add a tab (audio, say), add it to TABS and its settings to Settings.
+## To add a tab, add it to TABS and its settings to Settings. The Audio tab also has a meter
+## for the microphone, which is open while that tab is on screen (Voice.is_metering).
 
 signal closed
 
@@ -17,6 +18,7 @@ const CONFIRM_S := 10.0
 const TABS := {
 	"User": ["mouse_sensitivity", "invert_look", "field_of_view", "ui_scale"],
 	"Graphics": ["window_mode", "resolution", "vsync", "fps_limit", "render_scale"],
+	"Audio": ["microphone", "mic_level", "voice_mode", "mic_muted", "voice_volume"],
 }
 const LABELS := {
 	"mouse_sensitivity": "Mouse sensitivity",
@@ -28,11 +30,19 @@ const LABELS := {
 	"vsync": "V-Sync",
 	"fps_limit": "Frame rate limit",
 	"render_scale": "3D render scale",
+	"microphone": "Microphone",
+	"mic_level": "Microphone level",
+	"voice_mode": "Talk with",
+	"mic_muted": "Mute my microphone",
+	"voice_volume": "Crewmates' voices",
 }
 const UNITS := {"mouse_sensitivity": "%d%%", "field_of_view": "%d°", "ui_scale": "%d%%",
-	"fps_limit": "%d fps", "render_scale": "%d%%"}
-const SLIDER_STEPS := {"mouse_sensitivity": 5, "field_of_view": 1}
+	"fps_limit": "%d fps", "render_scale": "%d%%",
+	"mic_level": "%d%%", "voice_volume": "%d%%"}
+const SLIDER_STEPS := {"mouse_sensitivity": 5, "field_of_view": 1, "mic_level": 10, "voice_volume": 5}
 const WINDOW_MODES := {"windowed": "Windowed", "borderless": "Borderless", "fullscreen": "Fullscreen"}
+const VOICE_MODES := {"open": "Open microphone", "push": "Push to talk (V)"}
+const MIC_HINT := "The bar is green when you're loud enough to be heard. Headphones keep your crewmates from hearing themselves."
 const WINDOW_HINT := "Windowed, the resolution is the window's size. Otherwise it's how sharp the ship is drawn: your desktop keeps its own resolution."
 
 var _player: Player
@@ -41,6 +51,8 @@ var _syncing := false
 # Setting -> the control that shows it, and a slider's text.
 var _controls := {}
 var _slider_texts := {}
+var _meter: ProgressBar
+var _mic_problem: Label
 
 @onready var _tabs: TabContainer = %Tabs
 @onready var _confirm: Control = %Confirm
@@ -79,6 +91,7 @@ func close() -> void:
 		_on_go_back()
 	hide()
 	set_process(false)
+	Voice.is_metering = false
 	get_viewport().gui_release_focus()
 	if is_instance_valid(_player):
 		_player.input_locked = false
@@ -105,6 +118,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(_delta: float) -> void:
 	_lock_player()
+	_show_meter()
 	if _confirm.visible:
 		var left := _confirm_until_ms - Time.get_ticks_msec()
 		%ConfirmText.text = "Keep this window mode and resolution?\nGoing back in %d s." % ceili(maxf(left, 0.0) / 1000.0)
@@ -209,6 +223,35 @@ func _build_tab(tab: String) -> void:
 			hint.modulate.a = 0.7
 			hint.add_theme_font_size_override("font_size", 14)
 			rows.add_child(hint)
+	if tab == "Audio":
+		_build_meter(rows)
+
+
+func _build_meter(rows: VBoxContainer) -> void:
+	_meter = ProgressBar.new()
+	_meter.max_value = 1.0
+	_meter.step = 0.0
+	_meter.show_percentage = false
+	_meter.custom_minimum_size.y = 12
+	for part: Array in [["background", Color(1, 1, 1, 0.16)], ["fill", Color.WHITE]]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = part[1]
+		_meter.add_theme_stylebox_override(part[0], box)
+	rows.add_child(_meter)
+	_mic_problem = Label.new()
+	_mic_problem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_mic_problem.add_theme_font_size_override("font_size", 14)
+	rows.add_child(_mic_problem)
+
+
+func _show_meter() -> void:
+	Voice.is_metering = _tabs.get_current_tab_control().name == "Audio"
+	# In decibels, so that a quiet voice shows too.
+	_meter.value = clampf(1.0 + linear_to_db(maxf(Voice.level, 0.0001)) / 60.0, 0.0, 1.0)
+	_meter.modulate = Color(0.45, 1.0, 0.5) if Voice.is_loud else Color(0.7, 0.75, 0.8)
+	var why := Voice.problem()
+	_mic_problem.text = why if why != "" else MIC_HINT
+	_mic_problem.modulate = Color(1.0, 0.75, 0.2) if why != "" else Color(1, 1, 1, 0.7)
 
 
 func _add_control(row: HBoxContainer, key: String) -> void:
@@ -231,6 +274,12 @@ func _add_control(row: HBoxContainer, key: String) -> void:
 		list.custom_minimum_size.x = 220
 		# Picking the current resolution again puts a resized window back.
 		list.allow_reselect = key == "resolution"
+		if key == "microphone":
+			# Its name can be long.
+			list.fit_to_longest_item = false
+			list.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			list.custom_minimum_size.x = 300
+			list.get_popup().about_to_popup.connect(func() -> void: _fill_list(list, key, Settings.values[key]))
 		list.item_selected.connect(func(index: int) -> void: _set_value(key, list.get_item_metadata(index)))
 		control = list
 	control.name = key
@@ -263,7 +312,15 @@ func _refresh() -> void:
 
 func _fill_list(list: OptionButton, key: String, value: Variant) -> void:
 	list.clear()
-	var choices: Array = Settings.resolutions() if key == "resolution" else Settings.CHOICES[key]
+	var choices: Array
+	match key:
+		"resolution":
+			choices = Settings.resolutions()
+		"microphone":
+			choices = Settings.microphones()
+			value = Settings.microphone_here(value, PackedStringArray(choices))
+		_:
+			choices = Settings.CHOICES[key]
 	for choice: Variant in choices:
 		list.add_item(_choice_text(key, choice))
 		list.set_item_metadata(list.item_count - 1, choice)
@@ -274,6 +331,10 @@ func _fill_list(list: OptionButton, key: String, value: Variant) -> void:
 func _choice_text(key: String, choice: Variant) -> String:
 	if key == "window_mode":
 		return WINDOW_MODES[choice]
+	if key == "voice_mode":
+		return VOICE_MODES[choice]
+	if key == "microphone":
+		return "The system's own" if choice == "Default" else choice
 	if key == "resolution":
 		var text: String = choice.replace("x", " × ")
 		return text + " (this screen)" if choice == Settings.text_of(Settings.screen_size()) else text

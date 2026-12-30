@@ -78,7 +78,9 @@ func _values() -> void:
 			["invert_look", ["yes", 1, null]], ["field_of_view", [5, 69, 111, 170, []]],
 			["ui_scale", [0, 95, 1000, {}]], ["window_mode", ["huge", 2, null]],
 			["join_address", ["two words", "caf\u00e9", 5, null, "x".repeat(300)]], ["resolution", ["1x1", "99999x99999", "1280", "axb", " 1280x720", 1280, "-1280x720"]],
-			["vsync", [0, "on"]], ["fps_limit", [-1, 1, 61]], ["render_scale", [0, 5, 900]]]:
+			["vsync", [0, "on"]], ["fps_limit", [-1, 1, 61]], ["render_scale", [0, 5, 900]],
+			["microphone", ["", 3, null, "x".repeat(300)]], ["mic_level", [-10, 401, "loud"]], ["voice_volume", [-1, 201, null]],
+			["voice_mode", ["shout", 1, null]], ["mic_muted", [0, "yes"]]]:
 		for bad: Variant in pair[1]:
 			var read: Dictionary = _settings.sanitize({pair[0]: bad, "vsync" if pair[0] != "vsync" else "invert_look":
 				false if pair[0] != "vsync" else true})
@@ -90,7 +92,8 @@ func _values() -> void:
 	_check(_settings.read(_file).field_of_view == 80, "a field of view above 110 in the file becomes the default")
 
 	var new_values := {"mouse_sensitivity": 150, "invert_look": true, "field_of_view": 110,
-		"ui_scale": 125, "join_address": "192.168.1.20", "vsync": false, "fps_limit": 60, "render_scale": 75}
+		"ui_scale": 125, "join_address": "192.168.1.20", "vsync": false, "fps_limit": 60, "render_scale": 75,
+		"microphone": "Seth\u2019s Headset (104)", "mic_level": 150, "voice_volume": 50, "voice_mode": "push", "mic_muted": true}
 	_settings.change(new_values)
 	var window := {"window_mode": "fullscreen", "resolution": "1920x1080"}
 	_settings.change(window)
@@ -126,10 +129,16 @@ func _values() -> void:
 	_menu._on_reset()
 	_check(_menu._confirm.visible, "resetting the window asks too")
 	_menu._on_keep()
+	_menu.get_node("%Tabs").current_tab = 2
+	await process_frame
+	await process_frame
+	_check(root.get_node("Voice").is_metering, "the Audio tab shows the microphone")
+	_menu._on_reset()
 	_check(_settings.read(_file) == defaults.merged({"join_address": "192.168.1.20"}, true),
-		"resetting both tabs saves the defaults, and keeps where the player last joined")
+		"resetting every tab saves the defaults, and keeps where the player last joined")
 	await _press("ui_cancel")
 	_check(not _menu.visible and root.get_node("Main/MainMenu").visible, "Esc goes back to the main menu")
+	_check(not root.get_node("Voice").is_metering, "and the microphone's meter stops")
 
 	_check(root.content_scale_factor == 1.0 and Engine.max_fps == 0, "a headless run ignores display settings")
 	_check(is_equal_approx(_settings.ui_factor(Vector2(1920, 1080), 100), 1.5), "100% grows with the window")
@@ -159,6 +168,8 @@ func _layout(window: Vector2, percent: int) -> void:
 			layer._air.text = "NO AIR: HOLDING BREATH 15s\nYour tank is empty: swap it for a full one"
 			layer._place_air()
 			layer._captain.text = "You're the Captain\nCrewmates on your network join at 192.168.100.200"
+			var voice: Node = root.get_node("Voice")
+			layer.show_voice(voice.problem_text(voice.Mic.SILENT, true, "macOS"), true)
 		var pages: Array = layer.PAGES.keys() if menu == "main_menu" else []
 		for tab in layer.get_node("%Tabs").get_tab_count() if menu == "settings_menu" else maxi(pages.size(), 1):
 			if menu == "settings_menu":
@@ -173,6 +184,10 @@ func _layout(window: Vector2, percent: int) -> void:
 		if menu == "hud":
 			var status: Rect2 = _text_rect(layer._status)
 			_check(not status.intersects(_text_rect(layer._air)), "the HUD's air is clear of its status at %s, %d%%" % [window, percent])
+			var voice_box: Rect2 = layer._voice.get_global_rect()
+			for other: Label in [layer._captain, layer._hint, layer._air]:
+				_check(not voice_box.intersects(_text_rect(other) if other == layer._air else other.get_global_rect()),
+					"the HUD's voice line is clear of %s at %s, %d%%" % [other.name, window, percent])
 		if layer.has_method("open"):
 			layer.close()
 		layer.queue_free()

@@ -18,6 +18,8 @@ var _open_face: Node3D
 var _closed_face: Node3D
 var _breather: Node3D
 var _eyes: Array[Node3D] = []
+var _mouth: Node3D
+var _talking: Node3D  # The open mouth that takes its place.
 
 
 func _init(look: Dictionary) -> void:
@@ -48,6 +50,14 @@ func set_closed(closed: bool) -> void:
 func set_eye_openness(amount: float) -> void:
 	for eye in _eyes:
 		eye.scale = Vector3(1.0, amount, 1.0)
+
+
+## How wide the mouth is open, 0 to 1. Any of the mouths opens into the same round one.
+func set_talk(amount: float) -> void:
+	var open := amount > 0.06
+	_mouth.visible = not open
+	_talking.visible = open
+	_talking.scale = Vector3(lerpf(0.8, 1.0, amount), lerpf(0.15, 1.0, amount), 1.0)
 
 
 ## The mask worn along with an air tank.
@@ -147,7 +157,18 @@ func _build_face(look: Dictionary, skin: Color, _hair: Color) -> void:
 			mouth.add(white, CrewMesh.extrude(_grin(0.058, 0.009, 0.05, -0.022), 0.0, 0.012), at)
 		_:
 			mouth.add(lip, _mouth_line(0.2, [0.0, 0.0, 0.0, 0.0, 0.0]))
-	_open_face.add_child(mouth.instance())
+	_mouth = mouth.instance()
+	_open_face.add_child(_mouth)
+
+	var open := CrewMesh.Builder.new()
+	open.add(lip, CrewMesh.ball(), CrewMesh.place(Vector3.ZERO, Vector3(0.056, 0.056, 0.012)))
+	open.add(CrewMesh.material(Color("#3a1216")), CrewMesh.ball(),
+		CrewMesh.place(Vector3(0, 0, 0.005), Vector3(0.046, 0.046, 0.01)))
+	_talking = Node3D.new()
+	_talking.transform = CrewMesh.on_face(0.0, -0.36)
+	_talking.visible = false
+	_talking.add_child(open.instance())
+	_open_face.add_child(_talking)
 
 
 ## A mouth drawn as one line, `half` wide each way, through five heights.

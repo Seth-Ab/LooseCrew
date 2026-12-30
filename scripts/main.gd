@@ -12,7 +12,7 @@ extends Node
 ##                     --contracts=ID,..., --upgrades=ID,...|all,
 ##                     --settings=PATH, --travel-scale=X,
 ##                     --knocks=FIRST,WARNING,GAP, --no-contract-scripts,
-##                     --crew-id-file=PATH, --save=PATH
+##                     --crew-id-file=PATH, --save=PATH, --voice-tone=HZ
 ## --world picks a scene from WORLDS (default jerry_rig_v2). Every peer in a
 ## session must use the same one, or the host refuses them. The --bot-* flags pick a scripted sequence
 ## for the local player (see the end of scripts/player/player.gd).
@@ -43,6 +43,7 @@ extends Node
 ## that two windows on one computer can be two crew members (see CrewId).
 ## --save (host) keeps the ship in that file instead of the usual one, and nowhere if it's
 ## empty (see SaveGame). What's saved wins over the flags for how a session starts.
+## --voice-tone talks with a steady tone instead of the microphone, for tests (see Voice).
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 ## Item scenes by spawn-marker name minus its trailing digits. Each one must
@@ -181,6 +182,8 @@ func _apply_command_line() -> void:
 				pass  # CrewId has read it already.
 			"--save":
 				pass  # SaveGame reads it.
+			"--voice-tone":
+				pass  # Voice has read it already.
 			_:
 				if parts[0].begins_with("--bot-"):
 					_bot = true
