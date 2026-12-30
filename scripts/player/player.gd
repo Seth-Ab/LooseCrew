@@ -2745,8 +2745,15 @@ func _bot_steps() -> Array:
 			if bot_script == "knocks-late":
 				return [
 					["the second knock", func() -> bool: return knocks.hits == 2, func() -> void: pass],
-					# As a slow computer does when something loads. The countdown must catch up.
-					["the last warning", func() -> bool: return knocks.coming, func() -> void: OS.delay_msec(2000)],
+					# As a slow computer does when something loads, and with a ping on its way, whose
+					# answer then waits. The countdown must be right all the same.
+					["the last warning", func() -> bool: return knocks.coming, func() -> void:
+						Network.send_pings()
+						OS.delay_msec(2000)],
+					["3 s of countdown", func() -> bool:
+						print("[bot] countdown %.2f, latest pings %s t=%.3f" % [knocks.seconds_left(),
+							Network.ping_answers.get(1, []), Time.get_unix_time_from_system()])
+						return _bot_waited > 3.0, func() -> void: pass],
 					["the ship to arrive", func() -> bool: return ship.phase == ShipState.Phase.ARRIVED, func() -> void: pass],
 					rest,
 				]

@@ -27,6 +27,9 @@ const WAITING_ROOM := 4
 const DEFAULT_SIMULATED_LATENCY_MS := 120
 const DEFAULT_SIMULATED_JITTER_MS := 30
 const PING_INTERVAL_S := 1.0
+## The ping is the median of this many answers. Two that waited out a stall, on either end,
+## change nothing, and a lasting change shows after the third.
+const PING_ANSWERS := 5
 ## How long a joining player may take to be let in. It's longer than the engine's 3 s, for
 ## a slow connection or a computer that's still loading.
 const JOIN_TIMEOUT_S := 10.0
@@ -45,8 +48,11 @@ var places := MAX_PLAYERS
 ## The name of the world this peer has loaded (WORLDS in scripts/main.gd), which everyone in
 ## a session must share. scripts/main.gd sets it.
 var world := ""
-## Round-trip time in ms to each remote peer, including simulated delay.
+## Round-trip time in ms to each remote peer, including simulated delay: the median of the
+## last PING_ANSWERS answers, so one late answer doesn't show. It's there from the first.
 var pings_ms := {}
+## Those answers, by peer (ms), the newest last. For tests: anything else goes by pings_ms.
+var ping_answers := {}
 var simulated_latency_ms := 0
 var simulated_jitter_ms := 0
 
@@ -170,6 +176,7 @@ func _end_session(reason: String) -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	_latency_peer = null
 	pings_ms.clear()
+	ping_answers.clear()
 	_crew_ids.clear()
 	_give_up_ms = 0
 	var was_in_session := _in_session
@@ -259,6 +266,7 @@ func _open_throttle(peer: ENetPacketPeer) -> void:
 func _on_peer_disconnected(peer_id: int) -> void:
 	print("[net] peer disconnected: %d" % peer_id)
 	pings_ms.erase(peer_id)
+	ping_answers.erase(peer_id)
 	if multiplayer.is_server():
 		player_left.emit(peer_id)
 		_crew_ids.erase(peer_id)
@@ -272,6 +280,11 @@ func _process(delta: float) -> void:
 	_ping_timer += delta
 	if _ping_timer < PING_INTERVAL_S:
 		return
+	send_pings()
+
+
+## Asks every remote peer for an answer now. It happens by itself every PING_INTERVAL_S.
+func send_pings() -> void:
 	_ping_timer = 0.0
 	var now := Time.get_ticks_msec()
 	if multiplayer.is_server():
@@ -288,4 +301,12 @@ func _ping(sent_ms: int) -> void:
 
 @rpc("any_peer", "unreliable")
 func _pong(sent_ms: int) -> void:
-	pings_ms[multiplayer.get_remote_sender_id()] = Time.get_ticks_msec() - sent_ms
+	var peer_id := multiplayer.get_remote_sender_id()
+	var answers: Array = ping_answers.get_or_add(peer_id, [])
+	answers.append(Time.get_ticks_msec() - sent_ms)
+	if answers.size() > PING_ANSWERS:
+		answers.pop_front()
+	var sorted := answers.duplicate()
+	sorted.sort()
+	# The lower one of an even number, so that a late second answer doesn't show either.
+	pings_ms[peer_id] = sorted[(sorted.size() - 1) / 2]

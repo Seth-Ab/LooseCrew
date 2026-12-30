@@ -2,8 +2,9 @@ extends SceneTree
 ## Hosts the test room and watches a client pace its length, as the host draws it. Run it
 ## with tools/gaps_test.sh, which starts the client (--bot-pace) and says what it checks.
 ## Options are in the environment variable GAPS, as the game warns of flags it doesn't
-## know: watch=S, max-freeze=S, max-speed=M/S, max-wait=S and settled=S (check only from
-## then on), with commas between. A limit that's left out isn't checked. Exits 0 if all is
+## know: watch=S, max-freeze=S, max-speed=M/S, max-wait=S, settled=S (check only from
+## then on) and max-ping-wait=S (then change the delay, and wait at most that long for the
+## ping to show it), with commas between. A limit that's left out isn't checked. Exits 0 if all is
 ## within the limits.
 
 const FRAMES := 60
@@ -16,8 +17,12 @@ const TO_X := 15.0
 const WALL_X := 19.0 - 0.35
 ## How far into it the smoothing may draw the client for a moment.
 const WALL_SLACK := 0.3
+## How much more delay the ping must show (ms), and how close to it counts.
+const PING_STEP_MS := 300
+const PING_SLACK_MS := 100
 
-var _opt := {"watch": 20.0, "max-freeze": INF, "max-speed": INF, "max-wait": INF, "settled": 0.0}
+var _opt := {"watch": 20.0, "max-freeze": INF, "max-speed": INF, "max-wait": INF, "settled": 0.0,
+	"max-ping-wait": INF}
 var _t := 0.0
 var _seen_s := -1.0  # Since the first number came, or -1.
 var _still_s := 0.0
@@ -33,6 +38,10 @@ var _walk_speed := 5.0
 var _numbers: Array[int] = []
 var _early := INF  # When number 0 would have come, by the quickest one.
 var _came: Array[float] = []
+var _ping_phase := 0  # 1 while the delay is up, 2 once it's back down.
+var _ping_s := 0.0
+var _ping_before := 0
+var _ping_took: Array[float] = []
 
 
 func _initialize() -> void:
@@ -50,6 +59,16 @@ func _initialize() -> void:
 
 func _watch(delta: float) -> void:
 	_t += delta
+	var network := root.get_node("Network")
+	# The first answer is the ping at once, for a late joiner.
+	for peer_id: int in network.ping_answers:
+		var answers: Array = network.ping_answers[peer_id]
+		if not network.pings_ms.has(peer_id) or (answers.size() == 1 and network.pings_ms[peer_id] != answers[0]):
+			_finish(["the first answer isn't the ping"])
+			return
+	if _ping_phase > 0:
+		_watch_ping(network, delta)
+		return
 	if _seen_s < 0.0 and _t > START_LIMIT_S:
 		_finish(["the client never paced"])
 		return
@@ -114,7 +133,35 @@ func _judge(ask_s: float) -> void:
 		problems.append("the client was drawn in the wall, at x %.2f" % _furthest)
 	if wait > _opt["max-wait"]:
 		problems.append("a reliable update was %.2f s late" % wait)
+	if problems.is_empty() and _opt["max-ping-wait"] < INF:
+		var network := root.get_node("Network")
+		_ping_before = network.pings_ms.values()[0]
+		_ping_phase = 1
+		network.set_simulated_latency(network.simulated_latency_ms + PING_STEP_MS)
+		return
 	_finish(problems)
+
+
+## The delay went up for good, and then down again: how long until the ping shows it.
+func _watch_ping(network: Node, delta: float) -> void:
+	_ping_s += delta
+	if network.pings_ms.is_empty():
+		_finish(["the client left before the ping changed"])
+		return
+	var ping: int = network.pings_ms.values()[0]
+	var want := _ping_before + (PING_STEP_MS if _ping_phase == 1 else 0)
+	if absi(ping - want) <= PING_SLACK_MS:
+		_ping_took.append(_ping_s)
+		_ping_s = 0.0
+		_ping_phase += 1
+		if _ping_phase == 2:
+			network.set_simulated_latency(network.simulated_latency_ms - PING_STEP_MS)
+			return
+		print("  the ping showed %d ms more delay after %.1f s, and its end after %.1f s" % [
+			PING_STEP_MS, _ping_took[0], _ping_took[1]])
+		_finish([])
+	elif _ping_s > _opt["max-ping-wait"]:
+		_finish(["the ping is %d ms %.1f s after the delay changed, not about %d" % [ping, _ping_s, want]])
 
 
 func _finish(problems: Array) -> void:

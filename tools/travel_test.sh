@@ -56,7 +56,8 @@
 #   rocks-client (--bot-knocks)     holds on to the bridge floor for the first knock, and
 #                                   checks that its view shakes and stops.
 #   rocks-late (--bot-knocks-late)  joins once the second warning is out, and stalls for
-#                                   2 s in the third.
+#                                   2 s in the third, just after asking for a ping. That
+#                                   answer waits too, and must not move its countdown.
 # Every peer must get the same knocks at the same time, and count down to them on the
 # console. The knock moves every loose item, and nothing in a socket nor the player who
 # holds on. After arriving everything is in the same place at the same moment on every
@@ -400,6 +401,24 @@ for name in rocks-host rocks-client rocks-late; do
 			exit bad
 		}' name="$name" "$LOG_DIR/$name.log" || fail "$name's console doesn't count down to the knocks"
 done
+# Nor may the stall show in the countdown, from the first frame after it. The late joiner
+# prints it at every step for 3 s, with the last answers to its pings. One of them must
+# have waited, or this checks nothing.
+awk '
+	{ t = $0; sub(/.*t=/, "", t); t += 0 }
+	/^\[bot\] countdown/ { n++; when[n] = t; left[n] = $3 + 0
+		line = $0; sub(/.*\[/, "", line); sub(/\].*/, "", line); k = split(line, ms, ", ")
+		for (i = 1; i <= k; i++) if (ms[i] > 1900) late = 1 }
+	/^\[knock\] 3 hit/ { hit = t }
+	END {
+		for (i = 1; i <= n; i++) { off = hit - when[i] - left[i]; if (off < 0) off = -off
+			if (off > most) most = off
+			if (off > 0.6) { if (!bad) print "at " when[i] ": " left[i] " s, but it hit after " hit - when[i]; bad++ } }
+		if (bad) print bad " of " n " are off, by up to " most " s"
+		if (n < 60) print n + 0 " countdowns"
+		if (!late) print "no answer waited out the stall"
+		exit bad || n < 60 || !late
+	}' "$LOG_DIR/rocks-late.log" || fail "a stall throws off rocks-late's countdown"
 # With gravity off, every loose item moves in the first knock and not before. What's in a
 # socket and the player holding on don't. The host logs all of them each second.
 CLIMBER="$(sed -n 's/.*connected as peer \([0-9]*\).*/\1/p' "$LOG_DIR/rocks-client.log" | sed -n 1p)"
