@@ -490,6 +490,9 @@ func _process(delta: float) -> void:
 	var upgrades := ShipUpgrades.find(get_tree())
 	if upgrades and Network.is_in_session():
 		print("[main] upgrades %s, shown %s t=%.3f" % [upgrades.describe(), upgrades.describe_shown(), now])
+	if Network.is_in_session():
+		for turret: BallTurret in BallTurret.all(get_tree()):
+			print("[main] turret %s t=%.3f" % [turret.describe(), now])
 	var ship := ShipState.find(get_tree())
 	if ship and Network.is_in_session():
 		print("[main] trip %s t=%.3f" % [ship.describe(), now])

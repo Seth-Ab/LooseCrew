@@ -24,10 +24,6 @@ const FRAME := 0.12
 const FRAME_DEPTH := 0.03
 const POST_SPACING := 1.6
 const GUARD_BAR := 0.06
-## The gun's blister, from the wall out: how far, as a share of the way to its end, and how
-## wide, as a share of its opening. The last one is the end's inside.
-const BLISTER_STEPS: Array[Vector2] = [Vector2(0.0, 1.0), Vector2(0.45, 0.92), Vector2(0.74, 0.68), Vector2(0.9, 0.36)]
-
 @export var room := ""
 ## Glass in the outer walls: "x" and "z" of its middle on the wall's line, its "width", and
 ## its "sill" and "top" over the floor.
@@ -739,9 +735,9 @@ func _door_signs(door: Dictionary, kit: WornKit) -> void:
 		return
 
 
-# --- The blisters -------------------------------------------------------------------------------
+# --- The turret openings ------------------------------------------------------------------------
 
-## The round opening in the outer wall, and the bulge behind it for the gunner.
+## The round opening in the outer wall, which BallTurret plugs.
 func _blister() -> void:
 	var blister: Dictionary = V2Layout.data.blister
 	var side := signf(_middle().x)
@@ -762,32 +758,6 @@ func _blister() -> void:
 				rings.append(PackedVector3Array([Vector3(side * x, piece[0].y, piece[0].x), Vector3(side * x, piece[1].y, piece[1].x),
 					Vector3(side * x, piece[2], piece[1].x), Vector3(side * x, piece[2], piece[0].x)]))
 			_prism("wall", rings[0], rings[1])
-	var opening := low.duplicate()
-	for i in range(7, 0, -1):
-		opening.append(high[i])
-	var steps := BLISTER_STEPS.map(func(step: Vector2) -> Vector2:
-		return Vector2(lerpf(wall_x + V2Layout.HALF_WALL, blister.reaches_x, step.x), step.y))
-	for step in steps.size() - 1:
-		for i in opening.size():
-			var rings: Array[PackedVector3Array] = []
-			for end in 2:
-				var at: Vector2 = steps[step + end]
-				var ring := PackedVector3Array()
-				for corner: Array in [[i, 0.0], [i + 1, 0.0], [i + 1, V2Layout.HALF_WALL], [i, V2Layout.HALF_WALL]]:
-					ring.append(_on_blister(opening[corner[0] % opening.size()], middle, at, corner[1], side))
-				rings.append(ring)
-			_prism("wall" if step == 0 else "glass", rings[0], rings[1], ShipKit.MATTE if step == 0 else ShipKit.GLASS)
-	var last: Vector2 = steps[-1]
-	var caps: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
-	for point in opening:
-		caps[0].append(_on_blister(point, middle, last, V2Layout.HALF_WALL, side))
-		caps[1].append(_on_blister(point, middle, Vector2(blister.reaches_x, last.y), V2Layout.HALF_WALL, side))
-	_prism("glass", caps[0], caps[1], ShipKit.GLASS)
-
-
-func _on_blister(point: Vector2, middle: Vector2, step: Vector2, out: float, side: float) -> Vector3:
-	var at := middle + (point - middle) * step.y + (point - middle).normalized() * out
-	return Vector3(side * step.x, at.y, at.x)
 
 
 func _outer_x() -> float:

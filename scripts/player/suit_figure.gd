@@ -100,6 +100,10 @@ const POSES := {
 	"collapsed": {"lift": 0.0, "turn": Vector3.ZERO, "chest": Vector3.ZERO, "head": Vector3.ZERO,
 		"hand_r": Vector3(-0.335, 0.845, 0.075), "hand_l": Vector3(0.345, 0.84, 0.05),
 		"foot_r": Vector3(-0.145, 0.1, 0.015), "foot_l": Vector3(0.155, 0.1, -0.02)},
+	# In a ball turret's seat. The hands and feet go where BallTurret says.
+	"sit": {"lift": 0.0, "seat": true, "turn": Vector3.ZERO, "chest": Vector3(0.04, 0, 0), "head": Vector3.ZERO, "toes": 0.0,
+		"hand_r": Vector3(-0.3, 1.14, 0.48), "hand_l": Vector3(0.3, 1.14, 0.48),
+		"foot_r": Vector3(-0.16, 0.72, 0.43), "foot_l": Vector3(0.16, 0.72, 0.43)},
 	# Flying with the jetpack: legs trail below the pods.
 	"fly": {"lift": 0.0, "turn": Vector3(0.1, 0, 0), "chest": Vector3.ZERO, "head": Vector3.ZERO, "toes": 0.7,
 		"hand_r": Vector3(-0.4, 0.9, 0.16), "hand_l": Vector3(0.4, 0.9, 0.16),

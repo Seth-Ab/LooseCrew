@@ -38,9 +38,11 @@ const STRIPE_HIGH := 0.42
 const BULGE_X := 11.35  # Past the gun room's blister glass inside (reaches_x = 11.25).
 const BULGE_R := 1.7
 const BULGE_FADE := 2.6
-const POD_X := 10.6
+const POD_X := 9.9
 const POD_R := 2.2
 const POD_FACE := 12.75
+## The opening in the skin and the pod that a ball turret rides out of.
+const MOUTH := 1.5
 const BELLY_HALF := 1.6
 const HINGE := BELLY_HALF + 0.08
 const AIRLOCK := Vector2(1.45, -18.5)  # (y, z) on port side.
@@ -385,7 +387,10 @@ func _skin() -> void:
 					Vector3(side * b[k + 1].x, b[k + 1].y, z1),
 					Vector3(side * b[k].x, b[k].y, z1),
 				])
-				_quad_col(corners, out, col, true, "paint", allow_name, false)
+				if not _in_mouth(corners):
+					_quad_col(corners, out, col, true, "paint", allow_name, false)
+				else:
+					_open_quad(corners, out, col)
 	# Bow prow cap and stern bulkhead.
 	for end: Array in [[stations[0], Vector3.FORWARD, true, "skin"], [stations[-1], Vector3.BACK, false, "low"]]:
 		var z: float = end[0]
@@ -1185,14 +1190,15 @@ func _belly() -> void:
 
 # --- Gun pods & caged twin-barrel blisters -------------------------------------------------
 
-## Smooth, rounded 32-sided aerodynamic fairing pods on both sides (clear of interior gun rooms).
+## Smooth, rounded 32-sided fairing pods on both sides, each open in the middle: the ball
+## turret (BallTurret) rides out of the gun room through it.
 func _pods() -> void:
 	var z := GUN_MOUNT.z
 	const STEPS: Array[Vector2] = [
 		Vector2(-5.45, 0.04), Vector2(-5.30, 0.52), Vector2(-4.95, 1.05), Vector2(-4.35, 1.58),
-		Vector2(-3.55, 1.98), Vector2(-2.60, POD_R), Vector2(-1.40, POD_R), Vector2(0.0, POD_R),
-		Vector2(1.40, POD_R), Vector2(2.40, POD_R), Vector2(3.10, 1.94), Vector2(3.75, 1.48),
-		Vector2(4.20, 0.92), Vector2(4.45, 0.36), Vector2(4.55, 0.04),
+		Vector2(-3.55, 1.98), Vector2(-2.60, POD_R), Vector2(-1.40, POD_R), Vector2(-0.70, POD_R),
+		Vector2(0.0, POD_R), Vector2(0.70, POD_R), Vector2(1.40, POD_R), Vector2(2.40, POD_R),
+		Vector2(3.10, 1.94), Vector2(3.75, 1.48), Vector2(4.20, 0.92), Vector2(4.45, 0.36), Vector2(4.55, 0.04),
 	]
 	const SIDES := 32
 	for side: float in [-1.0, 1.0]:
@@ -1216,113 +1222,110 @@ func _pods() -> void:
 			rings.append(ring)
 			ring_ns.append(rns)
 		for i in rings.size() - 1:
-			var col: Color = paint.low if (i < 4 or i > 9) else (paint.trim if i == 4 or i == 9 else paint.low.lightened(0.04))
+			var end := STEPS[i].x < -4.0 or STEPS[i].x > 3.0
+			var col: Color = paint.low if end else paint.low.lightened(0.04)
 			for k in SIDES:
-				var p00 := rings[i][k]
-				var p10 := rings[i][k + 1]
-				var p11 := rings[i + 1][k + 1]
-				var p01 := rings[i + 1][k]
-				var n00 := ring_ns[i][k]
-				var n10 := ring_ns[i][k + 1]
-				var n11 := ring_ns[i + 1][k + 1]
-				var n01 := ring_ns[i + 1][k]
-				var avg := (n00 + n10 + n11 + n01).normalized()
-				_tri_smooth(p00, p10, p11, n00, n10, n11, avg, col, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, false, 0.0, true)
-				_tri_smooth(p00, p11, p01, n00, n11, n01, avg, col, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, false, 0.0, true)
-		# Seam rivet bands fore and aft of the turret collar.
+				var at := [rings[i][k], rings[i][k + 1], rings[i + 1][k + 1], rings[i + 1][k]]
+				var normals := [ring_ns[i][k], ring_ns[i][k + 1], ring_ns[i + 1][k + 1], ring_ns[i + 1][k]]
+				for half: Array in [[0, 1, 2], [0, 2, 3]]:
+					for part: Array in _outside_mouth(at[half[0]], at[half[1]], at[half[2]], MOUTH + 0.1):
+						var n: Array[Vector3] = []
+						for point: Vector3 in part:
+							n.append(_blend_normal(point, at, normals, half))
+						_tri_smooth(part[0], part[1], part[2], n[0], n[1], n[2], (n[0] + n[1] + n[2]).normalized(), col,
+							Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, false, 0.0, true)
+		# Seam rivet bands fore and aft of the opening.
 		for seam: float in [-2.45, 2.35]:
 			for k in 17:
 				var turn := lerpf(-1.35, 1.35, float(k) / 16.0)
 				_box("bare", Vector3.ONE * 0.08, Transform3D(Basis.IDENTITY,
 					Vector3(side * (POD_X + cos(turn) * (POD_R + 0.02)), GUN_MOUNT.y + sin(turn) * (POD_R + 0.02), z + seam)))
-		# Smooth cylindrical collar neck out to POD_FACE.
-		var out := Basis(Vector3(0, 0, -side), Vector3.UP, Vector3(side, 0, 0))
-		_smooth_cylinder("low", 1.76, 1.72, POD_FACE - 11.88, 32, Transform3D(out, Vector3(side * 11.88, GUN_MOUNT.y, z)), true)
 
 
-## Orange bolted turret ring, caged domed glass blister, internal turret housing, and twin barrels.
+## The pod's normal at a point of one of its triangles.
+func _blend_normal(point: Vector3, at: Array, normals: Array, half: Array) -> Vector3:
+	var weights := Geometry3D.get_triangle_barycentric_coords(point, at[half[0]], at[half[1]], at[half[2]])
+	return (normals[half[0]] * weights.x + normals[half[1]] * weights.y + normals[half[2]] * weights.z).normalized()
+
+
+## Whether a piece of the side's skin reaches into a turret's opening.
+func _in_mouth(corners: PackedVector3Array) -> bool:
+	var middle := Vector2(GUN_MOUNT.z, GUN_MOUNT.y)
+	var box := Rect2(Vector2(corners[0].z, corners[0].y), Vector2.ZERO)
+	for corner in corners:
+		box = box.expand(Vector2(corner.z, corner.y))
+	return middle.distance_to(middle.clamp(box.position, box.end)) < MOUTH
+
+
+func _open_quad(corners: PackedVector3Array, out: Vector3, col: Color) -> void:
+	for half: Array in [[0, 1, 2], [0, 2, 3]]:
+		for part: Array in _outside_mouth(corners[half[0]], corners[half[1]], corners[half[2]], MOUTH):
+			_triangle_col(part[0], part[1], part[2], out, col, true)
+
+
+## What's left of a triangle of a side, as triangles, without what's within `radius` of the
+## line the turret rides out on.
+func _outside_mouth(a: Vector3, b: Vector3, c: Vector3, radius: float) -> Array:
+	var flat := PackedVector2Array([Vector2(a.z, a.y), Vector2(b.z, b.y), Vector2(c.z, c.y)])
+	var middle := Vector2(GUN_MOUNT.z, GUN_MOUNT.y)
+	var circle := PackedVector2Array()
+	for i in 32:
+		circle.append(middle + Vector2.from_angle(TAU * i / 32.0) * radius)
+	var area := absf((flat[1] - flat[0]).cross(flat[2] - flat[0]))
+	if area < 0.0001:  # Edge on to the opening: keep it or leave it whole.
+		var centre := (flat[0] + flat[1] + flat[2]) / 3.0
+		return [] if centre.distance_to(middle) < radius else [[a, b, c]]
+	var out := []
+	for shape in Geometry2D.clip_polygons(flat, circle):
+		var indices := Geometry2D.triangulate_polygon(shape)
+		for i in range(0, indices.size(), 3):
+			var part: Array[Vector3] = []
+			for n in 3:
+				var point := shape[indices[i + n]]
+				# The same place on the triangle in space.
+				var u := (point - flat[0]).cross(flat[2] - flat[0]) / (flat[1] - flat[0]).cross(flat[2] - flat[0])
+				var v := (flat[1] - flat[0]).cross(point - flat[0]) / (flat[1] - flat[0]).cross(flat[2] - flat[0])
+				part.append(a + (b - a) * u + (c - a) * v)
+			out.append(part)
+	return out
+
+
+## The bolted ring round each turret's opening, and the dark well behind it, from the gun
+## room's wall out to the pod's face. The ring, the rails and the iris are BallTurret's.
 func _guns() -> void:
+	const FROM := 9.26
 	for side: float in [-1.0, 1.0]:
 		var out := Basis(Vector3(0, 0, -side), Vector3.UP, Vector3(side, 0, 0))
-		var at := Transform3D(out, Vector3(side * GUN_MOUNT.x, GUN_MOUNT.y, GUN_MOUNT.z))
-		# Heavy bolted orange (accent) ring (32-sided smooth).
-		_smooth_ring("accent", 1.30, 1.76, 0.34, 32, at, true)
-		_smooth_ring("trim", 1.24, 1.33, 0.38, 32, at, false)
-		for i in 18:
-			var turn := (i + 0.5) * TAU / 18.0
-			_box("dark", Vector3(0.10, 0.10, 0.08), at * Transform3D(Basis(Vector3.BACK, turn), Vector3(cos(turn) * 1.54, sin(turn) * 1.54, 0.35)))
-
-		# Recessed dark turret interior backing (strictly outside x=12.1, clear of gun rooms' 11.25).
-		_disc("dark", 1.28, 28, at * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.18)))
-		# Turret breech cradle visible inside the glass blister.
-		_smooth_cylinder("trim", 0.72, 0.62, 0.45, 20, at * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.12)), false)
-		_box("low", Vector3(0.92, 0.52, 0.55), at * Transform3D(Basis.IDENTITY, Vector3(0, -0.05, 0.22)))
-		_smooth_cylinder("bare", 0.36, 0.30, 0.35, 16, at * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.42)), false)
-
-		# Smooth domed glass blister hemisphere (24 x 7).
-		const B_RAD := 1.24
-		const B_DEPTH := 0.88
-		const B_SIDES := 24
-		const B_RINGS := 7
-		for r in B_RINGS:
-			var t0 := float(r) / B_RINGS * (PI * 0.48)
-			var t1 := float(r + 1) / B_RINGS * (PI * 0.48)
-			var r0 := cos(t0) * B_RAD; var z0 := sin(t0) * B_DEPTH + 0.20
-			var r1 := cos(t1) * B_RAD; var z1 := sin(t1) * B_DEPTH + 0.20
-			for k in B_SIDES:
-				var a0 := k * TAU / B_SIDES
-				var a1 := (k + 1) * TAU / B_SIDES
-				var p00 := at * Vector3(cos(a0) * r0, sin(a0) * r0, z0)
-				var p10 := at * Vector3(cos(a1) * r0, sin(a1) * r0, z0)
-				var p11 := at * Vector3(cos(a1) * r1, sin(a1) * r1, z1)
-				var p01 := at * Vector3(cos(a0) * r1, sin(a0) * r1, z1)
-				var n00 := (at.basis * Vector3(cos(a0) * cos(t0), sin(a0) * cos(t0), sin(t0))).normalized()
-				var n10 := (at.basis * Vector3(cos(a1) * cos(t0), sin(a1) * cos(t0), sin(t0))).normalized()
-				var n11 := (at.basis * Vector3(cos(a1) * cos(t1), sin(a1) * cos(t1), sin(t1))).normalized()
-				var n01 := (at.basis * Vector3(cos(a0) * cos(t1), sin(a0) * cos(t1), sin(t1))).normalized()
-				var avg := (n00 + n10 + n11 + n01).normalized()
-				_tri_smooth(p00, p10, p11, n00, n10, n11, avg, Color(0.28, 0.38, 0.44, 0.14), Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, false, 0.0, false, "glass")
-				_tri_smooth(p00, p11, p01, n00, n11, n01, avg, Color(0.28, 0.38, 0.44, 0.14), Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, false, 0.0, false, "glass")
-
-		# External metal cage over the glass blister: 8 meridian arches + 2 latitude hoops + hub!
-		const C_RAD := 1.28
-		const C_DEPTH := 0.92
-		for m in 8:
-			var a := m * TAU / 8.0
-			var prev := at * Vector3(cos(a) * C_RAD, sin(a) * C_RAD, 0.20)
-			for s in range(1, 6):
-				var th := float(s) / 5.0 * (PI * 0.40)
-				var cur := at * Vector3(cos(a) * cos(th) * C_RAD, sin(a) * cos(th) * C_RAD, sin(th) * C_DEPTH + 0.20)
-				_rod(prev, cur, 0.036, "trim", 8)
-				prev = cur
-		for th_frac: float in [0.18, 0.36]:
-			var th := th_frac * PI
-			var hr := cos(th) * C_RAD
-			var hz := sin(th) * C_DEPTH + 0.20
-			for s in 24:
-				var a0 := s * TAU / 24.0
-				var a1 := (s + 1) * TAU / 24.0
-				_rod(at * Vector3(cos(a0) * hr, sin(a0) * hr, hz), at * Vector3(cos(a1) * hr, sin(a1) * hr, hz), 0.034, "trim", 8)
-		# Central turret gun mount collar.
-		_smooth_ring("trim", 0.34, 0.46, 0.16, 20, at * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.98)), false)
-
-		# Twin long gun barrels protruding from the blister!
-		var gun_aim := at * Transform3D(Basis(Vector3.RIGHT, 0.08) * Basis(Vector3.UP, -0.06 * side), Vector3(0, 0, 0.55))
-		for bx: float in [-0.23, 0.23]:
-			var bp := gun_aim * Transform3D(Basis.IDENTITY, Vector3(bx, 0.0, 0.0))
-			# Heavy breech sleeve.
-			_smooth_cylinder("trim", 0.145, 0.135, 0.95, 16, bp, false)
-			# Main barrel tube.
-			_smooth_cylinder("dark", 0.095, 0.082, 2.35, 16, bp * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.92)), false)
-			# Cooling jacket rings along barrel.
-			for k in 5:
-				_smooth_cylinder("bare", 0.125, 0.125, 0.075, 16, bp * Transform3D(Basis.IDENTITY, Vector3(0, 0, 1.05 + k * 0.22)), false)
-			# Flared muzzle brake & dark bore.
-			_smooth_cylinder("trim", 0.085, 0.125, 0.24, 16, bp * Transform3D(Basis.IDENTITY, Vector3(0, 0, 3.22)), false)
-			_disc("dark", 0.075, 14, bp * Transform3D(Basis.IDENTITY, Vector3(0, 0, 3.465)))
-		# Twin-barrel bridge clamp.
-		_box("trim", Vector3(0.56, 0.16, 0.14), gun_aim * Transform3D(Basis.IDENTITY, Vector3(0, 0, 1.38)))
-		_box("trim", Vector3(0.52, 0.12, 0.10), gun_aim * Transform3D(Basis.IDENTITY, Vector3(0, 0, 2.45)))
+		# Where the pod's skin is, round the opening.
+		var face := PackedFloat32Array()
+		for i in 48:
+			var y := sin(TAU * i / 48.0) * (MOUTH + 0.1)
+			face.append(POD_X + sqrt(maxf(POD_R * POD_R - y * y, 0.0)))
+		for i in 48:
+			var a := Vector2.from_angle(TAU * i / 48.0)
+			var b := Vector2.from_angle(TAU * (i + 1) / 48.0)
+			var x0 := face[i]
+			var x1 := face[(i + 1) % 48]
+			# The well's lining, then the ring's inner edge, face and outer edge.
+			var steps := [[MOUTH, FROM, FROM, "dark"], [MOUTH, x0 + 0.08, x1 + 0.08, "trim"], [MOUTH + 0.13, x0 + 0.08, x1 + 0.08, "accent"],
+				[MOUTH + 0.13, x0 - 0.06, x1 - 0.06, "accent"]]
+			for n in steps.size() - 1:
+				var from: Array = steps[n]
+				var to: Array = steps[n + 1]
+				var quad := PackedVector3Array([
+					Vector3(side * from[1], GUN_MOUNT.y + a.y * from[0], GUN_MOUNT.z + a.x * from[0]),
+					Vector3(side * from[2], GUN_MOUNT.y + b.y * from[0], GUN_MOUNT.z + b.x * from[0]),
+					Vector3(side * to[2], GUN_MOUNT.y + b.y * to[0], GUN_MOUNT.z + b.x * to[0]),
+					Vector3(side * to[1], GUN_MOUNT.y + a.y * to[0], GUN_MOUNT.z + a.x * to[0])])
+				var mid := a.lerp(b, 0.5)
+				var inward := Vector3(0, -mid.y, -mid.x)
+				var facing: Vector3 = [inward, Vector3(side, 0, 0), -inward][n]
+				_quad_col(quad, facing, paint[from[3]], n == 0)
+		for i in 20:
+			var turn := (i + 0.5) * TAU / 20.0
+			var y := sin(turn) * (MOUTH + 0.065)
+			_box("dark", Vector3(0.09, 0.09, 0.07), Transform3D(out, Vector3(side * (POD_X + sqrt(POD_R * POD_R - y * y) + 0.1),
+				GUN_MOUNT.y + y, GUN_MOUNT.z + cos(turn) * (MOUTH + 0.065))))
 
 
 # --- Airlock & Windows ---------------------------------------------------------------------

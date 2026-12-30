@@ -383,6 +383,12 @@ var _bot_roll := 0.0
 var _terminal_press_ms := -1
 # What E is being held on, and since when (hold_interact()).
 var _hold_target: Node
+# The ball turret this player is in, on their own peer, and where they got in.
+var _seated: BallTurret
+var _seat_exit := Vector3.ZERO
+var _seat_leave_t := 0.0
+var _seat_leave_armed := false
+var _bot_leave := false
 var _hold_ms := 0
 # How far the body follows the head's orientation: 0 upright, 1 free.
 var _body_follow := 0.0
@@ -490,7 +496,8 @@ func peer_id() -> int:
 
 
 func hand_transform() -> Transform3D:
-	return _hand.global_transform
+	var turret := BallTurret.of(self)
+	return turret.stow() if turret else _hand.global_transform
 
 
 ## Where a worn item (an air tank) sits.
@@ -654,6 +661,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_roll_right_blocked = false
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_mouse_moved(event.screen_relative)
+	elif BallTurret.of(self):
+		pass  # The turret reads its own keys (_sit_tick).
 	elif using_terminal() and _drive_terminal(using_terminal(), event):
 		pass
 	elif event.is_action_pressed("interact"):
@@ -673,7 +682,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## The mouse turns the dial in hand, or else the view.
 func _mouse_moved(pixels: Vector2) -> void:
-	if turning():
+	if BallTurret.of(self):
+		BallTurret.of(self).turn(pixels * Settings.values.mouse_sensitivity / 100.0)
+	elif turning():
 		turning().turn(pixels * Settings.values.mouse_sensitivity / 100.0)
 	else:
 		_turn(Settings.mouse_look(pixels) * MOUSE_SENSITIVITY)
@@ -769,8 +780,15 @@ func _physics_process(delta: float) -> void:
 	if bot:
 		_bot_tick(delta)
 	_update_hold()
+	var turret := BallTurret.of(self)
+	if _seated and turret != _seated:
+		_stand_up()
 	if is_blacked_out():
 		_blackout_tick(delta)
+		_end_tick()
+		return
+	if turret:
+		_sit_tick(turret, delta)
 		_end_tick()
 		return
 
@@ -828,6 +846,59 @@ func _physics_process(delta: float) -> void:
 	if not GameState.gravity_on and not _gripping and get_slide_collision_count() > 0:
 		velocity *= exp(-CONTACT_DAMPING * delta)
 	_end_tick()
+
+
+## In a ball turret: the seat carries the player, and only holding E and the turret's own
+## keys do anything.
+func _sit_tick(turret: BallTurret, delta: float) -> void:
+	if _seated != turret:
+		_sit_down(turret)
+	velocity = Vector3.ZERO
+	_place_in(turret)
+	var asked := _bot_leave if bot else _pressed("interact")
+	if not asked:
+		_seat_leave_armed = true  # Not the press that got in.
+	_seat_leave_t = _seat_leave_t + delta if asked and _seat_leave_armed else 0.0
+	if _seat_leave_t * 1000.0 >= TAP_MS:
+		_seat_leave_t = 0.0
+		_seat_leave_armed = false
+		turret.request("leave")
+
+
+func _sit_down(turret: BallTurret) -> void:
+	_seated = turret
+	_seat_exit = global_position
+	_seat_leave_armed = false
+	_seat_leave_t = 0.0
+	_end_hold()
+	_release_grip()
+	_grab_item = null
+	_mantle = null
+	_push_charge = -1.0
+	_throw_charge = -1.0
+	_update_hook(false)
+	grab.let_go()
+	_free = false
+	_upright_t = -1.0
+	print("[player] %s got into a ball turret" % name)
+
+
+func _stand_up() -> void:
+	var yaw := _seated.base_yaw()
+	_seated = null
+	_bot_leave = false
+	global_position = _seat_exit
+	velocity = Vector3.ZERO
+	reset_look(yaw, 0.0)
+	print("[player] %s got out of a ball turret at %s" % [name, _seat_exit.snappedf(0.01)])
+
+
+## Puts the player in the seat, looking where the guns point.
+func _place_in(turret: BallTurret) -> void:
+	global_position = turret.feet()
+	rotation = Vector3(0.0, turret.base_yaw() + turret.aim.x, 0.0)
+	_head.rotation = Vector3(turret.aim.y, 0.0, 0.0)
+	_head.position = _head_rest
 
 
 func _end_tick() -> void:
@@ -1485,7 +1556,18 @@ func update_view(delta: float) -> void:
 	if _view_frame == Engine.get_process_frames():
 		return
 	_view_frame = Engine.get_process_frames()
-	if is_multiplayer_authority():
+	var turret := BallTurret.of(self)
+	collision_layer = 0 if turret else LAYER_PLAYERS
+	collision_mask = 0 if turret else LAYER_WORLD
+	if turret:
+		if is_multiplayer_authority() and _seated != turret:
+			_sit_down(turret)  # Before it's moved: this is where it got in.
+		# The seat is where the turret draws it in this frame, on every peer.
+		turret.update_view(delta)
+		_place_in(turret)
+		_placed = global_position
+		_slip = Vector3.ZERO
+	elif is_multiplayer_authority():
 		if not is_blacked_out():
 			_turn_view(delta)
 		_smooth_view()
@@ -1494,7 +1576,7 @@ func update_view(delta: float) -> void:
 		_place_remote(delta, blend)
 		rotation.y = lerp_angle(rotation.y, sync_yaw, blend)
 		_head.quaternion = _head.quaternion.slerp(sync_head, blend)
-	var free := _free if is_multiplayer_authority() else sync_free
+	var free := turret != null or (_free if is_multiplayer_authority() else sync_free)
 	_body_follow = move_toward(_body_follow, 1.0 if free else 0.0, delta / UPRIGHT_S)
 	_pose_body()
 
@@ -1600,6 +1682,10 @@ func _pose_crew(delta: float) -> void:
 	var busy := item != null or mate != null
 	var air := LifeSupport.find(get_tree())
 	var limp: bool = air != null and air.breathing_of(peer_id())[0] == LifeSupport.Source.BLACKOUT
+	var turret := BallTurret.of(self)
+	if turret:
+		item = null  # It's stowed in the room.
+		busy = false
 	var pose := "stand"
 	var speed := 0.0
 	_crew.reach.clear()
@@ -1608,6 +1694,8 @@ func _pose_crew(delta: float) -> void:
 	_crew.swing_goal = Vector3.ZERO
 	if limp:
 		pose = "collapsed" if GameState.gravity_on else "out"
+	elif turret:
+		pose = "sit"
 	elif sync_gripping:
 		pose = "grip"
 	elif sync_free:
@@ -1625,6 +1713,8 @@ func _pose_crew(delta: float) -> void:
 	elif mate and not limp:
 		_crew.reach[&"hand_r"] = mate.harness_toward(_head.global_position + Vector3.DOWN * 0.5)
 		_crew.holds[&"hand_r"] = {"along": Vector3.UP}
+	if turret and not limp:
+		_sit_limbs(turret)
 	if _crew.figure:
 		_pose_hold(pose, limp, busy, delta)
 	elif pose == "grip":
@@ -1637,7 +1727,7 @@ func _pose_crew(delta: float) -> void:
 		_crew.reach[_grip_hand] = sync_grip_point
 	else:
 		_grip_hand = &""
-	if _crew.figure and not limp:
+	if _crew.figure and not limp and not turret:
 		_reach_control(busy)
 		_feel_bumps(delta)
 	else:
@@ -1654,6 +1744,20 @@ func _pose_crew(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	_body.visible = camera == null \
 		or camera.global_position.distance_to(_head.global_position) > HIDE_DISTANCE
+
+
+## Both hands on the turret's grips and both feet on its rests.
+func _sit_limbs(turret: BallTurret) -> void:
+	for right: bool in [true, false]:
+		var hand := &"hand_r" if right else &"hand_l"
+		_crew.reach[hand] = turret.grip_place(right)
+		_crew.holds[hand] = turret.grip_hold()
+		var foot := &"foot_r" if right else &"foot_l"
+		var rest := turret.foot_place(right)
+		if _crew.figure:
+			_crew.steps[foot] = {"at": rest, "facing": turret.facing()}
+		else:
+			_crew.reach[foot] = rest
 
 
 ## How a crewmate of one of the species holds on, moves along what they hold and pushes off.
@@ -1788,6 +1892,10 @@ func hud_state() -> Dictionary:
 	var by := grab.holder()
 	if by:
 		status.append("%s has hold of you" % crew_name(by.peer_id()))
+	var turret := BallTurret.of(self)
+	if turret:
+		hint = ""
+		status = PackedStringArray(["Ball turret · mouse aims · LMB fires · hold E to get out"])
 	var worn := worn_item()
 	if worn:
 		status.append("Wearing %s (%s)%s" % [worn.display_name, worn.detail(),
@@ -1937,6 +2045,18 @@ func _bot_steps() -> Array:
 		"look-host":
 			return [
 				[13.0, func() -> void: get_tree().quit()],
+			]
+		# For tools/turret_test.sh: the two ball turrets of the Jerry-Rig v2. The bots tell
+		# each other how far they've got by their names.
+		"turret":
+			return _bot_turret_client()
+		"turret-host":
+			return _bot_turret_host()
+		"turret-late":
+			var port := _bot_turret(-1.0)
+			return [
+				["the client out and aiming, as here", func() -> bool: return port.user != 0 and port.mode == BallTurret.Mode.OUT \
+					and port.aim.distance_to(BOT_AIM) < 0.02, func() -> void: _bot_tell("seen")],
 			]
 		"gravity":
 			return [
@@ -2962,6 +3082,82 @@ func _bot_say_speed(what: String) -> void:
 ## Tells every peer something, such as "saw list", as this player's name (10 letters at
 ## most). That's reliable and in order with everything else, and needs no message of its
 ## own. The others wait for it with _bot_told() or _bot_all_told().
+## Where the turret test's gunner aims, in radians.
+const BOT_AIM := Vector2(0.5, -0.25)
+
+
+func _bot_turret(side: float) -> BallTurret:
+	for turret: BallTurret in BallTurret.all(get_tree()):
+		if turret.side == side:
+			return turret
+	return null
+
+
+## In front of a turret's hatch, looking at it.
+func _bot_at_hatch(side: float) -> void:
+	_bot_aim(Vector3(side * 8.0, 0.05, V2Layout.data.blister.z), -side * PI / 2.0)
+
+
+func _bot_turret_client() -> Array:
+	var port := _bot_turret(-1.0)
+	var star := _bot_turret(1.0)
+	var in_port := func() -> bool: return port.user == peer_id() and port.mode == BallTurret.Mode.OUT
+	return [
+		["to start", func() -> bool: return _bot_time > 1.0,
+			func() -> void: _bot_teleport(_bot_by_item(_bot_named("AirTank1")))],
+		["the host to see it by the tank", _bot_arrived, func() -> void: _bot_named("AirTank1").request_pickup()],
+		["the tank in hand", func() -> bool: return held_item() != null, func() -> void: _bot_at_hatch(-1.0)],
+		["the host to see it at the hatch", _bot_arrived, func() -> void:
+			print("[bot] E at %s" % [interact_target().name if interact_target() else "nothing"])
+			_interact()],
+		["to ride out", in_port, func() -> void: port.ask_aim(BOT_AIM)],
+		["the guns on the aim", func() -> bool: return port.aim.distance_to(BOT_AIM) < 0.01,
+			func() -> void: port.trigger = true],
+		["ten shots", func() -> bool: return port.shots >= 10, func() -> void:
+			port.trigger = false
+			_bot_tell("fired")],
+		["the late joiner to have seen it", func() -> bool: return _bot_told("seen"),
+			func() -> void: _bot_leave = true],
+		["to be back where it got in", func() -> bool: return _seated == null and held_item() != null \
+				and absf(global_position.x + 8.0) < 0.3, func() -> void:
+			_bot_leave = false
+			_bot_tell("back")],
+		["the race", func() -> bool: return _bot_told("race"), func() -> void: _bot_at_hatch(1.0)],
+		["the host to see it at the other hatch", _bot_arrived, func() -> void:
+			star.request("sit")
+			_bot_tell("asked")],
+		["its turn to quit", func() -> bool: return _bot_told("quit"), func() -> void: _bot_at_hatch(-1.0)],
+		["the host to see it there again", _bot_arrived, func() -> void: port.request("sit")],
+		["to ride out again, without gravity", in_port, func() -> void: get_tree().quit()],
+	]
+
+
+func _bot_turret_host() -> Array:
+	var port := _bot_turret(-1.0)
+	var star := _bot_turret(1.0)
+	return [
+		["the client to be back", func() -> bool: return _bot_told("back"), func() -> void:
+			GameState.request_gravity(false)
+			_bot_at_hatch(1.0)
+			_bot_tell("race")],
+		["to be at the hatch", func() -> bool: return _bot_time > 0.5, func() -> void: star.request("sit")],
+		["the client to have asked too", func() -> bool: return _bot_told("asked") and star.mode == BallTurret.Mode.OUT,
+			func() -> void:
+				star.ask_aim(Vector2(-0.4, 0.3))
+				star.trigger = true],
+		["five shots", func() -> bool: return star.shots >= 5, func() -> void:
+			star.trigger = false
+			LifeSupport.find(get_tree())._host_black_out(self)],
+		["the empty turret back in", func() -> bool: return star.user == 0 and star.mode == BallTurret.Mode.IN \
+				and not is_blacked_out(), func() -> void: _bot_tell("quit")],
+		["the client out again", func() -> bool: return port.user != 0 and port.mode == BallTurret.Mode.OUT,
+			func() -> void: pass],
+		["it back in after the client quit", func() -> bool: return port.user == 0 and port.mode == BallTurret.Mode.IN,
+			func() -> void: _bot_time = 0.0],
+		[2.0, func() -> void: get_tree().quit()],
+	]
+
+
 func _bot_tell(word: String) -> void:
 	print("[bot] tells: %s" % word)
 	request_look(look.merged({"name": word}, true))

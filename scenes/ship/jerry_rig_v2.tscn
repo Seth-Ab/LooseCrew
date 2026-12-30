@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ship/v2/ball_turret.gd" id="ball_turret"]
 [ext_resource type="PackedScene" path="res://scenes/ship/grip_rail.tscn" id="1_rail"]
 [ext_resource type="PackedScene" path="res://scenes/ship/gravity_switch.tscn" id="2_switch"]
 [ext_resource type="Script" path="res://scripts/ship/v2/v2_rails.gd" id="3_rails"]
@@ -391,3 +392,11 @@ script = ExtResource("cargo_lift")
 
 [node name="ExteriorView" type="Marker3D" parent="."]
 transform = Transform3D(-0.76290, 0.11516, -0.63618, 0.00000, 0.98400, 0.17813, 0.64652, 0.13590, -0.75069, -25.50000, 9.80000, -32.00000)
+
+[node name="TurretPort" type="Node3D" parent="."]
+script = ExtResource("ball_turret")
+side = -1.0
+
+[node name="TurretStarboard" type="Node3D" parent="."]
+script = ExtResource("ball_turret")
+side = 1.0
