@@ -43,7 +43,7 @@ func _cabinet() -> Node3D:
 			kit.bolt(ShipKit.at(side * (front.x / 2.0 - 0.035), 1.53 + up * (front.y / 2.0 - 0.1), 0.494), 0.013, 0.006)
 	for i in 9:
 		kit.block("soot", Vector3(0.028, 0.045, 0.006), ShipKit.at(0.25 + i * 0.05, high - 0.045, 0.494), 0.8)
-	kit.name_plate("Contracts", ShipKit.at(0, high + 0.11, 0.3), 0.6)
+	kit.name_plate("Contracts", ShipKit.at(0, high + 0.2, 0.042), 0.6)  # On the wall.
 	# The desk: keys, the slot for the docket and the lever's foot.
 	kit.block("gun", Vector3(1.48, 0.05, 0.68), ShipKit.at(0, 0.885, 0.36))
 	kit.block("oxide", Vector3(1.5, 0.07, 0.7), ShipKit.at(0, 0.944, 0.36))

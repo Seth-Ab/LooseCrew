@@ -8,6 +8,7 @@ extends WornRoom
 ## The pilot's desk, the star chart, the flight lever and the contract terminal are the ship's
 ## own (v2_bridge_console.tscn, v2_contract_terminal.tscn), not this room's.
 
+const SoftParts := preload("res://scripts/ship/v2/soft_parts.gd")
 const PAINT := {"main": "bone", "lower": "putty", "kick": "alloy", "header": "ash", "accent": "petrol"}
 const CEILING_TINTS: Array[String] = ["ash", "umber", "putty", "umber", "gun"]
 ## Where the walls start to be cut up into pieces over the panels.
@@ -177,10 +178,10 @@ func _side_walls(kit: WornKit) -> void:
 				if port:
 					_hook_wall(kit, on)
 				else:
-					V2Panels.railed(kit, inner, "patched", PAINT)
+					V2Panels.railed(kit, inner, "steel", PAINT)
 			_:
 				if port:
-					V2Panels.railed(kit, inner, "patched", PAINT)
+					V2Panels.railed(kit, inner, "steel", PAINT)
 					# A locked rack of breakers, and what comes out of it.
 					V2Fittings.breakers(kit, inner.at(inner.length * 0.5, 1.82, 0.018), Vector2(1.14, 0.8), 6, 17)
 					for i in 3:
@@ -350,6 +351,8 @@ func _aft_wall(kit: WornKit) -> void:
 			var bend_b := Vector3(cuts[i + 1] * half, _bend, z)
 			_skin(kit, ["umber", "ash", "umber"][i], [a, b, bend_b, bend_a], out, "soot")
 			_skin(kit, ["putty", "gun", "putty"][i], [bend_a, bend_b, Vector3(cuts[i + 1] * high, top, z), Vector3(cuts[i] * high, top, z)], out, "soot")
+		for side: float in [-1.0, 1.0]:
+			kit.bulkhead_lamp(ShipKit.at(side * 3.3, _low + 2.18, z + 0.002, Vector3(0, PI, 0)), "amber", true, 0.05)
 		kit.tube("gun", 0.032, [Vector3(-half, from, z - 0.03), Vector3(half, from, z - 0.03)], Transform3D.IDENTITY, false)
 
 
@@ -505,31 +508,22 @@ func _overhead(kit: WornKit) -> void:
 		kit.tube_lamp(lamp, 1.15, "amber", true)
 
 
-## Bundles of cable that run up the nose, along the corners under the ceiling.
+## Bundles of cable that run up the nose, from a junction box on one rib to one on the next.
 func _looms(kit: WornKit) -> void:
 	var down := _down()
 	for side: float in [-1.0, 1.0]:
-		var a := Vector3(side * 2.25, _top(-23.45), -23.45) + down * 0.048
-		var b := Vector3(side * 3.55, _top(-21.4), -21.4) + down * 0.048
+		var a := Vector3(side * 2.52, _top(-23.25), -23.25) + down * 0.048
+		var b := Vector3(side * 3.45, _top(CROSS_RIB), CROSS_RIB) + down * 0.05
+		var over := Vector3(side * 3.5, V2Layout.top_y(room) - 0.06, _ridge)
 		kit.loom(a, b, 6, 0.03, 0.012)
-		var over := Vector3(side * 3.58, V2Layout.top_y(room) - 0.055, _ridge)
 		kit.loom(b, over, 5, 0.025, 0.008)
-		kit.loom(over, Vector3(side * 3.6, V2Layout.top_y(room) - 0.05, -18.9), 5, 0.025, 0.008)
-		for at: Vector3 in [a, b]:
-			kit.block("iron", Vector3(0.14, 0.1, 0.07), Transform3D(Basis(Vector3.UP, -side * 0.6), at), 0.42, 0.45)
+		for place: Transform3D in [_on_slope(a.x, -23.25), _on_slope(b.x, CROSS_RIB), ShipKit.at(over.x, V2Layout.top_y(room), _ridge, Vector3(PI / 2.0, 0, 0))]:
+			kit.block("gun", Vector3(0.24, 0.2, 0.1), place * ShipKit.at(0, 0, 0.05))
+			kit.plate("alloy", Vector2(0.16, 0.12), place * ShipKit.at(0, 0, 0.1), 0.006)
+			kit.bolts(place * ShipKit.at(0, 0, 0.106), Vector2(0.16, 0.12), 0.02, 0.008)
 
 
 # --- Furniture --------------------------------------------------------------------------------------
-
-## A soft slab: `size` wide, high and deep, round its transform's middle, its edges rounded off.
-static func _pillow(kit: WornKit, tint: String, size: Vector3, place: Transform3D) -> void:
-	var cut := minf(size.x, size.y) * 0.24
-	var face := Vector2(size.x, size.y)
-	kit.prism(tint, WornKit.octagon(face, cut), size.z * 0.5, place)
-	for way: float in [-1.0, 1.0]:
-		for step: Array in [[0.025, 0.33, 0.16], [0.065, 0.45, 0.1]]:
-			kit.prism(tint, WornKit.octagon(face - Vector2.ONE * step[0], cut - step[0] * 0.3), size.z * step[2], place * ShipKit.at(0, 0, way * size.z * step[1]))
-
 
 ## A worn pilot's seat inside the two blocks that stand for it. Nobody can sit yet.
 func _seat(kit: WornKit, name: String) -> void:
@@ -538,35 +532,41 @@ func _seat(kit: WornKit, name: String) -> void:
 	seat.drawn = false
 	back.drawn = false
 	var port := seat.position.x < 0.0
-	var soft := "vinyl" if port else "pad_dark"
+	var soft := "vinyl" if port else "wool_blue"
+	var pipe := "rug_dark" if port else "pad_dark"
+	var mid := ShipKit.at(seat.position.x, seat.position.y, seat.position.z)
 	var foot := seat.position - Vector3.UP * seat.size.y / 2.0
 	var up := ShipKit.at(foot.x, foot.y, foot.z, Vector3(-PI / 2.0, 0, 0))
-	kit.turned("gun", [Vector2(0.26, 0), Vector2(0.26, 0.03), Vector2(0.1, 0.07), Vector2(0.075, 0.09), Vector2(0.075, 0.24), Vector2(0.11, 0.26), Vector2(0.11, 0.3), Vector2(0, 0.3)], up, 0.45, 0.4, 16)
+	kit.turned("gun", [Vector2(0.26, 0), Vector2(0.26, 0.03), Vector2(0.1, 0.07), Vector2(0.075, 0.09), Vector2(0.075, 0.18), Vector2(0.11, 0.2), Vector2(0.11, 0.23), Vector2(0, 0.23)], up, 0.45, 0.4, 16)
 	for i in 4:
 		kit.bolt(up * ShipKit.at(cos(i * PI / 2.0 + 0.8) * 0.19, sin(i * PI / 2.0 + 0.8) * 0.19, 0.045), 0.018)
-	var base := up * ShipKit.at(0, 0, 0.33)
-	kit.prism("umber", WornKit.octagon(Vector2(0.54, 0.54), 0.12), 0.07, base)
-	_pillow(kit, soft, Vector3(0.44, 0.5, 0.11), up * ShipKit.at(0, 0, 0.42))
-	for side: float in [-1.0, 1.0]:  # Rolled sides.
-		kit.tube(soft, 0.045, [Vector3(side * 0.245, -0.23, 0.42), Vector3(side * 0.245, 0.19, 0.44)], up, false, 0.6, 0.0, 12)
-		for end: Vector3 in [Vector3(side * 0.245, -0.23, 0.42), Vector3(side * 0.245, 0.19, 0.44)]:
-			kit._ball(soft, 0.045, up * end)
-	# The back: a shell, two cushions on it and a rest for the head, all seen from behind too.
+	# The pan, and the fat cushion on it that somebody has sat hollow.
+	SoftParts.rounded_box(kit, "umber", Vector3(0.48, 0.07, 0.5), 0.03, mid * ShipKit.at(0, 0.0, -0.02), 0.55, 0.0, 2)
+	SoftParts.cushion(kit, soft, Vector3(0.43, 0.15, 0.5), mid * ShipKit.at(0, 0.1, -0.035), true, 0.03, 0, pipe, 0.4)
+	for side: float in [-1.0, 1.0]:  # Padded armrests, each on a stalk.
+		kit.block("gun", Vector3(0.035, 0.17, 0.09), mid * ShipKit.at(side * 0.262, 0.07, 0.05))
+		SoftParts.rounded_box(kit, soft, Vector3(0.09, 0.09, 0.44), 0.04, mid * ShipKit.at(side * 0.263, 0.214, -0.01), 0.62, 0.0, 2, Vector3(0.006, 0.008, 0.006))
+	# The back: fat tufted cushions before and behind a thin core, rolls at its sides and a headrest.
 	var rest := ShipKit.at(back.position.x, back.position.y, back.position.z)
-	var low := -back.size.y / 2.0
-	kit.prism("umber", WornKit.octagon(Vector2(0.5, 0.5), 0.13), 0.045, rest * ShipKit.at(0, low + 0.25, 0.024))
-	_pillow(kit, soft, Vector3(0.42, 0.44, 0.075), rest * ShipKit.at(0, low + 0.27, -0.021))
+	SoftParts.rounded_box(kit, "umber", Vector3(0.3, 0.6, 0.05), 0.022, rest * ShipKit.at(0, -0.19, 0.005), 0.5, 0.0, 3)
+	SoftParts.cushion(kit, soft, Vector3(0.37, 0.52, 0.09), rest * ShipKit.at(0, -0.13, -0.024, Vector3(0, PI, 0)), false, 0.0, 2, pipe, 0.25)
 	for side: float in [-1.0, 1.0]:
-		kit.tube(soft, 0.042, [Vector3(side * 0.245, low + 0.07, -0.012), Vector3(side * 0.245, low + 0.45, -0.012)], rest, false, 0.6, 0.0, 12)
-		for y: float in [low + 0.07, low + 0.45]:
-			kit._ball(soft, 0.042, rest * Vector3(side * 0.245, y, -0.012))
-		kit.tube("bare", 0.012, [Vector3(side * 0.07, low + 0.47, 0.01), Vector3(side * 0.07, low + 0.57, 0.01)], rest, false, 0.4, 0.5, 8)
-	_pillow(kit, soft, Vector3(0.3, 0.17, 0.095), rest * ShipKit.at(0, low + 0.605, 0.002))
-	if port:  # Mended.
+		SoftParts.rounded_box(kit, soft, Vector3(0.11, 0.5, 0.132), 0.052, rest * ShipKit.at(side * 0.225, -0.11, -0.003), 0.62, 0.0, 3, Vector3(0.012, 0.012, 0.01))
+	var behind := rest * ShipKit.at(0, -0.12, 0.028)
+	SoftParts.cushion(kit, soft, Vector3(0.36, 0.44, 0.075), behind, false, 0.0, 2, pipe)
+	for side: float in [-1.0, 1.0]:
+		kit.tube("bare", 0.012, [Vector3(side * 0.07, 0.11, 0.012), Vector3(side * 0.07, 0.21, 0.012)], rest, false, 0.4, 0.5, 8)
+	SoftParts.rounded_box(kit, soft, Vector3(0.36, 0.2, 0.135), 0.065, rest * ShipKit.at(0, 0.248, 0), 0.62, 0.0, 3, Vector3(0.012, 0.016, 0.014))
+	kit.tube(pipe, 0.006, SoftParts._rounded_rect_loop(0.31, 0.15, 0.05, 0.064, "z"), rest * ShipKit.at(0, 0.248, 0), false, 0.7, 0.0, 4)
+	# Worn through and patched, and taped up.
+	var patch := "umber" if port else "sand"
+	SoftParts.rounded_box(kit, patch, Vector3(0.11, 0.085, 0.012), 0.005, rest * ShipKit.at(0.07 if port else -0.08, 0.25, -0.063, Vector3(0, 0, 0.14)), 0.9, 0.0, 2)
+	SoftParts.rounded_box(kit, patch, Vector3(0.13, 0.014, 0.11), 0.005, mid * ShipKit.at(-0.09 if port else 0.1, 0.166, -0.17, Vector3(0, 0.3, 0)), 0.9, 0.0, 2)
+	if port:
 		for turn: float in [0.55, -0.6]:
-			kit.plate("ash", Vector2(0.34, 0.045), rest * ShipKit.at(0.02, low + 0.26, 0.0475 + 0.004 * signf(turn), Vector3(0, 0, turn)), 0.004)
+			kit.plate("ash", Vector2(0.3, 0.045), behind * ShipKit.at(0.01, -0.06, 0.034 + 0.003 * signf(turn), Vector3(0, 0, turn)), 0.003)
 	else:
-		kit.name_plate("Pilot", rest * ShipKit.at(0, low + 0.3, 0.047), 0.26, "navy")
+		kit.sticker(Vector2(0.2, 0.065), behind * ShipKit.at(0, -0.07, 0.039, Vector3(0, 0, -0.04)), "paper", "PILOT")
 
 
 ## A star projector that hasn't lit for years, eight-sided, inside the round block.
@@ -687,10 +687,6 @@ func _on_walls(kit: WornKit) -> void:
 			var place := board * ShipKit.at(note[0], note[1], 0.025, Vector3(0, 0, note[0] * 0.18 - 0.02))
 			kit.sticker(Vector2(note[2], note[3]), place, "paper" if note[4] else "letters", note[4])
 			kit.turned("warning", [Vector2(0.011, 0), Vector2(0.009, 0.009), Vector2(0, 0.009)], place * ShipKit.at(0, note[3] * 0.4, 0.002), 0.5, 0.0, 8)
-	for wall in wall_count():
-		if not _is_end(wall) and _from_bow(wall) == 3 and _into(wall).x < 0.0:
-			var on := _upright(wall)
-			kit.name_plate("Bridge watch", on.at(on.length / 2.0, 1.75, V2Panels.DEPTH), 0.7)
 
 
 ## Somebody's lucky charm on a cord from the ridge.
@@ -700,8 +696,8 @@ func _charm() -> void:
 	var at := from + Vector3(0, -0.25, 0)
 	kit.tube("rubber", 0.0045, [from, at], Transform3D.IDENTITY, false, 0.6, 0.0, 5)
 	var place := ShipKit.at(at.x, at.y - 0.075, at.z, Vector3(0, 0.35, 0.05))
-	_pillow(kit, "vinyl", Vector3(0.1, 0.15, 0.04), place)
-	kit.turned("brass", [Vector2(0.026, 0), Vector2(0.026, 0.006), Vector2(0, 0.006)], place * ShipKit.at(0, 0, 0.02), 0.4, 0.5, 14)
+	SoftParts.throw_pillow(kit, "vinyl", "rug_dark", Vector3(0.11, 0.15, 0.045), place)
+	kit.turned("brass", [Vector2(0.026, 0), Vector2(0.026, 0.006), Vector2(0, 0.006)], place * ShipKit.at(0, 0, 0.022), 0.4, 0.5, 14)
 	kit._ball("cream", 0.018, at)
 	var mesh := kit.build("Strings")
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

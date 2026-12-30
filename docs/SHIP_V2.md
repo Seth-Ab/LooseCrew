@@ -395,7 +395,7 @@ The bridge (`bridge_deck.gd`, #221), after [`v2_cockpit.jpg`](./design/jerry-rig
 - **To starboard** a second desk with two screens, which only look, and a mug. It's new and solid.
 - **Aft** are the door to the mess, a maintenance terminal and, to port, a locked rack of breakers.
 
-`tools/ship_shots.sh --world=jerry_rig_v2 --views=bridge,bridge-desk,bridge-aft` shows it. A view takes 1 to 3 ms to draw at 1600×900 on the Windows PC, measured while other games ran on it.
+`tools/ship_shots.sh --world=jerry_rig_v2 --views=bridge,bridge-desk,bridge-aft` shows it. A view takes about as long to draw as the mess hall's: measured side by side at 1600×900 on the Windows PC, about 3 ms for both while other games ran on it.
 
 ## The mess hall
 
