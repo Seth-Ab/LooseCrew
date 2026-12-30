@@ -16,11 +16,16 @@ extends Node3D
 ## "slide", "slide-item", "ring", "climb" (with gravity on) and "climb-drift" play over and
 ## over: along the rail, a stop partway, on, and back. "slide-steps" and "climb-steps" show
 ## moments of that side by side. They use CrewHold and a real GripRail, as the game does.
+##
+## "bump" (a run into each other), "brush" (past each other) and "bump-drift" (without
+## gravity) play a bump over and over with CrewBump, and "bump-steps", "brush-steps" and
+## "bump-drift-steps" show four moments of each, before the contact and after it.
 
 ## Name: [where the camera is, what it looks at, its field of view up and down].
 const NEAR := [Vector3(0.0, 1.35, 4.2), Vector3(0, 1.08, 0), 34.0]
 const HIGH := [Vector3(0, 2.0, 7.6), Vector3(0, 1.95, 0), 34.0]
 const FAR := [Vector3(0, 1.7, 6.4), Vector3(0, 1.6, 0), 34.0]
+const PAIRS := [Vector3(0, 1.5, 11.0), Vector3(0, 1.1, 0), 22.0]
 const VIEWS := {
 	"cast": [Vector3(0, 1.4, 7.6), Vector3(0, 1.12, 0), 23.8],
 	"face": [Vector3(0, 1.72, 2.3), Vector3(0, 1.62, 0), 28.8],
@@ -33,6 +38,7 @@ const VIEWS := {
 	"over": [Vector3(0, 1.5, 5.0), Vector3(0, 1.35, 0), 34.0], "beside": NEAR, "below": NEAR, "front": NEAR,
 	"slide": FAR, "slide-item": FAR, "ring": [Vector3(0, 2.6, 6.4), Vector3(0, 1.3, 0), 34.0], "climb": HIGH, "climb-drift": HIGH,
 	"slide-steps": [Vector3(0, 1.5, 9.6), Vector3(0, 1.25, 0), 24.0], "climb-steps": [Vector3(0, 1.7, 9.6), Vector3(0, 1.6, 0), 24.0],
+	"bump": NEAR, "brush": NEAR, "bump-drift": NEAR, "bump-steps": PAIRS, "brush-steps": PAIRS, "bump-drift-steps": PAIRS,
 }
 ## View: [the pose, which way they face, whether the stage has gravity].
 const SCENES := {
@@ -43,6 +49,8 @@ const SCENES := {
 	"over": ["grip", 0.5], "beside": ["grip", 0.4], "below": ["grip", 1.1], "front": ["grip", 1.1],
 	"slide": ["grip", 0.0], "slide-item": ["grip", 0.0], "ring": ["grip", 0.0], "climb": ["grip", -2.2], "climb-drift": ["grip", -2.2],
 	"slide-steps": ["grip", 0.0], "climb-steps": ["grip", -2.2],
+	"bump": ["stand", 0.0], "brush": ["stand", 0.0], "bump-drift": ["drift", 0.0],
+	"bump-steps": ["stand", 0.0], "brush-steps": ["stand", 0.0], "bump-drift-steps": ["drift", 0.0],
 }
 ## What a still grip is on: where the rail is from the feet, and which way it runs.
 const GRIPS := {
@@ -56,13 +64,20 @@ const MOVES := {
 	"climb": [Vector3(0.0, 0, -0.62), 1.5, 1.3], "climb-drift": [Vector3(0.0, 0, -0.62), 1.5, 2.0],
 	"slide-steps": [Vector3(0, -1.95, -0.62), 6.0, 2.2], "climb-steps": [Vector3(0.0, 0, -0.62), 2.0, 1.3],
 }
+## The views with a bump: how fast each of the two comes, how far to the side they pass, and
+## how close they get before they stop, or 0 to go on.
+const BUMPS := {"bump": [3.0, 0.1, 0.5], "brush": [2.5, 0.5, 0.0], "bump-drift": [2.0, 0.1, 0.45]}
+const BUMP_LOOP_S := 2.6
 const STRETCHES: Array[float] = [0.6, 1.0, 0.0]
 const REST_S := 1.0
-const TOUR: Array[String] = ["slide", "ring", "climb", "climb-drift", "slide-item"]
+const TOUR: Array[String] = ["slide", "ring", "climb", "climb-drift", "slide-item", "bump", "brush", "bump-drift"]
 const RING := 0.9
 ## The moments in the side by side views, in seconds, and the space between them.
 const MOMENTS := {"slide-steps": [0.35, 0.5, 0.65, 0.74, 0.85], "climb-steps": [0.3, 0.45, 0.6, 0.72, 0.85]}
 const APART := 1.25
+## The moments of a bump, in seconds from when the two touch.
+const BUMP_MOMENTS: Array[float] = [-0.04, 0.09, 0.22, 0.9]
+const PAIRS_APART := 1.75
 const SUITS: Array[String] = ["teal", "brick", "olive", "charcoal", "bone", "plum"]
 const TURNS: Array[float] = [10, -6, 6, -5, 5, -12]
 const EYES := Vector3(0, 1.6, 0)
@@ -81,6 +96,7 @@ var _holds: Array[CrewHold] = []
 var _rail: GripRail
 var _clock := 0.0
 var _touring := false
+var _bumps: Array[CrewBump] = []
 
 @onready var _camera: Camera3D = $Camera3D
 
@@ -127,14 +143,16 @@ func show_view(to: String) -> void:
 		body.queue_free()
 	_crew.clear()
 	_holds.clear()
+	_bumps.clear()
 	_rail = null
 	_clock = 0.0
 	for prop in _props.get_children():
 		prop.queue_free()
 	var many := to == "cast" or to.begins_with("six")
-	for i in 6 if many else 2 if to == "crewmate" else 5 if MOMENTS.has(to) else 1:
+	for i in 6 if many else 2 if to == "crewmate" or BUMPS.has(to) else 2 * BUMP_MOMENTS.size() if _bump_kind() else 5 if MOMENTS.has(to) else 1:
 		var body := CrewBody.new()
-		var look := {"number": [7, 23, 4, 88, 12, 51][i], "name": ["Moss", "Burp", "Tick", "Fern", "Dot", "Ink"][i], "suit_color": SUITS[i], "trim_color": "white"}
+		var who := i % 2 if _bump_kind() else i
+		var look := {"number": [7, 23, 4, 88, 12, 51][who], "name": ["Moss", "Burp", "Tick", "Fern", "Dot", "Ink"][who], "suit_color": SUITS[who], "trim_color": "white"}
 		if not (today or to == "six-today"):
 			look.species = "moss"
 		body.set_look(CrewLook.sanitize(look))
@@ -149,13 +167,20 @@ func show_view(to: String) -> void:
 			body.position = Vector3((i % 3 - 1) * 0.95, 0, -0.9 * (i / 3) + 0.4)
 		_crew.append(body)
 		_holds.append(CrewHold.new())
+		_bumps.append(CrewBump.new())
+		if _bump_kind():
+			body.bump = _bumps[i]
 	_set_stage()
+	if _bump_kind():
+		_start_bumps()
 	_place_camera()
 
 
 ## Whatever a pose needs to hold on to.
 func _set_stage() -> void:
 	var body := _crew[0]
+	if _bump_kind():
+		return
 	if not (view == "cast" or view.begins_with("six")):
 		body.rotation.y = _yaw
 	_gaze = Vector3.ZERO
@@ -338,6 +363,66 @@ func _move(i: int, delta: float) -> void:
 	body.tick(delta, "grip")
 
 
+## Which of BUMPS the view shows, or "".
+func _bump_kind() -> String:
+	var kind := view.trim_suffix("-steps")
+	return kind if BUMPS.has(kind) else ""
+
+
+## Plays each pair to its moment, or the only one to just before the two meet.
+func _start_bumps() -> void:
+	for i in _crew.size():
+		_crew[i].settle()
+		_bumps[i].clear()
+	for pair in _crew.size() / 2:
+		var touch := 1.0  # As _bump_place() has it.
+		_clock = 0.0
+		var until: float = touch + BUMP_MOMENTS[pair] if _crew.size() > 2 else 0.3
+		while _clock < until:
+			_bump_pair(pair, 1.0 / 120.0)
+
+
+## How far from the middle between them each of the two is, `t` seconds in. They touch at 1 s.
+func _bump_place(t: float) -> float:
+	var how: Array = BUMPS[_bump_kind()]
+	var touch := sqrt(CrewBump.CONTACT * CrewBump.CONTACT - how[1] * how[1]) / 2.0
+	var after := maxf(t - 1.0, 0.0)
+	if how[2] == 0.0:
+		return touch - (t - 1.0) * how[0]
+	# Stopped by letting go of the key, and then pushed apart.
+	var stop: float = (touch * 2.0 - how[2]) / 2.0
+	return touch - minf(t - 1.0, 0.0) * how[0] - stop * (1.0 - exp(-after * how[0] / stop)) + (stop + 0.03) * smoothstep(0.3, 1.1, after)
+
+
+func _bump_pair(pair: int, delta: float) -> void:
+	var how: Array = BUMPS[_bump_kind()]
+	var pose_name: String = SCENES[view][0]
+	var shift := (pair - (_crew.size() / 2 - 1) / 2.0) * PAIRS_APART
+	var was := _bump_place(_clock)
+	_clock += delta
+	var now := _bump_place(_clock)
+	var speed := (now - was) / delta if delta > 0.0 else 0.0
+	var frame := Basis(Vector3.UP, _yaw)
+	for i in 2:
+		var body := _crew[pair * 2 + i]
+		var out := frame * Vector3.RIGHT * (1.0 if i else -1.0)
+		body.rotation.y = _yaw + (-PI / 2.0 if i else PI / 2.0)
+		body.position = Vector3(shift, 0.05 if pose_name == "drift" else 0.0, 0) + out * now + frame * Vector3(0, 0, how[1] / (2.0 if i else -2.0))
+	for i in 2:
+		var body := _crew[pair * 2 + i]
+		var other := _crew[pair * 2 + 1 - i]
+		var out := frame * Vector3.RIGHT * (1.0 if i else -1.0)
+		if body.figure:
+			var one: Array[Dictionary] = [{"id": 0, "at": other.global_position, "velocity": -out * speed,
+				"low": other.global_position + Vector3.UP * Player.TORSO_LOW, "high": other.global_position + Vector3.UP * Player.TORSO_HIGH}]
+			body.bump.tick(body, delta, body.global_position, out * speed, one, pose_name == "stand")
+		var walking := pose_name == "stand" and speed < -Player.WALK_POSE_SPEED
+		body.stride = fmod(body.stride - speed / Player.STRIDE_LENGTH * TAU * delta, TAU) if walking else 0.0
+		body.stride_size = move_toward(body.stride_size, 0.26 if walking else 0.0, delta)
+		body.look_basis = body.global_basis
+		body.tick(delta, pose_name)
+
+
 func _hold_on(body: CrewBody, hold: CrewHold, delta: float, busy: bool, gravity: bool) -> void:
 	var point := hold.rail.closest_point(body.to_global(EYES))
 	if body.figure:
@@ -410,12 +495,18 @@ func _set_again() -> void:
 
 func _process(delta: float) -> void:
 	pose(delta)
-	if _touring and _clock >= _loop_s():
+	if BUMPS.has(view) and _clock >= BUMP_LOOP_S and not _touring:
+		_start_bumps()
+	if _touring and _clock >= (BUMP_LOOP_S if BUMPS.has(view) else _loop_s()):
 		show_view(TOUR[(TOUR.find(view) + 1) % TOUR.size()])
 
 
 ## One frame of everybody, for tools/worn_shots.gd to time too.
 func pose(delta: float) -> void:
+	if _bump_kind():
+		if BUMPS.has(view):
+			_bump_pair(0, delta)
+		return
 	if MOVES.has(view):
 		if not MOMENTS.has(view):
 			_move(0, delta)

@@ -69,17 +69,23 @@ static func _raw_push(player: Player, flat: bool) -> Vector3:
 	for other: Player in player.get_tree().get_nodes_in_group("players"):
 		if other == player or other == partner:
 			continue
-		var diff := player.global_position - other.global_position
-		var sep_y := 0.0 if absf(diff.y) <= CAPSULE_SEGMENT else diff.y - signf(diff.y) * CAPSULE_SEGMENT
-		if absf(sep_y) >= DISTANCE:
+		var away := gap(player.global_position - other.global_position)
+		if absf(away.y) >= DISTANCE:
 			continue
-		var away := Vector3(diff.x, 0.0 if flat else sep_y, diff.z)
+		if flat:
+			away.y = 0.0
 		var dist := away.length()
 		if dist >= DISTANCE:
 			continue
 		var dir := away / dist if dist >= 0.001 else _tie_dir(player, other)
 		total += dir * ((DISTANCE - dist) / DISTANCE)
 	return total
+
+
+## The shortest way between the middle lines of two players' capsules, whose feet are `diff`
+## apart.
+static func gap(diff: Vector3) -> Vector3:
+	return Vector3(diff.x, signf(diff.y) * maxf(absf(diff.y) - CAPSULE_SEGMENT, 0.0), diff.z)
 
 
 ## Deterministic opposite directions when two players stand on the exact same spot.

@@ -63,6 +63,7 @@ func _run() -> void:
 ## 1. Two who stand in the exact same spot part evenly and come to rest without shaking.
 func _phase_same_spot() -> void:
 	var spot := Vector3(0.0, 0.05, 0.0)
+	var bumps := _bumps()
 	if _role in ["host", "client"]:
 		_go(spot)
 	await _sync("p1")
@@ -91,6 +92,7 @@ func _phase_same_spot() -> void:
 	_check(h_drift < 0.03 and c_drift < 0.03, "came to rest without shaking (drift %.3f, %.3f m)" % [h_drift, c_drift])
 	if _role in ["host", "client"]:
 		_check(_player.velocity.length() < 0.05, "own speed settled: %.3f m/s" % _player.velocity.length())
+	_check_bumps(bumps, 0, "being pushed apart")
 	await _sync("p1ok")
 
 
@@ -101,6 +103,7 @@ func _phase_passage() -> void:
 	elif _role == "client":
 		_player._bot_aim(Vector3(-4.65, 0.05, 0.5), 0.0)
 	await _sync("p2")
+	var bumps := _bumps()
 	if _role in ["host", "client"]:
 		_key("move_forward", true)
 		await _seconds(1.2)
@@ -112,6 +115,7 @@ func _phase_passage() -> void:
 	var cp: Vector3 = _peer(1).drawn_position()
 	_check(hp.z > 0.5 and cp.z < -2.5, "passed in 1.7 m passage (host z=%.2f, client z=%.2f)" % [hp.z, cp.z])
 	_check(_inside(hp) and _inside(cp), "stayed inside the ship in passage")
+	_check_bumps(bumps, 1, "passing in the passage")
 	await _sync("p2ok")
 
 
@@ -126,6 +130,7 @@ func _phase_doorway() -> void:
 	elif _role == "client":
 		_player._bot_aim(Vector3(-6.8, CREW, -2.0), -PI / 2.0)
 	await _sync("p3")
+	var bumps := _bumps()
 	if _role in ["host", "client"]:
 		_key("move_forward", true)
 		await _seconds(1.0)
@@ -137,6 +142,7 @@ func _phase_doorway() -> void:
 	var cp: Vector3 = _peer(1).drawn_position()
 	_check(hp.x < -6.1 and cp.x > -5.2, "passed in 1.15 m doorway (host x=%.2f, client x=%.2f)" % [hp.x, cp.x])
 	_check(_inside(hp) and _inside(cp), "stayed inside the ship in doorway")
+	_check_bumps(bumps, 1, "passing in the doorway")
 	await _sync("p3ok")
 	if _role == "host":
 		_go(Vector3(0.0, 0.05, 0.0))
@@ -298,6 +304,19 @@ func _peer(number: int) -> Node3D:
 		if player.look.number == number:
 			return player
 	return null
+
+
+## How often this peer has shown the host's and the client's body bump into someone (CrewBump).
+## Nobody has a body on their own screen.
+func _bumps() -> Array:
+	return range(2).map(func(i: int) -> int: return _peer(i)._bump.count)
+
+
+func _check_bumps(before: Array, wanted: int, what: String) -> void:
+	var now := _bumps()
+	for i in 2:
+		if _peer(i) != _player:
+			_check(now[i] - before[i] == wanted, "%s, the %s's body showed %d bumps" % [what, ["host", "client"][i], now[i] - before[i]])
 
 
 func _door(a: String, b: String) -> Node3D:

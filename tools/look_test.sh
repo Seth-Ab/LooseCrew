@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Headless check of crew looks (CrewLook) and bodies (CrewBody).
 #
-# First, in three processes (tools/look_test.gd, on PORT + 1 to PORT + 3): bad looks are cleaned up, every
+# First, in four processes (tools/look_test.gd, on PORT + 1 to PORT + 4): bad looks are cleaned up, every
 # part builds, and a crewmate's palm stays within 2 cm of its grip point or the
 # item it carries. The second does all of that for the body of each species, whose hands
 # must also stay on a control and a crewmate, whose elbows and knees must bend the
@@ -9,6 +9,9 @@
 # body still on rails overhead, beside, below and in front, and slides six of them along a
 # rail, a ring and a ladder, both ways, with stops, with an item, and with late positions:
 # a closed fist is on the rail and doesn't move along it, and a stop ends on the grip point.
+# A fourth, with --fixed-fps, has two of them run into each other (CrewBump), on foot and in
+# zero-g: both rock away, more for a faster one up to a limit, are at rest within a second
+# and stay calm while they touch, working hands stay on target, and nobody moves for it.
 #
 # Then a host and a client that both ask for a brick suit. The client is a Moss, and
 # so is the last peer to join. The host must keep
@@ -36,6 +39,8 @@ BODY=species PORT=$((PORT + 2)) "$GODOT" --headless --path . -s res://tools/look
 SPECIES_PID=$!
 BODY=species PART=rails PORT=$((PORT + 3)) "$GODOT" --headless --path . -s res://tools/look_test.gd >"$LOG_DIR/rails.log" 2>&1 &
 RAILS_PID=$!
+BODY=species PART=bumps PORT=$((PORT + 4)) "$GODOT" --headless --fixed-fps 60 --path . -s res://tools/look_test.gd >"$LOG_DIR/bumps.log" 2>&1 &
+BUMPS_PID=$!
 
 run() {  # run NAME ARGS...: one headless instance logging to NAME.log
 	local name="$1"; shift
@@ -57,11 +62,12 @@ wait "$WATCHDOG_PID" 2>/dev/null || true
 wait "$BODIES_PID" || STATUS=$?
 wait "$SPECIES_PID" || STATUS=$?
 wait "$RAILS_PID" || STATUS=$?
+wait "$BUMPS_PID" || STATUS=$?
 [ ! -e "$LOG_DIR/watchdog" ] || fail "an instance was still running after ${WATCHDOG_S} s"
 
-grep -hE "^(PASS|FAIL|  [a-z])" "$LOG_DIR/bodies.log" "$LOG_DIR/species.log" "$LOG_DIR/rails.log" || true
+grep -hE "^(PASS|FAIL|  [a-z])" "$LOG_DIR/bodies.log" "$LOG_DIR/species.log" "$LOG_DIR/rails.log" "$LOG_DIR/bumps.log" || true
 [ "$STATUS" -eq 0 ] || fail "look_test.gd exited with status $STATUS"
-for name in bodies species rails; do
+for name in bodies species rails bumps; do
 	grep -q "^PASS" "$LOG_DIR/$name.log" || fail "look_test.gd didn't finish ($name.log)"
 done
 

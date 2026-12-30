@@ -202,6 +202,9 @@ const STRIDE_LENGTH := 1.9
 ## middle of the chest.
 const HARNESS := 1.0
 const CHEST_DEPTH := 0.17
+## The ends of the torso's middle line, above the feet, which crewmates' free limbs avoid.
+const TORSO_LOW := 1.0
+const TORSO_HIGH := 1.4
 
 const LAYER_WORLD := 1
 const LAYER_PLAYERS := 2
@@ -361,6 +364,7 @@ var _spawn_look := {}
 # The visible body's hand on the grip, picked when the grip starts, or "".
 var _grip_hand := &""
 var _hold := CrewHold.new()  # How a species' body holds on.
+var _bump := CrewBump.new()  # And how it shows that it touched a crewmate.
 var _shown_velocity := Vector3.ZERO
 var _grip_was_held := false
 # Free orientation (jetpacking): the head holds the whole orientation.
@@ -463,6 +467,7 @@ func _ready() -> void:
 	_spawn_look = look
 	_crew.pivot = CrewBody.EYES
 	_crew.floats = false
+	_crew.bump = _bump
 	_back_rest = _crew.global_transform.affine_inverse() * _back.global_transform
 	_show_look()
 	if multiplayer.is_server():
@@ -1625,6 +1630,9 @@ func _pose_crew(delta: float) -> void:
 		_grip_hand = &""
 	if _crew.figure and not limp:
 		_reach_control(busy)
+		_feel_bumps(delta)
+	else:
+		_bump.clear()
 	# Thrust is what the velocity gains beyond what the damping takes away.
 	_shown_velocity = _shown_velocity.lerp(sync_velocity, 1.0 - exp(-8.0 * delta))
 	var push := (sync_velocity - _shown_velocity) * 8.0 + sync_velocity * JET_DAMPING
@@ -1662,10 +1670,32 @@ func _reach_control(busy: bool) -> void:
 		_crew.holds[hand] = control.hand_hold()
 
 
+## Shows it when this crewmate touches another. Not whoever they hold or are held by, and not
+## someone lying on the floor.
+func _feel_bumps(delta: float) -> void:
+	var others: Array[Dictionary] = []
+	var partner := grab.partner()
+	var air := LifeSupport.find(get_tree())
+	for other: Player in get_tree().get_nodes_in_group("players"):
+		if other == self or other == partner:
+			continue
+		if GameState.gravity_on and air and air.breathing_of(other.peer_id())[0] == LifeSupport.Source.BLACKOUT:
+			continue
+		other.update_view(delta)
+		others.append({"id": other.peer_id(), "at": other.drawn_position(), "velocity": other.current_velocity(),
+			"low": other._on_body(TORSO_LOW), "high": other._on_body(TORSO_HIGH)})
+	_bump.tick(_crew, delta, drawn_position(), current_velocity(), others, GameState.gravity_on)
+
+
+## A point in the middle of the body as it's drawn, `high` above its feet.
+func _on_body(high: float) -> Vector3:
+	return _body.to_global(Vector3.UP * (high - _body_rest.y))
+
+
 ## Where a crewmate whose shoulder is at `shoulder` takes hold of this player: the harness,
 ## on the near side of the chest.
 func harness_toward(shoulder: Vector3) -> Vector3:
-	var chest := _body.to_global(Vector3.UP * (HARNESS - _body_rest.y))
+	var chest := _on_body(HARNESS)
 	return chest + chest.direction_to(shoulder) * CHEST_DEPTH
 
 
