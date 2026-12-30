@@ -223,7 +223,7 @@ Placeholders, and how the gray box has them, as plain blocks in no color that me
 
 | Room | Blocks |
 | --- | --- |
-| Bridge | Desk across the nose, its middle at z −22.3. Two seats at (±1.05, −20.8). Star map in the middle at (0, −19.6). Contract terminal on the starboard wall |
+| Bridge | Finished: [the bridge](#the-bridge). Desk across the nose, its middle at z −22.3. Two seats at (±1.05, −20.8). Dead projector in the middle at (0, −19.6). A second desk to starboard at (3.4, −19.3). Contract terminal on the starboard wall |
 | Mess | Finished: [the mess hall](#the-mess-hall). Table 4 × 1 with benches, middle at (−3.8, −12.9). Galley counter along the port wall. Couches with backs and a low table round (4.4, −12.9), two arcade machines and a jukebox by the aft wall. A fridge, a bookcase, a cupboard and a plant fill the corners. The middle, x −1.2 to 1.2, stays clear |
 | Cabin | Bunk 2 × 0.9 along the outer wall under the window, a locker beside the doorway, 0.4 m from it so that a rail fits between, one wall empty |
 | Workshop | Finished: [the workshop](#the-workshop). Bench 3.6 × 1.3 at (0, −10.4). Shelves on the fore wall, both sides of the doorway, with their tops at 0.9 m. Counter with pump and tap in the aft port corner |
@@ -238,10 +238,10 @@ Aboard since #220, in the looks they have on today's ship. Both ships use the sa
 
 | What | Where |
 | --- | --- |
-| Console, star chart and lever | The desk across the nose. The star chart is on its port wing until the glass nose comes (#221), and the star map in the middle of the room is still a plain block |
+| Console, star chart and lever | The desk across the nose, in its own worn look (`v2_bridge_console.tscn`). The star chart is on its port wing: at the pedestal in the middle the seats are in the way of its wheels |
 | Code book | On its hook on the bridge's port wall, behind whoever stands at the chart |
 | Contract terminal | Bridge, starboard wall, aft |
-| Windows | Today's stars and planet on the bridge's five panes, a stand-in until #221. The mess hall's four side windows have the same stars, drifting aft on the way, and never the planet |
+| Windows | Today's stars and planet as one picture across the bridge's five panes. The mess hall's four side windows have the same stars, drifting aft on the way, and never the planet |
 | Gas tanks | Up to three in the foot of the gas column, at three quarters of their size |
 | Hose rack | Free on the floor aft of the column, at z 20.6. Each hose's 9 m reach every port from there. It has a rail of its own on top |
 | Thruster bays | In the stern wall. The ports and levers of the upper two are down where people reach them, in the middle |
@@ -382,6 +382,20 @@ The workshop (`workshop.gd`, 4D, #224) is on the shortest way from the bow to th
 - **The tool wall** is aft to starboard. The tools are only looks.
 - **The rinse counter** in the aft port corner has the pump, the cradle and the hose that work, in the current ship's looks.
 - **Behind the rails** the wall is flat, and what's different from bay to bay is over them.
+
+## The bridge
+
+The bridge (`bridge_deck.gd`, #221), after [`v2_cockpit.jpg`](./design/jerry-rig-v2/img/v2_cockpit.jpg).
+
+- **The nose** has eight-sided frames as thick as the wall round the five panes, with struts across the glass, posts up every corner and two ribs that run up over the sloped ceiling.
+- **Over the pilots** hang a switch panel and a lamp to each side, with bundles of cable along the corners and somebody's charm on a cord.
+- **The desk, its wings and the contract terminal** are the ship's own, with the same screens, controls and shapes as on today's ship, drawn by scripts of their own (`v2_console.gd`, `v2_desk_wing.gd`, `v2_flight_lever.gd`, `v2_docket_clip.gd`, `v2_contract_terminal.gd`). Today's ship looks as before.
+- **Two padded seats,** one of them mended with tape. Nobody can sit yet.
+- **In the middle** stands a star projector that hasn't lit for years. The picture has the chart over it: the chart stays on the port wing, because the seats are between the pedestal and whoever stands where its wheels would be in reach.
+- **To starboard** a second desk with two screens, which only look, and a mug. It's new and solid.
+- **Aft** are the door to the mess, a maintenance terminal and, to port, a locked rack of breakers.
+
+`tools/ship_shots.sh --world=jerry_rig_v2 --views=bridge,bridge-desk,bridge-aft` shows it. A view takes about as long to draw as the mess hall's: measured side by side at 1600×900 on the Windows PC, about 3 ms for both while other games ran on it.
 
 ## The mess hall
 
