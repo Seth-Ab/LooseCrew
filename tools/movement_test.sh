@@ -41,6 +41,10 @@
 # back by either side of either deck and across the hold, with a rail in reach at every stop.
 # The hook crosses the hold in one go, a pulse from anywhere in it gets to a rail, and both
 # rings lead all the way round the gas column.
+# Aboard it too: the engines' ports and reels and the stabilizer's controls are in reach, the
+# desk's rails catch whoever drifts to them, the rail over the pilots holds all along, and
+# players and thrown items stay inside every pane of the glass nose. Its hull is checked by
+# tools/v2_test.sh.
 # It has six parts, each on a port of its own (PORT to PORT + 5), at most four at once:
 #   test_room  every phase in the M1 test room (12 m shaft)
 #   jerry_rig  every phase aboard the Jerry-Rig (the shaft from the main deck up through
