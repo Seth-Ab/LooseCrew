@@ -390,7 +390,7 @@ The suit room (`suit_room.gd`) is the airlock too: people suit up there to go ou
 The workshop (`workshop.gd`, 4D, #224) is on the shortest way from the bow to the hold. It has no picture of its own; the shelves are after [`store.jpg`](./design/jerry-rig-v2/img/store.jpg).
 
 - **The bench** in the middle has a steel top with a rubber mat, drawers and open bins on both sides, and a long lamp low over it.
-- **The spares** are on both sides of the way to the bow, each kind under its name: `AIR TANKS`, `CARTRIDGES`, `HOOK`. They lie loose on their mats: sockets for them aren't built yet. The hook starts on the bench.
+- **The spares** are on both sides of the way to the bow, each kind under its name: `AIR TANKS`, `SPARE TANK`, `CARTRIDGES`, `HOOK`. Each has a place on the shelves (`spares_socket.gd`, under `Spares` in the room's scene): a socket with a mount shaped for its item, a number and a lamp that's green while it's full. Two are for air tanks, one for a tank, two for cartridges and one for the hook. Two air tanks and one spare cartridge start in theirs. The hook and the workshop's tank start on the bench, so their places start empty.
 - **The tool wall** is aft to starboard. The tools are only looks.
 - **The rinse counter** in the aft port corner has the pump, the cradle and the hose that work, in the current ship's looks.
 - **Behind the rails** the wall is flat, and what's different from bay to bay is over them.

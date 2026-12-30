@@ -9,8 +9,6 @@ extends SceneTree
 
 const LIMIT_S := 30.0  # For one step.
 const TOLD_LIMIT_S := 60.0  # For another player's word, which can come after many steps.
-const AT_PUMP := Vector3(-3.3, 0.05, -0.75)
-const AT_HOSE := Vector3(-4.1, 0.05, -0.75)
 ## Where to push, well inside: the green, beside it, and only in the wide green.
 const IN_GREEN := Vector2(0.58, 0.77)
 const BESIDE := Vector2(0.1, 0.35)
@@ -74,7 +72,7 @@ func _host() -> void:
 	_say_swing()
 	_tell("seen all")
 	await _told("your turn")
-	await _aim(AT_PUMP, _pump)
+	await _aim(_at_pump(), _pump)
 	await _take()
 	while _spare().spent:
 		await _push(IN_GREEN)
@@ -91,7 +89,7 @@ func _one() -> void:
 	await _until(func() -> bool: return _spare().spent and _spare().net_socket == "RinseCradle", "the spent cartridge in the cradle")
 	# Nobody pumps without the handle in hand.
 	_pump._rpc_push.rpc_id(1, 800, true, 0)
-	await _aim(AT_PUMP, _pump)
+	await _aim(_at_pump(), _pump)
 	_check(_player.hud_state().hint == "E: take the pump's handle (rinsed 0 of 10)", "the pump says: %s" % _player.hud_state().hint)
 	await _take()
 	_check(_spare().rinsed == 0, "a push without the handle rinsed")
@@ -135,28 +133,30 @@ func _one() -> void:
 	# What ends it, and the rinses stay.
 	_player.reset_look(0.0, 1.0)
 	await _ended("looking away")
-	await _aim(AT_PUMP, _pump)
+	await _aim(_at_pump(), _pump)
 	await _take()
-	_player._bot_teleport(Vector3(-3.3, 0.05, 2.0))
+	_player._bot_teleport(_away(-0.4))
 	await _ended("moving away")
-	await _aim(AT_PUMP, _pump)
+	await _aim(_at_pump(), _pump)
 	await _take()
 	_player.input_locked = true
 	await _ended("a locked input")
 	_player.input_locked = false
-	await _aim(AT_PUMP, _pump)
+	await _aim(_at_pump(), _pump)
 	await _take()
-	_player.black_out(Vector3(-0.4, 0.1, -9.5))
+	_player.black_out(_wake())
 	await _ended("a blackout")
 	await _until(func() -> bool: return not _player.is_blacked_out(), "to wake up")
 
 	# In zero-g, gripping.
 	_gravity.request_gravity(false)
 	await _until(func() -> bool: return not _gravity.gravity_on, "gravity to go off")
-	await _aim(AT_PUMP, _pump)
+	await _aim(_at_pump(), _pump)
 	_key("grip", true)
 	await _until(_player.is_gripping, "to grip at the pump")
 	await _seconds(0.4)  # Until the arm has settled.
+	# The grip pulls the player in, and a moving eye looks past the needle, which lets go.
+	await _until(func() -> bool: return _player.velocity.length() < 0.01, "the grip to come to rest")
 	await _aim(_player.global_position, _pump)
 	await _take()
 	await _push(IN_GREEN)
@@ -164,7 +164,7 @@ func _one() -> void:
 	_key("grip", false)
 	_gravity.request_gravity(true)
 	await _until(func() -> bool: return _gravity.gravity_on, "gravity to come back")
-	_player._bot_teleport(Vector3(-3.3, 0.05, 2.0))
+	_player._bot_teleport(_away(-0.4))
 	await _ended("letting go")
 	_tell("late turn")
 	await _last()
@@ -174,9 +174,9 @@ func _two() -> void:
 	_tell("here")
 	await _told("alone")
 	_check(_pump.holder != 0 and _spare().rinsed == 1, "as the other client sees it: %s, %s" % [_pump.describe(), _spare().detail()])
-	await _aim(AT_HOSE, _pump)
+	await _aim(_at_hose(), _pump)
 	_check("is using the rinse pump" in _player.hud_state().hint, "the pump in use says: %s" % _player.hud_state().hint)
-	await _aim(AT_HOSE, _hose)
+	await _aim(_at_hose(), _hose)
 	_check(_player.hud_state().hint == "Hold E: hold the hose steady for whoever pumps", "the hose says: %s" % _player.hud_state().hint)
 	await _steady()
 	_check(_player.hud_state().charge < 0.0, "a charge bar for holding the hose")
@@ -208,11 +208,11 @@ func _late() -> void:
 	_say_swing()
 	await _told("late turn")
 	_check(_spare().rinsed == 3 and _pump.holder == 0, "left for the late joiner: %s, %s" % [_spare().detail(), _pump.describe()])
-	await _aim(AT_PUMP, _pump)
+	await _aim(_at_pump(), _pump)
 	await _take()
 	await _push(IN_GREEN)
 	_check(_spare().rinsed == 4, "the late joiner's push: %s" % _spare().detail())
-	_player._bot_teleport(Vector3(-4.2, 0.05, 2.0))
+	_player._bot_teleport(_away(-1.1))
 	await _ended("the late joiner stepping away")
 	_tell("your turn")
 	await _last()
@@ -320,6 +320,31 @@ func _aim(from: Vector3, target: Node3D) -> void:
 
 
 # --- Helpers --------------------------------------------------------------------------
+
+## Where to stand relative to `what`, in its own frame (+Z out into the room).
+func _by(what: Node3D, right: float, forward: float) -> Vector3:
+	var at := what.global_transform * Vector3(right, 0.0, forward)
+	return Vector3(at.x, 0.05, at.z)
+
+
+# Clear of the port door beside the new ship's pump: a teleport into anything is pushed out,
+# and in zero-g drifts on.
+func _at_pump() -> Vector3:
+	return _by(_pump, -0.45, 0.90)
+
+
+func _at_hose() -> Vector3:
+	return _by(_hose, -0.95, 0.72)
+
+
+func _away(right: float) -> Vector3:
+	return _by(_pump, right, 2.2)
+
+
+func _wake() -> Vector3:
+	var spawns := root.get_node("Main/World/SpawnPoints")
+	return spawns.get_child(spawns.get_child_count() - 1).global_position
+
 
 func _spare() -> Node:
 	return _player._bot_named("Cartridge2")
