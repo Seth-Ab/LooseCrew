@@ -1,6 +1,6 @@
 # Jerry-Rig ship design
 
-> This is the ship in the game today. A bigger one with a new layout replaces it: see [SHIP_V2.md](./SHIP_V2.md) for its rooms and measurements, and [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig) for when.
+> This is the first ship. The game now runs aboard a bigger one with a new layout: see [SHIP_V2.md](./SHIP_V2.md) for its rooms and measurements. This one is still there as `--world=jerry_rig` until the owner says it can go ([V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig), 4J).
 
 Status: the kit of parts is built ([`ship_kit.gd`](../scripts/ship/ship_kit.gd), shown in `scenes/ship/kit_preview.tscn`) and each room has its own scene in `scenes/ship/rooms/`. The bridge ladder and the observation deck (without its fitted-out decor) are built too, every room is dressed and lit, and the outer hull is the [Tug](#outside). The [upgrades](#where-upgrades-go) replace their empty mounts when they're fitted. The day-one ship has been [compared with the design page](#compared-with-the-design-page) view by view. How each part works in the game is in [PLAN.md](./PLAN.md) (M2 decisions). Tickets [#27](https://github.com/Seth-Ab/LooseCrew/issues/27) to [#50](https://github.com/Seth-Ab/LooseCrew/issues/50) build this design.
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Headless check of the contracts on offer aboard the Jerry-Rig.
+# Headless check of the contracts on offer aboard the Jerry-Rig v2, or with
+# --world=jerry_rig aboard the Jerry-Rig.
 #
 # First, without a session (contract_test.gd): every contract in assets/contracts/
 # loads and is complete, the random offers are four or five different ones with a
@@ -64,35 +65,51 @@
 # Checks: what the host does comes in that order, and the client and every late joiner
 # see each docket, where it goes and the taken contract exactly as the host does.
 #
-# Pass --latency=MS to run all three with simulated delay. They run side by side, on
-# PORT, PORT + 500 and PORT + 1000.
+# Pass --world=jerry_rig to run it all aboard today's ship (default jerry_rig_v2) and
+# --latency=MS to run the three sessions with simulated delay. They run on PORT, PORT + 500
+# and PORT + 1000, side by side aboard today's ship and one at a time aboard the v2.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
 PORT="${PORT:-24635}"
 LOG_DIR="$(mktemp -d)"
-LOG_WAIT_S=45      # for a line in the host's log. A bot gives up a step after 30 s.
+LOG_WAIT_S=45      # for a line in the host's log. A bot gives up a step after 30 s, or 60 aboard the v2.
 WATCHDOG_S=150     # for a whole session, if a bot can't even give up
 
 fail() { echo "FAIL: $1 (logs in $LOG_DIR)"; exit 1; }
 
+WORLD=jerry_rig_v2
+EXTRA_ARGS=()
+for arg in "$@"; do
+	case "$arg" in
+		--world=*) WORLD="${arg#*=}" ;;
+		*) EXTRA_ARGS+=("$arg") ;;
+	esac
+done
+[ -f "scenes/ship/${WORLD}.tscn" ] || { echo "FAIL: unknown world '$WORLD'"; exit 2; }
+# The v2 takes a few times as long to load, so everything waits longer there, and its
+# sessions run one at a time: ten of it at once take 6 GB.
+if [ "$WORLD" = jerry_rig_v2 ]; then
+	LOG_WAIT_S=90
+	WATCHDOG_S=300
+fi
+
 STATUS=0
-"$GODOT" --headless --path . -s res://tools/contract_test.gd >"$LOG_DIR/catalog.log" 2>&1 || STATUS=$?
+"$GODOT" --headless --path . -s res://tools/contract_test.gd -- --world="$WORLD" >"$LOG_DIR/catalog.log" 2>&1 || STATUS=$?
 grep -E "^(PASS|FAIL)" "$LOG_DIR/catalog.log" || true
 [ "$STATUS" -eq 0 ] || fail "contract_test.gd exited with status $STATUS"
 grep -q "^PASS" "$LOG_DIR/catalog.log" || fail "contract_test.gd didn't finish"
 
-"$GODOT" --headless --path . --quit-after 60 -- --port="$PORT" --host >"$LOG_DIR/random.log" 2>&1 \
+"$GODOT" --headless --path . --quit-after 60 -- --port="$PORT" --world="$WORLD" --host >"$LOG_DIR/random.log" 2>&1 \
 	|| fail "the host with random offers didn't run"
 OFFERS="$(sed -n 's/^\[contracts\] \([a-z,]*\) showing .*/\1/p' "$LOG_DIR/random.log")"
 [[ "$OFFERS" =~ ^[a-z]+(,[a-z]+){3,4}$ ]] || fail "a host without --contracts offered: $OFFERS"
 
-EXTRA_ARGS=("$@")
 # Each session runs in a subshell of its own, with its own SESSION_PORT and PIDS.
 run() {  # run NAME ARGS...: start one headless instance logging to NAME.log
 	local name="$1"; shift
 	: >"$LOG_DIR/$name.log"  # So that it's there to read at once.
-	"$GODOT" --headless --path . -- --port="$SESSION_PORT" --world=jerry_rig --log-players "$@" \
+	"$GODOT" --headless --path . -- --port="$SESSION_PORT" --world="$WORLD" --log-players "$@" \
 		${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} >"$LOG_DIR/$name.log" 2>&1 &
 	PIDS+=($!)
 	NAMES+=("$name")
@@ -169,6 +186,7 @@ SESSIONS=()
 session() {  # session PORT FUNCTION: run one in the background
 	( PIDS=(); NAMES=(); LOGS=(); SESSION_PORT="$1"; "$2" ) &
 	SESSIONS+=($!)
+	[ "$WORLD" != jerry_rig_v2 ] || wait "$!" || true
 }
 session "$PORT" offers_session
 session "$((PORT + 500))" terminal_session

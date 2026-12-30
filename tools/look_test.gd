@@ -277,7 +277,11 @@ func _check_holding(main: Node, mate: Node3D, body: Node3D, home: Vector3) -> vo
 		var out: Vector3 = control.global_basis.z if absf(control.global_basis.z.y) < 0.7 else -control.global_basis.y
 		out = Vector3(out.x, 0, out.z).normalized()
 		mate.sync_position = control.global_position + out * 0.55
-		mate.sync_position.y = home.y
+		# On the deck under it: aboard the Jerry-Rig v2 they're on both.
+		var down := PhysicsRayQueryParameters3D.create(Vector3(mate.sync_position.x, control.global_position.y, mate.sync_position.z),
+			Vector3(mate.sync_position.x, control.global_position.y - 3.0, mate.sync_position.z), 1)
+		var floor_hit := mate.get_world_3d().direct_space_state.intersect_ray(down)
+		mate.sync_position.y = floor_hit.position.y if floor_hit else home.y
 		mate.sync_yaw = atan2(out.x, out.z)
 		await create_timer(0.8).timeout
 		_check(body.reach.has(&"hand_r"), "no hand on %s" % control.name)
@@ -860,22 +864,45 @@ func _room_by(mate: Node3D, point: Vector3, far: float, down: float) -> Vector3:
 ## during one.
 func _check_limp(main: Node, mate: Node3D, body: Node3D, home: Vector3) -> void:
 	var state := root.get_node("GameState")
-	var rails := main.find_child("Rails", true, false)
-	var bridge: Vector3 = main.find_child("Spawn4", true, false).global_position
-	var hall := Vector3(0, 0.1, -2.0)
-	var ladder: Vector3 = (rails.get_node("LadderLeft").global_position + rails.get_node("LadderRight").global_position) / 2.0
-	var ceiling: Vector3 = rails.get_node("CorridorRailCeiling").global_position
-	var port: Vector3 = rails.get_node("CorridorRailPort").global_position
+	var rails := main.get_node("World/Rails")
+	var at := _limp_places(main, rails)
+	var bridge: Vector3 = at.bridge
+	var hall: Vector3 = at.hall
+	var ladder: Vector3 = at.ladder
+	var ceiling: Vector3 = at.ceiling
+	var port: Vector3 = at.port
 	for gravity: bool in [true, false]:
 		state.request_gravity(gravity)
 		var places := [["standing", home, Vector3.ZERO, null], ["standing in the hall", hall, Vector3.ZERO, null],
 			["on a ladder", _room_by(mate, ladder, 0.62, 1.3), Vector3.ZERO, ladder],
-			["on a rail", _room_by(mate, port, 0.6, 1.2) if gravity else _room_by(mate, ceiling + Vector3.DOWN * 0.3, 0.3, 1.75), Vector3.ZERO, port if gravity else ceiling]]
+			["on a rail", _room_by(mate, port, 0.6, minf(1.2, port.y - 0.01)) if gravity else _room_by(mate, ceiling + Vector3.DOWN * 0.3, 0.3, 1.75), Vector3.ZERO, port if gravity else ceiling]]
 		for way: Vector3 in [Vector3.FORWARD, Vector3.RIGHT, Vector3.BACK, Vector3.LEFT]:
 			places.append(["running" if gravity else "drifting", home if way.z else hall, way * (5.0 if gravity else 2.0), null])
 		for place: Array in places:
 			await _black_out_at(mate, body, place, gravity, bridge)
 	await _check_limp_changes(main, mate, body, home, hall, bridge)
+
+
+## Where the blackouts happen on the ship it's on: an open hall, a bridge to be moved to,
+## the middle of a ladder, and a rail overhead and one on the port side of a passage.
+func _limp_places(main: Node, rails: Node) -> Dictionary:
+	var hall := Vector3(0, 0.1, -2.0)
+	if not main.has_node("World/Doors"):
+		return {"hall": hall, "bridge": main.find_child("Spawn4", true, false).global_position,
+			"ladder": (rails.get_node("LadderLeft").global_position + rails.get_node("LadderRight").global_position) / 2.0,
+			"ceiling": rails.get_node("CorridorRailCeiling").global_position,
+			"port": rails.get_node("CorridorRailPort").global_position}
+	# The port passage of the main deck: its highest rail, and a low one on its hull side.
+	var passage := rails.get_children().filter(func(rail: Node3D) -> bool:
+		var at := rail.global_position
+		return at.x < -3.9 and at.x > -5.65 and at.y < 3.2 and absf(at.z) < 7.0)
+	passage.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.y > b.global_position.y)
+	_check(passage.size() > 1, "no rails in the port passage")
+	var low := passage.filter(func(rail: Node3D) -> bool: return rail.global_position.y < 1.8 and rail.global_position.x < -5.0)
+	return {"hall": hall, "bridge": Vector3(0, V2Layout.data.floors.crew + 0.05, -18.5),
+		"ladder": (rails.get_node("LadderHoldPort").global_position + rails.get_node("LadderHoldStarboard").global_position) / 2.0,
+		"ceiling": passage[0].global_position,
+		"port": low[0].global_position if low else passage[-1].global_position}
 
 
 func _black_out_at(mate: Node3D, body: Node3D, place: Array, gravity: bool, bridge: Vector3) -> void:

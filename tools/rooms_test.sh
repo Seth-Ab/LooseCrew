@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
-# Headless check of the Jerry-Rig's room scenes (scenes/ship/rooms/) and the
-# ship kit (scripts/ship/ship_kit.gd). In one process, without a session:
+# Headless check of a ship's rooms and the ship kit (scripts/ship/ship_kit.gd), in one
+# process, without a session. It checks the Jerry-Rig v2, or with --world=jerry_rig today's.
+#
+# Aboard the Jerry-Rig v2: the console's text fits its screen above the desk, in every state;
+# the lever, the clip and the desk hide none of the screen or the glass nose; the window is
+# one flat picture whose stars follow the speed; the star maps hide nothing on the desk; the
+# contract terminal is clear of the doorways and the way to it; the engines and the
+# stabilizer show every state; the gun rooms mirror each other and the cabins are alike.
+# Its rooms, doorways, rails, dressing, alarm light, crane and hull are tools/v2_test.sh's
+# (tools/v2_test_rooms.gd).
+#
+# Aboard the Jerry-Rig (scenes/ship/rooms/):
 # every room scene loads and is in the ship once, at its origin; every kit piece
 # builds facing the right way, with one surface per material and collision only
 # on furniture; the bridge console's text fits its screen above the desk, with no line
@@ -29,8 +39,15 @@ GODOT="${GODOT:-godot}"
 LOG="$(mktemp)"
 fail() { echo "FAIL: $1 (log in $LOG)"; exit 1; }
 
+WORLD=jerry_rig_v2
+for arg in "$@"; do
+	case "$arg" in
+		--world=jerry_rig|--world=jerry_rig_v2) WORLD="${arg#*=}" ;;
+		*) echo "FAIL: unknown argument '$arg'"; exit 2 ;;
+	esac
+done
 STATUS=0
-"$GODOT" --headless --path . -s res://tools/rooms_test.gd >"$LOG" 2>&1 || STATUS=$?
+"$GODOT" --headless --path . -s res://tools/rooms_test.gd -- --world="$WORLD" >"$LOG" 2>&1 || STATUS=$?
 grep -E "^(PASS|FAIL|  )" "$LOG" || true
 if grep -E "SCRIPT ERROR|ERROR:" "$LOG"; then
 	fail "errors in the log"

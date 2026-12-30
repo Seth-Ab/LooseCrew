@@ -4,15 +4,11 @@ extends SceneTree
 ## "soak", which plays many random voyages alone. The players work the terminal with real
 ## key events, and wait for each other with the bots' words (Player._bot_tell()), not for
 ## fixed times. The host takes the jobs and hands them in itself, which other tests cover.
+## Where they stand comes from the ship, so it runs aboard either one (--world).
 ##
 ## It doesn't use class names, because a -s script compiles before the autoloads exist.
 
 const LIMIT_S := 40.0
-const AT_LEVER := Vector3(-0.4, 0.05, -11.75)
-const AT_TERMINAL := Vector3(3.2, 0.05, -10.4)
-const AT_TERMINAL_V2 := Vector3(4.6, 3.55, -17.35)
-## Where thruster 2 goes: inside it, once it's there.
-const IN_BAY_2 := Vector3(3.6, 0.05, 10.9)
 const TRAVEL_SCALE := 60.0
 const PARKED := 0
 const TRAVELLING := 1
@@ -82,9 +78,35 @@ func _finish() -> void:
 	quit(1 if _failures else 0)
 
 
+# --- Where to stand ---------------------------------------------------------------------
+
+## At a place beside something, in its own directions: +Z is towards whoever uses it.
+func _by(what: Node3D, right: float, off: float) -> Vector3:
+	var at := what.global_transform * Vector3(right, 0, off)
+	return Vector3(at.x, what.global_position.y + 0.05, at.z)
+
+
+func _at_lever() -> Vector3:
+	return _by(root.get_node("Main/World/BridgeConsole"), -0.4, 0.85)
+
+
+## Inside thruster 2, on the deck under its bay, once there's one.
+func _in_bay_2() -> Vector3:
+	var at: Vector3 = _bay_2().global_transform * Vector3(0, 0, -0.95)
+	return Vector3(at.x, 0.05, at.z)
+
+
+func _bay_2() -> Node3D:
+	return get_first_node_in_group("engine_view").get_node("Bay2")
+
+
 # --- The players ------------------------------------------------------------------------
 
 func _host() -> void:
+	# Nothing is sold that wouldn't show aboard: with no mounts, only fuel cells.
+	if get_nodes_in_group("upgrade_mounts").is_empty():
+		for it: Resource in _shop.catalog():
+			_check(it.kind != "upgrade" or it.part in _shop.CELLS, "%s would show nowhere" % it.id)
 	await _told("saw berth")
 	_check(not _shop.host_buy("fuel_cell_2") and not _shop.host_buy("gas"), "bought what isn't sold, or gas for a full tank")
 	await _fly("recycler", ["depot"], func() -> void:
@@ -115,14 +137,15 @@ func _host() -> void:
 	var saved: Array = _save()
 	_check(_engines.host_restore({"thrusters": ["scrap", "", "", ""], "fuel": 80}), "can't take the thruster out")
 	await _until(func() -> bool: return _player._bot_named("FuelHose2").socket_name() == "HoseReel2", "the hose to wind back")
-	_player._bot_aim(IN_BAY_2, 0.0)
+	_player._bot_aim(_in_bay_2(), _bay_2().global_rotation.y)  # Facing out of it.
 	await _seconds(0.3)
 	_give(500)
 	_check(_shop.host_buy("standard"), "couldn't buy a thruster with someone in the bay")
+	await _until(func() -> bool: return _bay_2().to_local(_player.global_position).z < -2.0 and absf(_player.global_position.y) < 0.3, "to be stepped clear of the new thruster")
 	_player.bot_script = "walk"
 	await _seconds(0.3)
 	Input.action_press("move_forward")
-	await _until(func() -> bool: return _player.global_position.z < 8.5 and absf(_player.global_position.y) < 0.3, "to walk out of the thruster")
+	await _until(func() -> bool: return _bay_2().to_local(_player.global_position).z < -3.35 and absf(_player.global_position.y) < 0.3, "to walk out of the thruster")
 	Input.action_release("move_forward")
 	print("CHECK out of bay 2 at %s" % _player.global_position)
 
@@ -152,7 +175,7 @@ func _host() -> void:
 		_check(_ship.tow_price() == mini(money, 260), "a tow for %d cr" % _ship.tow_price())
 		var lever: Node3D = get_first_node_in_group("flight_lever")
 		_check(lever.hold_hint() == "Hold E: call a tow to Berth 9 for %d cr, with gas" % mini(money, 260), "the lever says: %s" % lever.hold_hint())
-		_player._bot_teleport(AT_LEVER)
+		_player._bot_teleport(_at_lever())
 		_ship.request_tow()
 		_check(_ship.place == "berth" and _engines.state.fuel == 80.0 and _funds.funds == money - mini(money, 260), "towed to %s, %s gas, %d cr" % [_ship.place, _engines.state.fuel, _funds.funds])
 		if money == 713:
@@ -189,7 +212,7 @@ func _client() -> void:
 	await _told("paid")
 	await _until(func() -> bool: return _ship.phase == PARKED and _funds.funds == 400, "the pay")
 	await _shows("Halfway Depot")
-	_key("move_left")  # Round the end.
+	await _pick("standard", "move_left")  # Round the end, past the paint if there is any.
 	await _shows("No sale: it costs 500 cr and the crew has 400")
 	await _hold()
 	await _seconds(0.7)
@@ -310,12 +333,12 @@ func _paint_late() -> void:
 
 
 ## Turns the terminal's pages of goods until this one is picked.
-func _pick(id: String) -> void:
+func _pick(id: String, way := "move_right") -> void:
 	for i in 20:
 		if _terminal.goods_showing() and _terminal.goods_showing().id == id:
 			return
 		var before: String = _terminal.picked
-		_key("move_right")
+		_key(way)
 		# The next press would go past it if this one is still on its way.
 		await _until(func() -> bool: return _terminal.picked != before, "the next thing in the shop")
 		await _seconds(0.1)
@@ -340,7 +363,7 @@ func _soak() -> void:
 	var bought := {}
 	var been := {}
 	var lowest := 999999
-	_player._bot_teleport(AT_LEVER)
+	_player._bot_teleport(_at_lever())
 	await _seconds(0.2)
 	for i in 4:
 		_player._bot_named("FuelHose%d" % (i + 1)).host_secure(_player._bot_named("FuelHose%d" % (i + 1)).reel())
@@ -353,7 +376,7 @@ func _soak() -> void:
 			_give(0)
 		# Anything there's money for, in any order, and sometimes the rest is gone too.
 		for i in randi() % 5:
-			var goods: Array = _shop.goods()
+			var goods: Array = _shop.goods().filter(func(it: Resource) -> bool: return it.kind != "paint")
 			if goods:
 				var id: String = goods.pick_random().id
 				var before: int = _funds.funds
@@ -361,6 +384,10 @@ func _soak() -> void:
 				_check(_shop.host_buy(id) == (why == ""), "buying %s: %s" % [id, why])
 				if _funds.funds != before or why == "":
 					bought[id] = bought.get(id, 0) + 1
+		# Paint, where the ship can be painted, takes money too.
+		var paints: Array = _shop.goods().filter(func(it: Resource) -> bool: return it.kind == "paint")
+		if paints and randi() % 16 == 0:
+			_shop.host_buy(paints.pick_random().id)
 		if randi() % 3 == 0:
 			_give(randi() % 60)
 		been[_ship.place] = true
@@ -467,7 +494,7 @@ func _fly(id: String, way: Array, on_the_way: Callable) -> void:
 	_check(_board.host_take(id), "can't take %s: %s" % [id, _board.describe()])
 	for place: String in way:
 		_check(_chart_add(place), "no course to %s" % place)
-	_player._bot_teleport(AT_LEVER)
+	_player._bot_teleport(_at_lever())
 	await _seconds(0.2)
 	_ship.request_leave()
 	_check(_ship.is_travelling(), "the ship won't leave: %s" % _ship.leave_problem())
@@ -476,7 +503,7 @@ func _fly(id: String, way: Array, on_the_way: Callable) -> void:
 
 
 func _step_up() -> void:
-	await _aim(AT_TERMINAL_V2 if get_first_node_in_group("hull_paint") else AT_TERMINAL, _terminal)
+	await _aim(_by(_terminal, 0.0, 1.65), _terminal)
 	await _until(_terminal.can_interact, "a free terminal")
 	await _tap()
 	await _until(func() -> bool: return _player.using_terminal() != null, "its turn at the terminal")

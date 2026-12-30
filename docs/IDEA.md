@@ -42,7 +42,7 @@ When the game starts, the save is locked to that crew: the same players, and so 
 
 The first ship is **the Jerry-Rig**. For now it is the only ship in the ship select, and the game is built and tuned around it. More presets come once the game works well with it.
 
-A crew is up to **six players** in the end, and the game is tuned for two or three until then. The ship in the game today has three crew rooms and takes at most three. It's being replaced by a bigger one with room for all six, the **[Jerry-Rig v2](https://claude.ai/artifact/Ehf7UJHF5HQpbgxG69Xkkp)** ([the plan](./PLAN.md#v2-the-new-jerry-rig)). It keeps every room below and adds:
+A crew is up to **six players** in the end, and the game is tuned for two or three until then. The first ship had three crew rooms. The one in the game now has room for all six, the **[Jerry-Rig v2](https://claude.ai/artifact/Ehf7UJHF5HQpbgxG69Xkkp)** ([its layout](./SHIP_V2.md)). It keeps every room below and adds:
 
 - six cabins instead of three. The ones nobody lives in are locked;
 - a mess and rec hall between the cabins and the bridge;
@@ -50,7 +50,7 @@ A crew is up to **six players** in the end, and the game is tuned for two or thr
 - four breaker closets, seven small stores and ten maintenance terminals, so that a repair takes the crew to different parts of the ship;
 - a suit room with a door to the outside.
 
-The Jerry-Rig has a fixed set of rooms. As it is today:
+The Jerry-Rig has a fixed set of rooms. On the first ship these were:
 
 - **Engine room:** four thruster bays, the gas tank that feeds them, the gravity stabilizer and the other core ship systems. The crew connects each thruster to the tank with a hose. An observation deck looks out over it from the crew deck, with a small electrical room at one end.
 - **Two artillery rooms:** one for each gun, possibly one gun on each side of the ship.
@@ -58,7 +58,7 @@ The Jerry-Rig has a fixed set of rooms. As it is today:
 - **Utility rooms:** storage, spares and cargo.
 - **Crew rooms:** three, one for each crew member (see below). Six in v2.
 
-It's pieced together from parts of many ships, starts almost bare, and fills up as the crew earns upgrades. [SHIP.md](./SHIP.md) is the full design of the current ship.
+It's pieced together from parts of many ships, starts almost bare, and fills up as the crew earns upgrades. [SHIP_V2.md](./SHIP_V2.md) is the ship in the game, and [SHIP.md](./SHIP.md) the full design of the first one.
 
 Within each room the crew can move and place items that belong to that room. This lets a crew arrange the ship the way it likes to work.
 

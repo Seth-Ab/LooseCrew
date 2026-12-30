@@ -35,6 +35,9 @@ const MAX_FAST_FORWARD_S := 0.25
 const PREDICTION_TIMEOUT_MS := 2000
 ## Host-side sanity check on reach, generous to allow for latency.
 const HOST_REACH := 4.5
+## Farther than this from the middle of the ship (m), a loose item has got out of it: thrown
+## into a hollow wall by a knock, say. The host puts it back where it started.
+const OUTSIDE_M := 100.0
 const STATE_NAMES := ["loose", "held", "secured", "worn"]
 
 @export var item_type: StringName = &"tank"
@@ -76,6 +79,8 @@ var _pred_holder := 0
 var _pred_socket := ""
 var _pred_ms := 0
 
+var _start := Transform3D.IDENTITY  # Host only.
+
 # Where this peer shows the item. Applied to the frozen body every frame.
 var _vis_position := Vector3.ZERO
 var _vis_rotation := Quaternion.IDENTITY
@@ -106,6 +111,7 @@ func _ready() -> void:
 	if multiplayer.is_server():
 		net_position = global_position
 		net_rotation = global_basis.get_rotation_quaternion()
+		_start = global_transform
 		Network.player_left.connect(_on_player_left)
 	else:
 		global_position = net_position
@@ -454,6 +460,9 @@ func _on_gravity_changed(on: bool) -> void:
 func _physics_process(_delta: float) -> void:
 	if not multiplayer.is_server() or not is_inside_tree():
 		return
+	if net_state == State.LOOSE and global_position.length() > OUTSIDE_M:
+		print("[items] %s was outside the ship, back to its start" % name)
+		host_place(_start)
 	net_sample_epoch = net_epoch
 	net_position = global_position
 	net_rotation = global_basis.get_rotation_quaternion()

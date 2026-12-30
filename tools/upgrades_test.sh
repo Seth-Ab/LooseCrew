@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# Headless check of the ship's upgrades aboard the Jerry-Rig, with a host and two
-# clients. The host starts with --upgrades=battery,winch,warp_drive, and there's no
+# Headless check of the ship's upgrades aboard the Jerry-Rig v2, or with
+# --world=jerry_rig today's, with a host and two clients. The v2 has a mount for the
+# winch only, so that's the only upgrade it shows; fuel cells and thrusters are its
+# engines, and are checked on both. The host starts with --upgrades=battery,winch,warp_drive, and there's no
 # such thing as a warp_drive.
 #
 #   host (--bot-upgrades-host)  fits the second fuel cell and the camera screens and
 #                               removes the winch, trying some it can't in between.
 #                               Later it fits the better stabilizer and the call
-#                               boxes, removes the fuel cell and the battery, and
-#                               quits at 20 s.
+#                               boxes, removes the fuel cell and the battery, fits
+#                               a thruster, and quits at 20 s.
 #   client (--bot-upgrades)     tries to fit one itself (refused).
 #   late                        joins at 12 s.
 #
@@ -25,24 +27,40 @@ WATCHDOG_S=45
 
 fail() { echo "FAIL: $1 (logs in $LOG_DIR)"; exit 1; }
 
+WORLD=jerry_rig_v2
+EXTRA_ARGS=()
+for arg in "$@"; do
+	case "$arg" in
+		--world=jerry_rig|--world=jerry_rig_v2) WORLD="${arg#*=}" ;;
+		*) EXTRA_ARGS+=("$arg") ;;
+	esac
+done
+# on_show IDS: the ones of these upgrades this ship has a mount for, or "none".
+on_show() {
+	if [ "$WORLD" = jerry_rig ]; then
+		echo "$1"
+	else
+		case ",$1," in *,winch,*) echo winch ;; *) echo none ;; esac
+	fi
+}
+
 # Alone first: with every upgrade, and with none.
 for flag in --upgrades=all --log-players; do
-	"$GODOT" --headless --path . --quit-after 400 -- --port="$PORT" --host --log-players "$flag" \
+	"$GODOT" --headless --path . --quit-after 400 -- --port="$PORT" --world="$WORLD" --host --log-players "$flag" \
 		>"$LOG_DIR/alone$flag.log" 2>&1 || fail "the host with $flag didn't run"
 done
 shown() { awk '/session ended/ { exit } /\[main\] upgrades/ { sub(/ t=.*/, ""); last = $0 } END { print last }' "$1"; }
 MODELS="switchboard,battery,fuel_pump,winch,call_box,camera_screens"
-[ "$(shown "$LOG_DIR/alone--upgrades=all.log")" = "[main] upgrades $MODELS,fuel_cell_2,fuel_cell_3,stabilizer_mk2, shown $MODELS cells 3 stabilizer mk2" ] \
+[ "$(shown "$LOG_DIR/alone--upgrades=all.log")" = "[main] upgrades $MODELS,fuel_cell_2,fuel_cell_3,stabilizer_mk2, shown $(on_show "$MODELS") cells 3 stabilizer mk2" ] \
 	|| fail "--upgrades=all shows: $(shown "$LOG_DIR/alone--upgrades=all.log")"
 grep -q "^\[engine\] 120.0/120 gas" "$LOG_DIR/alone--upgrades=all.log" || fail "three cells don't start full"
 [ "$(shown "$LOG_DIR/alone--log-players.log")" = "[main] upgrades none, shown none cells 1 stabilizer mk1" ] \
 	|| fail "a ship without upgrades shows: $(shown "$LOG_DIR/alone--log-players.log")"
 
-EXTRA_ARGS=("$@")
 PIDS=()
 run() {  # run NAME ARGS...: start one headless instance logging to NAME.log
 	local name="$1"; shift
-	"$GODOT" --headless --path . -- --port="$PORT" --world=jerry_rig --log-players "$@" \
+	"$GODOT" --headless --path . -- --port="$PORT" --world="$WORLD" --log-players "$@" \
 		${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} >"$LOG_DIR/$name.log" 2>&1 &
 	PIDS+=($!)
 }
@@ -105,13 +123,15 @@ EOT
 saw() { awk -v want="$2" '/\[main\] upgrades/ && index($0, want " t=") { found = 1 } END { exit !found }' "$LOG_DIR/$1.log" \
 	|| fail "$1 never had: $2"; }
 for name in host client; do
-	saw "$name" "upgrades battery,winch, shown battery,winch cells 1 stabilizer mk1"
+	saw "$name" "upgrades battery,winch, shown $(on_show battery,winch) cells 1 stabilizer mk1"
 done
 for name in host client late; do
-	saw "$name" "upgrades battery,camera_screens,fuel_cell_2, shown battery,camera_screens cells 2 stabilizer mk1"
-	[ "$(shown "$LOG_DIR/$name.log")" = "[main] upgrades call_box,camera_screens,stabilizer_mk2, shown call_box,camera_screens cells 1 stabilizer mk2" ] \
+	saw "$name" "upgrades battery,camera_screens,fuel_cell_2, shown $(on_show battery,camera_screens) cells 2 stabilizer mk1"
+	[ "$(shown "$LOG_DIR/$name.log")" = "[main] upgrades call_box,camera_screens,stabilizer_mk2, shown $(on_show call_box,camera_screens) cells 1 stabilizer mk2" ] \
 		|| fail "$name ended up with: $(shown "$LOG_DIR/$name.log")"
 	grep -q "^\[engine\] 40.0/80 gas" "$LOG_DIR/$name.log" || fail "$name didn't get an empty second fuel cell"
+	# The thruster fitted at the end, as this peer has it and draws it.
+	grep -q "^\[main\] engines 40.0/40 gas;.* 2 standard no-hose" "$LOG_DIR/$name.log" || fail "$name didn't get the new thruster"
 done
 
 echo "PASS: the upgrades match on every peer:"

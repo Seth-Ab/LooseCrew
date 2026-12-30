@@ -370,7 +370,7 @@ What to look at, then and next time:
 
 **Stage 4: Move in.** One ticket per room, each bringing its working parts. The current ship stays playable the whole time.
 
-- [x] 4A, first half: every working ship system aboard, in today's looks, so that a whole job can be flown ([where they are](./SHIP_V2.md#the-working-systems), #220). A session aboard leaves the crew's save alone until 4J.
+- [x] 4A, first half: every working ship system aboard, in today's looks, so that a whole job can be flown ([where they are](./SHIP_V2.md#the-working-systems), #220). A session aboard left the crew's save alone until 4J.
 - [ ] 4A, second half: Bridge. Console, star chart, flight lever, contract terminal and the glass nose (#221). Finished in looks ([the bridge](./SHIP_V2.md#the-bridge)); reshaped with a pilots' pit and a glass nose after a walk on 2026-12-30.
 - [x] 4B: Engine room and observation deck. Four drive bays, hoses, gas tanks and the recycler (#223). Finished in looks ([the engine room](./SHIP_V2.md#the-engine-room)), with catwalks and a deeper stern wall after a walk on 2026-12-30. `tools/engine_test.sh` and `tools/emergency_test.sh` run aboard this ship too.
 - [x] 4C: Hold, with its galleries, the crew deck's aft passage, cargo and a crane that is only looks ([the hold](./SHIP_V2.md#the-hold), #222). Reworked after a walk on 2026-12-29: big, varied panels, slopes that make the upper half eight-sided, calmer paint and the crane along the hold. The crane is now a bridge on two runways, with its hoist on a trolley, so that it looks like it goes left and right too (#250). It has no pit (owner, 2026-12-29): a cargo lift goes there (#233), and the gravity stabilizer has [a room of its own](./SHIP_V2.md#the-stabilizer-room) (#232).
@@ -381,11 +381,23 @@ What to look at, then and next time:
 - [x] 4H: Suit room. Its outer door stays shut until #13 and #184 are decided (#228). Reworked after the same walk: the airlock is part of it now, one eight-sided room for suiting up and bringing things in ([the suit room](./SHIP_V2.md#the-suit-room)).
 - [ ] The other passages and small rooms (#229). Finished in looks ([the passages](./SHIP_V2.md#the-other-passages), [the stores](./SHIP_V2.md#the-stores)).
 - [x] 4I: The hull ([how it's built](./SHIP_V2.md#the-hull), #230) and six paints for it in the shop (#234).
-- [ ] 4J: Switch over: every test passes on v2, old saves load, v2 becomes the default and the current ship is removed (#231).
+- [ ] 4J: Switch over (#231). Done: v2 is the default ship, every test passes aboard it, and saves made with the first ship load (five are in `tools/saves/`). Left: removing the first ship, which waits for the owner. Until then it's `--world=jerry_rig`.
 
 **Walk on 2026-12-29, one player alone, through the finished rooms:** the port passage and the breaker closets look good. The hold's many small panels looked busy, repetitive and patchy, its upper half and the suit room were too square, the airlock was cramped, the crane across the hold seemed useless, and door frames flickered as the head moved. All of that is reworked. A second playtest the same day: much better. A few busy walls are welcome, so the hold got some of the passage's small plates and the passage some big sheets. Everything looked like the same drywall, so metal, plastic, paint, rubber and padding now each look their own way, and pipes have closed ends. An idea for stage 5: a rock's knock throws panels off the wall, and the crew puts them back.
 
-**Playtest 3:** a full job on the new ship, from taking it to getting paid.
+**Playtest 3:** a full job on the new ship, from taking it to getting paid. What to look at:
+
+- **The job:** print the docket, clip it, plot the course and leave from the pilots' pit, dock, and get paid at the terminal by the bridge's aft wall. Is there room there for two or three? Does the planet leave the window, with nothing odd at the edges of the glass nose?
+- **An old save:** does the crew's save from the first ship come back with its money, engines, place and job, and are loose things where they should be?
+- **The recycler emergency:** can everyone find the recycler, the spares and the pump, in red light too? Is it clear that people wake in the mess?
+- **Spares:** take one and put it back, on foot and in zero-g.
+- **Drives:** shut off and start all four, and move a hose between a lower and an upper one. Buy a thruster while someone stands where it goes.
+- **The cargo lift:** ride it with two or more, jump on it, send it down onto someone. Are its buttons and barrier clear?
+- **The stabilizer room:** is its door easy to find in zero-g, and is the core too bright?
+- **Zero-g:** do the steps of the pilots' pit feel odd to hold on to?
+- **Cabins:** roomy enough?
+- **Paint:** are the prices right, does everyone find "Hold E to paint the ship", and does it matter that it only shows from outside, which is only in the menu for now?
+- **Starting the game** takes about 11 s to the menu on the Windows PC, and took 4.5 s with the first ship. Is that a bother?
 
 **Stage 5: Make the small rooms matter**
 

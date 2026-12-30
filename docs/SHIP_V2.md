@@ -1,6 +1,6 @@
 # Jerry-Rig v2: the layout
 
-Status: chosen on 2026-12-29. Both decks stand in the game as a second ship, `godot --path . -- --host --world=jerry_rig_v2`: every room is finished and it has [its hull](#the-hull). [Every working system](#the-working-systems) of today's ship is aboard, so a whole job can be flown, but the ship isn't saved yet. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The ship in the game today is in [SHIP.md](./SHIP.md).
+Status: chosen on 2026-12-29. It's the ship in the game: every room is finished and it has [its hull](#the-hull). [Every working system](#the-working-systems) is aboard, so a whole job can be flown, and [the crew's save](#saves) goes on here. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The first ship is in [SHIP.md](./SHIP.md), and still there as `--world=jerry_rig` until the owner says it can go (#231).
 
 The pictures are on the [Jerry-Rig v2 page](https://claude.ai/artifact/Ehf7UJHF5HQpbgxG69Xkkp), with a pinned copy in [design/jerry-rig-v2/](./design/jerry-rig-v2/README.md). **Where a picture and this page differ, this page wins:** the pictures were made first, and [some of their rooms didn't fit](#where-this-differs-from-the-pictures).
 
@@ -264,7 +264,9 @@ Aboard since #220, in the looks they have on today's ship. Both ships use the sa
 
 Whoever blacks out wakes in the mess, where the start points are. Upgrades have no places aboard yet: the shop sells none but fuel cells and thrusters, and both of those show. The gravity stabilizer's room has a marked place for its later controls (#45).
 
-**Nothing aboard is saved until this ship becomes the default (4J).** Hosting here neither reads nor changes the crew's save. `--save=PATH` still keeps the ship in a file of your choice, for tests.
+## Saves
+
+Both ships share one save, so a crew that started on the first ship goes on aboard this one with the same money, engines, place and job. Upgrades that show nowhere here are kept in it. What was in a socket goes back into it if this ship has it, and otherwise where a session starts it. A cartridge with no place of its own goes in a free rack in the workshop, or else on its bench (`SpareSpots`). An older version of the game can't open a save from after the switch.
 
 ## Rails
 

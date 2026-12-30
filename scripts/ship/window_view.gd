@@ -53,6 +53,7 @@ var planet_away := 0.0
 var eye := EYE
 var picture_z := PICTURE_Z
 var middle := MIDDLE
+var planet_out := PLANET_OUT
 
 var _from_flow := 0.0
 var _eased_s := EASE_S
@@ -76,7 +77,7 @@ func _ready() -> void:
 	if sky:
 		sky.set_shader_parameter("planet", PLANET)
 		sky.set_shader_parameter("planet_radius", PLANET_RADIUS)
-		sky.set_shader_parameter("planet_out", PLANET_OUT)
+		sky.set_shader_parameter("planet_out", planet_out)
 
 
 ## Each pane's two triangles, counterclockwise as seen from the room.

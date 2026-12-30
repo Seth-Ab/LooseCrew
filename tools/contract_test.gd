@@ -1,6 +1,7 @@
 extends SceneTree
 ## Checks the contract catalog, the star map, the random offers, the trip numbers and what the
-## contract terminal's screen says aboard the Jerry-Rig, without a session. Run by contract_test.sh.
+## contract terminal's screen says aboard the ship in --world (the Jerry-Rig v2 without it),
+## without a session. Run by contract_test.sh.
 
 const PICKS := 500
 const REACH := ["in range", "fuel stop", "too far", "no thrust", "here"]
@@ -69,7 +70,11 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var ship: Node3D = load("res://scenes/ship/jerry_rig.tscn").instantiate()
+	var world := "jerry_rig_v2"
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--world="):
+			world = arg.trim_prefix("--world=")
+	var ship: Node3D = load("res://scenes/ship/%s.tscn" % world).instantiate()
 	root.add_child(ship)
 	await process_frame
 	var board: Node = ship.get_node("ContractBoard")
@@ -371,6 +376,10 @@ func _check_shop(ship: Node, engines: Node) -> void:
 	var terminal: Node = ship.get_node("ContractTerminal")
 	var ship_state: Node = ship.get_node("ShipState")
 	var money: Node = ship.get_node("CrewFunds")
+	# The v2 can be repainted. What's sold without that is checked first, as aboard any ship.
+	var own_paint: Node = ship.get_node_or_null("HullPaint")
+	if own_paint:
+		ship.remove_child(own_paint)
 	var kinds := {}
 	for item: Resource in shop.catalog():
 		for problem: String in item.problems():
@@ -424,8 +433,19 @@ func _check_shop(ship: Node, engines: Node) -> void:
 						_check(text.contains(item.line) and text.contains(problem if problem else "Hold E to buy") \
 							and goods.all(func(each: Resource) -> bool: return text.contains(each.title)), "%s: %s" % [what, text])
 	# A ship that can be repainted has more goods than fit at once.
-	var paint: Node = load("res://scripts/systems/hull_paint.gd").new()
+	var paint: Node = own_paint if own_paint else load("res://scripts/systems/hull_paint.gd").new()
 	ship.add_child(paint)
+	if own_paint:  # As it comes, at every place.
+		for place: String in ship_state.MAP.places():
+			ship_state.place = place
+			for item: Resource in shop.goods():
+				terminal.picked = item.id
+				var text := await _drawn(terminal.screen)
+				var what := "the shop aboard this ship at %s, %s picked" % [place, item.id]
+				pages += 1
+				_check_fits(terminal.screen, what)
+				var problem: String = shop.problem(item.id)
+				_check(text.contains(item.title) and text.contains(item.line) and text.contains(problem if problem else "Hold E to"), "%s: %s" % [what, text])
 	paint.owned.assign(["paint_teal"])
 	paint.on = "paint_teal"
 	engines.set_start("day-one", -1.0)
@@ -443,6 +463,7 @@ func _check_shop(ship: Node, engines: Node) -> void:
 			var problem: String = shop.problem(item.id)
 			_check(text.contains(item.title) and text.contains(item.line) and text.contains(problem if problem else "Hold E to"), "%s: %s" % [what, text])
 	_check(shop.goods().size() == 12, "the yard sells %d things to a ship with paint" % shop.goods().size())
+	ship.remove_child(paint)
 	paint.free()
 	# Every reason there is.
 	ship_state.route = PackedStringArray()

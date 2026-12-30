@@ -1,13 +1,15 @@
 extends SceneTree
-## The players of tools/save_test.sh: PLAY is "voyage", "used", "raced", "paint" or "files", SESSION
-## counts the times its host has started, and ROLE is "host", "client" or "late". The game
+## The players of tools/save_test.sh: PLAY is "voyage", "used", "raced", "paint", "old" or
+## "files", SESSION counts the times its host has started, and ROLE is "host", "client" or "late". The game
 ## hosts by itself, from its flags, because only that opens a save. What other tests cover is
 ## done by the host's code, without keys.
+##
+## Places come from the ship, so every play runs aboard either one (--world). "old" loads a
+## save that was made with the first Jerry-Rig, ORIGINAL, from tools/saves/.
 ##
 ## It doesn't use class names, because a -s script compiles before the autoloads exist.
 
 const LIMIT_S := 40.0
-const AT_LEVER := Vector3(-0.4, 0.05, -11.75)
 const PARKED := 0
 const TRAVELLING := 1
 const ARRIVED := 2
@@ -64,7 +66,7 @@ func _run() -> void:
 	if _role != "host":
 		await _guest()
 	else:
-		await call("_%s_%d" % [_play, _session])
+		await call("_%s_%d" % [_play.get_slice("-", 0), _session])
 	_finish()
 
 
@@ -142,7 +144,7 @@ func _voyage_1() -> void:
 		_named("Cartridge1").host_rinse()
 	_named("Cartridge2").host_secure(_socket("RecyclerSocket"))
 	_named("AirTank2").host_drain(45.0)
-	_player._bot_teleport(_named("AirTank3").global_position + Vector3(1, -1, 0))
+	_player._bot_teleport(_player._bot_by_item(_named("AirTank3")))
 	await _seconds(0.3)
 	_named("AirTank3").request_pickup()
 	_named("AirTank3").request_wear()
@@ -165,8 +167,8 @@ func _voyage_2() -> void:
 	print("CHECK start the late joiner")
 	await _until(func() -> bool: return get_nodes_in_group("players").size() == 3, "the late joiner")
 	await _seconds(0.5)
-	_check(_named("GrapplingHook1").global_position.distance_to(Vector3(-6.5, 1.0, 2.5)) < 0.4, "the hook is at %s" % _named("GrapplingHook1").global_position)
-	_check(_named("AirTank3").global_position.distance_to(Vector3(-6.5, 1.25, 0.2)) < 0.4, "the worn tank is at %s" % _named("AirTank3").global_position)
+	for name: String in ["GrapplingHook1", "AirTank3"]:
+		_check(_at_start(_named(name)), "%s is at %s, not where it starts" % [name, _named(name).global_position])
 	_say("SEES")
 	_tell("look")
 	await _until(func() -> bool: return _player._bot_all_told("looked", 2), "both to look")
@@ -210,7 +212,7 @@ func _voyage_5() -> void:
 func _used_1() -> void:
 	await _fly_to_failure()
 	_crate()._apply_open.rpc(1)
-	_named("Cartridge1").host_place(Transform3D(Basis.IDENTITY, Vector3(-2.5, 1, 9)))
+	_named("Cartridge1").host_place(_out_of_the_way())
 	_customers().host_secure(_socket("RecyclerSocket"))
 	await _until(func() -> bool: return _ship.phase == DOCKED, "the ship to dock")
 	_check(_events.running.ending == "used", "it ended %s" % _events.running.ending)
@@ -233,7 +235,7 @@ func _used_3() -> void:
 	_check(_cartridges().size() == 3 and _customers() == null and _crate() == null, "resumed: %s" % _state())
 	_check(not _recycler().is_failed(), "the recycler is down")
 	var fitted: Node = _socket("RecyclerSocket").host_occupant()
-	fitted.host_place(Transform3D(Basis.IDENTITY, Vector3(-2.5, 1, 9)))
+	fitted.host_place(_out_of_the_way())
 	_named("Cartridge1").host_secure(_socket("RecyclerSocket"))
 	await _guests_look()
 
@@ -282,6 +284,81 @@ func _guests_look() -> void:
 	await _until(func() -> bool: return _player._bot_all_told("looked", 1), "the client to look")
 
 
+# --- Saves made with the first Jerry-Rig ------------------------------------------------------
+
+## The host has resumed it. Everything in the file is aboard, a client and a late joiner see
+## the same, and what's saved now is the new version with the same in it.
+func _old_1() -> void:
+	var was: Dictionary = _saves.read(OS.get_environment("ORIGINAL")).state
+	_check(not was.is_empty(), "no original")
+	for part: Array in [["funds", _funds], ["ship", _ship], ["upgrades", _upgrades], ["engines", _engines],
+			["board", _board], ["events", _events], ["chart", _chart]]:
+		var now: Variant = _as_filed(part[1].saved_state())
+		_check(now == was[part[0]], "%s is %s, was %s" % [part[0], now, was[part[0]]])
+	_check(_as_filed(_engines.saved_levers()) == was.levers, "levers %s, were %s" % [_engines.saved_levers(), was.levers])
+	var docket := _docket()
+	_check((docket == null) == (was.docket == "") or was.board.taken != "", "the docket: %s" % [docket])
+	if was.board.taken != "":
+		_check(docket != null and docket.contract_id == was.board.taken and docket.is_clipped(), "the job's docket: %s" % [docket])
+	elif was.docket != "":
+		_check(docket != null and docket.contract_id == was.docket and docket.net_socket == "DocketSlot", "the printed docket: %s" % [docket])
+	await _seconds(1.0)  # Whatever is loose settles.
+	var items := get_nodes_in_group("items").filter(func(item: Node) -> bool: return item.item_type != &"docket")
+	for saved: Dictionary in was.items:
+		var item: Node = null
+		for each: Node in items:
+			if String(each.name) == saved.name or each.item_type == &"crate" and saved.type == "crate" \
+					or each.item_type == &"recycler_cartridge" and each.customers and saved.get("customers", false):
+				item = each
+		if item == null and saved.type == "recycler_cartridge":
+			# One that was paid for has a new name. It's whichever is left over.
+			var names: Array = was.items.map(func(one: Dictionary) -> String: return one.name)
+			for each: Node in items:
+				if each.item_type == &"recycler_cartridge" and not each.customers and not String(each.name) in names:
+					item = each
+		_check(item != null, "%s is gone" % saved.name)
+		if item == null:
+			continue
+		var more: Dictionary = saved.duplicate()
+		for key: String in ["name", "type", "socket"]:
+			more.erase(key)
+		_check(_as_filed(item.saved_state()) == more, "%s is %s, was %s" % [saved.name, item.saved_state(), more])
+		if saved.has("socket"):
+			_check(item.net_state == SECURED and item.net_socket == saved.socket, "%s is %s, was in %s" % [saved.name, item.describe(), saved.socket])
+		else:
+			var home: bool = _at_start(item) or _in_a_rack(item) or _on_a_spot(item) or item.item_type == &"crate" \
+					and item.global_position.distance_to(root.get_node("Main/World/CargoSpot").global_position) < 0.6
+			_check(home, "%s was loose and is at %s" % [saved.name, item.global_position])
+	for item: Node in items:
+		_check(item.net_state == SECURED or _is_aboard(item), "%s is outside the ship, at %s" % [item.name, item.global_position])
+	await _until(func() -> bool: return get_nodes_in_group("players").size() == 2, "the client")
+	print("CHECK start the late joiner")
+	await _until(func() -> bool: return get_nodes_in_group("players").size() == 3, "the late joiner")
+	await _seconds(0.7)
+	_say("SEES")
+	_tell("look")
+	await _until(func() -> bool: return _player._bot_all_told("looked", 2), "both to look")
+	root.get_node("Network").leave()
+	await process_frame
+	var file := FileAccess.get_file_as_string(_path)
+	_check('"version":2' in file.get_slice("\n", 0), "saved as %s" % file.get_slice("\n", 0))
+	var after := _on_file()
+	_check(after.funds == was.funds and after.upgrades == was.upgrades and after.engines == was.engines \
+			and after.ship.place == was.ship.place, "saved again as %s, %s, %s" % [after.funds, after.upgrades, after.engines])
+
+
+## A state as it comes out of a file: numbers are floats.
+func _as_filed(state: Variant) -> Variant:
+	return JSON.parse_string(JSON.stringify(state, "", true, true))
+
+
+func _is_aboard(item: Node) -> bool:
+	if get_first_node_in_group("hull_paint") == null:
+		return item.global_position.y > -0.3 and item.global_position.y < 7.0
+	var layout: GDScript = load("res://scripts/ship/v2/v2_layout.gd")
+	return layout.room_of(item.global_position) != ""
+
+
 # --- Files -------------------------------------------------------------------------------------
 
 func _files() -> void:
@@ -310,7 +387,7 @@ func _files() -> void:
 	_check(_funds.funds == 300, "in the same game: %s" % _state())
 	_ship._send(PARKED, "", 0.0, 0.0, "relay", [])
 	_engines.host_burn(1000.0)
-	_player._bot_teleport(AT_LEVER)
+	_player._bot_teleport(_at_lever())
 	_ship.request_tow()
 	_check(_ship.place == "berth", "no tow: %s" % _state())
 	await process_frame
@@ -334,8 +411,8 @@ func _files() -> void:
 	for bytes in bad:
 		await _refused(bytes, "damaged")
 	var text := good.get_string_from_utf8()
-	_check('"version":1' in text, "no version in the file")
-	await _refused(text.replace('"version":1', '"version":2').to_utf8_buffer(), "newer version")
+	_check('"version":2' in text, "no version in the file")
+	await _refused(text.replace('"version":2', '"version":3').to_utf8_buffer(), "newer version")
 	await _refused('{"version":7,"other":true}\nwhatever'.to_utf8_buffer(), "newer version")
 
 	# The game stopped while saving: before the new one was whole, and before it took the
@@ -516,11 +593,44 @@ func _cartridges() -> Array:
 	return get_nodes_in_group("items").filter(func(item: Node) -> bool: return item.item_type == &"recycler_cartridge")
 
 
-## The names of the cartridges on the spares shelf.
+## The names of the cartridges on the spares shelves: in a rack, or loose on a spare spot.
 func _shelf() -> Array:
 	return _cartridges().filter(func(item: Node) -> bool:
-		return item.net_state != SECURED and item.global_position.distance_to(Vector3(-6.5, 1.25, 1.8)) < 0.5) \
+		return _in_a_rack(item) if item.net_state == SECURED else _on_a_spot(item)) \
 		.map(func(item: Node) -> String: return "%s at %s" % [item.name, item.global_position])
+
+
+func _in_a_rack(item: Node) -> bool:
+	var socket := _socket(item.net_socket)
+	return socket != null and socket.get_script().get_global_name() == &"SparesSocket"
+
+
+func _on_a_spot(item: Node) -> bool:
+	return root.get_node("Main/World/SpareSpots").get_children().any(
+		func(spot: Node3D) -> bool: return item.global_position.distance_to(spot.global_position) < 0.5)
+
+
+## Where a session puts an item when nothing has moved it: its marker, or its rack.
+func _at_start(item: Node) -> bool:
+	var marker: Node3D = root.get_node_or_null("Main/World/ItemSpawns/%s" % item.name)
+	if marker == null:
+		return false
+	if marker.has_meta("socket"):
+		return item.net_state == SECURED and item.net_socket == marker.get_meta("socket")
+	return item.global_position.distance_to(marker.global_position) < 0.5
+
+
+## Beside the flight lever, at the desk.
+func _at_lever() -> Vector3:
+	var console: Node3D = root.get_node("Main/World/BridgeConsole")
+	var at := console.global_transform * Vector3(-0.4, 0.0, 0.85)
+	return Vector3(at.x, console.global_position.y + 0.05, at.z)
+
+
+## Somewhere with a floor that's nobody's place.
+func _out_of_the_way() -> Transform3D:
+	var spot: Node3D = root.get_node("Main/World/CargoSpot")
+	return Transform3D(Basis.IDENTITY, spot.global_position + Vector3(-1.2, 1.0, 0))
 
 
 func _recycler() -> Node:
@@ -536,7 +646,7 @@ func _fly(job: String, places: Array, arrive := true) -> void:
 	_docket().host_secure(_socket("DocketClip"))
 	for place: String in places:
 		_check(_chart.host_add(place), "no leg to %s" % place)
-	_player._bot_teleport(AT_LEVER)
+	_player._bot_teleport(_at_lever())
 	_ship.request_leave()
 	_check(_ship.is_travelling(), "couldn't leave for %s: %s" % [job, _ship.leave_problem()])
 	if arrive:

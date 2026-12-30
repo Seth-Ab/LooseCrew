@@ -29,7 +29,8 @@
 # and the clients quit when their session ends. Nothing is killed: on Windows a
 # killed Godot logs shutdown errors.
 #
-# In a second session, aboard the Jerry-Rig on PORT + 6, there's no air, so everybody blacks
+# The five processes above and a second session are aboard the Jerry-Rig v2, or with
+# --world=jerry_rig today's ship. In that session, on PORT + 6, there's no air, so everybody blacks
 # out over and over. Someone who joins during a blackout must see the others limp, near
 # where they are, and so must those who were there.
 # Pass --latency=MS to run the session part with simulated delay.
@@ -40,17 +41,26 @@ export PORT="${PORT:-24615}"
 LOG_DIR="$(mktemp -d)"
 WATCHDOG_S=60
 fail() { echo "FAIL: $1 (logs in $LOG_DIR)"; exit 1; }
+WORLD=jerry_rig_v2
+EXTRA_ARGS=()
+for arg in "$@"; do
+	case "$arg" in
+		--world=jerry_rig|--world=jerry_rig_v2) WORLD="${arg#*=}" ;;
+		*) EXTRA_ARGS+=("$arg") ;;
+	esac
+done
+set -- ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
 
 STATUS=0
-PORT=$((PORT + 1)) "$GODOT" --headless --path . -s res://tools/look_test.gd >"$LOG_DIR/bodies.log" 2>&1 &
+PORT=$((PORT + 1)) "$GODOT" --headless --path . -s res://tools/look_test.gd -- --world="$WORLD" >"$LOG_DIR/bodies.log" 2>&1 &
 BODIES_PID=$!
-BODY=species PORT=$((PORT + 2)) "$GODOT" --headless --path . -s res://tools/look_test.gd >"$LOG_DIR/species.log" 2>&1 &
+BODY=species PORT=$((PORT + 2)) "$GODOT" --headless --path . -s res://tools/look_test.gd -- --world="$WORLD" >"$LOG_DIR/species.log" 2>&1 &
 SPECIES_PID=$!
-BODY=species PART=rails PORT=$((PORT + 3)) "$GODOT" --headless --path . -s res://tools/look_test.gd >"$LOG_DIR/rails.log" 2>&1 &
+BODY=species PART=rails PORT=$((PORT + 3)) "$GODOT" --headless --path . -s res://tools/look_test.gd -- --world="$WORLD" >"$LOG_DIR/rails.log" 2>&1 &
 RAILS_PID=$!
-BODY=species PART=bumps PORT=$((PORT + 4)) "$GODOT" --headless --fixed-fps 60 --path . -s res://tools/look_test.gd >"$LOG_DIR/bumps.log" 2>&1 &
+BODY=species PART=bumps PORT=$((PORT + 4)) "$GODOT" --headless --fixed-fps 60 --path . -s res://tools/look_test.gd -- --world="$WORLD" >"$LOG_DIR/bumps.log" 2>&1 &
 BUMPS_PID=$!
-BODY=species PART=limp PORT=$((PORT + 5)) "$GODOT" --headless --fixed-fps 60 --path . -s res://tools/look_test.gd >"$LOG_DIR/limp.log" 2>&1 &
+BODY=species PART=limp PORT=$((PORT + 5)) "$GODOT" --headless --fixed-fps 60 --path . -s res://tools/look_test.gd -- --world="$WORLD" >"$LOG_DIR/limp.log" 2>&1 &
 LIMP_PID=$!
 
 run() {  # run NAME ARGS...: one headless instance logging to NAME.log
@@ -60,7 +70,7 @@ run() {  # run NAME ARGS...: one headless instance logging to NAME.log
 }
 run_out() {  # The same for the session without air.
 	local name="$1"; shift
-	"$GODOT" --headless --path . -- --port="$((PORT + 6))" --world=jerry_rig --quit-on-end --log-players "$@" >"$LOG_DIR/$name.log" 2>&1 &
+	"$GODOT" --headless --path . -- --port="$((PORT + 6))" --world="$WORLD" --quit-on-end --log-players "$@" >"$LOG_DIR/$name.log" 2>&1 &
 	PIDS+=($!)
 }
 PIDS=()

@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
-[ext_resource type="PackedScene" path="res://scenes/ship/jerry_rig.tscn" id="2_room"]
 [ext_resource type="PackedScene" path="res://scenes/ui/main_menu.tscn" id="3_menu"]
 [ext_resource type="PackedScene" path="res://scenes/ui/debug_overlay.tscn" id="4_debug"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5_hud"]
@@ -11,8 +10,6 @@
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
-
-[node name="World" parent="." instance=ExtResource("2_room")]
 
 [node name="Players" type="Node3D" parent="."]
 

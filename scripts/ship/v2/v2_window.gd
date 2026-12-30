@@ -11,6 +11,8 @@ const V2_EYE := Vector3(0, 5.1, -16.6)
 ## The fore pane's own distance, so the stars there are as big as the picture has them.
 const V2_PICTURE_Z := -25.56
 const V2_MIDDLE := Vector2(0, 5.2)
+## The nose sees much more of the picture, so the planet goes further on a trip.
+const V2_PLANET_OUT := 3.6
 ## From the glass into the room, and where that is.
 const OFF_GLASS := 0.06
 const INSIDE := Vector3(0, 4.7, -23.0)
@@ -20,6 +22,7 @@ func _init() -> void:
 	eye = V2_EYE
 	picture_z = V2_PICTURE_Z
 	middle = V2_MIDDLE
+	planet_out = V2_PLANET_OUT
 
 
 func _panes() -> Array[PackedVector3Array]:
