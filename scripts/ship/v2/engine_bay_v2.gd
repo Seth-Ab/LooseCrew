@@ -10,6 +10,7 @@ const BLADES := 11
 
 
 func show_state(type: String, hose: bool, on: bool, running: bool) -> void:
+	var fitted := _shown != null and _type == ""
 	if _shown:
 		_shown.free()
 	var kit := WornKit.new(60 + number)
@@ -27,6 +28,8 @@ func show_state(type: String, hose: bool, on: bool, running: bool) -> void:
 	_type = type
 	_kind = KINDS[type] if running else {}
 	set_process(running)
+	if type != "" and fitted:
+		_clear_out(KINDS[type])
 
 
 ## A little deeper than outside, so that it reads as burning and not as a window.

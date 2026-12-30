@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Headless check of the shop aboard the Jerry-Rig (Shop, the contract terminal's third
+# Headless check of the shop aboard the Jerry-Rig v2, or with --world=jerry_rig the first
+# one (Shop, the contract terminal's third
 # page). tools/shop_test.gd plays every part, and trips run at 60x.
 #   host    flies the recycler job to the depot and gets paid, buys at the same time as the
 #           client, runs a thruster it bought, stands where a new one goes, saves and
@@ -16,14 +17,21 @@
 #           thrusters, leaks and empty pockets. The ship must always be able to go on.
 # Every peer must end with the same funds, upgrades, engines and page.
 #
-# Pass --latency=MS to run it with simulated delay.
+# The paint is always bought aboard the v2. Pass --latency=MS to run it with simulated delay.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
 export PORT="${PORT:-24820}"
 LOG_DIR="$(mktemp -d)"
-WATCHDOG_S=150
-EXTRA_ARGS=("$@")
+WATCHDOG_S=200
+WORLD=jerry_rig_v2
+EXTRA_ARGS=()
+for arg in "$@"; do
+	case "$arg" in
+		--world=*) WORLD="${arg#--world=}" ;;
+		*) EXTRA_ARGS+=("$arg") ;;
+	esac
+done
 PIDS=()
 fail() {
 	kill "${PIDS[@]}" 2>/dev/null || true
@@ -34,7 +42,7 @@ fail() {
 run() {  # run ROLE [ARGS...]: one headless instance logging to ROLE.log
 	local role="$1"; shift
 	: >"$LOG_DIR/$role.log"
-	ROLE="$role" "$GODOT" --headless --path . -s res://tools/shop_test.gd -- --no-contract-scripts "$@" \
+	ROLE="$role" "$GODOT" --headless --path . -s res://tools/shop_test.gd -- --no-contract-scripts --world="$WORLD" "$@" \
 		${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} >"$LOG_DIR/$role.log" 2>&1 &
 	PIDS+=($!)
 }

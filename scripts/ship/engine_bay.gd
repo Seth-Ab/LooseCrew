@@ -49,6 +49,7 @@ static func pulse(type: String) -> float:
 
 
 func show_state(type: String, hose: bool, on: bool, running: bool) -> void:
+	var fitted := _shown != null and _type == ""
 	if _shown:
 		_shown.free()
 	var kit := ShipKit.new()
@@ -68,6 +69,25 @@ func show_state(type: String, hose: bool, on: bool, running: bool) -> void:
 	_type = type
 	_kind = KINDS[type] if running else {}
 	set_process(running)
+	if type != "" and fitted:
+		_clear_out(KINDS[type])
+
+
+## A thruster that has just been fitted may stand where this peer's player does. Physics
+## would push them out any way it can, also down into the deck, where they stick, so they're
+## stepped out in front of it instead.
+func _clear_out(kind: Dictionary) -> void:
+	var player := get_tree().get_first_node_in_group("local_player") as CharacterBody3D
+	if player == null:
+		return
+	var at := to_local(player.global_position)
+	var half: float = kind.radius * 1.05 + 0.65  # A heavy one's tanks, and the player.
+	if absf(at.x) > half or at.z < -kind.length - 0.4 or at.z > 0.4 \
+			or at.y > kind.radius or at.y < -kind.radius - 1.8 - position.y * float(port.y > -2.0):
+		return
+	at.z = -kind.length - 0.7
+	player.global_position = to_global(at)
+	player.velocity = Vector3.ZERO
 
 
 func _ring(kit: ShipKit) -> void:
