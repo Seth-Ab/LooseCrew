@@ -83,6 +83,7 @@ var _seen_from := Vector3.INF
 var _all := false
 var _faced := Basis()
 var _to_lamps := false  # While a lamp's light is being followed, which stays in the ship.
+var _labels_off := false
 var _exterior: Node3D
 var _lift: Node
 var _slots_before: Array[int] = []
@@ -211,8 +212,19 @@ func _process(_delta: float) -> void:
 	update(camera.global_position)
 
 
+## What items say floats over them through every wall, which from outside is through the hull.
+func _label_items(outside: bool) -> void:
+	if not outside and not _labels_off:
+		return
+	_labels_off = outside
+	for label: Node in get_tree().get_nodes_in_group("items").map(func(item: Node) -> Node: return item.get_node_or_null("StateLabel")).filter(func(node: Node) -> bool: return node != null):
+		(label as Label3D).transparency = 1.0 if outside else 0.0
+		(label as Label3D).outline_modulate.a = 0.0 if outside else 1.0
+
+
 ## Shows what can be seen from `eye`, if anything has changed since the last time.
 func update(eye: Vector3) -> void:
+	_label_items(enabled and is_outside(eye))
 	var changed := _seen_from == Vector3.INF or _seen_from.distance_to(eye) > STEP
 	for door: V2Door in _shut:
 		if _shut[door] != door.is_shut():
