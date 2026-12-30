@@ -495,7 +495,7 @@ func _suit_room() -> void:
 	await _move(-PI / 2.0, 1.5)
 	_check(bow.is_shut() and _player.global_position.x < 3.25, "the closed bow breaker door stops the client: %s" % _player.global_position)
 	await _aim(Vector3(2.4, 0.05, -17.1), bow, Vector3(0.1, 1.4, -0.1))
-	_check(bow.body.interact_hint() == "Open the door to Breakers, bow", "the bow breakers hint: %s" % bow.body.interact_hint())
+	_check(bow.body.interact_hint() == "Open the door to Bow breakers", "the bow breakers hint: %s" % bow.body.interact_hint())
 	await _tap_e()
 	await _until(func() -> bool: return bow.openness == 1.0, "the bow breaker door to open")
 	await _settle()
