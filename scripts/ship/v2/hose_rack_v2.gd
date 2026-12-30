@@ -38,11 +38,26 @@ func show_hoses(hoses: Array[Dictionary]) -> void:
 						loop.append(from + Vector3(at.x, at.y, ring[1]))
 					soft.tube("rubber", 0.028, loop)
 			continue
-		soft.tube("vinyl" if hose.live else "rubber", HOSE_RADIUS, _path(from + Vector3(0, 0, -0.02), hose.to + Vector3(0, 0, -0.12)))
+		soft.tube("vinyl" if hose.live else "rubber", HOSE_RADIUS, _v2_path(from + Vector3(0, 0, -0.02), hose.to + Vector3(0, 0, -0.12)))
 		for end: Vector3 in [from + Vector3(0, 0, -0.01), hose.to + Vector3(0, 0, -0.07)]:
 			soft.turned("bare", [Vector2(0.066, -0.06), Vector2(0.078, -0.05), Vector2(0.078, 0.05), Vector2(0.066, 0.06)],
 				ShipKit.at(end.x, end.y, end.z), 0.45, 0.4, 16)
 	_shown = kit.build("Shown")
 	add_child(_shown)
 	_soft = soft.build("Hoses")
+	_soft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_soft)
+
+
+## Follows the multi-level stern floor: stays low on the y = 0 hose deck for the lower drives,
+## and rises cleanly up the central ramp onto the +0.24 m stern drive platform for the upper ports.
+static func _v2_path(a: Vector3, b: Vector3) -> PackedVector3Array:
+	var to_upper := b.z > 2.2
+	if to_upper:
+		var deck_h := V2Layout.ENGINE_STERN_Y + 0.065
+		return [a, a + Vector3(0, -0.14, 0.24),
+			Vector3(lerpf(a.x, b.x, 0.30), 0.065, maxf(a.z, 0.38) + 0.50),
+			Vector3(lerpf(a.x, b.x, 0.62), deck_h, 1.85),
+			Vector3(lerpf(a.x, b.x, 0.85), deck_h + 0.05, lerpf(a.z, b.z, 0.85)),
+			b + Vector3(0, -0.24, -0.22), b]
+	return _path(a, b)

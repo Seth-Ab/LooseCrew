@@ -264,6 +264,9 @@ def check():
     for ring in NOSE["rings"]:  # nor does the glass, which is 0.12 thick
         for x, y in ring["points"]:
             if x + .12 > hull_half(ring["z"], y + .1): bad.append(f"the nose reaches out of the hull at z {ring['z']}, y {y}")
+    # The engine room's sunken walkway pit (x ±3.3, z 14.1..20.35, bilge y -0.60, slab 0.15) fits inside the hull.
+    for z in (14.1, 16.0, 17.6, 19.0, 20.35):
+        if 3.30 > hull_half(z, -0.75) + .005: bad.append(f"engine pit reaches out of the hull at z {z:.2f}, y -0.75")
     suit = min(z for _, z in ROOMS["suit"][2]) - WALL / 2
     if NOSE["z"] > suit: bad.append("the pilots' pit is over the suit room")
     for r, wall, a, b, cut, *_ in SLOPES:  # a slope leaves every frame in its wall whole
