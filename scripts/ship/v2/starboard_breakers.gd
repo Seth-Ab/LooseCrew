@@ -2,9 +2,9 @@ extends WornRoom
 ## Starboard and crew-deck breaker closets, sisters to breaker_closet.gd (breakers_port):
 ## locked breaker banks, cold green overhead light, overhead conduit runs and readable
 ## un-mirrored labels.
-## - breakers_starboard: mirrored to starboard with an inspection niche holding a forgotten
+## - computer: mirrored to starboard with an inspection niche holding a forgotten
 ##   lunch sandwich & mug, and a taped-over breaker switch on the fore bank.
-## - breakers_crew: the crew deck's electrical room, on the main deck under the cabins, with
+## - coolant: the crew deck's electrical room, on the main deck under the cabins, with
 ##   power meters, twin breaker cabinets, and a warm amber-lit bird's nest of jumper cables.
 
 const MIX := {"ash": 4, "putty": 3, "gun": 2, "umber": 2}
@@ -12,7 +12,7 @@ const LAMP_LONG := 0.9
 
 
 func _dress() -> void:
-	var is_crew := room == "breakers_crew"
+	var is_crew := room == "coolant"
 	var bounds := inner()
 	var low := V2Layout.floor_y(room)
 	var top := V2Layout.top_y(room)
@@ -86,7 +86,7 @@ func _dress() -> void:
 
 	_dress_doorways(kit, top - low)
 
-	# Floor and ceiling (ceiling stops at star_x - lean_in in breakers_crew).
+	# Floor and ceiling (ceiling stops at star_x - lean_in in coolant).
 	kit.deck(bounds, low, 0.8)
 	kit.plates(ceiling_wall(bounds, top), 0.0, {"gun": 3, "ash": 1})
 	var lamp: Light3D = get_node("Light")

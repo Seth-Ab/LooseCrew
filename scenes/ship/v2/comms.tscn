@@ -1,12 +1,12 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/ship/v2/bow_breakers.gd" id="1_room"]
+[ext_resource type="Script" path="res://scripts/ship/v2/comms_room.gd" id="1_room"]
 [ext_resource type="Script" path="res://scripts/ship/v2/gray_block.gd" id="2_block"]
 [ext_resource type="Script" path="res://scripts/ship/alarm_light.gd" id="3_alarm"]
 
-[node name="BreakersBow" type="Node3D"]
+[node name="Comms" type="Node3D"]
 script = ExtResource("1_room")
-room = "breakers_bow"
+room = "comms"
 
 [node name="Breakers" type="StaticBody3D" parent="."]
 position = Vector3(4.15, 1, -17.9)

@@ -18,7 +18,7 @@ func _dress() -> void:
 	_cabinet(kit, cabinet, 0.0, 11)
 	var over: float = cabinet.size.y
 	# Walls: fore (behind cabinet), angled starboard hull (breakers in sight from the door),
-	# aft (second breaker panel), and port (doorway + BreakersBowDoor rail).
+	# aft (second breaker panel), and port (doorway + CommsDoor rail).
 	for wall in wall_count():
 		var a := corners[wall]
 		var b := corners[(wall + 1) % corners.size()]

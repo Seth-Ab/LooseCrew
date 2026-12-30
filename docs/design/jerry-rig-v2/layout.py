@@ -24,7 +24,7 @@ def both(half): return [(-x, z) for z, x in half] + [(x, z) for z, x in reversed
 # name: (deck, title, outline, note)
 ROOMS = {
     "suit": ("main", "Suits", box(-3.65, 3.5, -20.9, -16.1), "The airlock too. Bays for six suits along the fore wall, and the round outer door in the port wall, shut for now."),
-    "breakers_bow": ("main", "Bow breakers", [(3.5, -18.3), (4.8, -18.3), (5.8, -16.1), (3.5, -16.1)], ""),
+    "comms": ("main", "Comms", [(3.5, -18.3), (4.8, -18.3), (5.8, -16.1), (3.5, -16.1)], ""),
     "fore": ("main", "Fore passage", box(-5.65, 5.65, -16.1, -13.9), "Part of the loop."),
     "port": ("main", "Port passage", box(-5.65, -3.65, -13.9, 10.55), "Part of the loop."),
     "starboard": ("main", "Stbd passage", box(3.65, 5.65, -13.9, 10.55), "Part of the loop."),
@@ -37,8 +37,8 @@ ROOMS = {
     "shells_starboard": ("main", "Stbd shells", [(5.65, -10.4), (8.1, -10.4), (8.6, -8.25), (5.65, -8.25)], "Mirror."),
     "gun_port": ("main", "Port gun", box(-9.1, -5.65, -8.25, 0.05), "The gunner sits in the blister, see below."),
     "gun_starboard": ("main", "Stbd gun", box(5.65, 9.1, -8.25, 0.05), "Mirror."),
-    "breakers_port": ("main", "Port breakers", box(-9.1, -5.65, 0.05, 2.75), ""),
-    "breakers_starboard": ("main", "Stbd breakers", box(5.65, 9.1, 0.05, 2.75), ""),
+    "breakers_port": ("main", "Breakers", box(-9.1, -5.65, 0.05, 2.75), ""),
+    "computer": ("main", "Computer", box(5.65, 9.1, 0.05, 2.75), ""),
     "air": ("main", "Air", box(-9.1, -5.65, 2.75, 6.65), "Air tanks."),
     "filters": ("main", "Filters", box(-9.1, -5.65, 6.65, 10.55), "Recycler cartridges."),
     "gas": ("main", "Gas", box(5.65, 9.1, 2.75, 6.2), "Hoses and spare gas cells."),
@@ -59,12 +59,12 @@ ROOMS = {
     "cabin_6": ("crew", "Cabin 6", box(5.65, 10.35, 6.21, 12.75), ""),
     "crew_aft": ("crew", "Aft gallery", box(-5.65, 5.65, 10.55, 12.75), "Part of the loop. Its fore edge is a railing over the hold."),
     "cables": ("main", "Cables", box(-9.1, -5.65, 10.55, 12.75), "Was on the crew deck until the cabins grew after playtest 3."),
-    "breakers_crew": ("main", "Crew breakers", box(5.65, 9.1, 10.55, 12.75), "For the crew deck, but a deck below it since the cabins grew."),
+    "coolant": ("main", "Coolant", box(5.65, 9.1, 10.55, 12.75), "Right in front of the engine room's machines."),
     "observation": ("crew", "Observation", box(-6.95, 6.95, 12.75, 15.15), "A balcony over the engine room, with a railing at its aft edge."),
 }
 # from, to, x, z, clear width, clear height
 DOORS = [
-    ("suit", "fore", 0, -16.1, 1.5, 2.2), ("suit", "breakers_bow", 3.5, -17.1, 1.0, 2.2),
+    ("suit", "fore", 0, -16.1, 1.5, 2.2), ("suit", "comms", 3.5, -17.1, 1.0, 2.2),
     ("fore", "workshop", 0, -13.9, 1.5, 2.2), ("fore", "port", -4.65, -13.9, 1.7, 3.0), ("fore", "starboard", 4.65, -13.9, 1.7, 3.0),
     ("aft", "port", -4.65, 10.55, 1.7, 3.0), ("aft", "starboard", 4.65, 10.55, 1.7, 3.0),
     ("workshop", "port", -3.65, -10.5, 1.6, 2.2), ("workshop", "starboard", 3.65, -10.5, 1.6, 2.2), ("workshop", "hold", 0, -6.85, 2.0, 2.2),
@@ -72,7 +72,7 @@ DOORS = [
     ("port", "parts", -5.65, -11.25, 1.1, 2.2), ("starboard", "tools", 5.65, -11.25, 1.1, 2.2),
     ("port", "gun_port", -5.65, -4.1, 1.6, 2.2), ("starboard", "gun_starboard", 5.65, -4.1, 1.6, 2.2),
     ("gun_port", "shells_port", -7.0, -8.25, 1.1, 2.2), ("gun_starboard", "shells_starboard", 7.0, -8.25, 1.1, 2.2),
-    ("port", "breakers_port", -5.65, 1.4, 1.0, 2.2), ("starboard", "breakers_starboard", 5.65, 1.4, 1.0, 2.2),
+    ("port", "breakers_port", -5.65, 1.4, 1.0, 2.2), ("starboard", "computer", 5.65, 1.4, 1.0, 2.2),
     ("port", "air", -5.65, 4.7, 1.1, 2.2), ("port", "filters", -5.65, 8.6, 1.1, 2.2), ("starboard", "gas", 5.65, 4.9, 1.4, 2.2),
     ("starboard", "stabilizer", 5.65, 8.9, 1.4, 2.2),
     ("aft", "engine", -3.6, 12.75, 1.4, 2.2), ("aft", "engine", 0, 12.75, 1.8, 2.2), ("aft", "engine", 3.6, 12.75, 1.4, 2.2),
@@ -82,16 +82,13 @@ DOORS = [
     ("gallery_port", "cabin_1", -5.65, -1.665, 1.15, 2.2), ("gallery_port", "cabin_2", -5.65, 1.025, 1.15, 2.2), ("crew_aft", "cabin_3", -5.65, 11.4, 1.15, 2.2),
     ("gallery_starboard", "cabin_4", 5.65, -1.665, 1.15, 2.2), ("gallery_starboard", "cabin_5", 5.65, 1.025, 1.15, 2.2), ("crew_aft", "cabin_6", 5.65, 11.4, 1.15, 2.2),
     ("crew_aft", "gallery_port", -4.65, 10.55, 1.7, 3.0), ("crew_aft", "gallery_starboard", 4.65, 10.55, 1.7, 3.0),
-    ("aft", "cables", -5.65, 11.65, 1.0, 2.2), ("aft", "breakers_crew", 5.65, 11.65, 1.0, 2.2),
+    ("aft", "cables", -5.65, 11.65, 1.0, 2.2), ("aft", "coolant", 5.65, 11.65, 1.0, 2.2),
     ("crew_aft", "observation", -3.8, 12.75, 1.4, 2.2), ("crew_aft", "observation", 3.8, 12.75, 1.4, 2.2),
 ]
-# Every doorway with a frame has a door, and every door is opened by hand. Those into a cabin, a
-# store or a closet are closed by hand too, and stay as they were left. All others, on the way
-# through the ship and into the rooms everybody uses, close by themselves.
-BY_HAND = {"breakers_bow", "parts", "tools", "shells_port", "shells_starboard", "breakers_port", "breakers_starboard", "air", "filters", "gas", "stabilizer",
-    "pantry", "wash", "cabin_1", "cabin_2", "cabin_3", "cabin_4", "cabin_5", "cabin_6", "cables", "breakers_crew"}
-CLOSES = {"never": "No door", "itself": "By itself", "hand": "By hand"}
-def closes(door): return "never" if door[5] >= CEIL["main"] else "hand" if BY_HAND & {door[0], door[1]} else "itself"
+# Every doorway with a frame has a door. Each is opened by hand and closes by itself (the owner's
+# word after the playtest on 2026-12-30, before that those into small rooms stayed as they were left).
+CLOSES = {"never": "No door", "itself": "By itself"}
+def closes(door): return "never" if door[5] >= CEIL["main"] else "itself"
 
 # name: (from, to, ladder x, z, opening in the crew deck as x0, x1, z0, z1 or None for a gap in a railing)
 LADDERS = {

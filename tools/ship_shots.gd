@@ -71,7 +71,7 @@ const V2 := {
 	"suit": [Vector3(-0.2, 1.6, -16.6), Vector3(0.3, 1.3, -20.5), 80.0, Vector3(1.6, 0, -19.4), 180.0],
 	"suit-door": [Vector3(2.6, 1.6, -18.3), Vector3(-3.4, 1.4, -18.6), 68.0, Vector3(-1.2, 0, -19.4), 110.0],
 	"suit-aft": [Vector3(-2.6, 1.6, -19.0), Vector3(3.3, 1.3, -17.6), 75.0, Vector3(1.2, 0, -18.6), 90.0],
-	"breakers-bow": [Vector3(2.85, 1.55, -17.1), Vector3(4.85, 1.25, -17.35), 68.0, Vector3(4.2, 0, -17.1), 180.0],
+	"comms": [Vector3(2.85, 1.55, -17.1), Vector3(4.85, 1.25, -17.35), 68.0, Vector3(4.2, 0, -17.1), 180.0],
 	# A door that closes by itself, and beyond the ladder the one to the parts store, which doesn't.
 	"door-worn": [Vector3(-4.1, 1.6, -5.6), Vector3(-5.6, 1.15, -4.2), 68.0, Vector3(-4.7, 0, -2.0), 0.0],
 	"door-plain": [Vector3(-1.1, 1.6, -15.7), Vector3(0.1, 1.15, -13.9), 68.0, Vector3(1.5, 0, -15), 90.0],
@@ -124,8 +124,8 @@ const V2 := {
 	"cross-aft": [Vector3(-4.7, 1.65, 11.4), Vector3(1.8, 1.45, 12.1), 75.0, Vector3(0, 0, 2), 0.0],
 	"landing": [Vector3(-4.6, 5.15, -7.4), Vector3(1.2, 4.85, -8.5), 75.0, Vector3(0, 0, 2), 0.0],
 	"landing-wall": [Vector3(-0.1, 5.05, -7.15), Vector3(0.05, 4.95, -9.05), 76.0, Vector3(0, 0, 2), 0.0],
-	"breakers-starboard": [Vector3(6.15, 1.48, 1.55), Vector3(8.65, 1.12, 1.25), 74.0, Vector3(0, 0, 2), 0.0],
-	"breakers-crew": [Vector3(5.95, 1.65, 11.65), Vector3(9, 0.9, 11.6), 90.0, Vector3(0, 0, 2), 0.0],
+	"computer": [Vector3(6.15, 1.48, 1.55), Vector3(8.65, 1.12, 1.25), 74.0, Vector3(0, 0, 2), 0.0],
+	"coolant": [Vector3(5.95, 1.65, 11.65), Vector3(9, 0.9, 11.6), 90.0, Vector3(0, 0, 2), 0.0],
 	"store-parts": [Vector3(-6.15, 1.52, -11.3), Vector3(-6.55, 1.4, -13.65), 78.0, Vector3(0, 0, 2), 0.0],
 	"store-tools": [Vector3(6.15, 1.52, -11.3), Vector3(6.48, 1.32, -13.6), 78.0, Vector3(0, 0, 2), 0.0],
 	"store-air": [Vector3(-5.85, 1.6, 4.7), Vector3(-8.65, 1.4, 4.7), 82.0, Vector3(0, 0, 2), 0.0],
@@ -155,12 +155,12 @@ const OUTSIDE := {
 const OUTSIDE_FOV := 34.0
 const SETTLE_FRAMES := 40
 const PERF_VIEWS: Array[String] = ["engine", "corridor", "menu"]
-const V2_PERF_VIEWS: Array[String] = ["pass", "term", "closet", "passage-fore", "passage-aft", "suit", "suit-door", "suit-aft", "breakers-bow",
+const V2_PERF_VIEWS: Array[String] = ["pass", "term", "closet", "passage-fore", "passage-aft", "suit", "suit-door", "suit-aft", "comms",
 	"hold", "hold-fore", "hold-aft", "gallery", "gallery-starboard", "crew-aft", "workshop", "spares", "rinse", "tools", "mess", "mess-port", "mess-starboard", "engine", "engine-stern", "observation",
-	"gun", "shells", "gun-starboard", "shells-starboard", "cabin-1", "cabin-2", "cabin-3", "cabin-4", "cabin-5", "cabin-6", "wash", "shower", "starboard", "starboard-mending", "cross-fore", "cross-aft", "landing", "landing-wall", "breakers-starboard", "breakers-crew", "store-parts", "store-tools", "store-air", "store-filters", "store-gas", "stabilizer", "stabilizer-fore", "store-pantry", "store-cables", "lift", "lift-down", "lift-moving", "bay", "bay-up", "out-hero", "out-stern"]
+	"gun", "shells", "gun-starboard", "shells-starboard", "cabin-1", "cabin-2", "cabin-3", "cabin-4", "cabin-5", "cabin-6", "wash", "shower", "starboard", "starboard-mending", "cross-fore", "cross-aft", "landing", "landing-wall", "computer", "coolant", "store-parts", "store-tools", "store-air", "store-filters", "store-gas", "stabilizer", "stabilizer-fore", "store-pantry", "store-cables", "lift", "lift-down", "lift-moving", "bay", "bay-up", "out-hero", "out-stern"]
 ## Doors that are open in these pictures. All others are closed.
-const V2_OPEN: Array[Array] = [["port", "breakers_port"], ["suit", "breakers_bow"],
-	["aft", "breakers_crew"], ["aft", "cables"], ["gun_starboard", "shells_starboard"], ["mess", "pantry"], ["port", "air"], ["starboard", "stabilizer"], ["port", "filters"], ["port", "gun_port"], ["port", "parts"], ["starboard", "breakers_starboard"], ["starboard", "gas"], ["starboard", "gun_starboard"], ["starboard", "tools"]]
+const V2_OPEN: Array[Array] = [["port", "breakers_port"], ["suit", "comms"],
+	["aft", "coolant"], ["aft", "cables"], ["gun_starboard", "shells_starboard"], ["mess", "pantry"], ["port", "air"], ["starboard", "stabilizer"], ["port", "filters"], ["port", "gun_port"], ["port", "parts"], ["starboard", "computer"], ["starboard", "gas"], ["starboard", "gun_starboard"], ["starboard", "tools"]]
 const PERF_WARM_UP_MS := 700
 const PERF_MS := 3000
 ## macOS won't show more than 120 frames a second, even without vsync. So the view is

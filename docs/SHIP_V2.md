@@ -94,7 +94,7 @@ On a second walk alone, on the bigger ship (2026-12-29), the size was right. One
 | Room | Outline (x, z) | Clear size | Notes |
 | --- | --- | --- | --- |
 | Suits (`suit`) | x -3.65 to 3.5, z -20.9 to -16.1 | 6.85 × 4.50 | The airlock too. Bays for six suits along the fore wall, and the round outer door in the port wall, shut for now. |
-| Bow breakers (`breakers_bow`) | (3.5, -18.3) · (4.8, -18.3) · (5.8, -16.1) · (3.5, -16.1) | 2.00 × 1.90 at most |  |
+| Comms (`comms`) | (3.5, -18.3) · (4.8, -18.3) · (5.8, -16.1) · (3.5, -16.1) | 2.00 × 1.90 at most |  |
 | Fore passage (`fore`) | x -5.65 to 5.65, z -16.1 to -13.9 | 11.00 × 1.90 | Part of the loop. |
 | Port passage (`port`) | x -5.65 to -3.65, z -13.9 to 10.55 | 1.70 × 24.15 | Part of the loop. |
 | Stbd passage (`starboard`) | x 3.65 to 5.65, z -13.9 to 10.55 | 1.70 × 24.15 | Part of the loop. |
@@ -107,15 +107,15 @@ On a second walk alone, on the bigger ship (2026-12-29), the size was right. One
 | Stbd shells (`shells_starboard`) | (5.65, -10.4) · (8.1, -10.4) · (8.6, -8.25) · (5.65, -8.25) | 2.65 × 1.85 at most | Mirror. |
 | Port gun (`gun_port`) | x -9.1 to -5.65, z -8.25 to 0.05 | 3.15 × 8.00 | The gunner sits in the blister, see below. |
 | Stbd gun (`gun_starboard`) | x 5.65 to 9.1, z -8.25 to 0.05 | 3.15 × 8.00 | Mirror. |
-| Port breakers (`breakers_port`) | x -9.1 to -5.65, z 0.05 to 2.75 | 3.15 × 2.40 |  |
-| Stbd breakers (`breakers_starboard`) | x 5.65 to 9.1, z 0.05 to 2.75 | 3.15 × 2.40 |  |
+| Breakers (`breakers_port`) | x -9.1 to -5.65, z 0.05 to 2.75 | 3.15 × 2.40 |  |
+| Computer (`computer`) | x 5.65 to 9.1, z 0.05 to 2.75 | 3.15 × 2.40 |  |
 | Air (`air`) | x -9.1 to -5.65, z 2.75 to 6.65 | 3.15 × 3.60 | Air tanks. |
 | Filters (`filters`) | x -9.1 to -5.65, z 6.65 to 10.55 | 3.15 × 3.60 | Recycler cartridges. |
 | Gas (`gas`) | x 5.65 to 9.1, z 2.75 to 6.2 | 3.15 × 3.15 | Hoses and spare gas cells. |
 | Stabilizer (`stabilizer`) | x 5.65 to 9.1, z 6.2 to 10.55 | 3.15 × 4.05 | Spinning rings on a mount, clear of the way fore, aft and to port. |
 | Engine room (`engine`) | (-6.95, 12.75) · (-6.95, 20.2) · (-5.75, 24.35) · (5.75, 24.35) · (6.95, 20.2) · (6.95, 12.75) | 13.60 × 11.30 at most | Two decks tall. Gas column at z 17.6, four drive bays in the stern wall, catwalks round the column and along the sides. Its aft corners are cut off. |
 | Cables (`cables`) | x -9.1 to -5.65, z 10.55 to 12.75 | 3.15 × 1.90 | Was on the crew deck until the cabins grew after playtest 3. |
-| Crew breakers (`breakers_crew`) | x 5.65 to 9.1, z 10.55 to 12.75 | 3.15 × 1.90 | For the crew deck, but a deck below it since the cabins grew. |
+| Coolant (`coolant`) | x 5.65 to 9.1, z 10.55 to 12.75 | 3.15 × 1.90 | Right in front of the engine room's machines. |
 
 ### Crew deck
 
@@ -144,7 +144,7 @@ The middle of the opening on the wall's line, and its clear size. The 3 m high o
 | Between | x | z | Width | Height | Door closes |
 | --- | --- | --- | --- | --- | --- |
 | Suits and fore passage | 0 | -16.1 | 1.5 | 2.2 | By itself |
-| Suits and bow breakers | 3.5 | -17.1 | 1 | 2.2 | By hand |
+| Suits and comms | 3.5 | -17.1 | 1 | 2.2 | By itself |
 | Fore passage and workshop | 0 | -13.9 | 1.5 | 2.2 | By itself |
 | Fore passage and port passage | -4.65 | -13.9 | 1.7 | 3 | No door |
 | Fore passage and stbd passage | 4.65 | -13.9 | 1.7 | 3 | No door |
@@ -156,38 +156,38 @@ The middle of the opening on the wall's line, and its clear size. The 3 m high o
 | Hold and port passage | -3.65 | 1.8 | 2.6 | 2.5 | By itself |
 | Hold and stbd passage | 3.65 | 1.8 | 2.6 | 2.5 | By itself |
 | Hold and aft passage | 0 | 10.55 | 2.6 | 2.5 | By itself |
-| Port passage and parts | -5.65 | -11.25 | 1.1 | 2.2 | By hand |
-| Stbd passage and tools | 5.65 | -11.25 | 1.1 | 2.2 | By hand |
+| Port passage and parts | -5.65 | -11.25 | 1.1 | 2.2 | By itself |
+| Stbd passage and tools | 5.65 | -11.25 | 1.1 | 2.2 | By itself |
 | Port passage and port gun | -5.65 | -4.1 | 1.6 | 2.2 | By itself |
 | Stbd passage and stbd gun | 5.65 | -4.1 | 1.6 | 2.2 | By itself |
-| Port gun and port shells | -7 | -8.25 | 1.1 | 2.2 | By hand |
-| Stbd gun and stbd shells | 7 | -8.25 | 1.1 | 2.2 | By hand |
-| Port passage and port breakers | -5.65 | 1.4 | 1 | 2.2 | By hand |
-| Stbd passage and stbd breakers | 5.65 | 1.4 | 1 | 2.2 | By hand |
-| Port passage and air | -5.65 | 4.7 | 1.1 | 2.2 | By hand |
-| Port passage and filters | -5.65 | 8.6 | 1.1 | 2.2 | By hand |
-| Stbd passage and gas | 5.65 | 4.9 | 1.4 | 2.2 | By hand |
-| Stbd passage and stabilizer | 5.65 | 8.9 | 1.4 | 2.2 | By hand |
+| Port gun and port shells | -7 | -8.25 | 1.1 | 2.2 | By itself |
+| Stbd gun and stbd shells | 7 | -8.25 | 1.1 | 2.2 | By itself |
+| Port passage and breakers | -5.65 | 1.4 | 1 | 2.2 | By itself |
+| Stbd passage and computer | 5.65 | 1.4 | 1 | 2.2 | By itself |
+| Port passage and air | -5.65 | 4.7 | 1.1 | 2.2 | By itself |
+| Port passage and filters | -5.65 | 8.6 | 1.1 | 2.2 | By itself |
+| Stbd passage and gas | 5.65 | 4.9 | 1.4 | 2.2 | By itself |
+| Stbd passage and stabilizer | 5.65 | 8.9 | 1.4 | 2.2 | By itself |
 | Aft passage and engine room | -3.6 | 12.75 | 1.4 | 2.2 | By itself |
 | Aft passage and engine room | 0 | 12.75 | 1.8 | 2.2 | By itself |
 | Aft passage and engine room | 3.6 | 12.75 | 1.4 | 2.2 | By itself |
 | Bridge and mess | 0 | -16.1 | 1.6 | 2.2 | By itself |
 | Mess and landing | -2.7 | -9.25 | 1.5 | 2.2 | By itself |
 | Mess and landing | 2.7 | -9.25 | 1.5 | 2.2 | By itself |
-| Mess and pantry | -7.2 | -9.25 | 1 | 2.2 | By hand |
-| Landing and washroom | 5.65 | -8.05 | 1 | 2.2 | By hand |
+| Mess and pantry | -7.2 | -9.25 | 1 | 2.2 | By itself |
+| Landing and washroom | 5.65 | -8.05 | 1 | 2.2 | By itself |
 | Landing and port gallery | -4.65 | -6.85 | 1.7 | 3 | No door |
 | Landing and stbd gallery | 4.65 | -6.85 | 1.7 | 3 | No door |
-| Port gallery and Cabin 1 | -5.65 | -1.665 | 1.15 | 2.2 | By hand |
-| Port gallery and Cabin 2 | -5.65 | 1.025 | 1.15 | 2.2 | By hand |
-| Aft gallery and Cabin 3 | -5.65 | 11.4 | 1.15 | 2.2 | By hand |
-| Stbd gallery and Cabin 4 | 5.65 | -1.665 | 1.15 | 2.2 | By hand |
-| Stbd gallery and Cabin 5 | 5.65 | 1.025 | 1.15 | 2.2 | By hand |
-| Aft gallery and Cabin 6 | 5.65 | 11.4 | 1.15 | 2.2 | By hand |
+| Port gallery and Cabin 1 | -5.65 | -1.665 | 1.15 | 2.2 | By itself |
+| Port gallery and Cabin 2 | -5.65 | 1.025 | 1.15 | 2.2 | By itself |
+| Aft gallery and Cabin 3 | -5.65 | 11.4 | 1.15 | 2.2 | By itself |
+| Stbd gallery and Cabin 4 | 5.65 | -1.665 | 1.15 | 2.2 | By itself |
+| Stbd gallery and Cabin 5 | 5.65 | 1.025 | 1.15 | 2.2 | By itself |
+| Aft gallery and Cabin 6 | 5.65 | 11.4 | 1.15 | 2.2 | By itself |
 | Aft gallery and port gallery | -4.65 | 10.55 | 1.7 | 3 | No door |
 | Aft gallery and stbd gallery | 4.65 | 10.55 | 1.7 | 3 | No door |
-| Aft passage and cables | -5.65 | 11.65 | 1 | 2.2 | By hand |
-| Aft passage and crew breakers | 5.65 | 11.65 | 1 | 2.2 | By hand |
+| Aft passage and cables | -5.65 | 11.65 | 1 | 2.2 | By itself |
+| Aft passage and coolant | 5.65 | 11.65 | 1 | 2.2 | By itself |
 | Aft gallery and observation | -3.8 | 12.75 | 1.4 | 2.2 | By itself |
 | Aft gallery and observation | 3.8 | 12.75 | 1.4 | 2.2 | By itself |
 

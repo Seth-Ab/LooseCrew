@@ -63,10 +63,10 @@ const LONG_WALLS := {
 const SIDES := {"port": Vector2.LEFT, "starboard": Vector2.RIGHT, "fore": Vector2.UP, "aft": Vector2.DOWN}
 ## Rooms with an upright beside a doorway, and the room that doorway goes to.
 const DOORS := {
-	"suit": "fore", "breakers_bow": "suit", "parts": "port", "tools": "starboard",
+	"suit": "fore", "comms": "suit", "parts": "port", "tools": "starboard",
 	"gun_port": "port", "gun_starboard": "starboard", "shells_port": "gun_port", "shells_starboard": "gun_starboard",
-	"breakers_port": "port", "breakers_starboard": "starboard", "air": "port", "filters": "port", "gas": "starboard", "stabilizer": "starboard",
-	"pantry": "mess", "wash": "landing", "cables": "aft", "breakers_crew": "aft",
+	"breakers_port": "port", "computer": "starboard", "air": "port", "filters": "port", "gas": "starboard", "stabilizer": "starboard",
+	"pantry": "mess", "wash": "landing", "cables": "aft", "coolant": "aft",
 	"cabin_1": "gallery_port", "cabin_2": "gallery_port", "cabin_3": "crew_aft",
 	"cabin_4": "gallery_starboard", "cabin_5": "gallery_starboard", "cabin_6": "crew_aft",
 }

@@ -415,10 +415,17 @@ What to look at, then and next time:
 - **The cabins** still felt small. They're longer and deeper now, without the frame that cut them in two, and the cable store and the crew breakers went down a deck to make room.
 - **For later: outside.** The cargo lift and the airlock should take players outside the ship. Nobody can see the hull in the game until then, only in the menu. It belongs with #13 and #184.
 
+**Playtest on 2026-12-30, two players, about nine minutes over the internet:** no job was flown, so the list for playtest 3 is still open. Joining worked, with a ping of about 35 ms. What came of it:
+
+- **Every door should close by itself,** also those into cabins, stores and closets.
+- **The tank racks are liked:** tanks elsewhere should stand in them too.
+- **Signs on the floor go,** for now, and signs on walls should hang where they make sense.
+- **Four breaker rooms are too many.** One stays (`breakers_port`), and the others become rooms for other work on the ship: `comms`, `computer` and `coolant`. They're only looks until stage 5.
+
 **Stage 5: Make the small rooms matter**
 
 - [ ] 5A: Decide how a fault works, for two players as well as three.
-- [ ] 5B: Four breaker closets, each powering one part of the ship.
+- [ ] 5B: One breaker room with a bank for each part of the ship, and repairs of their own in the comms, computer and coolant rooms.
 - [ ] 5C: Ten maintenance terminals that show what broke nearby and what it needs.
 - [ ] 5D: Seven small stores, each for one kind of part.
 - [ ] 5E: Run the recycler repair through all three.

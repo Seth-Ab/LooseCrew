@@ -21,7 +21,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/book_hook.tscn" id="sys_book_hook"]
 [ext_resource type="Script" path="res://scripts/ship/life_support.gd" id="sys_life"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/suit.tscn" id="room_suit"]
-[ext_resource type="PackedScene" path="res://scenes/ship/v2/breakers_bow.tscn" id="room_breakers_bow"]
+[ext_resource type="PackedScene" path="res://scenes/ship/v2/comms.tscn" id="room_comms"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/fore.tscn" id="room_fore"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/port.tscn" id="room_port"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/starboard.tscn" id="room_starboard"]
@@ -35,7 +35,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/gun_port.tscn" id="room_gun_port"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/gun_starboard.tscn" id="room_gun_starboard"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/breakers_port.tscn" id="room_breakers_port"]
-[ext_resource type="PackedScene" path="res://scenes/ship/v2/breakers_starboard.tscn" id="room_breakers_starboard"]
+[ext_resource type="PackedScene" path="res://scenes/ship/v2/computer.tscn" id="room_computer"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/air.tscn" id="room_air"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/filters.tscn" id="room_filters"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/gas.tscn" id="room_gas"]
@@ -56,7 +56,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/cabin_6.tscn" id="room_cabin_6"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/crew_aft.tscn" id="room_crew_aft"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/cables.tscn" id="room_cables"]
-[ext_resource type="PackedScene" path="res://scenes/ship/v2/breakers_crew.tscn" id="room_breakers_crew"]
+[ext_resource type="PackedScene" path="res://scenes/ship/v2/coolant.tscn" id="room_coolant"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/observation.tscn" id="room_observation"]
 [ext_resource type="PackedScene" path="res://scenes/ship/jerry_rig_v2_exterior.tscn" id="exterior"]
 [ext_resource type="Script" path="res://scripts/systems/hull_paint.gd" id="sys_paint"]
@@ -71,7 +71,7 @@ environment = ExtResource("7_air")
 
 [node name="Suit" parent="Rooms" instance=ExtResource("room_suit")]
 
-[node name="BreakersBow" parent="Rooms" instance=ExtResource("room_breakers_bow")]
+[node name="Comms" parent="Rooms" instance=ExtResource("room_comms")]
 
 [node name="Fore" parent="Rooms" instance=ExtResource("room_fore")]
 
@@ -99,7 +99,7 @@ environment = ExtResource("7_air")
 
 [node name="BreakersPort" parent="Rooms" instance=ExtResource("room_breakers_port")]
 
-[node name="BreakersStarboard" parent="Rooms" instance=ExtResource("room_breakers_starboard")]
+[node name="Computer" parent="Rooms" instance=ExtResource("room_computer")]
 
 [node name="Air" parent="Rooms" instance=ExtResource("room_air")]
 
@@ -141,7 +141,7 @@ environment = ExtResource("7_air")
 
 [node name="Cables" parent="Rooms" instance=ExtResource("room_cables")]
 
-[node name="BreakersCrew" parent="Rooms" instance=ExtResource("room_breakers_crew")]
+[node name="Coolant" parent="Rooms" instance=ExtResource("room_coolant")]
 
 [node name="Observation" parent="Rooms" instance=ExtResource("room_observation")]
 

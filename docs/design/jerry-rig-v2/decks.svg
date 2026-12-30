@@ -163,8 +163,7 @@
 <rect x="974.1" y="957.3" width="10" height="10" fill="#3f7fb8"/>
 <rect x="1126.5" y="1052.3" width="10" height="10" fill="#3f7fb8"/>
 <text x="221" y="922" text-anchor="middle">Suits</text>
-<text x="252" y="809" text-anchor="middle">Bow</text>
-<text x="252" y="821" text-anchor="middle">breakers</text>
+<text x="252" y="815" text-anchor="middle">Comms</text>
 <text x="305" y="915" text-anchor="middle">Fore</text>
 <text x="305" y="927" text-anchor="middle">passage</text>
 <text x="624" y="1032" text-anchor="middle">Port passage</text>
@@ -181,16 +180,13 @@
 <text x="441" y="759" text-anchor="middle">shells</text>
 <text x="566" y="1098" text-anchor="middle">Port gun</text>
 <text x="566" y="744" text-anchor="middle">Stbd gun</text>
-<text x="698" y="1092" text-anchor="middle">Port</text>
-<text x="698" y="1104" text-anchor="middle">breakers</text>
-<text x="698" y="738" text-anchor="middle">Stbd</text>
-<text x="698" y="750" text-anchor="middle">breakers</text>
+<text x="698" y="1098" text-anchor="middle">Breakers</text>
+<text x="698" y="744" text-anchor="middle">Computer</text>
 <text x="778" y="1098" text-anchor="middle">Air</text>
 <text x="871" y="1098" text-anchor="middle">Filters</text>
 <text x="772" y="744" text-anchor="middle">Gas</text>
 <text x="866" y="744" text-anchor="middle">Stabilizer</text>
 <text x="1163" y="921" text-anchor="middle">Engine room</text>
 <text x="944" y="1098" text-anchor="middle">Cables</text>
-<text x="944" y="738" text-anchor="middle">Crew</text>
-<text x="944" y="750" text-anchor="middle">breakers</text>
+<text x="944" y="744" text-anchor="middle">Coolant</text>
 </svg>
