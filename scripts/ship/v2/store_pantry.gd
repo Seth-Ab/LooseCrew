@@ -31,22 +31,26 @@ func _dress() -> void:
 
 	# Leaning outer port hull wall (3.5..6.1 upright, 6.1..7.0 leaning 0.9 m inward).
 	_dress_crew_outer_wall(kit, area, low, bend, top, WARM_PAINT, "sand")
-	# Fore doorway wall (flat beside doorway & grab rail at x = -7.95, trapezoidal slice above y=6.1).
-	_dress_door_wall(kit, "fore", area.position.x, area.end.x, low, bend,
-		[Vector2(-8.28, -7.68), Vector2(-6.72, -6.18)], "moulded", WARM_PAINT)
+	# Fore doorway wall (inset 6 cm from corners so moulded rims never intersect side walls!).
+	_dress_door_wall(kit, "fore", area.position.x + 0.06, area.end.x - 0.06, low, bend,
+		[Vector2(-8.28, -7.95), Vector2(-6.45, -6.18)], "moulded", WARM_PAINT)
+	backing(kit, flat_wall("fore", area.position.y, area.position.x, area.position.x + 0.06, low, bend))
+	backing(kit, flat_wall("fore", area.position.y, area.end.x - 0.06, area.end.x, low, bend))
 	_dress_crew_end_wall_upper(kit, "fore", area, bend, top, "bone")
-	# Aft wall behind SideShelf + upper trapezoidal slice.
+	# Aft wall behind SideShelf (inset 6 cm from corners) + upper trapezoidal slice.
 	_dress_plain_wall(kit, "aft", area.position.x, area.end.x, low, bend, 0.0, 2,
-		["plain", "moulded"], [], WARM_PAINT, 71)
+		["plain", "moulded"], [], WARM_PAINT, 71, [], 0.06)
 	_dress_crew_end_wall_upper(kit, "aft", area, bend, top, "bone")
 	# Starboard wall behind the ColdBox + matching 0.50 m ceiling slope.
 	_dress_plain_wall(kit, "starboard", area.position.y, area.end.y, low, top, STAR_SLOPE, 1,
 		["moulded"], ["vent"], WARM_PAINT, 73)
+	# Vertical bulkhead corner post sealing the aft-starboard corner seam cleanly.
+	_corner_post(kit, area.end.x, -1.0, area.end.y, -1.0, low, top - STAR_SLOPE - 0.006)
 
-	# Ceiling between the leaning port wall (x = -8.55) and starboard slope (x = -6.30).
+	# Flat 24 mm ceiling sheets between leaning port wall and starboard slope.
 	var lean := top - bend
 	var ceil_rect := Rect2(area.position.x + lean, area.position.y, area.size.x - lean - STAR_SLOPE, area.size.y)
-	V2Panels.ceiling(kit, ceil_rect, top, [], ["bone", "putty", "sand", "bone"], Vector2(1.2, 1.1))
+	_flat_ceiling(kit, ceil_rect, top, ["bone", "putty", "sand", "bone"], Vector2(1.2, 1.1))
 	# Structural ceiling ribs & warm pipe run along the high ceiling.
 	for z_beam: float in [-8.60, -7.52]:
 		_ceiling_beam(kit, Vector3(area.position.x + lean, top, z_beam), Vector3(area.end.x - STAR_SLOPE, top, z_beam), 0.075, 0.14)
@@ -81,7 +85,7 @@ func _dress() -> void:
 ## Aft wall SideShelf (facing the mess doorway directly): tins, jars, sacks, and a fruit net at eye level!
 func _dress_aft_pantry_shelf(kit: WornKit, block: GrayBlock) -> void:
 	block.drawn = false
-	var cells := StoreParts.open_rack(kit, block, PI, [0.07, 0.56, 1.04, 1.52], "oxide", "sand", 2, true)
+	var cells := StoreParts.open_rack(kit, block, PI, [0.07, 0.54, 1.00, 1.50], "oxide", "sand", 2, false)
 	var jar_tints: Array[String] = ["olive", "oxide", "sand", "leaf", "vinyl", "petrol", "cream"]
 	var tin_tints: Array[String] = ["oxide", "sand", "olive", "bone", "petrol", "cream", "putty"]
 	for cell in cells:
@@ -137,7 +141,7 @@ func _dress_aft_pantry_shelf(kit: WornKit, block: GrayBlock) -> void:
 ## Port outer wall OuterShelf: more grain sacks, big oil/broth jugs, canned goods, and spice jars.
 func _dress_port_pantry_shelf(kit: WornKit, block: GrayBlock) -> void:
 	block.drawn = false
-	var cells := StoreParts.open_rack(kit, block, PI * 0.5, [0.07, 0.56, 1.04, 1.52], "umber", "sand", 2, true)
+	var cells := StoreParts.open_rack(kit, block, PI * 0.5, [0.07, 0.54, 1.00, 1.50], "umber", "sand", 2, false)
 	for cell in cells:
 		var p: Transform3D = cell.place
 		if cell.level == 0:

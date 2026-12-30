@@ -11,7 +11,7 @@ const POST := 0.044
 const BOARD := 0.026
 const LIP_H := 0.046
 const LIP_D := 0.016
-const SILL_H := 0.026
+const SILL_H := 0.020
 const PROP_TINTS: Array[String] = ["petrol", "olive", "bone", "putty", "oxide", "sand", "navy", "ash", "cream", "husk"]
 
 static var _gas_mat: ShaderMaterial
@@ -20,15 +20,15 @@ static var _glass_mat: StandardMaterial3D
 
 # --- Architecture helpers --------------------------------------------------------------------
 
-## A thick worn metal threshold sill across the inside edge of a doorway (<= 3 cm high, no collision).
+## A thick worn metal threshold sill across the inside edge of a doorway (< 3 cm high, clear of doorway rays).
 static func sill(kit: WornKit, place: Transform3D, width: float) -> void:
 	var wide := width + 0.24
 	kit.block("gun", Vector3(wide, SILL_H, 0.24), place * ShipKit.at(0, SILL_H * 0.5, 0.13))
-	kit.plate("alloy", Vector2(wide - 0.08, 0.16), place * ShipKit.at(0, SILL_H, 0.13, Vector3(-PI * 0.5, 0, 0)), 0.004, 0.42, 0.45)
+	kit.plate("alloy", Vector2(wide - 0.08, 0.16), place * ShipKit.at(0, SILL_H, 0.13, Vector3(-PI * 0.5, 0, 0)), 0.003, 0.42, 0.45)
 	for i in 5:
 		var x := lerpf(-wide * 0.42, wide * 0.42, float(i) / 4.0)
-		kit.bolt(place * ShipKit.at(x, SILL_H + 0.004, 0.07, Vector3(-PI * 0.5, 0, 0)), 0.011, 0.006)
-		kit.bolt(place * ShipKit.at(x, SILL_H + 0.004, 0.19, Vector3(-PI * 0.5, 0, 0)), 0.011, 0.006)
+		kit.bolt(place * ShipKit.at(x, SILL_H + 0.003, 0.07, Vector3(-PI * 0.5, 0, 0)), 0.010, 0.003)
+		kit.bolt(place * ShipKit.at(x, SILL_H + 0.003, 0.19, Vector3(-PI * 0.5, 0, 0)), 0.010, 0.003)
 
 
 ## An angled 45-degree ceiling slope along a wall, cut `cut` m off both wall and ceiling.
@@ -43,7 +43,7 @@ static func slope_bay(kit: WornKit, wall: ShipKit.Wall, cut: float, tint: String
 	face.frame = Transform3D(Basis(x, s_up, s_out), wall.at(0, wall.height - cut).origin)
 	face.length = wall.length
 	face.height = cut * sqrt(2.0)
-	kit.plate("soot", Vector2(face.length + 0.04, face.height + 0.04), face.at(face.length * 0.5, face.height * 0.5, -0.014), 0.008, 0.8)
+	kit.plate("soot", Vector2(face.length, face.height), face.at(face.length * 0.5, face.height * 0.5, -0.014), 0.008, 0.8)
 	var usable := Rect2(0.0, 0.025, face.length, face.height - 0.05)
 	if detail == "gauges" and face.length > 0.7:
 		V2Panels.sheet(kit, face, usable, tint, 0.03)
@@ -101,19 +101,20 @@ static func ceiling_pipes(kit: WornKit, from: Vector3, to: Vector3, side_dir: Ve
 		kit.block("iron", Vector3(box_w + 0.04, 0.012, 0.035), Transform3D(end_basis, p - up * (radius + 0.005)), 0.42, 0.45)
 
 
-## A caged ceiling tube lamp matching store.jpg, mounted on a recessed gun-gray housing.
+## A caged ceiling tube lamp matching store.jpg, strictly <= 0.11 m under the ceiling (`at.y`).
 static func ceiling_lamp(kit: WornKit, at: Vector3, length := 0.95, tint := "amber", across := false, lit := true) -> void:
 	var place := ShipKit.at(at.x, at.y, at.z, Vector3(0, PI * 0.5 if across else 0.0, 0))
-	kit.block("gun", Vector3(0.22, 0.04, length + 0.14), place * ShipKit.at(0, -0.02, 0))
-	kit.tube_lamp(place * ShipKit.at(0, -0.015, 0, Vector3(PI * 0.5, PI * 0.5, 0)), length, tint, lit)
-	# Thin protective cage hoops around the tube.
+	# Housing sits cleanly from -0.028 to -0.056 (proud of 24 mm ceiling sheets, zero coplanar overlap).
+	kit.block("gun", Vector3(0.22, 0.028, length + 0.14), place * ShipKit.at(0, -0.042, 0))
+	kit.tube_lamp(place * ShipKit.at(0, 0.032, 0, Vector3(PI * 0.5, PI * 0.5, 0)), length, tint, lit)
+	# Thin protective cage hoops around the tube (lowest point at y = -0.098 <= 0.12 m!).
 	for i in 4:
 		var z := lerpf(-length * 0.4, length * 0.4, float(i) / 3.0)
 		var hoop := PackedVector3Array([
-			Vector3(-0.075, -0.038, z), Vector3(-0.065, -0.082, z),
-			Vector3(0.065, -0.082, z), Vector3(0.075, -0.038, z),
+			Vector3(-0.075, -0.052, z), Vector3(-0.065, -0.092, z),
+			Vector3(0.065, -0.092, z), Vector3(0.075, -0.052, z),
 		])
-		kit.tube("iron", 0.006, hoop, place, false, 0.42, 0.45, 5)
+		kit.tube("iron", 0.0055, hoop, place, false, 0.42, 0.45, 5)
 
 
 ## A small bulkhead sconce lamp on a wall or slope.
@@ -140,35 +141,37 @@ static func open_rack(kit: WornKit, block: GrayBlock, front_turn: float,
 	var post_xs: Array[float] = []
 	for i in bay_count + 1:
 		post_xs.append(lerpf(-w * 0.5 + POST * 0.5 + 0.005, w * 0.5 - POST * 0.5 - 0.005, float(i) / bay_count))
-	var z_front_post := d * 0.5 - LIP_D - 0.006 - POST * 0.5
-	var z_back_post := -d * 0.5 + 0.006 + POST * 0.5
-	var post_h := h - 0.006
-	# Vertical corner & bay posts.
+	var z_front_post := d * 0.5 - LIP_D - 0.008 - POST * 0.5
+	var z_back_post := -d * 0.5 + 0.018 + POST * 0.5
+	var cap_drop := 0.036 if top_cap else 0.008
+	var post_h := h - cap_drop
+	var post_y := -cap_drop * 0.5 + 0.004
+	# Vertical corner & bay posts (shortened strictly beneath top_cap when top_cap is true).
 	for x in post_xs:
-		kit.block("gun", Vector3(POST, post_h, POST), frame * ShipKit.at(x, 0, z_front_post))
-		kit.block("gun", Vector3(POST, post_h, POST), frame * ShipKit.at(x, 0, z_back_post))
+		kit.block("gun", Vector3(POST, post_h, POST), frame * ShipKit.at(x, post_y, z_front_post))
+		kit.block("gun", Vector3(POST, post_h, POST), frame * ShipKit.at(x, post_y, z_back_post))
 		# Foot pads slightly wider than posts on bottom.
-		kit.block("alloy", Vector3(POST + 0.016, 0.016, POST + 0.016), frame * ShipKit.at(x, -h * 0.5 + 0.008, z_front_post))
+		kit.block("alloy", Vector3(POST + 0.016, 0.014, POST + 0.016), frame * ShipKit.at(x, -h * 0.5 + 0.007, z_front_post))
 	# Side end braces & horizontal cross-ties between front and back posts.
-	var brace_d := maxf(0.05, z_front_post - z_back_post - POST - 0.008)
+	var brace_d := maxf(0.05, z_front_post - z_back_post - POST - 0.010)
 	var brace_z := (z_front_post + z_back_post) * 0.5
 	for level in levels:
 		var ly := -h * 0.5 + level - BOARD * 0.5
 		for x in post_xs:
-			kit.block("gun", Vector3(0.024, 0.032, brace_d), frame * ShipKit.at(x, ly, brace_z))
-	# Diagonal X-brace bars on outer ends of the rack.
+			kit.block("gun", Vector3(0.022, 0.030, brace_d), frame * ShipKit.at(x, ly, brace_z))
+	# Diagonal X-brace bars inset cleanly inside the outer bay ends (never touching room walls).
 	for side_idx: int in [0, post_xs.size() - 1]:
-		var sx := post_xs[side_idx]
-		var y0 := -h * 0.5 + 0.12
-		var y1 := h * 0.5 - 0.14
-		kit.tube("iron", 0.009, [Vector3(sx, y0, z_back_post + 0.02), Vector3(sx, y1, z_front_post - 0.02)], frame, false, 0.42, 0.45, 5)
-		kit.tube("iron", 0.009, [Vector3(sx, y1, z_back_post + 0.02), Vector3(sx, y0, z_front_post - 0.02)], frame, false, 0.42, 0.45, 5)
+		var sx := post_xs[side_idx] + (0.024 if side_idx == 0 else -0.024)
+		var y0 := -h * 0.5 + 0.14
+		var y1 := h * 0.5 - 0.16
+		kit.tube("iron", 0.008, [Vector3(sx, y0, z_back_post + 0.026), Vector3(sx, y1, z_front_post - 0.026)], frame, false, 0.42, 0.45, 5)
+		kit.tube("iron", 0.008, [Vector3(sx, y1, z_back_post + 0.026), Vector3(sx, y0, z_front_post - 0.026)], frame, false, 0.42, 0.45, 5)
 	# Optional dark back sheet (strictly behind back posts' inner edge, no coplanar overlap).
 	if backed:
 		var back_w := w - POST * 2.0 - 0.024
-		var back_h := h - 0.08
+		var back_h := h - 0.10
 		if back_w > 0.1 and back_h > 0.1:
-			kit.block("soot", Vector3(back_w, back_h, 0.010), frame * ShipKit.at(0, 0, -d * 0.5 + 0.012), 0.85)
+			kit.block("soot", Vector3(back_w, back_h, 0.008), frame * ShipKit.at(0, 0, -d * 0.5 + 0.020), 0.85)
 	# Shelf boards (per bay, strictly between posts) and continuous worn painted front edge lips!
 	var board_d := maxf(0.12, d - LIP_D - 0.036)
 	var board_z := -d * 0.5 + 0.026 + board_d * 0.5
@@ -205,12 +208,12 @@ static func open_rack(kit: WornKit, block: GrayBlock, front_turn: float,
 
 ## Horizontal steel retaining bar across the front of a shelf cell (keeps lookalike items clearly secured).
 static func retaining_bar(kit: WornKit, cell: Dictionary, y_off: float, tint := "iron") -> void:
-	var half_w: float = cell.width * 0.5 + 0.01
-	var z: float = cell.lip_z - 0.014
+	var half_w: float = cell.width * 0.5 + 0.006
+	var z: float = cell.lip_z - 0.006
 	var p: Transform3D = cell.place
 	kit.tube(tint, 0.010, [Vector3(-half_w, y_off, z), Vector3(half_w, y_off, z)], p, false, 0.42, 0.45, 8)
 	for sx: float in [-1.0, 1.0]:
-		kit.block("gun", Vector3(0.022, 0.045, 0.026), p * ShipKit.at(sx * half_w, y_off, z - 0.01))
+		kit.block("gun", Vector3(0.018, 0.044, 0.016), p * ShipKit.at(sx * (half_w - 0.006), y_off, z))
 
 
 ## Buckled retaining strap across a shelf cell (for air bottles and canisters).
@@ -247,9 +250,9 @@ static func wire_cage(kit: WornKit, place: Transform3D, size: Vector2, bar_step 
 		var y := lerpf(-inner_h * 0.5, inner_h * 0.5, float(j) / (h_bars + 1))
 		kit.block("gun", Vector3(inner_w, 0.022, 0.014), place * ShipKit.at(0, y, 0.009))
 	if padlocked:
-		var lk := place * ShipKit.at(hw - FRAME * 0.5, 0.0, 0.018)
-		kit.block("iron", Vector3(0.036, 0.08, 0.012), lk * ShipKit.at(0, 0.02, 0), 0.42, 0.45)
-		kit.block("brass", Vector3(0.044, 0.048, 0.020), lk * ShipKit.at(0, -0.035, 0.004), 0.4, 0.45)
+		var lk := place * ShipKit.at(hw - FRAME * 0.5, minf(0.16, inner_h * 0.25), 0.020)
+		kit.block("iron", Vector3(0.026, 0.074, 0.006), lk * ShipKit.at(0, 0.02, 0), 0.42, 0.45)
+		kit.block("brass", Vector3(0.030, 0.042, 0.008), lk * ShipKit.at(0, -0.034, 0.007), 0.4, 0.45)
 
 
 # --- Store Props -----------------------------------------------------------------------------
@@ -277,12 +280,13 @@ static func box(kit: WornKit, place: Transform3D, size: Vector3, tint: String, s
 			kit.block("alloy", Vector3(size.x * 0.62, size.y * 0.42, size.z * 0.52), place * ShipKit.at(-size.x * 0.08, wall_t + size.y * 0.21, -0.01))
 			kit.turned("brass", [Vector2(size.x * 0.14, 0), Vector2(size.x * 0.14, size.y * 0.52), Vector2(0, size.y * 0.52)],
 				place * ShipKit.at(size.x * 0.18, wall_t, 0.02, Vector3(-PI * 0.5, 0, 0)), 0.42, 0.45, 10)
-		_:  # Ribbed transit box with corner guards.
-			kit.block(tint, size - Vector3(0.012, 0.004, 0.012), place * ShipKit.at(0, size.y * 0.5, 0))
+		_:  # Ribbed transit box with corner guards (body strictly inset >= 6 mm from guards on all faces).
+			kit.block(tint, Vector3(maxf(0.04, size.x - 0.048), maxf(0.04, size.y - 0.014), maxf(0.04, size.z - 0.014)),
+				place * ShipKit.at(0, size.y * 0.5, 0))
 			for sx: float in [-1.0, 1.0]:
 				kit.block("gun", Vector3(0.022, size.y, size.z), place * ShipKit.at(sx * (size.x * 0.5 - 0.011), size.y * 0.5, 0))
 	if label != "" and size.x > 0.14 and size.y > 0.11:
-		var front_z := size.z * 0.5 - (0.004 if style % 3 == 0 else (0.0 if style % 3 == 1 else 0.006))
+		var front_z := size.z * 0.5 - (0.004 if style % 3 == 0 else (0.0 if style % 3 == 1 else 0.007))
 		kit.sticker(Vector2(minf(0.16, size.x * 0.65), minf(0.05, size.y * 0.34)),
 			place * ShipKit.at(0, size.y * 0.36, front_z + 0.002), "paper", label)
 
@@ -300,10 +304,10 @@ static func crate(kit: WornKit, place: Transform3D, size: Vector3, tint := "oxid
 	for sz: float in [-1.0, 1.0]:
 		kit.block("gun", Vector3(size.x - F * 2.0, F, F), place * ShipKit.at(0, size.y - F * 0.5, sz * (size.z - F) * 0.5))
 		kit.block("gun", Vector3(size.x - F * 2.0, F, F), place * ShipKit.at(0, F * 0.5, sz * (size.z - F) * 0.5))
-	# Straps over the top.
+	# Straps over the top and down the front (strictly proud of frame, non-overlapping at corners).
 	for sx: float in [-0.26, 0.26]:
-		kit.block("sand", Vector3(0.038, size.y + 0.008, 0.012), place * ShipKit.at(sx * size.x, size.y * 0.5, size.z * 0.5 - 0.012))
-		kit.block("sand", Vector3(0.038, 0.012, size.z + 0.004), place * ShipKit.at(sx * size.x, size.y - 0.002, 0))
+		kit.block("sand", Vector3(0.036, size.y - 0.008, 0.008), place * ShipKit.at(sx * size.x, (size.y - 0.008) * 0.5, size.z * 0.5 + 0.006))
+		kit.block("sand", Vector3(0.028, 0.008, size.z - 0.008), place * ShipKit.at(sx * size.x, size.y + 0.005, 0))
 	if code != "":
 		kit.stencil(code, place * ShipKit.at(0, size.y * 0.5, inner.z * 0.5 + 0.004), minf(0.14, size.y * 0.28), "letters")
 
@@ -494,17 +498,17 @@ static func cartridge(kit: WornKit, place: Transform3D, size := Vector3(0.22, 0.
 	# Mid-waist metal band & corner ribs.
 	kit.block("alloy" if not dirty else "oxide", Vector3(bw + 0.016, body_h * 0.22, bd + 0.016), place * ShipKit.at(0, size.y * 0.5, 0))
 	if dirty:
-		# Grimy oil/rust stain streak on front of spent cartridges.
-		kit.block("soot", Vector3(bw * 0.42, body_h * 0.55, 0.008), place * ShipKit.at(bw * 0.14, size.y * 0.44, bd * 0.5 + 0.004), 0.92)
+		# Grimy oil/rust stain streak strictly proud of the mid-waist band (+5 mm clear).
+		kit.block("soot", Vector3(bw * 0.42, body_h * 0.55, 0.004), place * ShipKit.at(bw * 0.14, size.y * 0.44, bd * 0.5 + 0.012), 0.92)
 	# Top port nozzle + carry handle.
 	kit.turned("iron", [Vector2(size.x * 0.22, 0), Vector2(size.x * 0.22, 0.03), Vector2(0, 0.03)],
 		place * ShipKit.at(0, size.y, 0, Vector3(-PI * 0.5, 0, 0)), 0.42, 0.45, 10)
 	kit.tube("iron", 0.008, [Vector3(-size.x * 0.34, size.y, 0), Vector3(-size.x * 0.30, size.y + 0.04, 0),
 		Vector3(size.x * 0.30, size.y + 0.04, 0), Vector3(size.x * 0.34, size.y, 0)], place, false, 0.42, 0.45, 5)
 	if glowing and not dirty:
-		# Softly glowing fresh-media sight slits on front (subtle, moody brightness).
+		# Softly glowing fresh-media sight slits cleanly proud of the mid-waist band (+5 mm clear).
 		for sx: float in [-0.26, 0.26]:
-			kit.lamp(glow_tint, Vector3(bw * 0.16, body_h * 0.48, 0.008), place * ShipKit.at(sx * bw, size.y * 0.5, bd * 0.5 + 0.004), 0.18)
+			kit.lamp(glow_tint, Vector3(bw * 0.16, body_h * 0.48, 0.004), place * ShipKit.at(sx * bw, size.y * 0.5, bd * 0.5 + 0.012), 0.18)
 	kit.wear = w_by
 	kit.rust = r_by
 	kit.grime = g_by
@@ -593,9 +597,9 @@ static func bench_grinder(kit: WornKit, place: Transform3D) -> void:
 		var wx := sx * 0.155
 		kit.turned("ash" if sx < 0 else "putty", [Vector2(0.018, -0.022), Vector2(0.092, -0.022), Vector2(0.092, 0.022), Vector2(0.018, 0.022)],
 			place * ShipKit.at(wx, 0.18, 0, Vector3(0, PI * 0.5, 0)), 0.90, 0.0, 16)
-		# Heavy oxide rear/top wheel guard hood.
+		# Heavy oxide rear/top wheel guard hood + tool rest strictly narrower than wheel (no coplanar sides).
 		kit.block("oxide", Vector3(0.058, 0.19, 0.12), place * ShipKit.at(wx, 0.20, -0.045))
-		kit.block("alloy", Vector3(0.048, 0.018, 0.075), place * ShipKit.at(wx, 0.125, 0.085))
+		kit.block("alloy", Vector3(0.034, 0.018, 0.075), place * ShipKit.at(wx, 0.125, 0.085))
 
 
 ## A heavy natural-draping cable loom hanging from an iron J-hook (`hook_tf` is on the wall/rail, +Z out).
@@ -686,7 +690,7 @@ static func long_tool_rack(kit: WornKit, place: Transform3D, width := 0.54, heig
 	for sx: float in [-1.0, 1.0]:
 		kit.block("gun", Vector3(0.035, 1.12, 0.035), place * ShipKit.at(sx * (width * 0.5 - 0.02), 0.60, -depth * 0.36))
 	kit.block("oxide", Vector3(width, 0.055, 0.045), place * ShipKit.at(0, 1.10, depth * 0.18))
-	kit.block("gun", Vector3(width, 0.04, depth * 0.6), place * ShipKit.at(0, 1.10, -depth * 0.12))
+	kit.block("gun", Vector3(width - 0.016, 0.04, depth * 0.6), place * ShipKit.at(0, 1.10, -depth * 0.12))
 	# 6 varied long tools leaning slightly inside the rack.
 	var xs: Array[float] = [-0.20, -0.12, -0.04, 0.04, 0.12, 0.20]
 	var scale_x := width / 0.54
@@ -802,9 +806,9 @@ static func hose_windlass(kit: WornKit, place: Transform3D, width := 1.9, height
 	for bx: float in [-width * 0.23, width * 0.23]:
 		for by: float in [height * 0.34, height * 0.74]:
 			cable_drum(kit, place * ShipKit.at(bx, by - drum_r, 0), drum_r, drum_w, wire_tints[idx], "gun", true)
-			# Brass coupling nozzle clamped to front edge.
+			# Brass coupling nozzle clamped upright cleanly inside the windlass depth.
 			kit.turned("brass", [Vector2(0.026, 0), Vector2(0.026, 0.09), Vector2(0.018, 0.12), Vector2(0, 0.12)],
-				place * ShipKit.at(bx + drum_w * 0.32, by - 0.04, drum_r - 0.01), 0.4, 0.5, 10)
+				place * ShipKit.at(bx + drum_w * 0.34, by - 0.06, drum_r - 0.04, Vector3(-PI * 0.5, 0, 0)), 0.4, 0.5, 10)
 			idx += 1
 	# Hand cranks on outer stanchions.
 	for sx: float in [-1.0, 1.0]:

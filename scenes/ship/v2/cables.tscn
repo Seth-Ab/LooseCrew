@@ -15,9 +15,9 @@ size = Vector3(0.5, 2, 1.9)
 tint = "slate"
 
 [node name="SideShelf" type="StaticBody3D" parent="."]
-position = Vector3(-7.55, 4.5, 12.35)
+position = Vector3(-7.62, 4.5, 12.35)
 script = ExtResource("2_block")
-size = Vector3(2.8, 2, 0.5)
+size = Vector3(2.66, 2, 0.5)
 tint = "slate"
 
 [node name="Light" type="OmniLight3D" parent="." groups=["room_lights"]]

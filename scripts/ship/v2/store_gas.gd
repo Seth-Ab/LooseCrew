@@ -30,43 +30,38 @@ func _dress() -> void:
 	kit.rust = 0.36
 	kit.grime = 0.80
 
-	# Starboard outer wall (7.5 m long, 4 bays below continuous 45-degree ceiling slope).
+	# Starboard outer wall (7.5 m long, split cleanly around the 3 rib arches so zero overlap!).
 	_dress_plain_wall(kit, "starboard", area.position.y, area.end.y, 0.0, top, SLOPE_CUT, 4,
-		["steel", "ribbed", "pipes", "steel"], ["gauges", "vent", "ribbed", "gauges"], DEFAULT_PAINT, 51)
-	# Port doorway wall: flat plates beside doorway & grab rail (z = 5.85), sloped aft & fore bays.
+		["steel", "ribbed", "pipes", "steel"], ["gauges", "vent", "ribbed", "gauges"], DEFAULT_PAINT, 51, RIBS, 0.0)
+	# Port doorway wall: flat plates beside doorway & grab rail (strictly outside doorway frame 3.95..5.85!).
 	var port_x := area.position.x
-	_dress_door_wall(kit, "port", 3.92, 6.14, 0.0, top, [Vector2(5.60, 6.14)], "steel", DEFAULT_PAINT)
-	# Fore & aft segments of port wall with slopes matching starboard!
-	var port_fore := flat_wall("port", port_x, area.position.y, 3.92, 0.0, top - SLOPE_CUT)
-	V2Panels.bay(kit, port_fore, "steel", DEFAULT_PAINT)
-	StoreParts.slope_bay(kit, flat_wall("port", port_x, area.position.y, 3.92, 0.0, top), SLOPE_CUT, "putty", "vent", 53)
-	var port_aft_len := area.end.y - 6.14
-	for i in 2:
-		var z0 := 6.14 + i * port_aft_len * 0.5
-		var z1 := z0 + port_aft_len * 0.5
-		V2Panels.bay(kit, flat_wall("port", port_x, z0, z1, 0.0, top - SLOPE_CUT), "ribbed" if i == 0 else "steel", DEFAULT_PAINT)
-		StoreParts.slope_bay(kit, flat_wall("port", port_x, z0, z1, 0.0, top), SLOPE_CUT,
-			"bone" if i == 0 else "putty", "gauges" if i == 0 else "vent", 57 + i * 5)
-	# Fore and aft end walls.
-	_dress_plain_wall(kit, "fore", area.position.x, area.end.x, 0.0, top, 0.0, 2, ["steel", "ribbed"], [], DEFAULT_PAINT, 61)
-	_dress_plain_wall(kit, "aft", area.position.x, area.end.x, 0.0, top, 0.0, 2, ["steel", "service"], [], DEFAULT_PAINT, 67)
+	var hr := BANDS[0].x * 0.5
+	_dress_door_wall(kit, "port", 3.94 + hr, 6.14 - hr, 0.0, top, [Vector2(5.85, 6.14 - hr)], "steel", DEFAULT_PAINT)
+	# Fore & aft segments of port wall with slopes split cleanly around RIBS!
+	_dress_plain_wall(kit, "port", area.position.y, 3.94 - hr, 0.0, top, SLOPE_CUT, 1, ["steel"], ["vent"], DEFAULT_PAINT, 53)
+	_dress_plain_wall(kit, "port", 6.14 + hr, area.end.y, 0.0, top, SLOPE_CUT, 2, ["ribbed", "steel"], ["gauges", "vent"], DEFAULT_PAINT, 57, [8.24], 0.0)
+	for r: float in [3.94, 6.14]:
+		backing(kit, flat_wall("port", port_x, r - hr, r + hr, 0.0, top))
+	# Fore and aft end walls (inset 5.5 cm from side walls so kick plates never overlap!).
+	_dress_plain_wall(kit, "fore", area.position.x, area.end.x, 0.0, top, 0.0, 2, ["steel", "ribbed"], [], DEFAULT_PAINT, 61, [], 0.055)
+	_dress_plain_wall(kit, "aft", area.position.x, area.end.x, 0.0, top, 0.0, 2, ["steel", "service"], [], DEFAULT_PAINT, 67, [], 0.055)
 
-	# Heavy gun-gray structural rib arches dividing the 7.5 m tunnel.
+	# Heavy gun-gray structural rib arches dividing the 7.5 m tunnel (starting over the 2 m racks!).
 	var star_w := flat_wall("starboard", area.end.x, area.position.y, area.end.y, 0.0, top)
 	var port_w := flat_wall("port", port_x, area.position.y, area.end.y, 0.0, top)
 	for z_rib in RIBS:
-		frame(kit, star_w, z_rib - area.position.y, area.size.x * 0.5, SLOPE_CUT, 0.0)
-		frame(kit, port_w, area.end.y - z_rib, area.size.x * 0.5, SLOPE_CUT, 0.0)
+		frame(kit, star_w, z_rib - area.position.y, area.size.x * 0.5 - 0.008, SLOPE_CUT, 2.02)
+		frame(kit, port_w, area.end.y - z_rib, area.size.x * 0.5 - 0.008, SLOPE_CUT, 2.02 if z_rib > 6.2 else 0.0)
 
-	# Ceiling sheets, 3 caged lamps along the 7.5 m length, and full-length overhead fuel pipes!
+	# Flat 24 mm ceiling sheets, 3 caged lamps along the 7.5 m length, and overhead fuel pipes!
 	var ceil_rect := Rect2(area.position.x + SLOPE_CUT, area.position.y, area.size.x - SLOPE_CUT * 2.0, area.size.y)
-	V2Panels.ceiling(kit, ceil_rect, top, [], CEILING_TINTS, Vector2(1.4, 1.8))
-	# Cover the port ceiling strip over the doorway bay (3.92..6.14 where there's no port slope).
-	V2Panels.ceiling(kit, Rect2(area.position.x, 3.92, SLOPE_CUT, 6.14 - 3.92), top, [], CEILING_TINTS, Vector2(0.5, 1.1))
+	_flat_ceiling(kit, ceil_rect, top, CEILING_TINTS, Vector2(1.4, 1.8))
+	# Cover the port ceiling strip over the doorway bay (where there's no port slope).
+	_flat_ceiling(kit, Rect2(area.position.x, 3.94 + hr, SLOPE_CUT, (6.14 - hr) - (3.94 + hr)), top, CEILING_TINTS, Vector2(0.5, 1.1))
 	StoreParts.ceiling_pipes(kit, Vector3(7.92, top - 0.055, area.position.y + 0.04), Vector3(7.92, top - 0.055, area.end.y - 0.04),
 		Vector3.RIGHT, ["oxide", "brass", "rubber"], 0.034)
-	for lz: float in [4.2, 6.65, 9.1]:
-		StoreParts.ceiling_lamp(kit, Vector3(7.375, top, lz), 1.05, "amber", false, true)
+	for lz: float in [4.75, 7.15, 9.25]:
+		StoreParts.ceiling_lamp(kit, Vector3(7.375, top, lz), 0.90, "amber", false, true)
 	kit.deck(area, 0.0, 1.0)
 	_dress_doorways(kit, top)
 	_dress_sills(kit)
@@ -97,12 +92,12 @@ func _dress_gas_cage(kit: WornKit, block: GrayBlock) -> void:
 	var w := block.size.x
 	var h := block.size.y
 	var d := block.size.z
-	# Heavy floor base, top header, side panels & dark back sheet.
+	# Heavy floor base, top header, side panels (strictly inset from base & header) & dark back sheet.
 	kit.block("gun", Vector3(w - 0.01, 0.10, d - 0.01), on * ShipKit.at(0, 0.05, 0))
 	kit.block("gun", Vector3(w - 0.01, 0.14, d - 0.01), on * ShipKit.at(0, h - 0.07, 0))
 	for sx: float in [-1.0, 1.0]:
-		kit.block("gun", Vector3(0.055, h - 0.24, d - 0.02), on * ShipKit.at(sx * (w * 0.5 - 0.032), h * 0.5, 0))
-	kit.block("soot", Vector3(w - 0.14, h - 0.26, 0.016), on * ShipKit.at(0, h * 0.5, -d * 0.5 + 0.016), 0.88)
+		kit.block("gun", Vector3(0.052, h - 0.248, d - 0.056), on * ShipKit.at(sx * (w * 0.5 - 0.036), h * 0.5, -0.012))
+	kit.block("soot", Vector3(w - 0.16, h - 0.26, 0.014), on * ShipKit.at(0, h * 0.5, -d * 0.5 + 0.022), 0.88)
 	# Warning stripes & plates on header and base.
 	kit.hazard(Vector2(w - 0.16, 0.055), on * ShipKit.at(0, h - 0.07, d * 0.5 - 0.002))
 	kit.hazard(Vector2(w - 0.16, 0.055), on * ShipKit.at(0, 0.05, d * 0.5 - 0.002))
@@ -116,9 +111,9 @@ func _dress_gas_cage(kit: WornKit, block: GrayBlock) -> void:
 		StoreParts.gas_cell(kit, self, on * ShipKit.at(cx, 0.10, -0.02), 0.15, 1.56, fills[i])
 		# Top manifold coupling & pressure gauge above each cell.
 		kit.duct([on * Vector3(cx, 1.66, -0.02), on * Vector3(cx, 1.88, -0.02)], 0.026, "brass")
-		kit.dial(0.052, on * ShipKit.at(cx, 1.76, -d * 0.5 + 0.036), fills[i])
-	# Full-front padlocked steel cage bars!
-	StoreParts.wire_cage(kit, on * ShipKit.at(0, h * 0.5, d * 0.5 - 0.022), Vector2(w - 0.04, h - 0.24), 0.145, true)
+		kit.dial(0.052, on * ShipKit.at(cx, 1.76, -d * 0.5 + 0.042), fills[i])
+	# Full-front padlocked steel cage bars strictly between header & base, proud of side panels!
+	StoreParts.wire_cage(kit, on * ShipKit.at(0, h * 0.5 - 0.02, d * 0.5 - 0.024), Vector2(w - 0.13, h - 0.256), 0.145, true)
 	# Overhead riser pipes hugging the aft wall (<= 0.10 m off wall!) and flanking SPARE GAS CELLS cleanly!
 	var riser_z := -d * 0.5 + 0.064
 	for rx: float in [-0.84, 0.84]:
@@ -128,7 +123,7 @@ func _dress_gas_cage(kit: WornKit, block: GrayBlock) -> void:
 ## 7.5 m starboard rack: big hose drums, stacked hose coils, strapped flasks, warning plates, lanterns.
 func _dress_starboard_hose_rack(kit: WornKit, block: GrayBlock) -> void:
 	block.drawn = false
-	var cells := StoreParts.open_rack(kit, block, -PI * 0.5, [0.07, 0.56, 1.04, 1.52], "oxide", "umber", 5, true)
+	var cells := StoreParts.open_rack(kit, block, -PI * 0.5, [0.07, 0.56, 1.04, 1.52], "oxide", "umber", 5, false)
 	for cell in cells:
 		var p: Transform3D = cell.place
 		var bay: int = cell.bay
@@ -154,7 +149,7 @@ func _dress_starboard_hose_rack(kit: WornKit, block: GrayBlock) -> void:
 			else:
 				StoreParts.populate_general_cell(kit, cell, 410 + bay * 23, 0.45)
 			if bay == 2:
-				kit.sticker(Vector2(0.42, 0.075), p * ShipKit.at(0, 0.03, cell.lip_z + 0.004), "warning", "MAX 40 BAR")
+				kit.sticker(Vector2(0.42, 0.075), p * ShipKit.at(0, 0.03, cell.lip_z + StoreParts.LIP_D * 0.5 + 0.002), "warning", "MAX 40 BAR")
 		elif lvl == 2:
 			# Level 2: strapped reserve canisters, coils, and glowing amber lanterns!
 			if bay in [1, 3]:
@@ -176,7 +171,7 @@ func _dress_starboard_hose_rack(kit: WornKit, block: GrayBlock) -> void:
 
 ## Port-side 3.5 m InnerRack creating the store.jpg corridor toward the glowing gas cage.
 func _dress_port_rack(kit: WornKit, block: GrayBlock) -> void:
-	var cells := StoreParts.open_rack(kit, block, PI * 0.5, [0.07, 0.55, 1.03, 1.51], "oxide", "umber", 3, true)
+	var cells := StoreParts.open_rack(kit, block, PI * 0.5, [0.07, 0.55, 1.03, 1.51], "oxide", "umber", 3, false)
 	for i in cells.size():
 		var cell := cells[i]
 		if cell.level == 0:
