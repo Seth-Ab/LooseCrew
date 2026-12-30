@@ -8,9 +8,9 @@ script = ExtResource("1_room")
 room = "air"
 
 [node name="OuterShelf" type="StaticBody3D" parent="."]
-position = Vector3(-8.7, 1, 4.7)
+position = Vector3(-8.7, 0.45, 4.7)
 script = ExtResource("2_block")
-size = Vector3(0.5, 2, 3.6)
+size = Vector3(0.5, 0.9, 3.6)
 tint = "teal"
 
 [node name="SideShelf" type="StaticBody3D" parent="."]

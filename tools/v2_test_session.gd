@@ -1,6 +1,6 @@
 extends SceneTree
 ## The players of tools/v2_test.sh aboard the Jerry-Rig v2, one per ROLE: "host", "client"
-## and "late". The client breaks a crate's seal, takes a tank and turns gravity off and on
+## and "late". The client shuts off a thruster, takes a tank and turns gravity off and on
 ## with the switch in the hold, with real key input. The others must see all of that, and so
 ## must the late joiner, who comes while the client holds the tank with gravity off. In the
 ## end each prints what it has, for the script to compare: the whole ship, and every item.
@@ -59,7 +59,7 @@ func _host() -> void:
 	_check(root.get_node("Network").places == 6, "the ship takes six: %d" % root.get_node("Network").places)
 	await _told("has tank")
 	_check(_item("Tank1").describe().contains("held by"), "the client holds the tank: %s" % _item("Tank1").describe())
-	_check(_item("Crate2").detail() == "empty", "the crate is open and empty: %s" % _item("Crate2").detail())
+	_check(not _thruster_on(), "the thruster is shut off")
 	_check(not root.get_node("GameState").gravity_on, "gravity is off")
 	print("CHECK start the late joiner")
 	await _told("seen")
@@ -74,10 +74,9 @@ func _client() -> void:
 	var points := root.get_node("Main/World/SpawnPoints").get_children()
 	_check(_player.global_position.distance_to(points[1].global_position) < START_NEAR, "starts at the second start point: %s" % _player.global_position)
 
-	await _aim(Vector3(1.0, 0.05, -2.6), _item("Crate2").get_node("CrateSocket"))
-	_key("interact", true)
-	await _until(func() -> bool: return not _item("Crate2").sealed, "the crate to open")
-	_key("interact", false)
+	await _aim(Vector3(-3.4, 0.05, 20.8), root.get_node("Main/World/EngineSystem/Lever1"))
+	await _tap_e()
+	await _until(func() -> bool: return not _thruster_on(), "the thruster to stop")
 	await _aim(Vector3(0.9, 0.05, -9.15), _item("Tank1"))
 	await _tap_e()
 	await _until(func() -> bool: return _item("Tank1").net_holder == _player.peer_id(), "the host to give it the tank")
@@ -98,7 +97,7 @@ func _client() -> void:
 func _late() -> void:
 	await _until(func() -> bool: return not root.get_node("GameState").gravity_on, "gravity to be off")
 	await _until(func() -> bool: return _item("Tank1").describe().contains("held by"), "the tank in the client's hand")
-	_check(not _item("Crate2").sealed and _item("Crate1").sealed, "one crate is open, and only that one")
+	_check(not _thruster_on(), "the thruster is shut off for the late joiner too")
 	_check(get_nodes_in_group("players").size() == 3, "three players aboard")
 	_player._bot_tell("seen")
 	await _told("the end")
@@ -164,6 +163,10 @@ func _aim(at: Vector3, target: Node3D) -> void:
 		if not _player._bot_arrived():
 			_player._bot_ask_host.rpc_id(1, _player.global_position)
 		return since[0] > 5 and _player._bot_arrived() and _player.interact_target() == target, "to aim at %s" % target.name)
+
+
+func _thruster_on() -> bool:
+	return get_first_node_in_group("engine_system").state.bays[0].on
 
 
 func _tap_e() -> void:

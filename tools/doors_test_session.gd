@@ -120,21 +120,21 @@ func _host() -> void:
 	if not _gravity:
 		return
 	# The suit room's airlock and bow breaker closet, then the late joiner sees two pale doors
-	# left open (pantry and bow breakers) and one kept open by a crate.
+	# left open (pantry and bow breakers) and one kept open by a tank.
 	await _told("airlock ok")
 	_check(_door("suit", "airlock").is_shut(), "the airlock's inner door closed by itself behind the client")
 	_check(_door("suit", "breakers_bow").open, "the host sees the bow breaker closet's door open")
 	_check(_doors.host_set(_number(_door("mess", "pantry")), true), "the host opens the pantry")
-	_item("Crate1").host_place(Transform3D(Basis.IDENTITY, Vector3(5.65, 0.25, -4.1)))
+	_item("Tank2").host_place(Transform3D(Basis.IDENTITY, Vector3(5.65, 0.25, -4.1)))
 	var gun := _door("starboard", "gun_starboard")
 	_check(_doors.host_set(_number(gun), true), "the host opens the gun room")
 	await _seconds(SHUT_S)
-	_check(gun.openness == 1.0, "a crate keeps the gun room's door open")
+	_check(gun.openness == 1.0, "a tank keeps the gun room's door open")
 	_player._bot_tell("for late")
 	print("CHECK start the late joiner")
 	await _told_all("seen")
 	# And all three close for everybody.
-	_item("Crate1").host_place(Transform3D(Basis.IDENTITY, Vector3(7.4, 0.25, -4.1)))
+	_item("Tank2").host_place(Transform3D(Basis.IDENTITY, Vector3(7.4, 0.25, -4.1)))
 	_check(_doors.host_set(_number(_door("mess", "pantry")), false), "the host closes the pantry")
 	_check(_doors.host_set(_number(_door("suit", "breakers_bow")), false), "the host closes the bow breaker closet")
 	await _until(func() -> bool: return _all_shut(), "every door to close")
@@ -504,63 +504,52 @@ func _suit_and_airlock() -> void:
 
 # --- What the host does -------------------------------------------------------------------
 
-## A crate in a doorway keeps the door open, whichever kind it is. One thrown at a closed door
+## A tank in a doorway keeps the door open, whichever kind it is. One thrown at a closed door
 ## doesn't get through. Then it's put back.
 func _items_in_doors() -> void:
-	var crate := _item("Crate1")
-	var home := crate.global_transform
+	var tank := _item("Tank2")
+	var home := tank.global_transform
 	for between: Array in [["workshop", "port"], ["starboard", "tools"]]:
 		var door := _door(between[0], between[1])
 		var at := door.global_position
 		var behind := door.global_transform.basis.z
 		_doors.host_set(_number(door), true)
 		await _until(func() -> bool: return door.openness == 1.0, "%s to open" % door.name)
-		crate.host_place(Transform3D(Basis.IDENTITY, at + Vector3.UP * (0.25 if _gravity else 1.0)))
+		tank.host_place(Transform3D(Basis.IDENTITY, at + Vector3.UP * (0.25 if _gravity else 1.0)))
 		await _seconds(SHUT_S)
-		_check(door.openness == 1.0, "%s stays open for the crate" % door.name)
-		_check(not _doors.host_set(_number(door), false), "%s can't be closed on the crate" % door.name)
-		crate.host_place(Transform3D(Basis.IDENTITY, at - behind * 1.2 + Vector3.UP * 0.25))
+		_check(door.openness == 1.0, "%s stays open for the tank" % door.name)
+		_check(not _doors.host_set(_number(door), false), "%s can't be closed on the tank" % door.name)
+		tank.host_place(Transform3D(Basis.IDENTITY, at - behind * 1.2 + Vector3.UP * 0.25))
 		await _seconds(0.1)
 		if not door.closes_itself:
 			_check(_doors.host_set(_number(door), false), "%s can be closed once it's clear" % door.name)
 		await _until(func() -> bool: return door.is_shut(), "%s to close" % door.name)
 		for speed: float in [3.0, 7.0]:
-			crate._host_change(0, 0, "", at - behind * 0.9 + Vector3.UP * 1.2, Quaternion.IDENTITY, behind * speed, 0)
+			tank._host_change(0, 0, "", at - behind * 0.9 + Vector3.UP * 1.2, Quaternion.IDENTITY, behind * speed, 0)
 			var furthest := -INF
 			for i in 40:
 				await physics_frame
-				furthest = maxf(furthest, door.to_local(crate.global_position).z)
-			_check(furthest < 0.0 and furthest > -0.6, "%s stops a crate thrown at %.0f m/s: it got to %.2f" % [door.name, speed, furthest])
+				furthest = maxf(furthest, door.to_local(tank.global_position).z)
+			_check(furthest < 0.0 and furthest > -0.6, "%s stops a tank thrown at %.0f m/s: it got to %.2f" % [door.name, speed, furthest])
 		_check(door.is_shut(), "%s stayed closed" % door.name)
-	crate.host_place(home)
+	tank.host_place(home)
 
 
-## A hose that somebody has carried from one room into the next keeps the doors between them
-## open. There are no hoses aboard yet, so this makes one with its reel, before anyone joins.
+## A hose that somebody has carried from the engine room into the next keeps the doors between
+## them open. Before anyone joins.
 func _check_hose() -> void:
-	var reel: Node3D = load("res://scenes/ship/tank_socket.tscn").instantiate()
-	reel.name = "HoseReel1"
-	reel.accepted_type = &"hose"
-	root.get_node("Main/World").add_child(reel)
-	reel.global_position = Vector3(5.0, 1.0, 14.6)
-	var hose: Node3D = load("res://scenes/items/fuel_hose.tscn").instantiate()
-	hose.name = "FuelHose1"
-	root.get_node("Main/Items").add_child(hose)
+	var hose := _item("FuelHose2")
 	var door := _door("aft", "engine", 2)
 	_go(Vector3(3.6, 0.05, 13.8))
 	_doors.host_set(_number(door), true)
 	await _until(func() -> bool: return door.openness == 1.0, "the engine room's door to open")
-	hose._host_change(1, _player.peer_id(), "", reel.global_position, Quaternion.IDENTITY, Vector3.ZERO, 0)
-	_go(Vector3(5.0, 0.05, 11.6))
-	await _seconds(0.3)
-	_go(Vector3(-0.2, 0.05, 11.6))  # Not near that one, and the hose is as long as that.
+	hose._host_change(1, _player.peer_id(), "", hose.global_position, Quaternion.IDENTITY, Vector3.ZERO, 0)
+	_go(Vector3(0.4, 0.05, 13.2))  # Not near that one, and the hose is as long as that.
 	await _seconds(SHUT_S)
 	_check(hose.describe().contains("held by"), "the hose is still in hand: %s" % hose.describe())
 	_check(door.openness == 1.0, "a door with a hose through it stays open")
 	hose.host_drop()
 	await _until(func() -> bool: return door.is_shut(), "the door to close once the hose is back")
-	hose.free()
-	reel.free()
 	_go(HOST_AWAY)
 	await _until(func() -> bool: return _all_shut(), "every door to close")
 

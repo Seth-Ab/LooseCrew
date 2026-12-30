@@ -1,6 +1,6 @@
 # Jerry-Rig v2: the layout
 
-Status: chosen on 2026-12-29. Both decks stand in the game as a second ship, `godot --path . -- --host --world=jerry_rig_v2`: [the port passage and its breaker closet](#the-port-passage), [the hold with its galleries](#the-hold) and [the suit room, airlock and bow breaker closet](#the-suit-room-and-airlock) are finished, and the rest is plain gray blocks. Only the doors and the two gravity switches work aboard. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The ship in the game today is in [SHIP.md](./SHIP.md).
+Status: chosen on 2026-12-29. Both decks stand in the game as a second ship, `godot --path . -- --host --world=jerry_rig_v2`: [the port passage and its breaker closet](#the-port-passage), [the hold with its galleries](#the-hold) and [the suit room, airlock and bow breaker closet](#the-suit-room-and-airlock) are finished, and the rest is plain gray blocks. [Every working system](#the-working-systems) of today's ship is aboard, so a whole job can be flown, but the ship isn't saved yet. The plan is [V2 in PLAN.md](./PLAN.md#v2-the-new-jerry-rig). The ship in the game today is in [SHIP.md](./SHIP.md).
 
 The pictures are on the [Jerry-Rig v2 page](https://claude.ai/artifact/Ehf7UJHF5HQpbgxG69Xkkp), with a pinned copy in [design/jerry-rig-v2/](./design/jerry-rig-v2/README.md). **Where a picture and this page differ, this page wins:** the pictures were made first, and [some of their rooms didn't fit](#where-this-differs-from-the-pictures).
 
@@ -225,14 +225,36 @@ Placeholders, and how the gray box has them, as plain blocks in no color that me
 
 | Room | Blocks |
 | --- | --- |
-| Bridge | Desk across the nose, z −22.9 to −22.3. Two seats at (±1, −21.4). Star map in the middle at (0, −19.6). Contract terminal on the starboard wall |
+| Bridge | Desk across the nose, its middle at z −22.3. Two seats at (±1.05, −20.8). Star map in the middle at (0, −19.6). Contract terminal on the starboard wall |
 | Mess | Table 4 × 1 with benches, middle at (−3.8, −12.9). Galley counter along the port wall. Couches and a low table round (4.4, −12.9), two arcade machines by the aft wall. The middle, x −1.2 to 1.2, stays clear |
 | Cabin | Bunk 2 × 0.9 along the outer wall under the window, a locker beside the doorway, 0.4 m from it so that a rail fits between, one wall empty |
-| Workshop | Bench 3.6 × 1.3 at (0, −10.4). Shelves on the fore wall, both sides of the doorway. Pump and tap in the aft port corner |
+| Workshop | Bench 3.6 × 1.3 at (0, −10.4). Shelves on the fore wall, both sides of the doorway, with their tops at 0.9 m. Counter with pump and tap in the aft port corner |
 | Hold | Finished: [the hold](#the-hold). Crates at the sides of the fore half, clear of the rails in the fore corners. A lane 2 m wide stays clear from the workshop to the side hatches |
 | Gun room | The seat's ring at the opening, one low shelf |
 | Stores and closets | Shelves or breakers on the outer wall and one side wall, 0.5 m deep. Those in the bow have them on the outer wall only, or there's no room to stand |
 | Engine room | Gas column 2.8 m across at (0, 17.6). Drive bays 2.6 m across in the stern wall at x ±3.4, y 1.9 and 5.9. Recycler on the starboard wall |
+
+## The working systems
+
+Aboard since #220, in the looks they have on today's ship. Both ships use the same scripts. The room tickets of stage 4 give them their new looks.
+
+| What | Where |
+| --- | --- |
+| Console, star chart and lever | The desk across the nose. The star chart is on its port wing until the glass nose comes (#221), and the star map in the middle of the room is still a plain block |
+| Code book | On its hook on the bridge's port wall, behind whoever stands at the chart |
+| Contract terminal | Bridge, starboard wall, aft |
+| Windows | Today's stars and planet on the five panes, a stand-in until #221 |
+| Gas tanks | Up to three in the foot of the gas column, at three quarters of their size |
+| Hose rack | Free on the floor aft of the column, at z 20.6. Each hose's 9 m reach every port from there. It has a rail of its own on top |
+| Thruster bays | In the stern wall. The ports and levers of the upper two are down where people reach them, in the middle |
+| Oxygen recycler | Engine room, starboard wall, z 17 |
+| Spares and air tanks | A spare cartridge on the workshop's starboard shelf, two tanks on the port one, and four more in the air store, so there's one for each of six |
+| Rinse pump | The workshop's counter |
+| Cargo | Beside the lane in the hold, at (1.9, −2.6) |
+
+Whoever blacks out wakes in the mess, where the start points are. Upgrades have no places aboard yet: the shop sells none but fuel cells and thrusters, and both of those show. The gravity stabilizer gets a room of its own (#232), and gravity works without it.
+
+**Nothing aboard is saved until this ship becomes the default (4J).** Hosting here neither reads nor changes the crew's save. `--save=PATH` still keeps the ship in a file of your choice, for tests.
 
 ## Rails
 
@@ -280,7 +302,7 @@ The port passage on the main deck, its breaker closet and its maintenance termin
 - **Ribs are 8 cm deep,** and the slopes along the floor and over the inner wall take 26 cm off the corners. There's no slope behind the ladder, beside doorways or at the terminal. The upper corner on the outer side has three pipes instead.
 - **Flat where hands go:** the wall behind the rail and behind the ladder.
 - **Light:** five warm lamps along the ceiling, and two that are dead. The terminal glows amber and the closet is a cold green. The haze is thinner than in the kit's preview, because this passage is 25 m long.
-- **In an alarm** the lamps go dim and red ones come on, as soon as any system in the `ship_systems` group is down. There are none aboard yet. `tools/ship_shots.sh --world=jerry_rig_v2 --light=alarm` puts one there for a picture.
+- **In an alarm** the lamps go dim and red ones come on, as soon as any system in the `ship_systems` group is down. `tools/ship_shots.sh --world=jerry_rig_v2 --light=alarm` puts one there for a picture.
 - **The terminal and the breakers are only looks** until stage 5, and look it: a shutter over the keys says KEYS LOCKED, and the breakers are behind grilles with a padlock.
 - **The hold's name is on its door too,** because that doorway is so high that the sign over it is up behind the ceiling rail.
 
