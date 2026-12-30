@@ -238,7 +238,8 @@ func _end_walls(kit: WornKit) -> void:
 			if doors.is_empty():
 				V2Panels.calm(kit, wall, "steel")
 			else:  # Narrow strips beside the store's door.
-				flat_plates(kit, wall, ["putty"], 0.6)
+				backing(kit, flat_wall(side, x, free.x, free.y, 0.0, _top))
+				flat_plates(kit, wall, ["putty"], 0.6, false)
 		# Over a doorway, up to the ceiling.
 		for door in doors:
 			flat_plates(kit, flat_wall(side, x, door.x, door.y, _top - SLOPE, _top), ["gun"], 0.8)
@@ -503,7 +504,7 @@ func _direction_boards(kit: WornKit) -> void:
 		var at := wall.at(wall.length * 0.5, 1.66, V2Panels.DEPTH + 0.005)
 		if _aft:
 			var at_x := -3.12 if side == "port" else 3.12
-			at = flat_wall("fore", _fore, at_x - 0.5, at_x + 0.5, 0.0, _top).at(0.5, 1.66, V2Panels.DEPTH + 0.005)
+			at = flat_wall("fore", _fore, at_x - 0.5, at_x + 0.5, 0.0, _top).at(0.5, 1.66, V2Panels.DEPTH + 0.012)
 		kit.plate("gun", Vector2(1.06, 0.72), at, 0.022)
 		kit.plate("umber", Vector2(0.98, 0.64), at * ShipKit.at(0, 0, 0.022), 0.008)
 		kit.bolts(at * ShipKit.at(0, 0, 0.030), Vector2(0.98, 0.64), 0.035, 0.01)

@@ -24,7 +24,7 @@ const LEAN := 0.9
 const FOOT := 0.4
 const TOP := 0.5
 ## The ribs flat on the two end walls and over the ceiling: how far from the gallery wall.
-const RIBS: Array[float] = [1.25, 3.25]
+const RIBS: Array[float] = [1.263, 3.263]
 ## The bunk's side housings and the box over it, from here to the outer wall.
 const ALCOVE := DEEP - 0.5
 ## How high the punching bag's chain is fixed, under the leaning wall.
@@ -192,7 +192,7 @@ func _floor_and_top() -> void:
 		var high: float = [3.38, 3.27][i]
 		_worn.duct([_at(off, high, 0.25 - _half), _at(off, high, _half - 0.25)], [0.045, 0.03][i], pipe_tints[i])
 	for i in 2:
-		var cable_at := Vector2(0.16 + i * 0.045, 3.455 - i * 0.012)
+		var cable_at := Vector2(0.16 + i * 0.045, 3.43 - i * 0.012)
 		_worn.tube(["rubber", "vinyl"][i], 0.012, [_at(cable_at.x, cable_at.y, 0.3 - _half), _at(cable_at.x, cable_at.y, _half - 0.3)], Transform3D.IDENTITY, false, 0.6, 0.0, 6)
 
 
@@ -218,6 +218,8 @@ func _end_walls() -> void:
 		# Behind the slant at the top, and in the corner under the leaning wall.
 		_piece("umber", [Vector3(0, HIGH - TOP, b), Vector3(flat, HIGH - TOP, b), Vector3(flat, HIGH, b), Vector3(0, HIGH, b)], out)
 		_piece("gun", [Vector3(flat, 0, b), Vector3(DEEP, 0, b), Vector3(DEEP, 0.294, b), Vector3(flat, 0.294, b)], out, 0.045)
+		var back := end * (_half + 0.025)  # Behind the seam, so nothing shows through it.
+		_piece("soot", [Vector3(flat, 0.27, back), Vector3(DEEP, 0.27, back), Vector3(DEEP, 0.33, back), Vector3(flat, 0.33, back)], out, 0.008, false)
 		_piece(_look.lower, [Vector3(flat, 0.3, b), Vector3(DEEP, 0.3, b), Vector3(DEEP, 1.12, b), Vector3(flat, 1.12, b)], out)
 		_piece("umber", [Vector3(flat, 1.12, b), Vector3(DEEP, 1.12, b), Vector3(DEEP, BEND, b), Vector3(flat, BEND, b)], out)
 		_piece("umber", [Vector3(flat, BEND, b), Vector3(DEEP, BEND, b), Vector3(flat, HIGH, b)], out)
@@ -241,7 +243,7 @@ func _outer_wall() -> void:
 	_worn.prism("soot", WornKit.octagon(hole.size + Vector2.ONE * 0.012, 0.002), 0.008,
 		on.at(middle, (window.sill + window.top) / 2.0, 0.006), WornKit.octagon(size - Vector2.ONE * 0.012, 0.24), 0.8)
 	# The window's eight-sided frame, which reaches back to the glass.
-	const BACK := 0.125
+	const BACK := 0.118  # Under 0.12, or the hole check takes it for one.
 	const FRONT := 0.075
 	var ring := size + Vector2.ONE * 0.28
 	var place := on.at(middle, (window.sill + window.top) / 2.0, (FRONT - BACK) / 2.0)
@@ -307,12 +309,17 @@ func _slants() -> void:
 func _ribs() -> void:
 	for a: float in RIBS:
 		for end: String in ["far", "door"]:
-			var on := _side(end, 0.0, DEEP, 0.0, HIGH)
+			# Just under the ceiling plates, whose faces would otherwise flicker through.
+			var on := _side(end, 0.0, DEEP, 0.0, HIGH - 0.006)
 			var x := absf(_at(a, 0, 0).x - on.at(0, 0).origin.x)
 			var foot := FOOT
 			if end == "far":
 				foot = 2.92 if a > 2.0 else 0.0
 			WornRoom.frame(_worn, on, x, _half, TOP, foot)
+		for end: float in [-1.0, 1.0]:  # Where a rib hangs under the slant, it's as solid as it.
+			var out := _way(0, -1, -end)
+			var on_slant := _face(a, HIGH - TOP / 2.0, end * (_half - TOP / 2.0), out, out.cross(_way(1, 0, 0)).normalized())
+			_solid_box("RibCorner", Vector3(0.29, TOP * sqrt(2.0) + 0.2, 0.085), on_slant * ShipKit.at(0, 0, 0.0425))
 
 
 ## The two housings beside the bunk and the box over it, with a light strip underneath.
@@ -321,7 +328,7 @@ func _alcove() -> void:
 	for end: float in [-1.0, 1.0]:
 		var b := Vector2(minf(end * 1.0, end * 1.35), maxf(end * 1.0, end * 1.35))
 		_solid("Housing", Vector2(ALCOVE - 0.045, DEEP), Vector2(0, 2.25), b)
-		_cube("umber", Vector2(ALCOVE + 0.02, DEEP - 0.01), Vector2(0.0, 2.256), Vector2(b.x + 0.004, b.y - 0.004))
+		_cube("umber", Vector2(ALCOVE + 0.02, DEEP - 0.01), Vector2(0.0, 2.256), Vector2(b.x + 0.013, b.y - 0.013))
 		var mid := end * 1.175
 		var front := _face(ALCOVE + 0.02, 0, mid, into)
 		for part: Array in [[0.02, 0.45, "gun"], [0.47, 1.25, _look.accent], [1.27, 2.24, _look.main]]:
@@ -566,6 +573,7 @@ func _sitting() -> void:
 	_cup(3.55, 0.6, 1.62, "sand" if _look.accent != "sand" else "petrol")
 	# The lamp over the chair.
 	_worn.bulkhead_lamp(_face(DEEP - 0.055, 1.82, 2.2, _way(-1, 0, 0)), "amber", true, 0.06)
+	_solid("Sconce", Vector2(DEEP - 0.2, DEEP), Vector2(1.7, 1.94), Vector2(2.08, 2.32))
 
 
 ## What stands along the far wall, laid out for WAS and drawn GROW times as big.
@@ -649,7 +657,8 @@ func _more_1() -> void:
 	for x: float in [-0.09, 0.09]:
 		_worn.tube("iron", 0.005, [_at(3.3 + x, 2.55, 2.45), _at(3.3, HIGH - 0.01, 2.45)], Transform3D.IDENTITY, false, 0.4, 0.45, 5)
 	_pot(3.3, 2.4, 2.45, 0.1, "sand", 7, 0.7)
-	_solid("Hanging", Vector2(3.16, 3.44), Vector2(2.36, 2.62), Vector2(2.31, 2.59))
+	_solid("Hanging", Vector2(3.13, 3.5), Vector2(2.04, 2.85), Vector2(2.23, 2.67))
+	_solid("TablePot", Vector2(3.62, 3.86), Vector2(0.7, 0.92), Vector2(1.6, 1.84))
 	for i in 4:
 		var from := _at(3.3, 2.52, 2.45) + Vector3(cos(i * 1.7), 0, sin(i * 1.7)) * 0.11
 		var down := from + Vector3(0, -0.3 - 0.07 * (i % 3), 0)
@@ -685,9 +694,10 @@ func _props_2() -> void:
 		_worn.tube("brass", 0.025, [_at(a, 0.82, -WAS + 0.012), _at(a, 0.82, -2.66)], Transform3D.IDENTITY, false, 0.4, 0.4, 10)
 		_worn.turned("oxide" if a < 2.0 else "petrol", [Vector2(0.012, 0), Vector2(0.05, 0.02), Vector2(0.045, 0.035), Vector2(0, 0.04)], _face(a, 0.82, -2.64, _way(0, 0, 1)), 0.4, 0.3, 8)
 	# Towels on a rail on the wall.
+	_solid("Towels", Vector2(1.58, 3.12), Vector2(1.22, 1.9), Vector2(-WAS, -2.63))
 	_worn.tube("brass", 0.018, [_at(1.6, 1.85, -2.665), _at(3.1, 1.85, -2.665)], Transform3D.IDENTITY, false, 0.35, 0.45, 8)
 	for a: float in [1.63, 3.07]:
-		_worn.duct([_at(a, 1.85, -WAS + 0.04), _at(a, 1.85, -2.665)], 0.015, "brass")
+		_worn.tube("brass", 0.014, [_at(a, 1.85, -WAS + 0.04), _at(a, 1.85, -2.665)], Transform3D.IDENTITY, false, 0.4, 0.4, 8)
 	var towels: Array[String] = ["wool_blue", "rug", "wool"]
 	for i in 3:
 		var a := 1.92 + i * 0.44
@@ -749,6 +759,7 @@ func _more_3() -> void:
 		_worn.tube("iron", 0.007, [at + Vector3.UP * 0.05, at + across * 0.022 + Vector3.UP * 0.025, at + across * 0.022 - Vector3.UP * 0.025,
 			at - Vector3.UP * 0.05, at - across * 0.022 - Vector3.UP * 0.025, at - across * 0.022 + Vector3.UP * 0.025, at + Vector3.UP * 0.05], Transform3D.IDENTITY, false, 0.4, 0.45, 5)
 	_worn.turned("gun", [Vector2(0.09, 0), Vector2(0.09, 0.02), Vector2(0.03, 0.05)], Transform3D(Basis(Vector3.RIGHT, PI / 2.0), _at(3.72, HANG, -1.8)), 0.5, 0.2, 14)
+	_solid("ChainMount", Vector2(3.6, 3.84), Vector2(HANG - 0.08, HANG + 0.1), Vector2(-1.92, -1.68))
 	# The dumbbell, under it.
 	_solid("Dumbbell", Vector2(3.47, 3.97), Vector2(0, 0.34), Vector2(-2.18, -1.42))
 	_worn.tube("iron", 0.028, [_at(3.72, 0.16, -2.13), _at(3.72, 0.16, -1.47)], Transform3D.IDENTITY, false, 0.4, 0.45, 10)
@@ -839,6 +850,7 @@ func _props_5() -> void:
 	var mouth := _face(2.56, 1.36, -2.5, _way(-0.35, 0.45, 0.45), _way(0, 0.7, -0.7))
 	_worn.turned("brass", [Vector2(0.036, -0.02), Vector2(0.06, 0.12), Vector2(0.11, 0.22), Vector2(0.21, 0.3), Vector2(0.33, 0.35), Vector2(0.3, 0.335), Vector2(0.19, 0.28), Vector2(0.09, 0.2), Vector2(0.03, 0.04), Vector2(0, 0.04)], mouth, 0.3, 0.45, 26)
 	# Records on a shelf over it, and round things on the wall.
+	_solid("RecordShelf", Vector2(1.55, 3.05), Vector2(2.07, 2.42), Vector2(-WAS, -2.635))
 	_cube("gun", Vector2(1.55, 3.05), Vector2(2.07, 2.1), Vector2(-2.69, -2.64))
 	var x := 1.6
 	var tints: Array[String] = ["navy", "cream", "oxide", "petrol", "sand", "ink", "olive", "vinyl"]

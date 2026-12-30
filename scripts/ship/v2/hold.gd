@@ -318,7 +318,7 @@ func _crates(kit: WornKit, block: GrayBlock, tint: String, text: String) -> void
 			kit.block(STRAP, Vector3(0.008, size.y, 0.06), on * ShipKit.at(x * (size.x / 2.0 + 0.003), 0, 0), 0.8)
 			kit.block("iron", Vector3(0.014, 0.1, 0.085), on * ShipKit.at(x * (size.x / 2.0 + 0.004), -size.y * 0.08, 0), 0.42, 0.45)
 			if block.position.y - size.y / 2.0 < 0.05:
-				kit.plate("iron", Vector2(0.1, 0.12), on * ShipKit.at(x * (size.x / 2.0 + 0.04), -size.y / 2.0, 0, Vector3(-PI / 2.0, 0, 0)), 0.02, 0.42, 0.45)
+				kit.plate("iron", Vector2(0.1, 0.108), on * ShipKit.at(x * (size.x / 2.0 + 0.04), -size.y / 2.0, 0, Vector3(-PI / 2.0, 0, 0)), 0.02, 0.42, 0.45)
 
 
 ## A box in a frame, with its name on all four sides.
