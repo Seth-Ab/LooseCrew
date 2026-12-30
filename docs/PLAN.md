@@ -434,7 +434,7 @@ What to look at, then and next time:
 
 **The first whole job on the new ship, later the same evening,** two players over the internet: the drums from the berth to the depot, a course plotted by hand, six minutes on the way with four knocks, docked, handed in and paid 1,100 cr, and 500 cr spent at the depot. No errors in the log. The owner: "everything's fine for now", so the old ship can go (#231) once this round of work is merged. Not tried: the recycler emergency, an old save, four drives, and more than two players.
 
-**Stage 5: Make the small rooms matter**
+**Stage 5: Make the small rooms matter.** [SYSTEMS.md](./SYSTEMS.md) has ideas for each of them, none decided.
 
 - [ ] 5A: Decide how a fault works, for two players as well as three.
 - [ ] 5B: One breaker room with a bank for each part of the ship, and repairs of their own in the comms, computer and coolant rooms.
