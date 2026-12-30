@@ -22,10 +22,9 @@ extends Node
 ## It holds the crew's ids, which are secrets (CrewId): never log what's in it.
 
 const PATH := "user://saves/crew.save"
-const VERSION := 1
-## Worlds that never touch the crew's own save, only one that --save names: the new ship,
-## until it replaces the current one (#231).
-const UNSAVED_WORLDS: Array[String] = ["res://scenes/ship/jerry_rig_v2.tscn"]
+## 2 is from when the Jerry-Rig v2 became the game's ship. A file of version 1 reads the same,
+## whichever ship it was saved aboard; an older game refuses a newer file.
+const VERSION := 2
 const NEW := ".new"
 const MAX_BYTES := 4194304
 ## Why a save can't be resumed, for the menu: two lines at most. %s is the file's name.
@@ -35,12 +34,9 @@ const REFUSALS := {
 	"locked": "The save %s can't be opened. Is another program using it?",
 }
 const CLIP := "DocketClip"
-## The shelf the spare cartridges are on: where the first one starts, and the way to the
-## next column and the next layer.
-const SPARE_MARKER := "World/ItemSpawns/Cartridge2"
-const COLUMN := Vector3(0, 0, 0.45)
-const LAYER := Vector3(0, 0.45, 0)
-const LAYERS := 3
+## Where a cartridge with no place of its own goes, if no spares socket is free: the
+## Marker3Ds under this node of the world.
+const SPARE_SPOTS := "World/SpareSpots"
 
 ## Whether this computer has a crew's own save, which no headless run may touch. Only
 ## tools/v2_job_test.gd sets it, with a user folder of its own.
@@ -100,9 +96,7 @@ func open() -> String:
 
 
 func _path_to_use() -> String:
-	var world := get_node_or_null("../World")
-	var unsaved := world != null and world.scene_file_path in UNSAVED_WORLDS
-	var path := PATH if has_own_save and not unsaved else ""
+	var path := PATH if has_own_save else ""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--save="):
 			path = arg.trim_prefix("--save=")
@@ -314,8 +308,10 @@ func _restore(saved: Dictionary) -> void:
 		terminal.printing.emit(docket, terminal.slot)
 
 
-## What was in a socket goes back into it. The rest is where the session started it, and a
-## cartridge with no such place, or with another one in it, goes on the spares shelf.
+## What was in a socket goes back into it, if this ship has that socket. The rest is where the
+## session started it, and a cartridge with no such place, or with another one in it, goes in
+## a free spares socket or else on the spares spots. So a save from aboard the other ship
+## loses nothing and puts nothing in a wall.
 func _restore_items(saved: Array) -> void:
 	var sockets := {}  # Item to the ItemSocket it was in.
 	var known := {}
@@ -346,8 +342,12 @@ func _restore_items(saved: Array) -> void:
 			continue
 		var home := ItemSocket.find(get_tree(), item.net_socket)
 		if home in sockets.values() or item in spares:
-			shelved += 1
-			item.host_place(_spare_spot(shelved))
+			var free := _free_spares_socket(item, sockets)
+			if free:
+				sockets[item] = free
+			else:
+				shelved += 1
+				item.host_place(_spare_spot(shelved))
 	for item: Item in sockets:
 		if item.net_socket != sockets[item].name:
 			item.host_secure(sockets[item])
@@ -364,12 +364,18 @@ func _item_for(one: Dictionary, known: Dictionary) -> Item:
 	return null
 
 
-## Two columns on the spares shelf. The first cartridge's own place is 0.
+## A rack on the spares shelves that takes the item and that nothing restored is going into.
+func _free_spares_socket(item: Item, taken: Dictionary) -> ItemSocket:
+	for socket: ItemSocket in get_tree().get_nodes_in_group("sockets"):
+		if socket is SparesSocket and socket.accepts(item) and not socket in taken.values() \
+				and socket.host_occupant() == null:
+			return socket
+	return null
+
+
 func _spare_spot(number: int) -> Transform3D:
-	var first: Marker3D = get_parent().get_node(SPARE_MARKER)
-	var at := first.global_transform
-	at.origin += at.basis * (COLUMN * (number % 2) + LAYER * (number / 2 % LAYERS))
-	return at
+	var spots := get_parent().get_node(SPARE_SPOTS).get_children()
+	return (spots[number % spots.size()] as Marker3D).global_transform
 
 
 # What's under a key, if it's what it should be. Comparing two different types is an error.

@@ -1,5 +1,5 @@
 extends Node
-## Root of the running game. It owns the world (the Jerry-Rig, its v2 in gray blocks, or
+## Root of the running game. It owns the world (the Jerry-Rig v2, the first Jerry-Rig, or
 ## the M1 test room), spawns players on the host (PlayerSpawner builds them on every peer
 ## from the host's spawn data) and reads the command-line flags used by
 ## tools/run_two.sh and the headless tests in tools/.
@@ -13,8 +13,8 @@ extends Node
 ##                     --settings=PATH, --travel-scale=X,
 ##                     --knocks=FIRST,WARNING,GAP, --no-contract-scripts,
 ##                     --crew-id-file=PATH, --save=PATH
-## --world picks a scene from WORLDS (default jerry_rig). Every peer in a
-## session must use the same one. The --bot-* flags pick a scripted sequence
+## --world picks a scene from WORLDS (default jerry_rig_v2). Every peer in a
+## session must use the same one, or the host refuses them. The --bot-* flags pick a scripted sequence
 ## for the local player (see the end of scripts/player/player.gd).
 ## --quit-on-end exits shortly after the session ends, once the end-of-session
 ## cleanup has been logged. --fail-recycler (host) fails the oxygen recycler
@@ -62,7 +62,7 @@ const WORLDS := {
 	"jerry_rig_v2": "res://scenes/ship/jerry_rig_v2.tscn",
 	"test_room": "res://scenes/ship/test_room.tscn",
 }
-const DEFAULT_WORLD := "jerry_rig"
+const DEFAULT_WORLD := "jerry_rig_v2"
 const LOG_INTERVAL_S := 1.0
 const TOW_LOG_INTERVAL_S := 0.1
 const SESSION_END_CHECK_DELAY_S := 0.5
@@ -78,8 +78,9 @@ var _tow_log_timer := 0.0
 var _logged := {}  # What _log_changes() printed last, by kind.
 var _fail_recycler_after := -1.0
 var _jetpack := false
-## scenes/main.tscn starts with the default world loaded.
-var _world_name := DEFAULT_WORLD
+## "" until the first one is loaded: scenes/main.tscn holds no world, so that only the
+## one asked for is ever built.
+var _world_name := ""
 # Host only: the start point each player aboard was given, by peer id.
 var _starts := {}
 # How many dockets this host has printed. Each gets its own name.
@@ -104,8 +105,6 @@ func _ready() -> void:
 	$MainMenu.locker_pressed.connect($CrewLocker.open)
 	$MainMenu.settings_pressed.connect(_open_settings)
 	$SettingsMenu.closed.connect(func() -> void: $MainMenu.visible = not Network.is_in_session())
-	_use_menu_view()
-	_count_places()
 	if not Array(OS.get_cmdline_user_args()).any(
 			func(arg: String) -> bool: return arg.begins_with("--look=")):
 		CrewLook.load_mine()
@@ -185,6 +184,7 @@ func _apply_command_line() -> void:
 				else:
 					push_warning("Unknown argument: %s" % arg)
 	if not load_world(world):
+		load_world(DEFAULT_WORLD)
 		return
 	var ship_upgrades := ShipUpgrades.find(get_tree())
 	if ship_upgrades:
@@ -218,7 +218,7 @@ func host(port := Network.DEFAULT_PORT) -> Error:
 	return err
 
 
-## Replaces the world with WORLDS[name]. Call it before hosting or joining:
+## Loads WORLDS[name] as the world, in place of any other. Call it before hosting or joining:
 ## every peer has to have the same world loaded before it connects.
 func load_world(name: String) -> bool:
 	if not WORLDS.has(name):
@@ -256,8 +256,10 @@ func _use_menu_view() -> void:
 		_menu_camera.global_transform = view.global_transform
 
 
-## A world takes as many players as it has start points, up to Network.MAX_PLAYERS.
+## Tells Network what's aboard the world: it takes as many players as it has start points,
+## up to Network.MAX_PLAYERS, and a player who has another world loaded is refused.
 func _count_places() -> void:
+	Network.world = _world_name
 	Network.places = clampi($World/SpawnPoints.get_child_count(), 1, Network.MAX_PLAYERS)
 
 

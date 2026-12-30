@@ -5,9 +5,9 @@ extends Node
 ## The transport is ENet for local/LAN testing. GodotSteam will replace it for
 ## internet invites and relay without changing anything above this layer.
 ##
-## A joining player first sends the host its crew id (CrewId), and only counts as
-## connected once the host lets it in. Until then nobody gets peer_connected for it, so
-## no other script sends it anything. A refused one is told why and never gets that far.
+## A joining player first sends the host its crew id (CrewId) and its world's name, and only
+## counts as connected once the host lets it in. Until then nobody gets peer_connected for
+## it, so no other script sends it anything. A refused one is told why and never gets that far.
 
 ## Host only: a player needs spawning. The host's own player is peer 1.
 signal player_joined(peer_id: int)
@@ -36,11 +36,15 @@ const REFUSALS := {
 	"taken": "You're already aboard: someone here has your crew id. Lost the connection? Try again soon.",
 	"no-id": "The host couldn't tell who you are. Do you both have the same version of the game?",
 	"full": "The ship is full: every place aboard is taken. Try again when someone has left.",
+	"ship": "The host is aboard another ship. Start the game with the same --world as the host.",
 }
 
 ## Host only: how many players fit aboard, the host included. scripts/main.gd sets it to
 ## the world's start points, up to MAX_PLAYERS.
 var places := MAX_PLAYERS
+## The name of the world this peer has loaded (WORLDS in scripts/main.gd), which everyone in
+## a session must share. scripts/main.gd sets it.
+var world := ""
 ## Round-trip time in ms to each remote peer, including simulated delay.
 var pings_ms := {}
 var simulated_latency_ms := 0
@@ -159,21 +163,24 @@ func _on_peer_authenticating(peer_id: int) -> void:
 	if peer_id != 1:
 		return
 	var api := multiplayer as SceneMultiplayer
-	api.send_auth(1, CrewId.mine().to_ascii_buffer())
+	api.send_auth(1, ("%s %s" % [CrewId.mine(), world]).to_ascii_buffer())
 	api.complete_auth(1)
 
 
-## On the host, a joining player's crew id. On a client, why the host refused it.
+## On the host, a joining player's crew id and world. On a client, why the host refused it.
 func _on_auth_received(peer_id: int, data: PackedByteArray) -> void:
 	if peer_id == 1:
 		# Not now: the engine is still reading this peer's packets.
 		_end_session.call_deferred(REFUSALS.get(data.get_string_from_ascii(),
 			"The host didn't let you in."))
 		return
-	var id := CrewId.from_bytes(data)
+	var space := data.find(32)
+	var id := CrewId.from_bytes(data.slice(0, space) if space >= 0 else data)
 	var refusal := ""
 	if id == "":
 		refusal = "no-id"
+	elif space < 0 or data.slice(space + 1) != world.to_ascii_buffer():
+		refusal = "ship"
 	elif _crew_ids.values().has(id):
 		refusal = "taken"
 	elif _crew_ids.size() >= places:  # Those on their way in have an id here too.
