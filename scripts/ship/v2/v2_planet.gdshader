@@ -39,5 +39,5 @@ void fragment() {
 	float lit = smoothstep(-0.12, 0.75, sun);
 	vec3 to_eye = normalize(CAMERA_POSITION_WORLD - (CAMERA_POSITION_WORLD + centre + n * radius));
 	float rim = pow(1.0 - clamp(dot(n, to_eye), 0.0, 1.0), 3.0);
-	ALBEDO = ground * (0.015 + lit) + vec3(0.55, 0.26, 0.09) * rim * (0.06 + 0.9 * lit);
+	ALBEDO = ground * (0.01 + 0.34 * lit * lit) + vec3(0.62, 0.26, 0.07) * rim * (0.08 + 0.9 * lit);
 }

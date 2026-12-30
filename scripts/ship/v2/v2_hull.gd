@@ -73,10 +73,12 @@ const STRAKES: Array = [
 const FAR_PANE := 55.0
 
 ## The nose: how far below the sill the skin turns in toward the glass, how far the glass's
-## feet are out and up from the sill there, and how far forward the brow reaches over it.
+## feet are out and up from the sill there, and how far forward the brow reaches over its top
+## and its sides.
 const COAMING := 0.36
 const FOOT := Vector2(0.2, 0.07)
 const BROW_Z := -22.15
+const SIDE_Z := -21.3
 
 const NAME_Y := 1.05
 const NAME_Z := 7.8
@@ -94,7 +96,6 @@ var _faces := {}  # "paint", "glow", "glass" -> [verts, normals, colors, uv, uv2
 var _solid := PackedVector3Array()
 var _random := RandomNumberGenerator.new()
 var _doors: Array[Node3D] = []
-var _window_boxes: Array[Dictionary] = []  # {side, z0, z1, y0, y1} for cutting plates.
 var _windows_at: Array[Dictionary] = []  # Frames.place() of each, with "exit" and "hole".
 var _exterior_culling := false
 
@@ -214,7 +215,6 @@ func _build() -> void:
 	_random.seed = 230
 	_faces = {}
 	_solid = PackedVector3Array()
-	_window_boxes.clear()
 	_windows_at.clear()
 	_collect_windows()
 	_skin()
@@ -223,6 +223,7 @@ func _build() -> void:
 	_stern()
 	_belly()
 	_pods()
+	_pod_seams()
 	_guns()
 	_airlock()
 	_windows()
@@ -389,7 +390,7 @@ func _skin() -> void:
 				var col: Color = paint.dark
 				var allow_name := false
 				if nose:
-					col = paint.trim if k == a.size() - 2 else (paint.low if k < 11 else paint.accent if k == 11 else paint.skin)
+					col = paint.skin if k == a.size() - 2 else (paint.low if k < 11 else paint.accent if k == 11 else paint.skin)
 					if k == a.size() - 2:
 						out = Vector3.UP
 				elif k == 0:
@@ -499,18 +500,15 @@ func _collect_windows() -> void:
 			for point: Vector3 in spot.collar:
 				box = box.expand(Vector2(point.z, point.y))
 			box = box.grow(0.1)
-			var low := box.position.y
-			var high := box.end.y
 			var middle := box.get_center().x
-			for strake: Array in STRAKES:
-				var from := _strake_y(middle, strake[0], strake[1])
-				var to := _strake_y(middle, strake[0], strake[2])
-				if from < box.end.y and to > box.position.y:
-					low = minf(low, from)
-					high = maxf(high, to)
-			spot.box = Rect2(box.position.x, low, box.size.x, high - low)
+			var rows: Array[int] = []
+			for i in STRAKES.size():
+				var strake: Array = STRAKES[i]
+				if _strake_y(middle, strake[0], strake[1]) < box.end.y and _strake_y(middle, strake[0], strake[2]) > box.position.y:
+					rows.append(i)
+			spot.box = box
+			spot.rows = rows
 			_windows_at.append(spot)
-			_window_boxes.append({"side": spot.side, "z0": spot.box.position.x, "z1": spot.box.end.x, "y0": low + 0.01, "y1": high - 0.01})
 
 
 ## Subtracts a list of blocked [z0, z1] intervals from [a, b], returning remaining free spans.
@@ -532,7 +530,7 @@ static func _subtract_spans(a: float, b: float, blocked: Array[Vector2]) -> Arra
 	return spans
 
 
-func _side_blocked_z(side: float, y0: float, y1: float) -> Array[Vector2]:
+func _side_blocked_z(side: float, y0: float, y1: float, row: int) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	# Gun pod body (strictly aft of rib 2 at z=-7.7 so no dark slit opens fore of the rib!).
 	if y0 < 3.25 and y1 > -0.15:
@@ -544,9 +542,9 @@ func _side_blocked_z(side: float, y0: float, y1: float) -> Array[Vector2]:
 	if y1 > 3.95 and y0 < 5.45:
 		out.append(Vector2(11.85, 20.65))
 	# Room windows (read dynamically from Rooms!).
-	for w in _window_boxes:
-		if signf(w.side) == side and y1 > w.y0 and y0 < w.y1:
-			out.append(Vector2(w.z0, w.z1))
+	for spot in _windows_at:
+		if spot.side == side and row in spot.rows:
+			out.append(Vector2(spot.box.position.x, spot.box.end.x))
 	return out
 
 
@@ -603,7 +601,7 @@ func _plates() -> void:
 				if bz1 - bz0 < 0.35:
 					continue
 				var bm := (bz0 + bz1) * 0.5
-				var blk := _side_blocked_z(side, _strake_y(bm, st[0], st[1]), _strake_y(bm, st[0], st[2]))
+				var blk := _side_blocked_z(side, _strake_y(bm, st[0], st[1]), _strake_y(bm, st[0], st[2]), s_idx)
 				for free_span in _subtract_spans(bz0, bz1, blk):
 					var cuts := _staggered_cuts(free_span.x, free_span.y, s_idx * 17 + (0 if side < 0.0 else 31) + b * 7)
 					for c in cuts.size() - 1:
@@ -948,15 +946,16 @@ func _nose() -> void:
 		var place: Transform3D = beam.place
 		var step: float = beam.step
 		var deep: float = NoseFrame.OUT - NoseFrame.MEET + step
-		_box("trim", Vector3(NoseFrame.WIDE + step, beam.long, deep), place * Transform3D(Basis.IDENTITY, Vector3(0, 0, NoseFrame.MEET + deep / 2.0)))
+		_box("trim", Vector3(NoseFrame.OUTER_WIDE + step, beam.long, deep), place * Transform3D(Basis.IDENTITY, Vector3(0, 0, NoseFrame.MEET + deep / 2.0)))
 		var count := int((beam.long - 0.3) / 0.36)
 		for i in count:
 			var along: float = ((i + 0.5) / count - 0.5) * (beam.long - 0.3)
-			_box("bare", Vector3(0.035, 0.035, 0.02), place * Transform3D(Basis.IDENTITY, Vector3(-0.066, along, NoseFrame.OUT + step + 0.008)))
+			_box("bare", Vector3(0.035, 0.035, 0.02), place * Transform3D(Basis.IDENTITY, Vector3(-0.045, along, NoseFrame.OUT + step + 0.008)))
 	for joint in NoseFrame.joints():
-		_plate("trim", _octagon(Vector2.ONE * NoseFrame.BOSS, 0.08), 0.075, joint * Transform3D(Basis.IDENTITY, Vector3(0, 0, NoseFrame.OUT - 0.04)))
+		_plate("trim", _octagon(Vector2.ONE * (NoseFrame.BOSS - 0.07), 0.06), 0.075, joint * Transform3D(Basis.IDENTITY, Vector3(0, 0, NoseFrame.OUT - 0.04)))
 
-	# The brow: from the hull's section at the frame, forward to a lip round the glass.
+	# The brow: from the hull's section at the frame, forward to a lip round the glass. It
+	# reaches far over the top, and hardly at all down the sides, where the pilots look out.
 	const COUNT := 16
 	var back := PackedVector3Array()
 	var lip := PackedVector3Array()
@@ -966,40 +965,53 @@ func _nose() -> void:
 		if p.y > sill - COAMING - 0.001:
 			hull_half.append(p)
 	hull_half.insert(0, Vector2(skin_x(z, sill - COAMING), sill - COAMING))
-	var t := inverse_lerp(z, nose.rings[1].z, BROW_Z)
-	var glass := PackedVector2Array()
-	for i in 3:
-		var a := Vector2(nose.rings[0].points[i][0], nose.rings[0].points[i][1])
-		var b := Vector2(nose.rings[1].points[i][0], nose.rings[1].points[i][1])
-		glass.append(a.lerp(b, t))
-	var crown: float = glass[2].y
-	var rim_half := PackedVector2Array([glass[0] + FOOT, glass[1] + Vector2(0.27, 0.06), glass[2] + Vector2(0.2, 0.27), Vector2(0, crown + 0.33)])
-	var tuck_half := PackedVector2Array([glass[0] + Vector2(0.16, 0.05), glass[1] + Vector2(0.14, 0.02), glass[2] + Vector2(0.1, 0.13), Vector2(0, crown + 0.14)])
 	var outer := _spread(hull_half, COUNT)
-	var rim := _spread(rim_half, COUNT)
-	var tuck := _spread(tuck_half, COUNT)
+	var rim: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]  # The lip, and what's tucked under it.
+	var reach := PackedFloat32Array()
+	for k in COUNT + 1:
+		var at_z := lerpf(SIDE_Z, BROW_Z, smoothstep(0.35, 0.85, float(k) / COUNT))
+		reach.append(at_z)
+		var t := inverse_lerp(z, nose.rings[1].z, at_z)
+		var glass := PackedVector2Array()
+		for i in 3:
+			var a := Vector2(nose.rings[0].points[i][0], nose.rings[0].points[i][1])
+			var b := Vector2(nose.rings[1].points[i][0], nose.rings[1].points[i][1])
+			glass.append(a.lerp(b, t))
+		var crown: float = glass[2].y
+		rim[0].append(_spread(PackedVector2Array([glass[0] + FOOT, glass[1] + Vector2(0.27, 0.06), glass[2] + Vector2(0.2, 0.27), Vector2(0, crown + 0.33)]), COUNT)[k])
+		rim[1].append(_spread(PackedVector2Array([glass[0] + Vector2(0.17, 0.05), glass[1] + Vector2(0.17, 0.02), glass[2] + Vector2(0.12, 0.16), Vector2(0, crown + 0.18)]), COUNT)[k])
 	for i in range(-COUNT, COUNT + 1):
 		var k := COUNT - absi(i)  # From the sill (0) up to the crown (COUNT).
 		var side := 1.0 if i < 0 else -1.0
 		back.append(Vector3(side * outer[k].x, outer[k].y, z))
-		lip.append(Vector3(side * rim[k].x, rim[k].y, BROW_Z - 0.28 * smoothstep(0.35, 1.0, float(k) / COUNT)))
-		under.append(Vector3(side * tuck[k].x, tuck[k].y, lip[-1].z + 0.08))
+		lip.append(Vector3(side * rim[0][k].x, rim[0][k].y, reach[k]))
+		under.append(Vector3(side * rim[1][k].x, rim[1][k].y, reach[k] + 0.04))
 	var axis := Vector3(0, sill, z)
 	for i in COUNT * 2:
 		var k := COUNT - absi(i - COUNT)
 		var out := (back[i] + back[i + 1]) / 2.0 - axis
 		out.z = -1.0
 		var high := k >= 7
-		var mid_a := back[i].lerp(lip[i], 0.55) + (back[i] - axis).normalized() * 0.05
-		var mid_b := back[i + 1].lerp(lip[i + 1], 0.55) + (back[i + 1] - axis).normalized() * 0.05
-		_quad_col(PackedVector3Array([back[i], back[i + 1], mid_b, mid_a]), out, _varied_color("skin", 0.05))
-		_quad(PackedVector3Array([mid_a, mid_b, lip[i + 1], lip[i]]), out, "accent" if high else "skin")
+		# Smoothly shaded, as one curved plate with a red band along its lip.
+		var mid: Array[Vector3] = []
+		var normals: Array[Vector3] = []
+		for end in [i, i + 1]:
+			var bulged := back[end].lerp(lip[end], 0.55) + (back[end] - axis).normalized() * 0.05
+			mid.append(bulged)
+			var round_at := back[mini(end + 1, COUNT * 2)] - back[maxi(end - 1, 0)]
+			var normal := round_at.cross(lip[end] - back[end]).normalized()
+			normals.append(normal if normal.dot(back[end] - axis) > 0.0 else -normal)
+		var none := Vector2(0.5, 0.5)
+		for band: Array in [[back[i], back[i + 1], mid[1], mid[0], paint.skin], [mid[0], mid[1], lip[i + 1], lip[i], paint.accent if high else paint.skin]]:
+			_tri_smooth(band[0], band[1], band[2], normals[0], normals[1], normals[1], out, band[4], none, none, none)
+			_tri_smooth(band[0], band[2], band[3], normals[0], normals[1], normals[0], out, band[4], none, none, none)
 		# The lip's rolled edge, and the return under it to just off the ribs.
 		var proud_a := lip[i] + Vector3(0, 0, -0.08)
 		var proud_b := lip[i + 1] + Vector3(0, 0, -0.08)
 		_quad(PackedVector3Array([lip[i], lip[i + 1], proud_b, proud_a]), out + Vector3(0, 0, 1), "trim")
-		_quad(PackedVector3Array([proud_a, proud_b, under[i + 1], under[i]]), Vector3.FORWARD, "trim")
-		_quad(PackedVector3Array([under[i], under[i + 1], under[i + 1] + Vector3(0, 0, 0.16), under[i] + Vector3(0, 0, 0.16)]), axis - (under[i] + under[i + 1]) / 2.0, "dark")
+		# Dark down the sides, where the pane opposite shows its inner face in the sun.
+		_quad(PackedVector3Array([proud_a, proud_b, under[i + 1], under[i]]), Vector3.FORWARD, "trim" if high else "dark")
+		_quad(PackedVector3Array([under[i], under[i + 1], under[i + 1] + Vector3(0, 0, 0.06), under[i] + Vector3(0, 0, 0.06)]), axis - (under[i] + under[i + 1]) / 2.0, "dark")
 		if i % 2 == 0:
 			_box("bare", Vector3(0.05, 0.05, 0.04), Transform3D(Basis.IDENTITY, proud_a.lerp(under[i], 0.4) + Vector3(0, 0, -0.022)))
 	# The sill's rail of plate along the glass's feet, from the brow round the chin.
@@ -1366,6 +1378,37 @@ func _outside_mouth(a: Vector3, b: Vector3, c: Vector3, radius: float) -> Array:
 	return out
 
 
+## A flashing strip where each gun pod meets the side, which would else be a jagged edge
+## between their facets.
+func _pod_seams() -> void:
+	# The pod's radius along the ship, as `_pods` has it.
+	const PROFILE: Array[Vector2] = [
+		Vector2(-5.30, 0.52), Vector2(-4.95, 1.05), Vector2(-4.35, 1.58), Vector2(-3.55, 1.98),
+		Vector2(-2.60, POD_R), Vector2(2.40, POD_R), Vector2(3.10, 1.94), Vector2(3.75, 1.48), Vector2(4.20, 0.92),
+	]
+	for side: float in [-1.0, 1.0]:
+		for way: float in [-1.0, 1.0]:  # Under the pod and over it.
+			var last := Vector3.INF
+			for i in PROFILE.size() - 1:
+				var pieces := ceili((PROFILE[i + 1].x - PROFILE[i].x) / 0.25)
+				for k in pieces + 1:
+					var step := PROFILE[i].lerp(PROFILE[i + 1], float(k) / pieces)
+					var z := GUN_MOUNT.z + step.x
+					var low := 0.0
+					var high := 1.72
+					for n in 12:
+						var turn := (low + high) / 2.0
+						if POD_X + cos(turn) * step.y > skin_x(z, GUN_MOUNT.y + way * sin(turn) * step.y) - 0.07:
+							low = turn
+						else:
+							high = turn
+					var y := GUN_MOUNT.y + way * sin(low) * step.y
+					var at := Vector3(side * (skin_x(z, y) + 0.03), y, z)
+					if last != Vector3.INF and last.distance_to(at) > 0.01:
+						_bar(last, at, 0.17, "trim")
+					last = at
+
+
 ## The bolted ring round each turret's opening, and the dark well behind it, from the gun
 ## room's wall out to the pod's face. The ring, the rails and the iris are BallTurret's.
 func _guns() -> void:
@@ -1459,7 +1502,8 @@ func _windows() -> void:
 		var corners := PackedVector2Array()
 		for i in range(0, count, Frames.STEPS):
 			var point := collar[i]
-			corners.append(Vector2(box.end.x if point.z > middle.z else box.position.x, box.end.y if point.y > middle.y else box.position.y))
+			# Along the ship, and at the bottom (0) or the top (1) of the rows of plates it fills.
+			corners.append(Vector2(box.end.x if point.z > middle.z else box.position.x, 1.0 if point.y > middle.y else 0.0))
 		var lip: Array[Vector3] = []
 		var face: Array[Vector3] = []
 		var brim: Array[Vector3] = []
@@ -1473,8 +1517,10 @@ func _windows() -> void:
 			foot.append(collar[i] - normal * 0.008)
 			var k := i / Frames.STEPS
 			var to := corners[k].lerp(corners[(k + 1) % corners.size()], float(i % Frames.STEPS) / Frames.STEPS)
-			var at := Vector3(side * skin_x(to.x, to.y), to.y, to.x)
-			far.append(at + _side_normal(side, at.z, at.y) * 0.02)
+			var first: Array = STRAKES[spot.rows[0]]
+			var last: Array = STRAKES[spot.rows[-1]]
+			var y := lerpf(_strake_y(to.x, first[0], first[1]), _strake_y(to.x, last[0], last[2]), to.y)
+			far.append(Vector3(side * skin_x(to.x, y), y, to.x))
 		for i in count:
 			var j := (i + 1) % count
 			var radial := (exit[i] + exit[j]) / 2.0 - middle
@@ -1484,15 +1530,18 @@ func _windows() -> void:
 			_quad(PackedVector3Array([lip[i], lip[j], face[j], face[i]]), out_way, "trim")
 			_quad(PackedVector3Array([face[i], face[j], brim[j], brim[i]]), out_way + radial, "trim")
 			_quad(PackedVector3Array([brim[i], brim[j], foot[j], foot[i]]), radial + out_way * 0.2, "trim")
-			# The plate round it, in two bands so that it follows the skin's curve.
-			var half_i := (foot[i] + far[i]) / 2.0
-			var half_j := (foot[j] + far[j]) / 2.0
-			half_i = Vector3(side * skin_x(half_i.z, half_i.y), half_i.y, half_i.z) + out_way * 0.02
-			half_j = Vector3(side * skin_x(half_j.z, half_j.y), half_j.y, half_j.z) + out_way * 0.02
-			var on_i := collar[i] + out_way * 0.02
-			var on_j := collar[j] + out_way * 0.02
-			_quad_col(PackedVector3Array([on_i, on_j, half_j, half_i]), out_way, plate)
-			_quad_col(PackedVector3Array([half_i, half_j, far[j], far[i]]), out_way, plate)
+			# The plate round it, in bands so that it follows the skin's curve.
+			const BANDS := 4
+			for band in BANDS:
+				var at: Array[Vector3] = []
+				var normals: Array[Vector3] = []
+				for end: Array in [[i, band], [j, band], [j, band + 1], [i, band + 1]]:
+					var p := collar[end[0]].lerp(far[end[0]], float(end[1]) / BANDS)
+					var normal := _side_normal(side, p.z, p.y)
+					at.append(Vector3(side * skin_x(p.z, p.y), p.y, p.z) + normal * 0.022)
+					normals.append(normal)
+				_tri_smooth(at[0], at[1], at[2], normals[0], normals[1], normals[2], out_way, plate, Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5))
+				_tri_smooth(at[0], at[2], at[3], normals[0], normals[2], normals[3], out_way, plate, Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.5))
 		for i in range(0, count, 2):
 			var at := face[i].lerp(lip[i], 0.45)
 			_box("bare", Vector3(0.042, 0.042, 0.03), Transform3D(_facing(out_way), at + out_way * 0.012))

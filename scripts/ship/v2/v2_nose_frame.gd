@@ -8,8 +8,10 @@ extends RefCounted
 const MEET := 0.055
 ## How far into the room and out from the glass the beam reaches, and how wide it is.
 const IN := 0.095
-const OUT := 0.2
+const OUT := 0.14
 const WIDE := 0.21
+## The outer part is narrower, so that the inner one hides it from the pilots.
+const OUTER_WIDE := 0.15
 const BOSS := 0.27
 ## The middle of the nose, which the beams face.
 const INSIDE := Vector3(0, 4.6, -23.0)
