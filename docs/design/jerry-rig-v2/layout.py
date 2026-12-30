@@ -127,7 +127,7 @@ SLOPES = [
 ]
 TERMINALS = {
     "suit": (-1.7, -16.45), "fore": (-3.6, -15.75), "port": (-5.35, -6.6), "starboard": (5.35, 7.6), "aft": (1.9, 12.4),
-    "engine": (-1.9, 13.1), "engine ": (-5.86, 19.45), "bridge": (3.0, -16.45), "landing": (0, -8.9), "crew_aft": (0, 12.4),
+    "engine": (-1.9, 13.1), "engine ": (-5.86, 19.45), "bridge": (-5.05, -17.55), "landing": (0, -8.9), "crew_aft": (0, 12.4),
 }
 STARTS = [(x, z) for z in (-13.9, -12.7, -11.5) for x in (-0.7, 0.7)]
 

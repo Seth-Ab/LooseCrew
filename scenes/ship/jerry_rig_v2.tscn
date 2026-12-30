@@ -242,8 +242,8 @@ position = Vector3(1.9, 0.22, -2.6)
 rotation_degrees = Vector3(0, -90, 0)
 
 [node name="ContractTerminal" parent="." instance=ExtResource("sys_terminal")]
-position = Vector3(5.83, 3.5, -17.35)
-rotation_degrees = Vector3(0, -66.04, 0)
+position = Vector3(5.05, 3.5, -18.08)
+rotation_degrees = Vector3(0, -57.3, 0)
 
 [node name="CodeBookHook" parent="." instance=ExtResource("sys_book_hook")]
 position = Vector3(-5.012, 5, -19.241)

@@ -5,7 +5,8 @@
 [ext_resource type="Script" path="res://scripts/ship/v2/v2_window.gd" id="3_window"]
 [ext_resource type="Shader" path="res://scripts/ship/window_view.gdshader" id="4_sky"]
 [ext_resource type="Script" path="res://scripts/ship/alarm_light.gd" id="5_alarm"]
-[ext_resource type="Script" path="res://scripts/ship/chart_projection.gd" id="6_map"]
+[ext_resource type="Script" path="res://scripts/ship/v2/ship_hologram.gd" id="6_ship"]
+[ext_resource type="Script" path="res://scripts/ship/v2/hologram_beam.gd" id="7_beam"]
 
 [sub_resource type="ShaderMaterial" id="Mat_sky"]
 shader = ExtResource("4_sky")
@@ -43,43 +44,181 @@ size = Vector3(0.6, 0.7, 0.12)
 tint = "olive"
 
 [node name="StarMap" type="StaticBody3D" parent="."]
-position = Vector3(-2.95, 3.95, -20.2)
+position = Vector3(0, 3.95, -19.5)
 script = ExtResource("2_block")
 shape = "cylinder"
-size = Vector3(1.4, 0.9, 1.4)
+size = Vector3(1.06, 0.9, 1.06)
 tint = "navy"
 
-[node name="StarMapProjection" type="Node3D" parent="."]
-transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, -2.95, 2.67, -19.28)
+[node name="ShipHoloRoot" type="Node3D" parent="."]
+position = Vector3(0, 4.41, -19.5)
 
-[node name="Projection" type="Node3D" parent="StarMapProjection" groups=["chart_projections"]]
-script = ExtResource("6_map")
+[node name="ShipHologram" type="Node3D" parent="ShipHoloRoot"]
+position = Vector3(0, 0.8, 0)
+script = ExtResource("6_ship")
+
+[node name="Beam" type="Node3D" parent="ShipHoloRoot"]
+script = ExtResource("7_beam")
 
 [node name="LightMap" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(-2.95, 4.85, -20.2)
-light_color = Color(0.55, 1, 0.9, 1)
-light_energy = 0.7
-omni_range = 2.6
+position = Vector3(0, 5.05, -19.5)
+light_color = Color(0.4, 0.96, 1, 1)
+light_energy = 0.95
+omni_range = 3.2
 omni_attenuation = 0.9
 
-[node name="Terminal" type="StaticBody3D" parent="."]
-position = Vector3(3, 4.25, -16.45)
+[node name="CaptainDais" type="StaticBody3D" parent="."]
+position = Vector3(0, 3.59, -17.95)
 script = ExtResource("2_block")
-size = Vector3(0.6, 1.5, 0.4)
+size = Vector3(1.2, 0.18, 1.08)
 tint = "navy"
 
-[node name="SideDesk" type="StaticBody3D" parent="."]
-position = Vector3(3, 4.015, -20.45)
-rotation = Vector3(0, -0.35, 0)
+[node name="CaptainSeat" type="StaticBody3D" parent="."]
+position = Vector3(0, 3.93, -17.98)
 script = ExtResource("2_block")
-size = Vector3(1.36, 1.03, 0.62)
+size = Vector3(0.64, 0.5, 0.6)
+tint = "olive"
+
+[node name="CaptainSeatBack" type="StaticBody3D" parent="."]
+position = Vector3(0, 4.54, -17.72)
+script = ExtResource("2_block")
+size = Vector3(0.64, 0.72, 0.14)
+tint = "olive"
+
+[node name="SideDesk" type="StaticBody3D" parent="."]
+position = Vector3(3.9, 4.015, -20)
+rotation = Vector3(0, -0.92, 0)
+script = ExtResource("2_block")
+size = Vector3(1.38, 1.03, 0.62)
 tint = "navy"
 
 [node name="SideScreens" type="StaticBody3D" parent="."]
-position = Vector3(3.062, 4.78, -20.619)
-rotation = Vector3(0, -0.35, 0)
+position = Vector3(4.039, 4.78, -20.106)
+rotation = Vector3(0, -0.92, 0)
 script = ExtResource("2_block")
 size = Vector3(1.32, 0.5, 0.26)
+tint = "navy"
+
+[node name="ContractDeskWing" type="StaticBody3D" parent="."]
+position = Vector3(5.331, 3.99, -16.977)
+rotation = Vector3(0, -1, 0)
+script = ExtResource("2_block")
+size = Vector3(0.66, 0.98, 0.68)
+tint = "navy"
+
+[node name="ContractDeskForeWing" type="StaticBody3D" parent="."]
+position = Vector3(4.239, 3.99, -18.677)
+rotation = Vector3(0, -1, 0)
+script = ExtResource("2_block")
+size = Vector3(0.38, 0.98, 0.68)
+tint = "navy"
+
+[node name="NavDesk" type="StaticBody3D" parent="."]
+position = Vector3(-3.8, 4.015, -20.2)
+rotation = Vector3(0, 0.92, 0)
+script = ExtResource("2_block")
+size = Vector3(1.24, 1.03, 0.58)
+tint = "navy"
+
+[node name="NavScreens" type="StaticBody3D" parent="."]
+position = Vector3(-3.935, 4.78, -20.303)
+rotation = Vector3(0, 0.92, 0)
+script = ExtResource("2_block")
+size = Vector3(1.18, 0.5, 0.26)
+tint = "navy"
+
+[node name="Terminal" type="StaticBody3D" parent="."]
+position = Vector3(-5.05, 4.015, -17.55)
+rotation = Vector3(0, 0.96, 0)
+script = ExtResource("2_block")
+size = Vector3(1.3, 1.03, 0.6)
+tint = "navy"
+
+[node name="TerminalScreens" type="StaticBody3D" parent="."]
+position = Vector3(-5.189, 4.78, -17.648)
+rotation = Vector3(0, 0.96, 0)
+script = ExtResource("2_block")
+size = Vector3(1.26, 0.5, 0.26)
+tint = "navy"
+
+[node name="CrewSeat1" type="StaticBody3D" parent="."]
+position = Vector3(3.264, 3.75, -19.515)
+rotation = Vector3(0, -0.82, 0)
+script = ExtResource("2_block")
+size = Vector3(0.62, 0.5, 0.6)
+tint = "olive"
+
+[node name="CrewSeatBack1" type="StaticBody3D" parent="."]
+position = Vector3(3.081, 4.35, -19.345)
+rotation = Vector3(0, -0.82, 0)
+script = ExtResource("2_block")
+size = Vector3(0.62, 0.72, 0.14)
+tint = "olive"
+
+[node name="CrewSeat2" type="StaticBody3D" parent="."]
+position = Vector3(4.605, 3.75, -16.701)
+rotation = Vector3(0, -0.88, 0)
+script = ExtResource("2_block")
+size = Vector3(0.62, 0.5, 0.6)
+tint = "olive"
+
+[node name="CrewSeatBack2" type="StaticBody3D" parent="."]
+position = Vector3(4.412, 4.35, -16.542)
+rotation = Vector3(0, -0.88, 0)
+script = ExtResource("2_block")
+size = Vector3(0.62, 0.72, 0.14)
+tint = "olive"
+
+[node name="CrewSeat3" type="StaticBody3D" parent="."]
+position = Vector3(-3.164, 3.75, -19.715)
+rotation = Vector3(0, 0.82, 0)
+script = ExtResource("2_block")
+size = Vector3(0.62, 0.5, 0.6)
+tint = "olive"
+
+[node name="CrewSeatBack3" type="StaticBody3D" parent="."]
+position = Vector3(-2.981, 4.35, -19.545)
+rotation = Vector3(0, 0.82, 0)
+script = ExtResource("2_block")
+size = Vector3(0.62, 0.72, 0.14)
+tint = "olive"
+
+[node name="CrewSeat4" type="StaticBody3D" parent="."]
+position = Vector3(-4.395, 3.75, -17.091)
+rotation = Vector3(0, 0.88, 0)
+script = ExtResource("2_block")
+size = Vector3(0.62, 0.5, 0.6)
+tint = "olive"
+
+[node name="CrewSeatBack4" type="StaticBody3D" parent="."]
+position = Vector3(-4.202, 4.35, -16.932)
+rotation = Vector3(0, 0.88, 0)
+script = ExtResource("2_block")
+size = Vector3(0.62, 0.72, 0.14)
+tint = "olive"
+
+[node name="BridgeLockers" type="StaticBody3D" parent="."]
+position = Vector3(-3.4, 4.525, -16.5)
+script = ExtResource("2_block")
+size = Vector3(1.1, 2.05, 0.46)
+tint = "navy"
+
+[node name="ChartRack" type="StaticBody3D" parent="."]
+position = Vector3(-5.48, 4.05, -16.48)
+script = ExtResource("2_block")
+size = Vector3(0.68, 1.1, 0.38)
+tint = "navy"
+
+[node name="Extinguisher" type="StaticBody3D" parent="."]
+position = Vector3(-1.68, 4.18, -16.36)
+script = ExtResource("2_block")
+size = Vector3(0.24, 0.72, 0.22)
+tint = "navy"
+
+[node name="BridgeBench" type="StaticBody3D" parent="."]
+position = Vector3(2.22, 3.76, -16.5)
+script = ExtResource("2_block")
+size = Vector3(1.52, 0.52, 0.48)
 tint = "navy"
 
 [node name="Light1" type="OmniLight3D" parent="." groups=["room_lights"]]
@@ -121,10 +260,17 @@ omni_range = 4.0
 omni_attenuation = 0.9
 
 [node name="LightScreens" type="OmniLight3D" parent="." groups=["room_lights"]]
-position = Vector3(3, 5, -19.9)
+position = Vector3(3.9, 5.1, -18.8)
 light_color = Color(0.75, 1, 0.66, 1)
+light_energy = 0.5
+omni_range = 2.8
+omni_attenuation = 0.9
+
+[node name="LightPortDesks" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(-3.8, 5, -18.8)
+light_color = Color(0.78, 0.98, 0.72, 1)
 light_energy = 0.45
-omni_range = 2.4
+omni_range = 2.8
 omni_attenuation = 0.9
 
 [node name="LightDesk" type="OmniLight3D" parent="." groups=["room_lights"]]

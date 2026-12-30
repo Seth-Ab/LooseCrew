@@ -220,7 +220,7 @@ The pit's floor is at y 2.9, from z -21.1 to the fore end, with steps down in th
 | Aft passage | 1.9, 12.4 |
 | Engine room | -1.9, 13.1 |
 | Engine room | -5.86, 19.45 |
-| Bridge | 3, -16.45 |
+| Bridge | -5.05, -17.55 |
 | Landing | 0, -8.9 |
 | Aft gallery | 0, 12.4 |
 
