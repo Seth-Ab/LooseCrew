@@ -482,7 +482,7 @@ func _terminal(kit: WornKit) -> void:
 	var place := Transform3D(Basis(Vector3.UP, turn), Vector3(block.position.x, 0.0, _outer_z))
 	V2Fittings.terminal(kit, place)
 	kit.bulkhead_lamp(place * ShipKit.at(0.16, 1.68, 0.018), "amber", true, 0.035)
-	kit.sticker(Vector2(0.24, 0.08), place * ShipKit.at(-0.16, 1.68, 0.020), "paper", "ENGINE LOG" if _aft else "AIRLOCK LOG")
+	kit.sticker(Vector2(0.24, 0.08), place * ShipKit.at(-0.16, 1.68, 0.020), "paper", "log, engine" if _aft else "log, lock")
 
 
 ## Steel-framed direction boards on both end walls so crew rounding the loop see where each way leads.
@@ -494,7 +494,7 @@ func _direction_boards(kit: WornKit) -> void:
 		kit.plate("gun", Vector2(1.06, 0.72), at, 0.022)
 		kit.plate("umber", Vector2(0.98, 0.64), at * ShipKit.at(0, 0, 0.022), 0.008)
 		kit.bolts(at * ShipKit.at(0, 0, 0.030), Vector2(0.98, 0.64), 0.035, 0.01)
-		var header := "AFT LOOP" if _aft else "FORE LOOP"
+		var header := "AFT" if _aft else "FORE"
 		kit.name_plate(header, at * ShipKit.at(0, 0.22, 0.032), 0.86, "oxide" if _aft else "navy")
 		var rows: Array[String]
 		if _aft:
@@ -519,8 +519,8 @@ func _fore_loop_board(kit: WornKit) -> void:
 	kit.plate("sand", Vector2(0.24, 0.16), at * ShipKit.at(-0.14, 0.0, 0.030), 0.004)
 	kit.plate("petrol", Vector2(0.28, 0.16), at * ShipKit.at(0.16, 0.0, 0.030), 0.004)
 	kit.lamp("screen", Vector3(0.026, 0.026, 0.008), at * ShipKit.at(-0.37, 0.0, 0.034), 0.22)
-	kit.name_plate("MAIN DECK MAP", at * ShipKit.at(0, 0.44, 0.0), 0.84, "navy")
-	kit.sticker(Vector2(0.36, 0.07), at * ShipKit.at(0, -0.22, 0.031), "paper", "YOU ARE AT FORE")
+	kit.name_plate("MAIN DECK", at * ShipKit.at(0, 0.44, 0.0), 0.84, "navy")
+	kit.sticker(Vector2(0.36, 0.07), at * ShipKit.at(0, -0.22, 0.031), "paper", "here")
 
 
 ## Aft passage: thick flanged pipes emerging through the engine bulkhead, with gauges and shutoff valve.
@@ -560,5 +560,5 @@ func _engine_wall_pipes(kit: WornKit) -> void:
 	for k in 2:
 		kit.block("warning", Vector3(0.18, 0.014, 0.014), valve * ShipKit.at(0, 0, 0, Vector3(0, 0, k * PI / 2.0)))
 	kit.turned("brass", [Vector2(0.024, -0.04), Vector2(0.024, 0.016), Vector2(0.0, 0.016)], valve, 0.4, 0.45, 10)
-	kit.name_plate("ENGINE FEED", panel.at(0.47, 2.38, 0.040), 0.58, "oxide")
+	kit.name_plate("FEED 2", panel.at(0.47, 2.38, 0.040), 0.58, "oxide")
 	kit.hazard(Vector2(0.84, 0.055), panel.at(0.47, 0.36, 0.040))

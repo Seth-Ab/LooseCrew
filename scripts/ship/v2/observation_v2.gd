@@ -115,7 +115,7 @@ func _lockers(kit: WornKit) -> void:
 		for k in 2:
 			kit.vent("ash", Vector2(wide * 0.6, 0.14), on.at((i + 0.5) * wide, on.height * (0.2 + 0.64 * k), 0.0))
 		kit.block("iron", Vector3(0.03, 0.16, 0.012), on.at((i + 0.86) * wide, on.height * 0.5, 0.004), 0.42, 0.45)
-	kit.name_plate("BURN SUITS", on.at(1.5 * wide, on.height * 0.68, 0.0), wide - 0.08, "oxide")
+	kit.name_plate("SUITS", on.at(1.5 * wide, on.height * 0.68, 0.0), wide - 0.08, "oxide")
 
 
 func _floor_deck(kit: WornKit) -> void:
@@ -188,4 +188,4 @@ func _fore_wall(kit: WornKit) -> void:
 	piece(kit, "soot", [Vector3(-FOOT, PANELS, z - 0.01), Vector3(FOOT, PANELS, z - 0.01), Vector3(HALF - LEAN, top, z - 0.01), Vector3(LEAN - HALF, top, z - 0.01)], Vector3.BACK, 0.006, 0.0)
 	kit.tube("gun", 0.05, [Vector3(-FOOT, PANELS, z), Vector3(FOOT, PANELS, z)], Transform3D.IDENTITY, false)
 	for x: float in [-1.4, 1.4]:
-		kit.name_plate("ENGINE DECK" if x < 0.0 else "MIND THE GAS", ShipKit.at(x, 5.75, z + V2Panels.DEPTH + 0.014), 1.0)
+		kit.name_plate("ENGINE DECK" if x < 0.0 else "GAS", ShipKit.at(x, 5.75, z + V2Panels.DEPTH + 0.014), 1.0)

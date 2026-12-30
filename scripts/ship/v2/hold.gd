@@ -20,7 +20,7 @@ const BAYS := {
 	"fore": {-2.4: "patched", 2.4: "cables"},
 	"aft": {-2.5: "service", 2.2: "steel"},
 }
-const TEXTS := {"port": {7.1: "HOLD"}, "starboard": {9.2: "2 T MAX"}}
+const TEXTS := {"port": {7.1: "HOLD"}, "starboard": {9.2: "2 T"}}
 ## Each side has a color of its own, to tell them apart.
 const PAINTS := {
 	"port": {"main": "bone", "lower": "putty", "kick": "alloy", "header": "ash", "accent": "petrol"},
@@ -293,7 +293,7 @@ func _customers(kit: WornKit) -> void:
 			kit.plate("letters", MARK, on * ShipKit.at(corner.x - x * MARK.x / 2.0, corner.y - y * MARK.y / 2.0, 0), 0.003)
 			kit.plate("letters", Vector2(MARK.y, MARK.x - MARK.y), on * ShipKit.at(corner.x - x * MARK.y / 2.0, corner.y - y * (MARK.x + MARK.y) / 2.0, 0), 0.003)
 	var turned := on * ShipKit.at(0, 0, 0, Vector3(0, 0, PI / 2.0))
-	kit.stencil("CUSTOMER'S", turned * ShipKit.at(0, 0.1, 0), 0.12)
+	kit.stencil("CONSIGNED", turned * ShipKit.at(0, 0.1, 0), 0.12)
 	kit.stencil("CARGO", turned * ShipKit.at(0, -0.1, 0), 0.12)
 
 
@@ -336,7 +336,7 @@ func _crate(kit: WornKit, size: Vector3, place: Transform3D, tint: String, text:
 		var clear := size.y - 2.0 * FRAME
 		for y: float in [-0.36, 0.36]:
 			kit.plate(tint, Vector2(wide - 2.0 * FRAME, clear * 0.13), face * ShipKit.at(0, y * clear, 0), 0.016)
-		kit.stencil(text, face, minf(clear * 0.3, wide * 0.6 / (text.length() * 0.78)))
+		kit.stencil(text, face, minf(clear * 0.3, wide * 0.6 / (text.length() * 0.78)), "letters", true)
 
 
 ## An overhead travelling crane: two runways along the hold, a bridge that rolls along them on a
@@ -458,7 +458,7 @@ func _hoist(kit: WornKit, block: GrayBlock, flange: float) -> void:
 	kit.block("oxide", Vector3(0.55, 0.2, 0.3), top * ShipKit.at(0, -0.14, 0))
 	kit.block("gun", Vector3(0.1, 0.16, 0.24), top * ShipKit.at(0.23, -0.15, 0))
 	for z: float in [-1.0, 1.0]:
-		kit.sticker(Vector2(0.2, 0.06), top * ShipKit.at(-0.06, -0.13, z * 0.15, Vector3(0, 0.0 if z > 0.0 else PI, 0)), "paper", "OUT OF ORDER")
+		kit.sticker(Vector2(0.2, 0.06), top * ShipKit.at(-0.06, -0.13, z * 0.15, Vector3(0, 0.0 if z > 0.0 else PI, 0)), "paper", "motor gone")
 	for x: float in [-0.05, 0.05]:
 		kit.tube("iron", 0.008, [Vector3(x, -0.24, 0), Vector3(x, -0.3, 0)], top, false, 0.42, 0.45, 6)
 	kit.block("gun", Vector3(0.2, 0.09, 0.1), top * ShipKit.at(0, -0.34, 0))

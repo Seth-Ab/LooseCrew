@@ -80,7 +80,7 @@ func _outer_air_manifold(kit: WornKit, area: Rect2, top: float) -> void:
 	var x := area.position.x
 	# Main horizontal steel feed pipe at y = 2.24 feeding all 4 tank bays (cleanly above AirTank labels!).
 	kit.duct([Vector3(x + 0.06, 2.24, area.position.y + 0.20), Vector3(x + 0.06, 2.24, area.end.y - 0.20)], 0.034, "petrol")
-	kit.name_plate("READY AIR TANKS", ShipKit.at(x + 0.055, 2.66, 4.70, Vector3(0, PI * 0.5, 0)), 1.35, "petrol")
+	kit.name_plate("AIR TANKS", ShipKit.at(x + 0.055, 2.66, 4.70, Vector3(0, PI * 0.5, 0)), 1.35, "petrol")
 	for i in TANK_ZS.size():
 		var z := TANK_ZS[i]
 		# Numbered enamel bay plate + gauge + drop feed hose cleanly above each real tank.
@@ -187,7 +187,7 @@ func _dress_fill_station(kit: WornKit, block: GrayBlock) -> void:
 	var face_z := board_z + 0.036
 	kit.block("umber", Vector3(w - 0.14, 0.96, 0.06), on * ShipKit.at(0, 1.48, board_z))
 	kit.block("gun", Vector3(w - 0.02, 0.07, d - 0.04), on * ShipKit.at(0, h - 0.04, 0))
-	kit.name_plate("AIR FILL STATION", on * ShipKit.at(0, 1.84, face_z), 1.32, "petrol")
+	kit.name_plate("FILL", on * ShipKit.at(0, 1.84, face_z), 1.32, "petrol")
 	for i in 4:
 		var gx := lerpf(-0.66, 0.66, float(i) / 3.0)
 		kit.dial(0.072, on * ShipKit.at(gx, 1.56, face_z), 0.35 + 0.16 * i)

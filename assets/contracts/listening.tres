@@ -6,13 +6,13 @@
 script = ExtResource("1_def")
 id = "listening"
 kind = "Survey"
-title = "Listen to nothing"
-client_line = "Last crew said it got louder."
+title = "Dish survey, one pass"
+client_line = "Same line as the last crew, slower."
 place = "survey"
 pay = 2600
 danger = 3
 awkwardness = 2
 handling_minutes = 16.0
 cargo = "1 listening dish"
-rule = "Fly steady and quiet for readings"
+rule = "Fly steady for clean readings"
 reward_pool = "Deep survey"

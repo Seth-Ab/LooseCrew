@@ -23,7 +23,7 @@ func _ready() -> void:
 	kit.bolts(key * ShipKit.at(0, 0, 0.008), Vector2(0.24, 0.25), 0.025, 0.01)
 	kit.turned("iron", [Vector2(0.035, 0), Vector2(0.035, 0.014), Vector2(0, 0.014)], key * ShipKit.at(0, 0.03, 0.008), 0.42, 0.45, 16)
 	kit.plate("soot", Vector2(0.01, 0.04), key * ShipKit.at(0, 0.03, 0.022), 0.002, 0.8)
-	kit.sticker(Vector2(0.18, 0.045), key * ShipKit.at(0, -0.07, 0.009), "paper", "LAUNCH KEY")
+	kit.sticker(Vector2(0.18, 0.045), key * ShipKit.at(0, -0.07, 0.009), "paper", "key")
 	add_child(kit.build("Worn"))
 
 

@@ -351,7 +351,7 @@ func _alcove() -> void:
 			_worn.plate("soot", Vector2(0.22, 0.016), front * ShipKit.at(0, 0.1 + i * 0.055, 0.02), 0.004, 0.8)
 		if end < 0.0:
 			_worn.dial(0.07, front * ShipKit.at(0, 1.75, 0.02), 0.6)
-			_worn.sticker(Vector2(0.2, 0.08), front * ShipKit.at(0, 1.55, 0.022), "paper", "AIR")
+			_worn.sticker(Vector2(0.2, 0.08), front * ShipKit.at(0, 1.55, 0.022), "paper", "air")
 		else:
 			for i in 3:
 				_worn.plate("soot", Vector2(0.05, 0.08), front * ShipKit.at((i - 1) * 0.08, 1.7, 0.02), 0.004, 0.8)

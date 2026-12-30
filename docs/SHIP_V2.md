@@ -81,49 +81,49 @@ On a second walk alone, on the bigger ship (2026-12-29), the size was right. One
 
 | Room | Outline (x, z) | Clear size | Notes |
 | --- | --- | --- | --- |
-| Suit room (`suit`) | x -3.65 to 3.5, z -20.9 to -16.1 | 6.85 × 4.50 | The airlock too. Bays for six suits along the fore wall, and the round outer door in the port wall, shut for now. |
-| Breakers, bow (`breakers_bow`) | (3.5, -18.3) · (4.8, -18.3) · (5.8, -16.1) · (3.5, -16.1) | 2.00 × 1.90 at most |  |
+| Suits (`suit`) | x -3.65 to 3.5, z -20.9 to -16.1 | 6.85 × 4.50 | The airlock too. Bays for six suits along the fore wall, and the round outer door in the port wall, shut for now. |
+| Bow breakers (`breakers_bow`) | (3.5, -18.3) · (4.8, -18.3) · (5.8, -16.1) · (3.5, -16.1) | 2.00 × 1.90 at most |  |
 | Fore passage (`fore`) | x -5.65 to 5.65, z -16.1 to -13.9 | 11.00 × 1.90 | Part of the loop. |
 | Port passage (`port`) | x -5.65 to -3.65, z -13.9 to 10.55 | 1.70 × 24.15 | Part of the loop. |
-| Starboard passage (`starboard`) | x 3.65 to 5.65, z -13.9 to 10.55 | 1.70 × 24.15 | Part of the loop. |
+| Stbd passage (`starboard`) | x 3.65 to 5.65, z -13.9 to 10.55 | 1.70 × 24.15 | Part of the loop. |
 | Aft passage (`aft`) | x -5.65 to 5.65, z 10.55 to 12.75 | 11.00 × 1.90 | Part of the loop. |
 | Workshop (`workshop`) | x -3.65 to 3.65, z -13.9 to -6.85 | 7.00 × 6.75 | Bench in the middle, spares on the fore wall, rinse pump aft to port. |
 | Hold (`hold`) | x -3.65 to 3.65, z -6.85 to 10.55 | 7.00 × 17.10 | Two decks tall. Cargo in the fore half, the cargo lift's place in the aft half. |
-| Parts store (`parts`) | (-5.65, -13.9) · (-6.9, -13.9) · (-8.1, -10.4) · (-5.65, -10.4) | 2.15 × 3.20 at most | Narrow at its fore end, where the hull closes in. |
-| Tool store (`tools`) | (5.65, -13.9) · (6.9, -13.9) · (8.1, -10.4) · (5.65, -10.4) | 2.15 × 3.20 at most | Mirror of the parts store. |
-| Shell locker, port (`shells_port`) | (-5.65, -10.4) · (-8.1, -10.4) · (-8.6, -8.25) · (-5.65, -8.25) | 2.65 × 1.85 at most | Opens into the gun room only. |
-| Shell locker, starboard (`shells_starboard`) | (5.65, -10.4) · (8.1, -10.4) · (8.6, -8.25) · (5.65, -8.25) | 2.65 × 1.85 at most | Mirror. |
+| Parts (`parts`) | (-5.65, -13.9) · (-6.9, -13.9) · (-8.1, -10.4) · (-5.65, -10.4) | 2.15 × 3.20 at most | Narrow at its fore end, where the hull closes in. |
+| Tools (`tools`) | (5.65, -13.9) · (6.9, -13.9) · (8.1, -10.4) · (5.65, -10.4) | 2.15 × 3.20 at most | Mirror of the parts store. |
+| Port shells (`shells_port`) | (-5.65, -10.4) · (-8.1, -10.4) · (-8.6, -8.25) · (-5.65, -8.25) | 2.65 × 1.85 at most | Opens into the gun room only. |
+| Stbd shells (`shells_starboard`) | (5.65, -10.4) · (8.1, -10.4) · (8.6, -8.25) · (5.65, -8.25) | 2.65 × 1.85 at most | Mirror. |
 | Port gun (`gun_port`) | x -9.1 to -5.65, z -8.25 to 0.05 | 3.15 × 8.00 | The gunner sits in the blister, see below. |
-| Starboard gun (`gun_starboard`) | x 5.65 to 9.1, z -8.25 to 0.05 | 3.15 × 8.00 | Mirror. |
-| Breakers, port (`breakers_port`) | x -9.1 to -5.65, z 0.05 to 2.75 | 3.15 × 2.40 |  |
-| Breakers, starboard (`breakers_starboard`) | x 5.65 to 9.1, z 0.05 to 2.75 | 3.15 × 2.40 |  |
-| Air store (`air`) | x -9.1 to -5.65, z 2.75 to 6.65 | 3.15 × 3.60 | Air tanks. |
-| Filter store (`filters`) | x -9.1 to -5.65, z 6.65 to 10.55 | 3.15 × 3.60 | Recycler cartridges. |
-| Gas hose store (`gas`) | x 5.65 to 9.1, z 2.75 to 6.2 | 3.15 × 3.15 | Hoses and spare gas cells. |
-| Gravity stabilizer (`stabilizer`) | x 5.65 to 9.1, z 6.2 to 10.55 | 3.15 × 4.05 | Spinning rings on a mount, clear of the way fore, aft and to port. |
+| Stbd gun (`gun_starboard`) | x 5.65 to 9.1, z -8.25 to 0.05 | 3.15 × 8.00 | Mirror. |
+| Port breakers (`breakers_port`) | x -9.1 to -5.65, z 0.05 to 2.75 | 3.15 × 2.40 |  |
+| Stbd breakers (`breakers_starboard`) | x 5.65 to 9.1, z 0.05 to 2.75 | 3.15 × 2.40 |  |
+| Air (`air`) | x -9.1 to -5.65, z 2.75 to 6.65 | 3.15 × 3.60 | Air tanks. |
+| Filters (`filters`) | x -9.1 to -5.65, z 6.65 to 10.55 | 3.15 × 3.60 | Recycler cartridges. |
+| Gas (`gas`) | x 5.65 to 9.1, z 2.75 to 6.2 | 3.15 × 3.15 | Hoses and spare gas cells. |
+| Stabilizer (`stabilizer`) | x 5.65 to 9.1, z 6.2 to 10.55 | 3.15 × 4.05 | Spinning rings on a mount, clear of the way fore, aft and to port. |
 | Engine room (`engine`) | (-6.95, 12.75) · (-6.95, 20.2) · (-5.75, 24.35) · (5.75, 24.35) · (6.95, 20.2) · (6.95, 12.75) | 13.60 × 11.30 at most | Two decks tall. Gas column at z 17.6, four drive bays in the stern wall, catwalks round the column and along the sides. Its aft corners are cut off. |
-| Cable store (`cables`) | x -9.1 to -5.65, z 10.55 to 12.75 | 3.15 × 1.90 | Was on the crew deck until the cabins grew after playtest 3. |
-| Breakers, crew deck (`breakers_crew`) | x 5.65 to 9.1, z 10.55 to 12.75 | 3.15 × 1.90 | For the crew deck, but a deck below it since the cabins grew. |
+| Cables (`cables`) | x -9.1 to -5.65, z 10.55 to 12.75 | 3.15 × 1.90 | Was on the crew deck until the cabins grew after playtest 3. |
+| Crew breakers (`breakers_crew`) | x 5.65 to 9.1, z 10.55 to 12.75 | 3.15 × 1.90 | For the crew deck, but a deck below it since the cabins grew. |
 
 ### Crew deck
 
 | Room | Outline (x, z) | Clear size | Notes |
 | --- | --- | --- | --- |
 | Bridge (`bridge`) | (-2.45, -25.75) · (-3.95, -23.6) · (-4.75, -21.1) · (-4.85, -20) · (-5.75, -17.9) · (-6.55, -16.1) · (6.55, -16.1) · (5.75, -17.9) · (4.85, -20) · (4.75, -21.1) · (3.95, -23.6) · (2.45, -25.75) | 12.80 × 9.35 at most | Fore of z -21.1 are the pilots' pit and the glass nose over it, see below. |
-| Mess and rec hall (`mess`) | (-6.55, -16.1) · (-7.8, -13.8) · (-8.8, -11.6) · (-9.5, -9.25) · (9.5, -9.25) · (8.8, -11.6) · (7.8, -13.8) · (6.55, -16.1) | 18.70 × 6.55 at most | Table and galley to port, couches and arcade machines to starboard. |
+| Mess (`mess`) | (-6.55, -16.1) · (-7.8, -13.8) · (-8.8, -11.6) · (-9.5, -9.25) · (9.5, -9.25) · (8.8, -11.6) · (7.8, -13.8) · (6.55, -16.1) | 18.70 × 6.55 at most | Table and galley to port, couches and arcade machines to starboard. |
 | Landing (`landing`) | x -5.65 to 5.65, z -9.25 to -6.85 | 11.00 × 2.10 | Part of the loop. |
 | Pantry (`pantry`) | x -9.6 to -5.65, z -9.25 to -6.85 | 3.65 × 2.10 | The food store. Opens into the mess, behind the galley. |
 | Washroom (`wash`) | x 5.65 to 9.6, z -9.25 to -6.85 | 3.65 × 2.10 |  |
 | Port gallery (`gallery_port`) | x -5.65 to -3.65, z -6.85 to 10.55 | 1.70 × 17.10 | Part of the loop. Open to the hold, with a railing. |
-| Starboard gallery (`gallery_starboard`) | x 3.65 to 5.65, z -6.85 to 10.55 | 1.70 × 17.10 | Part of the loop. Open to the hold, with a railing. |
+| Stbd gallery (`gallery_starboard`) | x 3.65 to 5.65, z -6.85 to 10.55 | 1.70 × 17.10 | Part of the loop. Open to the hold, with a railing. |
 | Cabin 1 (`cabin_1`) | x -10.35 to -5.65, z -6.85 to -0.32 | 4.40 × 6.23 | Over the port gun. |
 | Cabin 2 (`cabin_2`) | x -10.35 to -5.65, z -0.32 to 6.21 | 4.40 × 6.23 |  |
 | Cabin 3 (`cabin_3`) | x -10.35 to -5.65, z 6.21 to 12.75 | 4.40 × 6.24 |  |
 | Cabin 4 (`cabin_4`) | x 5.65 to 10.35, z -6.85 to -0.32 | 4.40 × 6.23 | Over the starboard gun. |
 | Cabin 5 (`cabin_5`) | x 5.65 to 10.35, z -0.32 to 6.21 | 4.40 × 6.23 |  |
 | Cabin 6 (`cabin_6`) | x 5.65 to 10.35, z 6.21 to 12.75 | 4.40 × 6.24 |  |
-| Crew deck aft passage (`crew_aft`) | x -5.65 to 5.65, z 10.55 to 12.75 | 11.00 × 1.90 | Part of the loop. Its fore edge is a railing over the hold. |
-| Observation deck (`observation`) | x -6.95 to 6.95, z 12.75 to 15.15 | 13.60 × 2.10 | A balcony over the engine room, with a railing at its aft edge. |
+| Aft gallery (`crew_aft`) | x -5.65 to 5.65, z 10.55 to 12.75 | 11.00 × 1.90 | Part of the loop. Its fore edge is a railing over the hold. |
+| Observation (`observation`) | x -6.95 to 6.95, z 12.75 to 15.15 | 13.60 × 2.10 | A balcony over the engine room, with a railing at its aft edge. |
 
 ### Doorways
 
@@ -131,61 +131,61 @@ The middle of the opening on the wall's line, and its clear size. The 3 m high o
 
 | Between | x | z | Width | Height | Door closes |
 | --- | --- | --- | --- | --- | --- |
-| Suit room and fore passage | 0 | -16.1 | 1.5 | 2.2 | By itself |
-| Suit room and breakers, bow | 3.5 | -17.1 | 1 | 2.2 | By hand |
+| Suits and fore passage | 0 | -16.1 | 1.5 | 2.2 | By itself |
+| Suits and bow breakers | 3.5 | -17.1 | 1 | 2.2 | By hand |
 | Fore passage and workshop | 0 | -13.9 | 1.5 | 2.2 | By itself |
 | Fore passage and port passage | -4.65 | -13.9 | 1.7 | 3 | No door |
-| Fore passage and starboard passage | 4.65 | -13.9 | 1.7 | 3 | No door |
+| Fore passage and stbd passage | 4.65 | -13.9 | 1.7 | 3 | No door |
 | Aft passage and port passage | -4.65 | 10.55 | 1.7 | 3 | No door |
-| Aft passage and starboard passage | 4.65 | 10.55 | 1.7 | 3 | No door |
+| Aft passage and stbd passage | 4.65 | 10.55 | 1.7 | 3 | No door |
 | Workshop and port passage | -3.65 | -10.5 | 1.6 | 2.2 | By itself |
-| Workshop and starboard passage | 3.65 | -10.5 | 1.6 | 2.2 | By itself |
+| Workshop and stbd passage | 3.65 | -10.5 | 1.6 | 2.2 | By itself |
 | Workshop and hold | 0 | -6.85 | 2 | 2.2 | By itself |
 | Hold and port passage | -3.65 | 1.8 | 2.6 | 2.5 | By itself |
-| Hold and starboard passage | 3.65 | 1.8 | 2.6 | 2.5 | By itself |
+| Hold and stbd passage | 3.65 | 1.8 | 2.6 | 2.5 | By itself |
 | Hold and aft passage | 0 | 10.55 | 2.6 | 2.5 | By itself |
-| Port passage and parts store | -5.65 | -11.25 | 1.1 | 2.2 | By hand |
-| Starboard passage and tool store | 5.65 | -11.25 | 1.1 | 2.2 | By hand |
+| Port passage and parts | -5.65 | -11.25 | 1.1 | 2.2 | By hand |
+| Stbd passage and tools | 5.65 | -11.25 | 1.1 | 2.2 | By hand |
 | Port passage and port gun | -5.65 | -4.1 | 1.6 | 2.2 | By itself |
-| Starboard passage and starboard gun | 5.65 | -4.1 | 1.6 | 2.2 | By itself |
-| Port gun and shell locker, port | -7 | -8.25 | 1.1 | 2.2 | By hand |
-| Starboard gun and shell locker, starboard | 7 | -8.25 | 1.1 | 2.2 | By hand |
-| Port passage and breakers, port | -5.65 | 1.4 | 1 | 2.2 | By hand |
-| Starboard passage and breakers, starboard | 5.65 | 1.4 | 1 | 2.2 | By hand |
-| Port passage and air store | -5.65 | 4.7 | 1.1 | 2.2 | By hand |
-| Port passage and filter store | -5.65 | 8.6 | 1.1 | 2.2 | By hand |
-| Starboard passage and gas hose store | 5.65 | 4.9 | 1.4 | 2.2 | By hand |
-| Starboard passage and gravity stabilizer | 5.65 | 8.9 | 1.4 | 2.2 | By hand |
+| Stbd passage and stbd gun | 5.65 | -4.1 | 1.6 | 2.2 | By itself |
+| Port gun and port shells | -7 | -8.25 | 1.1 | 2.2 | By hand |
+| Stbd gun and stbd shells | 7 | -8.25 | 1.1 | 2.2 | By hand |
+| Port passage and port breakers | -5.65 | 1.4 | 1 | 2.2 | By hand |
+| Stbd passage and stbd breakers | 5.65 | 1.4 | 1 | 2.2 | By hand |
+| Port passage and air | -5.65 | 4.7 | 1.1 | 2.2 | By hand |
+| Port passage and filters | -5.65 | 8.6 | 1.1 | 2.2 | By hand |
+| Stbd passage and gas | 5.65 | 4.9 | 1.4 | 2.2 | By hand |
+| Stbd passage and stabilizer | 5.65 | 8.9 | 1.4 | 2.2 | By hand |
 | Aft passage and engine room | -3.6 | 12.75 | 1.4 | 2.2 | By itself |
 | Aft passage and engine room | 0 | 12.75 | 1.8 | 2.2 | By itself |
 | Aft passage and engine room | 3.6 | 12.75 | 1.4 | 2.2 | By itself |
-| Bridge and mess and rec hall | 0 | -16.1 | 1.6 | 2.2 | By itself |
-| Mess and rec hall and landing | -2.7 | -9.25 | 1.5 | 2.2 | By itself |
-| Mess and rec hall and landing | 2.7 | -9.25 | 1.5 | 2.2 | By itself |
-| Mess and rec hall and pantry | -7.2 | -9.25 | 1 | 2.2 | By hand |
+| Bridge and mess | 0 | -16.1 | 1.6 | 2.2 | By itself |
+| Mess and landing | -2.7 | -9.25 | 1.5 | 2.2 | By itself |
+| Mess and landing | 2.7 | -9.25 | 1.5 | 2.2 | By itself |
+| Mess and pantry | -7.2 | -9.25 | 1 | 2.2 | By hand |
 | Landing and washroom | 5.65 | -8.05 | 1 | 2.2 | By hand |
 | Landing and port gallery | -4.65 | -6.85 | 1.7 | 3 | No door |
-| Landing and starboard gallery | 4.65 | -6.85 | 1.7 | 3 | No door |
+| Landing and stbd gallery | 4.65 | -6.85 | 1.7 | 3 | No door |
 | Port gallery and Cabin 1 | -5.65 | -1.665 | 1.15 | 2.2 | By hand |
 | Port gallery and Cabin 2 | -5.65 | 1.025 | 1.15 | 2.2 | By hand |
-| Crew deck aft passage and Cabin 3 | -5.65 | 11.4 | 1.15 | 2.2 | By hand |
-| Starboard gallery and Cabin 4 | 5.65 | -1.665 | 1.15 | 2.2 | By hand |
-| Starboard gallery and Cabin 5 | 5.65 | 1.025 | 1.15 | 2.2 | By hand |
-| Crew deck aft passage and Cabin 6 | 5.65 | 11.4 | 1.15 | 2.2 | By hand |
-| Crew deck aft passage and port gallery | -4.65 | 10.55 | 1.7 | 3 | No door |
-| Crew deck aft passage and starboard gallery | 4.65 | 10.55 | 1.7 | 3 | No door |
-| Aft passage and cable store | -5.65 | 11.65 | 1 | 2.2 | By hand |
-| Aft passage and breakers, crew deck | 5.65 | 11.65 | 1 | 2.2 | By hand |
-| Crew deck aft passage and observation deck | -3.8 | 12.75 | 1.4 | 2.2 | By itself |
-| Crew deck aft passage and observation deck | 3.8 | 12.75 | 1.4 | 2.2 | By itself |
+| Aft gallery and Cabin 3 | -5.65 | 11.4 | 1.15 | 2.2 | By hand |
+| Stbd gallery and Cabin 4 | 5.65 | -1.665 | 1.15 | 2.2 | By hand |
+| Stbd gallery and Cabin 5 | 5.65 | 1.025 | 1.15 | 2.2 | By hand |
+| Aft gallery and Cabin 6 | 5.65 | 11.4 | 1.15 | 2.2 | By hand |
+| Aft gallery and port gallery | -4.65 | 10.55 | 1.7 | 3 | No door |
+| Aft gallery and stbd gallery | 4.65 | 10.55 | 1.7 | 3 | No door |
+| Aft passage and cables | -5.65 | 11.65 | 1 | 2.2 | By hand |
+| Aft passage and crew breakers | 5.65 | 11.65 | 1 | 2.2 | By hand |
+| Aft gallery and observation | -3.8 | 12.75 | 1.4 | 2.2 | By itself |
+| Aft gallery and observation | 3.8 | 12.75 | 1.4 | 2.2 | By itself |
 
 ### Ladders
 
 | Ladder | From | To | x, z | Opening in the crew deck |
 | --- | --- | --- | --- | --- |
 | Fore | Port passage | Landing | -5.45, -8.5 | x -5.5 to -4.3, z -9.1 to -7.9 |
-| Hold | Hold | Crew deck aft passage | 3.1, 10.35 | None: it ends at a gap in the railing |
-| Stern | Engine room | Observation deck | -6.65, 13.6 | x -6.8 to -5.6, z 13 to 14.2 |
+| Hold | Hold | Aft gallery | 3.1, 10.35 | None: it ends at a gap in the railing |
+| Stern | Engine room | Observation | -6.65, 13.6 | x -6.8 to -5.6, z 13 to 14.2 |
 
 ### The bridge's nose
 
@@ -201,16 +201,16 @@ The pit's floor is at y 2.9, from z -21.1 to the fore end, with steps down in th
 
 | Terminal | x, z |
 | --- | --- |
-| Suit room | -1.7, -16.45 |
+| Suits | -1.7, -16.45 |
 | Fore passage | -3.6, -15.75 |
 | Port passage | -5.35, -6.6 |
-| Starboard passage | 5.35, 7.6 |
+| Stbd passage | 5.35, 7.6 |
 | Aft passage | 1.9, 12.4 |
 | Engine room | -1.9, 13.1 |
 | Engine room | -5.86, 19.45 |
 | Bridge | 3, -16.45 |
 | Landing | 0, -8.9 |
-| Crew deck aft passage | 0, 12.4 |
+| Aft gallery | 0, 12.4 |
 
 Start points, in the mess: (-0.7, -13.9), (0.7, -13.9), (-0.7, -12.7), (0.7, -12.7), (-0.7, -11.5), (0.7, -11.5), all at y 3.5.
 
@@ -308,6 +308,23 @@ Every room of the new ship is dressed with the parts in [`worn_kit.gd`](../scrip
 | Grab rails | Only the look | The `GripRail` under it is what hands meet |
 
 The preview's passage is 2.5 m wide and 2.7 m high, like the picture's. The ship's side passages are 1.7 m wide and 3 m high, so ribs as deep as the picture's (20 cm) would leave 1.3 m between them. The port passage has shallower ones.
+
+## The lettering
+
+The typeface is called Haul and was drawn for this game, after stock fonts looked machine-made in the walk on 2026-12-30. `docs/design/lettering/make_fonts.py` draws every letter from strokes and writes the files in `assets/fonts/haul/`: change a letter there and run it. `Haul` (`scripts/ship/haul.gd`) names the cuts:
+
+| Cut | For |
+| --- | --- |
+| `SIGN` | Signs, stencils, name plates, the ship's name |
+| `TUBE` | The tube screens. Monospaced |
+| `TEXT` | Menus, the HUD, small print. The project's font |
+| `HAND` | What the crew wrote itself: `sticker()` uses it unless its color is `warning` |
+| `YARD` | The shipyard's own script |
+
+- **The yard's script** is over the name on every door sign, name plate and floor plate, and alone on crates and brands (`stencil()` with `yard`). It has one sign for each letter and number, so it says what the letters say, and somebody may work it out. Nobody ever has to read it.
+- **The yard's signs are plain nouns:** `FIRE`, `TOOLS`, `EMPTY`. No jokes, no sentences, no orders but `KEEP CLEAR`.
+- **The crew's notes** are a few words in lower case about one real thing, with a name if it's somebody's: `bulb out`, `jumper, Dot`, `48, counted`. Few of them.
+- **Contracts and the shop** read like a freight listing: what it is, how many, what it needs. The customer's line says something a customer would, and never a punch line.
 
 ## The port passage
 

@@ -102,11 +102,11 @@ func _mounts(kit: WornKit) -> void:
 	kit.plate("gun", Vector2(0.44, 0.27), yoke, 0.008)
 	kit.bolts(yoke * ShipKit.at(0, 0, 0.008), Vector2(0.44, 0.27), 0.03, 0.012)
 	kit.plate("soot", Vector2(0.12, 0.09), yoke * ShipKit.at(0, 0.03, 0.008), 0.003, 0.8)
-	kit.sticker(Vector2(0.17, 0.055), yoke * ShipKit.at(0, -0.07, 0.009), "paper", "YOKE")
+	kit.sticker(Vector2(0.17, 0.055), yoke * ShipKit.at(0, -0.07, 0.009), "paper", "yoke")
 	var computer := ShipKit.at(0.55, 0.5, 0.262)
 	kit.plate("gun", Vector2(0.66, 0.46), computer, 0.025)
 	kit.plate("soot", Vector2(0.56, 0.36), computer * ShipKit.at(0, 0, 0.025), 0.004, 0.8)
 	kit.bolts(computer * ShipKit.at(0, 0, 0.025), Vector2(0.66, 0.46), 0.025, 0.012)
 	for i in 3:
 		kit.tube(["wire_blue", "wire_red", "wire_brown"][i], 0.01, [Vector3(-0.2 + i * 0.05, -0.17, 0.03), Vector3(-0.1 + i * 0.09, -0.05, 0.06), Vector3(0.0 + i * 0.05, -0.17, 0.03)], computer)
-	kit.sticker(Vector2(0.3, 0.075), computer * ShipKit.at(0.03, 0.08, 0.031, Vector3(0, 0, 0.04)), "paper", "COMPUTER: ON ORDER")
+	kit.sticker(Vector2(0.3, 0.075), computer * ShipKit.at(0.03, 0.08, 0.031, Vector3(0, 0, 0.04)), "paper", "on order, yard")

@@ -125,7 +125,7 @@ func _aft(kit: WornKit) -> void:
 		V2Panels.sheet(kit, on, Rect2(0, 0, on.length, 0.97), "ash")
 		V2Panels._moulded(kit, on, Rect2(0, 0.97, on.length, 1.03), "husk")
 		V2Panels.sheets(kit, on, Rect2(0, 2.0, on.length, _top - 2.0), "ash")
-		kit.name_plate("Rinse cartridges", on.at(on.length / 2.0, 2.24, V2Panels.DEPTH), 1.56, "petrol")
+		kit.name_plate("RINSE", on.at(on.length / 2.0, 2.24, V2Panels.DEPTH), 1.56, "petrol")
 
 
 ## A board with a tool on every peg, and a strap over them.

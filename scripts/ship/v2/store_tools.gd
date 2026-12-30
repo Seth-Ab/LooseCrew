@@ -105,7 +105,7 @@ func _dress() -> void:
 	_build_tool_bench_rack(things, get_node("Shelf"))
 	StoreParts.drill_press(things, ShipKit.at(6.35, 0.0, -13.48))
 	StoreParts.long_tool_rack(things, ShipKit.at(5.96, 0.0, -13.59), 0.30, 1.62, 0.24)
-	things.name_plate("TOOL STORE", ShipKit.at(6.30, 2.38, -13.695), 0.78, "petrol")
+	things.name_plate("TOOLS", ShipKit.at(6.30, 2.38, -13.695), 0.78, "petrol")
 	_add_still(things, "Furniture")
 	_alarm_lenses()
 

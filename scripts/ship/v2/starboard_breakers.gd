@@ -211,7 +211,7 @@ func _crew_outer_cabinet(kit: WornKit, block: GrayBlock) -> void:
 	kit.plate("oxide", Vector2(0.32, 0.38), sw, 0.022)
 	kit.block("iron", Vector3(0.035, 0.20, 0.045), sw * ShipKit.at(0, 0, 0.040, Vector3(0, 0, -0.45)), 0.42, 0.45)
 	kit.lamp("working", Vector3(0.032, 0.022, 0.012), sw * ShipKit.at(0, 0.14, 0.028), 0.18)
-	kit.sticker(Vector2(0.24, 0.06), sw * ShipKit.at(0, -0.14, 0.024), "paper", "MAIN BUS")
+	kit.sticker(Vector2(0.24, 0.06), sw * ShipKit.at(0, -0.14, 0.024), "paper", "main bus")
 	# Upper breaker strip (y = 1.38..2.00).
 	V2Fittings.breakers(kit, foot * ShipKit.at(0, 1.69, front_z), Vector2(size.x, 0.62), 9, 61)
 
@@ -238,7 +238,7 @@ func _crew_side_cabinet(kit: WornKit, block: GrayBlock) -> void:
 
 # --- Fore walls (visible from doorway) and crew leaning wall ---------------------------------
 
-## Starboard fore wall: breaker bank with a taped-over breaker switch ("DO NOT FLIP").
+## Starboard fore wall: breaker bank with a taped-over breaker switch ("feeds galley").
 func _starboard_fore_wall(kit: WornKit, fore_z: float, port_x: float, outer_front: float, star_x: float, low: float, over: float, top: float) -> void:
 	const PANEL := Vector2(1.9, 1.9)
 	var panel_x := port_x + 0.2 + PANEL.x / 2.0
@@ -254,7 +254,7 @@ func _starboard_fore_wall(kit: WornKit, fore_z: float, port_x: float, outer_fron
 	var tap_at := ShipKit.at(panel_x + 0.24, panel_y + 0.18, fore_z + 0.088)
 	kit.block("sand", Vector3(0.16, 0.032, 0.008), tap_at * ShipKit.at(0, 0, 0, Vector3(0, 0, 0.58)), 0.75)
 	kit.block("sand", Vector3(0.16, 0.032, 0.008), tap_at * ShipKit.at(0, 0, 0.008, Vector3(0, 0, -0.52)), 0.75)
-	kit.sticker(Vector2(0.24, 0.075), tap_at * ShipKit.at(0.02, -0.095, 0.002, Vector3(0, 0, -0.06)), "paper", "DO NOT FLIP")
+	kit.sticker(Vector2(0.24, 0.075), tap_at * ShipKit.at(0.02, -0.095, 0.002, Vector3(0, 0, -0.06)), "paper", "feeds galley")
 	kit.name_plate("BREAKERS STBD", ShipKit.at(panel_x, low + 2.34, fore_z + 0.020), 1.05, "oxide")
 
 
@@ -303,7 +303,7 @@ func _cable_birds_nest(kit: WornKit, at: Transform3D) -> void:
 		kit.tube(colors[i % colors.size()], r, [Vector3(x0, y0, 0.036), Vector3(mx, my, bulge), Vector3(x1, y1, 0.036)], at, true, 0.62, 0.0, 5)
 		if i % 3 == 0:
 			kit.block("paper" if i % 6 == 0 else "sand", Vector3(0.034, 0.020, 0.020), at * ShipKit.at(mx, my, bulge))
-	kit.sticker(Vector2(0.38, 0.08), at * ShipKit.at(0.0, -box.y / 2.0 - 0.08, 0.012), "paper", "TEMP JUMPER - LEAVE")
+	kit.sticker(Vector2(0.38, 0.08), at * ShipKit.at(0.0, -box.y / 2.0 - 0.08, 0.012), "paper", "jumper, Dot")
 	kit.hazard(Vector2(0.86, 0.05), at * ShipKit.at(0.0, -box.y / 2.0 - 0.16, 0.004))
 
 

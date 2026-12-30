@@ -302,7 +302,7 @@ static func _service(kit: WornKit, on: ShipKit.Wall, area: Rect2, paint: Diction
 	kit.plate("gun", box + Vector2.ONE * 0.06, at, 0.03)
 	kit.plate(paint.accent, box, at * ShipKit.at(0, 0, 0.03), 0.03)
 	kit.bolts(at * ShipKit.at(0, 0, 0.06), box, 0.05)
-	kit.sticker(Vector2(minf(0.34, box.x * 0.7), 0.1), at * ShipKit.at(0, -box.y * 0.25, 0.06), "paper", "NO USER PARTS")
+	kit.sticker(Vector2(minf(0.34, box.x * 0.7), 0.1), at * ShipKit.at(0, -box.y * 0.25, 0.06), "paper", "sealed")
 	var x := area.position.x + area.size.x * 0.78
 	for i in 2:
 		kit.dial(0.085, on.at(x + (i - 0.5) * 0.24, middle.y + 0.16, DEPTH), 0.3 + i * 0.35)

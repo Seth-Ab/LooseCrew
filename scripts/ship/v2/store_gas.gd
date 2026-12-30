@@ -94,9 +94,9 @@ func _dress_gas_cage(kit: WornKit, block: GrayBlock) -> void:
 	# Warning stripes & plates on header and base.
 	kit.hazard(Vector2(w - 0.16, 0.055), on * ShipKit.at(0, h - 0.07, d * 0.5 - 0.002))
 	kit.hazard(Vector2(w - 0.16, 0.055), on * ShipKit.at(0, 0.05, d * 0.5 - 0.002))
-	kit.name_plate("SPARE GAS CELLS", on * ShipKit.at(0, 2.28, -d * 0.5 + 0.056), 1.38, "oxide")
-	kit.sticker(Vector2(0.54, 0.10), on * ShipKit.at(-0.54, 2.08, -d * 0.5 + 0.056), "warning", "NO OPEN FLAME")
-	kit.sticker(Vector2(0.54, 0.10), on * ShipKit.at(0.54, 2.08, -d * 0.5 + 0.056), "warning", "PRESSURIZED FUEL")
+	kit.name_plate("GAS CELLS", on * ShipKit.at(0, 2.28, -d * 0.5 + 0.056), 1.38, "oxide")
+	kit.sticker(Vector2(0.54, 0.10), on * ShipKit.at(-0.54, 2.08, -d * 0.5 + 0.056), "warning", "NO FLAME")
+	kit.sticker(Vector2(0.54, 0.10), on * ShipKit.at(0.54, 2.08, -d * 0.5 + 0.056), "warning", "PRESSURE")
 	# Three dulled-pink glowing spare fuel gas cells inside the cage!
 	var fills: Array[float] = [0.86, 0.74, 0.90]
 	for i in 3:
@@ -142,7 +142,7 @@ func _dress_starboard_hose_rack(kit: WornKit, block: GrayBlock) -> void:
 			else:
 				StoreParts.populate_general_cell(kit, cell, 410 + bay * 23, 0.45)
 			if bay == 0:
-				kit.sticker(Vector2(0.42, 0.075), p * ShipKit.at(0, 0.03, cell.lip_z + StoreParts.LIP_D * 0.5 + 0.002), "warning", "MAX 40 BAR")
+				kit.sticker(Vector2(0.42, 0.075), p * ShipKit.at(0, 0.03, cell.lip_z + StoreParts.LIP_D * 0.5 + 0.002), "warning", "40 BAR")
 		elif lvl == 2:
 			# Level 2: strapped reserve canisters, coils, and glowing amber lanterns!
 			if bay == 1:

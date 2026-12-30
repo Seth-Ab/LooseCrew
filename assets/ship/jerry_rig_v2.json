@@ -24,7 +24,7 @@
  "rooms": {
   "suit": {
    "deck": "main",
-   "title": "Suit room",
+   "title": "Suits",
    "outline": [
     [
      -3.65,
@@ -46,7 +46,7 @@
   },
   "breakers_bow": {
    "deck": "main",
-   "title": "Breakers, bow",
+   "title": "Bow breakers",
    "outline": [
     [
      3.5,
@@ -112,7 +112,7 @@
   },
   "starboard": {
    "deck": "main",
-   "title": "Starboard passage",
+   "title": "Stbd passage",
    "outline": [
     [
      3.65,
@@ -200,7 +200,7 @@
   },
   "parts": {
    "deck": "main",
-   "title": "Parts store",
+   "title": "Parts",
    "outline": [
     [
      -5.65,
@@ -222,7 +222,7 @@
   },
   "tools": {
    "deck": "main",
-   "title": "Tool store",
+   "title": "Tools",
    "outline": [
     [
      5.65,
@@ -244,7 +244,7 @@
   },
   "shells_port": {
    "deck": "main",
-   "title": "Shell locker, port",
+   "title": "Port shells",
    "outline": [
     [
      -5.65,
@@ -266,7 +266,7 @@
   },
   "shells_starboard": {
    "deck": "main",
-   "title": "Shell locker, starboard",
+   "title": "Stbd shells",
    "outline": [
     [
      5.65,
@@ -310,7 +310,7 @@
   },
   "gun_starboard": {
    "deck": "main",
-   "title": "Starboard gun",
+   "title": "Stbd gun",
    "outline": [
     [
      5.65,
@@ -332,7 +332,7 @@
   },
   "breakers_port": {
    "deck": "main",
-   "title": "Breakers, port",
+   "title": "Port breakers",
    "outline": [
     [
      -9.1,
@@ -354,7 +354,7 @@
   },
   "breakers_starboard": {
    "deck": "main",
-   "title": "Breakers, starboard",
+   "title": "Stbd breakers",
    "outline": [
     [
      5.65,
@@ -376,7 +376,7 @@
   },
   "air": {
    "deck": "main",
-   "title": "Air store",
+   "title": "Air",
    "outline": [
     [
      -9.1,
@@ -398,7 +398,7 @@
   },
   "filters": {
    "deck": "main",
-   "title": "Filter store",
+   "title": "Filters",
    "outline": [
     [
      -9.1,
@@ -420,7 +420,7 @@
   },
   "gas": {
    "deck": "main",
-   "title": "Gas hose store",
+   "title": "Gas",
    "outline": [
     [
      5.65,
@@ -442,7 +442,7 @@
   },
   "stabilizer": {
    "deck": "main",
-   "title": "Gravity stabilizer",
+   "title": "Stabilizer",
    "outline": [
     [
      5.65,
@@ -548,7 +548,7 @@
   },
   "mess": {
    "deck": "crew",
-   "title": "Mess and rec hall",
+   "title": "Mess",
    "outline": [
     [
      -6.55,
@@ -674,7 +674,7 @@
   },
   "gallery_starboard": {
    "deck": "crew",
-   "title": "Starboard gallery",
+   "title": "Stbd gallery",
    "outline": [
     [
      3.65,
@@ -828,7 +828,7 @@
   },
   "crew_aft": {
    "deck": "crew",
-   "title": "Crew deck aft passage",
+   "title": "Aft gallery",
    "outline": [
     [
      -5.65,
@@ -850,7 +850,7 @@
   },
   "cables": {
    "deck": "main",
-   "title": "Cable store",
+   "title": "Cables",
    "outline": [
     [
      -9.1,
@@ -872,7 +872,7 @@
   },
   "breakers_crew": {
    "deck": "main",
-   "title": "Breakers, crew deck",
+   "title": "Crew breakers",
    "outline": [
     [
      5.65,
@@ -894,7 +894,7 @@
   },
   "observation": {
    "deck": "crew",
-   "title": "Observation deck",
+   "title": "Observation",
    "outline": [
     [
      -6.95,

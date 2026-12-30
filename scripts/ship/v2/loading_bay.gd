@@ -113,4 +113,4 @@ func _dress(place: Rect2, opening: Rect2, floor_y: float, top: float) -> void:
 			_kit.block("gun", Vector3(0.07, 0.07, size), Transform3D(Basis.IDENTITY, at + Vector3(a, b, 0) * (size - 0.07) / 2.0))
 		for turn in 4:
 			var basis := Basis(Vector3.UP, turn * PI / 2.0)
-			_kit.stencil(crate[3], Transform3D(basis, at + basis.z * (size / 2.0 - 0.02)), size * 0.16)
+			_kit.stencil(crate[3], Transform3D(basis, at + basis.z * (size / 2.0 - 0.02)), size * 0.16, "letters", true)

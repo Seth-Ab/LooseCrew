@@ -17,7 +17,7 @@ const PALETTES := {
 		"shade": Color("#0e3a24"), "back": Color("#06150d"), "alarm": Color("#ff6b57"), "warn": Color("#ffc94d"),
 	},
 }
-const FONT := preload("res://assets/fonts/source_code_pro/SourceCodePro-Bold.ttf")
+const FONT := Haul.TUBE
 
 ## The map: the sun, how flat the rings look, and each ring's half width.
 const SUN := Vector2(252, 380)

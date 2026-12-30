@@ -341,7 +341,7 @@ func _long_walls(kit: WornKit) -> void:
 	kit.plate("alloy", Vector2(1.16, 0.86), board, 0.02)
 	kit.plate("rubber", Vector2(1.06, 0.76), board * ShipKit.at(0, 0, 0.02), 0.004)
 	for i in 4:
-		kit.stencil(["TODAY", "STEW", "TOMORROW", "MORE STEW"][i], board * ShipKit.at(0, 0.25 - i * 0.165, 0.024), [0.07, 0.1, 0.07, 0.1][i])
+		kit.stencil(["DAY 6", "STEW", "DAY 7", "NOODLES"][i], board * ShipKit.at(0, 0.25 - i * 0.165, 0.024), [0.07, 0.1, 0.07, 0.1][i])
 
 
 ## Covers a fore or aft ceiling slope with rectangular bays in the middle and exact piece()-cut
@@ -966,7 +966,7 @@ func _arcade(kit: WornKit, block: GrayBlock, tint: String, title: String) -> voi
 	var screen := place * ShipKit.at(0, 0.445, deep - 0.285, Vector3(tilt, 0, 0))
 	SoftParts.rounded_box(kit, "cream", Vector3(size.x - 0.08, 0.44, 0.024), 0.012, screen * ShipKit.at(0, 0, 0.006), 0.48, 0.0, 2)
 	SoftParts.rounded_box(kit, "rubber", Vector3(size.x - 0.20, 0.34, 0.028), 0.012, screen * ShipKit.at(0, 0, 0.012), 0.22, 0.0, 3, Vector3(0, 0, 0.01))
-	kit.sticker(Vector2(0.34, 0.09), screen * ShipKit.at(0, -0.02, 0.028), "paper", "OUT OF ORDER")
+	kit.sticker(Vector2(0.34, 0.09), screen * ShipKit.at(0, -0.02, 0.028), "paper", "eats coins")
 	# Rounded roll-down shutter over the controls.
 	var shutter := place * ShipKit.at(0, 0.175, deep - 0.135, Vector3(-atan2(0.20, 0.09), 0, 0))
 	for i in 5:
@@ -1149,7 +1149,7 @@ func _jukebox(kit: WornKit) -> void:
 	for i in 10:
 		kit.block("cream", Vector3(0.036, 0.028, 0.014), on * ShipKit.at(-0.2 + i * 0.0445, 0.87, -0.022), 0.4)
 	kit.plate("steel", Vector2(0.56, 0.1), on * ShipKit.at(0, 0.76, -0.03), 0.012)
-	kit.stencil("HUMDINGER", on * ShipKit.at(0, 0.76, -0.018), 0.05, "warning")
+	kit.stencil("HUMDINGER", on * ShipKit.at(0, 0.76, -0.018), 0.05, "warning", true)
 	kit.vent("sand", Vector2(0.52, 0.5), on * ShipKit.at(0, 0.38, -0.055))
 
 
@@ -1164,7 +1164,7 @@ func _plant(kit: WornKit) -> void:
 	# Round soil bed filling the drum.
 	kit.turned("soot", [Vector2(0.244, 0), Vector2(0.244, 0.014), Vector2(0, 0.014)], up * ShipKit.at(0, 0, DRUM - 0.058), 0.92, 0.0, 24)
 	# Curved stencil wrapped smoothly onto the drum's radius (0.274 m = 4 mm proud of 0.27 m drum).
-	SoftParts.curved_stencil(kit, "BASIL", 0.274, foot * Transform3D(Basis(Vector3.UP, PI + 0.5), Vector3(0, 0.28, 0)), 0.072, "letters")
+	SoftParts.curved_stencil(kit, "basil", 0.274, foot * Transform3D(Basis(Vector3.UP, PI + 0.5), Vector3(0, 0.28, 0)), 0.072, "letters")
 	var random := RandomNumberGenerator.new()
 	random.seed = 12
 	for i in 17:
@@ -1272,7 +1272,7 @@ func _on_walls(kit: WornKit) -> void:
 		var at := Vector2(-0.56 + (i % 4) * 0.36 + random.randf_range(-0.025, 0.025), 0.24 - (i / 4) * 0.25 + random.randf_range(-0.015, 0.015))
 		var place := board * ShipKit.at(at.x, at.y, 0.033, Vector3(0, 0, random.randf_range(-0.1, 0.1)))
 		if i in [2, 7, 9]:
-			kit.sticker(Vector2(0.26, 0.12), place, "paper", ["RENT IS DUE", "WHO TOOK MY SPOON", "SING QUIETER"][[2, 7, 9].find(i)])
+			kit.sticker(Vector2(0.26, 0.12), place, "paper", ["Fern owes 2 shifts", "water: Tick", "filters done 14th"][[2, 7, 9].find(i)])
 			kit.turned("warning", [Vector2(0.008, 0), Vector2(0.008, 0.01), Vector2(0, 0.01)], place * ShipKit.at(0, 0.048, 0.004), 0.5, 0.0, 8)
 		else:
 			var size := Vector2(0.19, 0.15) if i % 2 else Vector2(0.15, 0.19)
@@ -1298,8 +1298,8 @@ func _on_walls(kit: WornKit) -> void:
 		kit.block("ink", Vector3(0.008, 0.024 if i % 3 else 0.04, 0.002), clock * ShipKit.at(0, 0, 0.023, Vector3(0, 0, i * PI / 6.0)) * ShipKit.at(0, 0.142, 0))
 	kit.block("ink", Vector3(0.012, 0.09, 0.003), clock * ShipKit.at(0, 0, 0.0265, Vector3(0, 0, -1.05)) * ShipKit.at(0, 0.035, 0))
 	kit.block("ink", Vector3(0.008, 0.13, 0.003), clock * ShipKit.at(0, 0, 0.031, Vector3(0, 0, 0.9)) * ShipKit.at(0, 0.055, 0))
-	_poster(kit, aft.at(9.05, 1.76, off) * ShipKit.at(0, 0, 0, Vector3(0, 0, 0.012)), "navy", "sand", "SEE THE RINGS", true)
-	_poster(kit, aft.at(10.95, 1.74, off) * ShipKit.at(0, 0, 0, Vector3(0, 0, -0.02)), "oxide", "letters", "TWO MOONS DINER", false)
+	_poster(kit, aft.at(9.05, 1.76, off) * ShipKit.at(0, 0, 0, Vector3(0, 0, 0.012)), "navy", "sand", "OLD RELAY", true)
+	_poster(kit, aft.at(10.95, 1.74, off) * ShipKit.at(0, 0, 0, Vector3(0, 0, -0.02)), "oxide", "letters", "TIN HARBOR", false)
 
 
 ## Tall chunky mug on a wall hook (0.040 m radius, 0.128 m tall, bold side handle) staying <= 12 cm off wall.

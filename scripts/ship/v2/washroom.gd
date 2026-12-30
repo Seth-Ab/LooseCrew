@@ -224,7 +224,7 @@ func _shower() -> void:
 		_worn.turned(["vinyl", "petrol", "sand"][i], [Vector2(0.032, 0), Vector2(0.032, high), Vector2(0.012, high + 0.025), Vector2(0.012, high + 0.05), Vector2(0, high + 0.05)], _stand(9.19 + i * 0.09, 1.32, -9.01), 0.3, 0.0, 12)
 	# A board over the stall with its rule.
 	_cube("umber", Vector2(8.46, 8.49), Vector2(1.99, 2.098), Vector2(-9.05, -8.12))
-	_worn.sticker(Vector2(0.62, 0.075), Transform3D(Basis(Vector3.UP, -PI / 2.0), _at(8.459, 2.045, -8.58)), "paper", "TWO MINUTES. THAT MEANS YOU")
+	_worn.sticker(Vector2(0.62, 0.075), Transform3D(Basis(Vector3.UP, -PI / 2.0), _at(8.459, 2.045, -8.58)), "paper", "2 min water each")
 
 
 func _basin() -> void:
@@ -293,7 +293,7 @@ func _toilet() -> void:
 	_worn.dial(0.065, wall * ShipKit.at(-0.08, 1.15, 0.075), 0.75)
 	_worn.block("iron", Vector3(0.03, 0.04, 0.02), wall * ShipKit.at(0.09, 1.12, 0.085), 0.4, 0.45)
 	_worn.tube("grip", 0.016, [wall * Vector3(0.09, 1.12, 0.09), wall * Vector3(0.09, 0.96, 0.09)], Transform3D.IDENTITY, false, 0.6, 0.0, 10)
-	_worn.name_plate("HOLD ON", Transform3D(Basis(Vector3.UP, -PI / 2.0), _at(OUTER - 0.012, 1.52, -7.26)), 0.42, "ink")
+	_worn.name_plate("GRIP", Transform3D(Basis(Vector3.UP, -PI / 2.0), _at(OUTER - 0.012, 1.52, -7.26)), 0.42, "ink")
 	_tube("rubber", 0.035, [_at(9.32, 0.33, -7.35), _at(9.4, 0.4, -7.23), _at(9.38, 0.66, -7.23)], true, 0.0)
 	_worn.duct([_at(9.39, 1.31, -7.55), _at(9.4, 2.6, -7.55), _at(8.65, 3.35, -7.55), _at(8.52, HIGH, -7.55)], 0.035, "putty")
 	# Spare paper, on a peg, held down by a strap.
@@ -318,7 +318,7 @@ func _towels() -> void:
 	for x: float in [8.0, 8.12]:
 		_tube("iron", 0.01, [wall * Vector3(x, 1.75, 0.012), wall * Vector3(x, 1.73, 0.07), wall * Vector3(x, 1.77, 0.09)], true)
 	SoftParts.rounded_box(_worn, "olive", Vector3(0.2, 0.3, 0.07), 0.033, wall * ShipKit.at(8.06, 1.56, 0.052), 0.9)
-	_worn.name_plate("WASH YOUR HANDS. ALL OF THEM", wall * ShipKit.at(6.95, 2.2, 0.042), 1.5, "ink")
+	_worn.name_plate("WASH", wall * ShipKit.at(6.95, 2.2, 0.042), 1.5, "ink")
 	# A locked box of medicines over the towels' end.
 	var aft := Transform3D(Basis(Vector3.UP, PI), _at(6.22, 0, AFT))
 	_worn.block("cream", Vector3(0.44, 0.52, 0.09), aft * ShipKit.at(0, 1.5, 0.058), 0.3)
