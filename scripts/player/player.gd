@@ -2422,20 +2422,22 @@ func _bot_steps() -> Array:
 			]
 		# Also for tools/grab_test.sh, aboard the Jerry-Rig, with jetpacks.
 		"tow":
+			var places := _bot_tow_places()
 			var host := _bot_crewmate(0)
 			var terminal := ContractTerminal.find(get_tree())
 			var held_again := func() -> bool: return _bot_told("again") and _bot_sees_tow(0, 1)
 			var apart := func() -> bool: return grab.partner() == null
 			return [
-				["the session", _bot_go, func() -> void: _bot_teleport(Vector3(-5.2, 0.05, 1.0))],
+				["the session", _bot_go, func() -> void: _bot_teleport(_bot_by_item(_bot_named("AirTank2")))],
 				["the host to see it at the spares", _bot_arrived, func() -> void: _bot_named("AirTank2").request_pickup()],
 				["a tank in hand", func() -> bool: return held_item() != null, func() -> void: held_item().request_wear()],
 				["the tank on its back", func() -> bool: return worn_item() != null and held_item() == null,
-					func() -> void: _bot_named("GrapplingHook1").request_pickup()],
+					func() -> void: _bot_teleport(_bot_by_item(_bot_named("GrapplingHook1")))],
+				["the host to see it at the hook", _bot_arrived, func() -> void: _bot_named("GrapplingHook1").request_pickup()],
 				["the hook in hand, and gravity off", func() -> bool: return held_item() is GrapplingHook and not GameState.gravity_on,
-					func() -> void: _bot_teleport(Vector3(0.0, 0.3, 5.0)); _bot_tell("ready")],
+					func() -> void: _bot_teleport(places.ready); _bot_tell("ready")],
 				["the host to let go on the bridge", func() -> bool: return _bot_told("through") and apart.call(),
-					func() -> void: _bot_aim(Vector3(-0.5, 0.6, -9.9), -PI / 2.0); _bot_tell("bridge")],
+					func() -> void: _bot_aim(places.bridge, -PI / 2.0); _bot_tell("bridge")],
 				# Held, the pulse works even with a jetpack.
 				["the host to hold it on the bridge", held_again, func() -> void: Input.action_press("push")],
 				["its pulse to move both", func() -> bool: return velocity.x > 0.6 and host.sync_velocity.x > 0.6,
@@ -2443,7 +2445,7 @@ func _bot_steps() -> Array:
 				["its hook to reel both in", func() -> bool: return velocity.x < -2.0 and host.sync_velocity.x < -2.0,
 					func() -> void: _bot_use = false; _bot_say_speed("reeled"); _bot_tell("reeled")],
 				["the host to let go after that", apart, func() -> void:
-					_bot_teleport(BOT_AT_TERMINAL + Vector3.UP * 0.3); _bot_tell("terminal")],
+					_bot_teleport(places.terminal); _bot_tell("terminal")],
 				["the host to hold it at the terminal", held_again, func() -> void: pass],
 				["the terminal in reach", func() -> bool:
 					var to := terminal.glass.global_position - _camera.global_position
@@ -2455,12 +2457,13 @@ func _bot_steps() -> Array:
 					func() -> void: _bot_key("interact")],
 				["the terminal to be free", func() -> bool: return terminal.user == 0, func() -> void: _bot_tell("left it")],
 				["the host to let go for its own turn", func() -> bool: return apart.call() and terminal.user == 1,
-					func() -> void: _bot_teleport(Vector3(0.0, 0.6, -10.0)); _bot_tell("last")],
+					func() -> void: _bot_teleport(places.last); _bot_tell("last")],
 				["the host to hold it a last time", held_again, func() -> void: _bot_tell("held")],
 				["to black out", is_blacked_out, func() -> void: pass],
 				["to be let go and awake", func() -> bool: return apart.call() and not is_blacked_out(), func() -> void: _bot_tell("awake")],
 			]
 		"tow-host":
+			var places := _bot_tow_places()
 			var terminal := ContractTerminal.find(get_tree())
 			var held := func() -> Player: return _bot_crewmate(1)
 			var catch := func() -> bool:
@@ -2474,7 +2477,7 @@ func _bot_steps() -> Array:
 			var again := func() -> void: _bot_tell("again")
 			return [
 				["the client", func() -> bool: return held.call() != null, func() -> void: GameState.request_gravity(false)],
-				["the client in the engine room", client_at.bind("ready", Vector3(0.0, 0.3, 5.0)), go.bind(Vector3(0.0, 0.3, 6.2))],
+				["the client in the engine room", client_at.bind("ready", places.ready), go.bind(places.ready + Vector3(0, 0, 1.2))],
 				["to grab the client", catch, func() -> void: reset_look(0.0, 0.0)],
 				["it to be close", close, func() -> void: _bot_move = Vector2(0, -1)],
 				["to fly to the middle of the corridor", func() -> bool: return global_position.z < 0.0, func() -> void: _bot_move = Vector2.ZERO],
@@ -2484,12 +2487,12 @@ func _bot_steps() -> Array:
 				# As with the settings or the locker open.
 				["to hold on while the input is locked", func() -> bool: return _bot_waited > 0.5 and grab.target != 0,
 					func() -> void: input_locked = false; _bot_tell("through")],
-				["the client on the bridge", client_at.bind("bridge", Vector3(-0.5, 0.6, -9.9)), go.bind(Vector3(-0.5, 0.6, -8.7))],
+				["the client on the bridge", client_at.bind("bridge", places.bridge), go.bind(places.bridge + Vector3(0, 0, 1.2))],
 				["to grab the client on the bridge", catch, func() -> void: reset_look(0.0, 0.0)],
 				["it to be close on the bridge", close, again],
 				["the client's pulse and hook to carry it", _bot_told.bind("reeled"), func() -> void: _bot_grip = false],
-				["the client at the terminal", client_at.bind("terminal", BOT_AT_TERMINAL + Vector3.UP * 0.3),
-					go.bind(BOT_AT_TERMINAL + Vector3(0, 0.3, 1.2))],
+				["the client at the terminal", client_at.bind("terminal", places.terminal),
+					go.bind(places.terminal + places.beside_terminal)],
 				["to grab the client at the terminal", catch, func() -> void: reset_look(0.0, 0.0)],
 				["it to be close at the terminal", close, again],
 				["the client to have had its turn", func() -> bool: return _bot_told("left it") and terminal.user == 0, func() -> void: pass],
@@ -2498,8 +2501,8 @@ func _bot_steps() -> Array:
 					reset_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
 					return interact_target() == terminal, _interact],
 				["its turn to end its hold", func() -> bool: return using_terminal() != null and grab.target == 0, func() -> void: _bot_grip = false],
-				["the client to be there a last time", client_at.bind("last", Vector3(0.0, 0.6, -10.0)), func() -> void:
-					_bot_key("interact"); go.call(Vector3(0.0, 0.6, -8.8))],
+				["the client to be there a last time", client_at.bind("last", places.last), func() -> void:
+					_bot_key("interact"); go.call(places.last + Vector3(0, 0, 1.2))],
 				["to be free to move", func() -> bool: return using_terminal() == null, func() -> void: pass],
 				["to grab the client a last time", catch, func() -> void: reset_look(0.0, 0.0)],
 				["it to be close a last time", close, again],
@@ -3015,6 +3018,21 @@ func _bot_plot(places: Array) -> void:
 		print("[bot] plot %s: %s" % [place, StarChart.find(get_tree()).host_add(place)])
 
 
+## Where the "tow" bots go on the ship they're on, each a place for the feet in zero-g.
+## The tow starts at "ready", with the host 1.2 m behind, and flies forward through two
+## doorways: from the engine room to the bridge, or aboard the Jerry-Rig v2 up the port
+## gallery to the landing.
+func _bot_tow_places() -> Dictionary:
+	if get_node_or_null("/root/Main/World/Doors") == null:
+		return {"ready": Vector3(0.0, 0.3, 5.0), "bridge": Vector3(-0.5, 0.6, -9.9),
+			"terminal": BOT_AT_TERMINAL + Vector3.UP * 0.3, "beside_terminal": Vector3(0, 0, 1.2), "last": Vector3(0.0, 0.6, -10.0)}
+	var crew: float = V2Layout.data.floors.crew
+	var terminal := ContractTerminal.find(get_tree())
+	return {"ready": Vector3(-4.65, crew + 0.3, 10.9), "bridge": Vector3(-0.5, crew + 0.6, -18.0),
+		"terminal": _bot_in_front(terminal, 1.2) + Vector3.UP * 0.25, "beside_terminal": Vector3(-1.2, 0, 0),
+		"last": Vector3(0.0, crew + 0.6, -18.5)}
+
+
 func _bot_upgrade(action: String, id: String) -> void:
 	var upgrades := ShipUpgrades.find(get_tree())
 	print("[bot] %s %s: %s" % [action, id, upgrades.host_fit(id) if action == "fit" else upgrades.host_remove(id)])
@@ -3051,7 +3069,7 @@ func _bot_look_from(at: Vector3, target: Node3D) -> void:
 ## A standing spot `dist` m in front of `node` (along its +Z), on the deck floor under it.
 func _bot_in_front(node: Node3D, dist: float, right := 0.0) -> Vector3:
 	var at := node.global_transform * Vector3(right, 0.0, dist)
-	var floor_y := 3.5 if node.global_position.y > 3.5 else 0.0
+	var floor_y := 3.5 if node.global_position.y >= 3.5 else 0.0  # The terminal aboard v2 stands on 3.5.
 	return Vector3(at.x, floor_y + 0.05, at.z)
 
 
