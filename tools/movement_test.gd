@@ -296,6 +296,18 @@ const WORLDS := {
 		"rail_slide": [Vector3(-4.65, 0.05, -5.5), -PI / 2.0, "PortWall2"],
 		"hook_reel": [Vector3(1.0, 0.5, 21.6), PI / 2.0],  # the engine room, aft of the gas column
 		"hook_miss": [Vector3(-4.8, 0.05, 9.0), 0.0],  # down the port passage to the bow
+		"stabilizer": {
+			"view": "World/Rooms/Stabilizer/GravityStabilizer",
+			"stand": Vector3(6.2, 0.05, 8.25),
+		},
+		# Where to stand is looked for round each port and reel.
+		"engine_reach": {"view": "World/Rooms/Engine/Engines"},
+		# Behind the pilots' seats, from one wing of the desk to the other, then each wing's rail.
+		"desk": {
+			"rails": [["DeskRailPort", Vector3(-1.6, 3.0, -21.3)], ["DeskRailStarboard", Vector3(1.6, 3.0, -21.3)]],
+		},
+		# The rail over the pilots, behind the glass nose.
+		"nose": {"rail": "BridgeOverhead", "from": Vector2(3.55, -20.6)},
 	},
 }
 
@@ -417,11 +429,15 @@ func _initialize() -> void:
 	if W.has("lounge"):
 		_phases.append(["crew deck: walk round the hatch to the lounge and back (gravity on)", 15.0, _phase_walk.bind(W.lounge)])
 	if W.has("desk"):
-		_phases.append(["pilot's desk: from one wing to the other, behind the seats (gravity on)", 10.0, _phase_walk.bind(W.desk)])
+		if W.desk.has("walk"):
+			_phases.append(["pilot's desk: from one wing to the other, behind the seats (gravity on)", 10.0, _phase_walk.bind(W.desk)])
 		_phases.append(["pilot's desk: drift to each wing's rail and hold it (zero-g)", 12.0, _phase_desk_rails])
 	if W.has("window"):
 		_phases.append(["bridge window: its rail can be held all along (zero-g)", 20.0, _phase_window_rail])
 		_phases.append(["bridge window: players and thrown items stop at the opening (zero-g)", 30.0, _phase_window_stop])
+	if W.has("nose"):
+		_phases.append(["bridge glass: the rail over the pilots can be held all along (zero-g)", 20.0, _phase_nose_rail])
+		_phases.append(["bridge glass: players and thrown items stop at every pane of it (zero-g)", 90.0, _phase_nose_stop])
 	if W.has("doorways"):
 		_phases.append(["walk through every doorway and back (gravity on)", 30.0, _phase_doorways])
 	_phases.append(["grappling hook: fire at a wall, coast, fire again and reel in (zero-g)", 10.0,
@@ -2776,6 +2792,10 @@ func _phase_stabilizer(_delta: float) -> bool:
 	var config: Dictionary = W.stabilizer
 	if _d.is_empty():
 		_set_gravity(true)
+		if not config.has("aisle"):
+			_teleport(config.stand, -PI / 2.0, 0.0)
+			_d.stand_t = _phase_t
+			return false
 		_teleport(config.aisle[0], config.aisle[1], 0.0)
 		Input.action_press("move_forward")
 		_d.waiting = "the walk past the stabilizer"
@@ -3009,26 +3029,181 @@ func _phase_engine_reach(_delta: float) -> bool:
 		_d.targets = []
 		for i in 4:
 			var bay: Node3D = view.bays[i]
-			_d.targets.append(["thruster %d's port" % (i + 1), reach.ports[i], bay.to_global(bay.port)])
-			_d.targets.append(["hose reel %d" % (i + 1), reach.rack, view.rack.to_global(view.rack.reel(i))])
+			var port: Vector3 = bay.to_global(bay.port)
+			var reel: Vector3 = view.rack.to_global(view.rack.reel(i))
+			for thing: Array in [["thruster %d's port" % (i + 1), port, reach.get("ports")], ["hose reel %d" % (i + 1), reel, reach.get("rack")]]:
+				var stand: Variant = thing[2][i] if thing[2] is Array else thing[2]
+				if stand == null:
+					stand = _stand_by(thing[1])
+					if stand == null:
+						return _fail("there's nowhere to stand and reach %s at %s" % [thing[0], _fmt(thing[1])])
+				_d.targets.append([thing[0], stand, thing[1]])
 		_d.next = 0
 		_d.t = -1.0
 	var target: Array = _d.targets[_d.next]
 	if _d.t < 0.0:
-		_teleport(target[1], PI, 0.0)
+		var way: Vector3 = target[2] - target[1]
+		_teleport(target[1], atan2(-way.x, -way.z), 0.0)
 		_d.t = _phase_t
 		return false
 	_d.waiting = "standing at %s" % target[0]
 	if _phase_t < _d.t + 0.4 or not _player.is_on_floor():
 		return false
 	var feet := _player.global_position
-	if Vector2(feet.x - target[1].x, feet.z - target[1].z).length() > 0.05 or absf(feet.y) > 0.1:
+	if Vector2(feet.x - target[1].x, feet.z - target[1].z).length() > 0.05 or absf(feet.y - target[1].y) > 0.1:
 		return _fail("no room to stand at %s: pushed from %s to %s" % [target[0], _fmt(target[1]), _fmt(feet)])
 	if not _in_reach(target[0], target[2]):
 		return false
 	_d.t = -1.0
 	_d.next += 1
 	return _d.next == _d.targets.size()
+
+
+## The nearest place on the engine room's floor where a player fits and sees `at`
+## within reach, or null.
+func _stand_by(at: Vector3) -> Variant:
+	var space := _player.get_world_3d().direct_space_state
+	var body := PhysicsShapeQueryParameters3D.new()
+	body.shape = CapsuleShape3D.new()
+	(body.shape as CapsuleShape3D).radius = PLAYER_RADIUS + 0.02
+	(body.shape as CapsuleShape3D).height = 1.8
+	body.collision_mask = P.LAYER_WORLD
+	for out: float in [0.6, 0.8, 1.0, 1.2, 1.4, 1.6]:
+		for turn in 16:
+			var feet := Vector3(at.x, 0.05, at.z) + Vector3.FORWARD.rotated(Vector3.UP, TAU * turn / 16.0) * out
+			body.transform.origin = feet + Vector3.UP * 0.92
+			var eyes := feet + Vector3.UP * (_camera.global_position.y - _player.global_position.y)
+			if eyes.distance_to(at) > P.REACH - 0.1 or not space.intersect_shape(body, 1).is_empty():
+				continue
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(eyes, at, P.LAYER_WORLD))
+			if hit.is_empty() or hit.position.distance_to(at) <= 0.2:
+				return feet
+	return null
+
+
+## Gravity off: reach for the rail over the pilots from behind each part of it, then
+## slide along it.
+func _phase_nose_rail(_delta: float) -> bool:
+	const PLACES := 5
+	var nose: Dictionary = W.nose
+	var rail: Node3D = root.get_node("Main/World/Rails/" + nose.rail)
+	if _d.is_empty():
+		_set_gravity(false)
+		_d.i = -1
+		_d.next_t = 0.3
+		_d.waiting = "zero-g"
+	if _phase_t < _d.next_t:
+		return false
+	if _d.has("slide_t"):
+		var hand: Vector3 = _player._grip_point
+		if not _player.is_gripping() or _player._grip_rail != rail:
+			return _fail("lost %s sliding along it, at %s" % [rail.name, _fmt(hand)])
+		_d.waiting = "the slide, from %s to %s" % [_fmt(_d.at), _fmt(hand)]
+		if hand.x < _d.at.x + 1.0:
+			return false
+		print("  held %s at %d places from end to end, and slid 1 m along it" % [rail.name, PLACES])
+		return true
+	if _d.i >= 0 and not _d.let_go:
+		if not _player.is_gripping() or _player._grip_rail != rail:
+			return _fail("couldn't hold %s at %s" % [rail.name, _fmt(_d.at)])
+		if absf(_player._grip_point.x - _d.at.x) > 0.2:
+			return _fail("held %s at %s, not at %s" % [rail.name, _fmt(_player._grip_point), _fmt(_d.at)])
+		Input.action_release("grip")
+		_d.let_go = true
+		_d.next_t = _phase_t + 0.05
+		return false
+	_d.i += 1
+	_d.let_go = false
+	var sliding: bool = _d.i == PLACES
+	var along: float = -0.5 if sliding else _d.i / (PLACES - 1.0) - 0.5
+	_d.at = Vector3((rail.length - 0.3) * along, rail.global_position.y, rail.global_position.z)
+	_teleport(Vector3(_d.at.x, nose.from.x, nose.from.y), 0.0, 0.0)
+	var to: Vector3 = _d.at - _camera.global_position
+	_player.reset_look(0.0, atan2(to.y, -to.z))
+	Input.action_press("grip")
+	_d.waiting = "a grip at %s" % _fmt(_d.at)
+	_d.next_t = _phase_t + 0.1
+	if sliding:
+		Input.action_press("move_right")
+		_d.slide_t = _phase_t
+	return false
+
+
+## Gravity off: throw items at the middle of every pane of the nose from inside, and
+## drift into it with the jetpack's body. Nothing may get out past the glass.
+func _phase_nose_stop(_delta: float) -> bool:
+	const DRIFT_S := 0.8
+	const THROW_S := 0.35
+	if _d.is_empty():
+		_set_gravity(false)
+		_player.host_set_jetpack(true)
+		_d.runs = []
+		var space := _player.get_world_3d().direct_space_state
+		var clear := func(shape: Shape3D, at: Vector3) -> bool:
+			var query := PhysicsShapeQueryParameters3D.new()
+			query.shape = shape
+			query.collision_mask = P.LAYER_WORLD
+			query.transform.origin = at
+			return space.intersect_shape(query, 1).is_empty()
+		var item_room := SphereShape3D.new()
+		item_room.radius = 0.25
+		var body := CapsuleShape3D.new()
+		body.radius = PLAYER_RADIUS + 0.02
+		body.height = 1.82
+		var items := 0
+		var drifts := 0
+		for pane: Array in load("res://scripts/ship/v2/v2_room.gd").nose_panes():
+			var corners: PackedVector3Array = pane[0]
+			var middle := (corners[0] + corners[1] + corners[2]) / 3.0
+			var into: Vector3 = pane[1]
+			if clear.call(item_room, middle + into * 0.8):
+				_d.runs.append({"item": ["AirTank1", "Cartridge2"][items % 2], "middle": middle, "into": into, "end_on": items % 4 > 1})
+				items += 1
+			if clear.call(body, middle + into * 1.3):
+				_d.runs.append({"middle": middle, "into": into})
+				drifts += 1
+		if items < 8 or drifts < 3:
+			return _fail("only %d throws and %d drifts have room to start" % [items, drifts])
+		_d.i = -1
+		_d.next_t = 0.3
+		_d.waiting = "zero-g"
+	if _phase_t < _d.next_t:
+		return false
+	if _d.i >= 0:
+		var run: Dictionary = _d.runs[_d.i]
+		var body: Node3D = _d.body
+		var at: Vector3 = body.global_position if run.has("item") else body.global_transform * Vector3(0, 0.9, 0)
+		var inside: float = (at - run.middle).dot(run.into)
+		if inside < 0.0:
+			return _fail("%s got through the glass at %s" % [run.get("item", "the player"), _fmt(at)])
+	_d.i += 1
+	if _d.i == _d.runs.size():
+		_player.host_set_jetpack(false)
+		_teleport(Vector3(0.0, 3.55, -18.0), 0.0, 0.0)
+		print("  %d drifts and throws all stayed inside the glass" % _d.runs.size())
+		return true
+	var run: Dictionary = _d.runs[_d.i]
+	_d.waiting = "%s at the glass" % run.get("item", "the player")
+	if run.has("item"):
+		_d.body = root.get_node("Main/Items/" + run.item)
+		var from: Vector3 = run.middle + run.into * 0.8
+		# Taken and let go from the bridge's deck, then set on its way from beside the pane.
+		_teleport(Vector3(0.0, 3.55, -18.0), 0.0, 0.0)
+		_d.body.global_position = _camera.global_position - _camera.global_basis.z * 0.5
+		_d.body.request_pickup()
+		if _player.held_item() != _d.body:
+			return _fail("the host didn't hand %s to the player" % run.item)
+		_d.body.request_release(_player.hand_transform(), Vector3.ZERO)
+		var turn := Basis(Quaternion(Vector3.UP, -run.into)) if run.end_on else Basis.IDENTITY
+		_d.body.global_transform = Transform3D(turn, from)
+		_d.body.linear_velocity = -run.into * P.THROW_MAX_SPEED
+		_d.next_t = _phase_t + THROW_S
+	else:
+		_d.body = _player
+		_teleport(run.middle + run.into * 1.3 + Vector3.DOWN * 0.9, 0.0, 0.0)
+		_player.velocity = -run.into * 3.0
+		_d.next_t = _phase_t + DRIFT_S
+	return false
 
 
 func _is_rail(node: Object) -> bool:

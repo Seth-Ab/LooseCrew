@@ -23,12 +23,13 @@
 # same links, speeds are shared on the grab and the same after the release, every peer sees
 # the client where the host does, and the distance between the two stays steady.
 #
-# Then, aboard the Jerry-Rig with jetpacks:
+# Then, aboard the Jerry-Rig v2, or with --world=jerry_rig today's, with jetpacks:
 #   client2 (--bot-tow)         wears a tank and has the grappling hook in hand. While it's
 #                               held it moves both with a pulse and with the hook, uses the
 #                               contract terminal (both stay there) and blacks out.
-#   host2 (--bot-tow-host)      flies it from the engine room through both doorways of the
-#                               corridor to the bridge, keeps hold of it while its input is
+#   host2 (--bot-tow-host)      flies it through two doorways (today's ship: from the engine
+#                               room down the corridor to the bridge; v2: up the port gallery
+#                               to the landing), keeps hold of it while its input is
 #                               locked, as by the settings, and lets go when it steps up to
 #                               the terminal itself.
 #
@@ -43,7 +44,14 @@ WATCHDOG_S=100    # for a whole session, if a bot can't even give up
 
 fail() { echo "FAIL: $1 (logs in $LOG_DIR)"; exit 1; }
 
-EXTRA_ARGS=("$@")
+SHIP=jerry_rig_v2
+EXTRA_ARGS=()
+for arg in "$@"; do
+	case "$arg" in
+		--world=jerry_rig|--world=jerry_rig_v2) SHIP="${arg#*=}" ;;
+		*) EXTRA_ARGS+=("$arg") ;;
+	esac
+done
 # Each session runs in a subshell of its own, with its own SESSION_PORT, WORLD and PIDS.
 run() {  # run NAME ARGS...: start one headless instance logging to NAME.log
 	local name="$1"; shift
@@ -100,7 +108,7 @@ room_session() {
 	finish
 }
 ship_session() {
-	WORLD=jerry_rig
+	WORLD="$SHIP"
 	run host2 --host --bot-tow-host --jetpack
 	wait_for host2 1 "^\[net\] hosting" "hosting"
 	run client2 --join=127.0.0.1 --bot-tow --quit-on-end
@@ -214,7 +222,7 @@ for name in host client other late; do
 	REPORT+=("$name: $STEADY apart in a steady tow, $WHOLE over the whole of it, client within $OFF of the host's view")
 done
 
-# --- The Jerry-Rig ---
+# --- The ship ---
 CLIENT="$(peer client2)"
 OTHER=none
 [ -n "$CLIENT" ] || fail "the second client never connected"

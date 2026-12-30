@@ -6,8 +6,8 @@
 # full. Then one leaves and another joins: it finds gravity off and the tank in the host's
 # hand, starts where nobody is, and the tank goes round once more. The host says what it
 # sends per second meanwhile, which must fit a home upload.
-# At the same time, on PORT + 1, a fifth player is refused aboard the Jerry-Rig, which has
-# four start points.
+# At the same time, on PORT + 1, a ship takes as many as it has start points and refuses one
+# more: the Jerry-Rig v2 six, or with --world=jerry_rig today's ship four.
 # Pass --latency=MS to run it with simulated delay. FPS=N changes the frame rate (60), which
 # is what most of the sending goes by.
 set -euo pipefail
@@ -18,7 +18,19 @@ FPS="${FPS:-60}"
 LOG_DIR="$(mktemp -d)"
 export REFUSED="$LOG_DIR/refused"
 WATCHDOG_S=120
-EXTRA_ARGS=("$@")
+SHIP=jerry_rig_v2
+EXTRA_ARGS=()
+for arg in "$@"; do
+	case "$arg" in
+		--world=jerry_rig|--world=jerry_rig_v2) SHIP="${arg#*=}" ;;
+		*) EXTRA_ARGS+=("$arg") ;;
+	esac
+done
+if [ "$SHIP" = jerry_rig ]; then
+	PLACES=4; SHIP_NAME="the Jerry-Rig"; EXTRA="a fifth"; SHIP_CLIENTS="1 2 3"
+else
+	PLACES=6; SHIP_NAME="the Jerry-Rig v2"; EXTRA="a seventh"; SHIP_CLIENTS="1 2 3 4 5"
+fi
 FULL="session ended: The ship is full"
 PIDS=()
 SHIP_PIDS=()
@@ -55,19 +67,19 @@ check_refused() {  # check_refused NAME: it was told that the ship is full, and 
 }
 
 run 0
-ship ship-host "$((PORT + 1))" jerry_rig --host
+ship ship-host "$((PORT + 1))" "$SHIP" --host
 wait_for 0 "[net] hosting"
 for role in 1 2 3 4 5; do run "$role"; done
 wait_for ship-host "spawned player 1"
-for name in ship-1 ship-2 ship-3; do ship "$name" "$((PORT + 1))" jerry_rig --join=127.0.0.1; done
-for name in ship-1 ship-2 ship-3; do wait_for "$name" "player 1 at"; done
-ship ship-fifth "$((PORT + 1))" jerry_rig --join=127.0.0.1 --quit-on-end
-check_refused ship-fifth
-[ "$(grep -c "refused peer .*: full" "$LOG_DIR/ship-host.log")" -eq 1 ] || fail "the Jerry-Rig's host didn't refuse the fifth once"
-[ "$(grep -c "spawned player" "$LOG_DIR/ship-host.log")" -eq 4 ] || fail "the Jerry-Rig didn't take four"
+for i in $SHIP_CLIENTS; do ship "ship-$i" "$((PORT + 1))" "$SHIP" --join=127.0.0.1; done
+for i in $SHIP_CLIENTS; do wait_for "ship-$i" "player 1 at"; done
+ship ship-over "$((PORT + 1))" "$SHIP" --join=127.0.0.1 --quit-on-end
+check_refused ship-over
+[ "$(grep -c "refused peer .*: full" "$LOG_DIR/ship-host.log")" -eq 1 ] || fail "$SHIP_NAME's host didn't refuse $EXTRA once"
+[ "$(grep -c "spawned player" "$LOG_DIR/ship-host.log")" -eq "$PLACES" ] || fail "$SHIP_NAME didn't take $PLACES"
 # Look for errors before the kill, because an instance that's killed logs leaks.
 if grep -E "SCRIPT ERROR|ERROR:" "$LOG_DIR"/ship-*.log; then
-	fail "errors in the Jerry-Rig's logs"
+	fail "errors in $SHIP_NAME's logs"
 fi
 kill "${SHIP_PIDS[@]}" 2>/dev/null || true
 wait "${SHIP_PIDS[@]}" 2>/dev/null || true
@@ -92,7 +104,7 @@ if grep -E "SCRIPT ERROR|ERROR:" "$LOG_DIR"/[0-6].log "$LOG_DIR"/seventh.log; th
 	fail "errors in logs"
 fi
 echo "PASS: six players in six suits and six places see each other walk and hand the tank round;"
-echo "      a seventh, and a fifth aboard the Jerry-Rig, are told that the ship is full;"
+echo "      a seventh there, and $EXTRA aboard $SHIP_NAME, are told that the ship is full;"
 echo "      one leaves, and the next finds everything as it is and takes part;"
 echo "      the host $(sed -n 's/^SENT/sent/p' "$LOG_DIR/0.log" | tr -d '\r')"
 rm -rf "$LOG_DIR"
