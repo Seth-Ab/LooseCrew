@@ -459,7 +459,7 @@ The engine room and the observation deck (`engine_room_v2.gd`, `observation_v2.g
 - **Recycler and hose rack:** new looks (`oxygen_recycler_v2.tscn`, `hose_rack_v2.gd`) round the same collision, socket, lamp and reels.
 - **Workbench:** in the fore corner to starboard, with a tool board over it.
 
-`tools/ship_shots.sh --world=jerry_rig_v2 --views=engine,engine-stern,engine-deck,engine-walk,engine-station,observation` shows it. A view takes 1.9 to 2.2 ms to draw at 1600×900 on the Windows PC.
+`tools/ship_shots.sh --world=jerry_rig_v2 --views=engine,engine-stern,engine-deck,engine-walk,engine-station,observation` shows it. A view takes 1.9 to 2.2 ms to draw at 1600×900 on the Windows PC. `tools/engine_test.sh --world=jerry_rig_v2` (including all four bays on foot and in zero-g) and `tools/emergency_test.sh --world=jerry_rig_v2` check the engines and the recycler emergency aboard this ship.
 
 ## The gun rooms
 
