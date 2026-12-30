@@ -48,11 +48,11 @@ const TRACER_RANGE := 300.0
 const CONVERGE := 60.0
 ## How far the gunner's eyes may be from the hatch to get in.
 const REACH := 2.6
-## Where the grips and the footrests are in the ball.
 ## The mouth of each ammunition box and the port on the ring its belt goes into, from the
 ## ball's middle at rest (the left one has x negated).
 const BOX := Vector3(1.38, -0.79, 1.2)
 const PORT := Vector3(1.7, -0.7, 0.8)
+## Where the grips and the footrests are in the ball.
 const GRIP_AT := Vector3(0.3, -0.46, -0.48)
 const FOOT_AT := Vector3(0.16, -0.88, -0.43)
 
