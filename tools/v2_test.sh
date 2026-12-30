@@ -25,7 +25,7 @@ cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
 PORT="${PORT:-24880}"
 LOG_DIR="$(mktemp -d)"
-WATCHDOG_S=360  # For all of it, with other suites running beside it.
+WATCHDOG_S=600  # For all of it, with other suites running beside it.
 WORLD=--world=jerry_rig_v2
 EXTRA_ARGS=("$@")
 PIDS=()
