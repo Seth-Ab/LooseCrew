@@ -457,7 +457,7 @@ func _check_holes(room: Node3D, tight: TriangleMesh) -> void:
 	while looks < 60000:
 		var flat := Vector2(random.randf_range(box.position.x, box.end.x), random.randf_range(box.position.y, box.end.y))
 		var eye := Vector3(flat.x, _layout.floor_y(room.room) + random.randf_range(0.3, 2.6), flat.y)
-		if _is_blocked(eye):
+		if not Geometry2D.is_point_in_polygon(flat, inner) or _is_blocked(eye):
 			looks += 1
 			continue
 		for i in 50:

@@ -373,7 +373,7 @@ What to look at, then and next time:
 - [ ] 4E: Six cabins from one scene. The ones nobody lives in are locked (#225).
 - [ ] 4F: Mess and rec hall (#226).
 - [ ] 4G: Two gun rooms, one each side. The guns stay cold until M5 (#227).
-- [ ] 4H: Suit room. Its outer door stays shut until #13 and #184 are decided (#228).
+- [x] 4H: Suit room. Its outer door stays shut until #13 and #184 are decided (#228).
 - [ ] The other passages and small rooms (#229).
 - [ ] 4I: The hull (#230) and its paints (#234).
 - [ ] 4J: Switch over: every test passes on v2, old saves load, v2 becomes the default and the current ship is removed (#231).

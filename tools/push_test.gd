@@ -231,6 +231,8 @@ func _phase_zero_g() -> void:
 	_check(gap >= 0.68, "drifting client parted softly from gripping host (%.2f m)" % gap)
 	if _role == "client":
 		_check(max_client_speed > 0.1 and max_client_speed <= 0.65, "zero-g push was gentle (peak %.2f m/s)" % max_client_speed)
+	# Every peer watches for as long by its own clock, so the host holds on until all have checked.
+	await _sync("p5achecked")
 	if _role == "host":
 		_key("grip", false)
 	await _until(func() -> bool: return not _peer(0).is_gripping(), "host released grip")
@@ -281,6 +283,8 @@ func _phase_zero_g() -> void:
 	_check(h_move < 0.06, "CrewGrab leader wasn't pushed by overlapping partner (moved %.3f m)" % h_move)
 	if _role == "host":
 		_check(_player.velocity.length() < 0.05, "CrewGrab leader velocity stayed zero (%.3f m/s)" % _player.velocity.length())
+	await _sync("p5cchecked")
+	if _role == "host":
 		_key("grip", false)
 	await _sync("p5cok")
 
