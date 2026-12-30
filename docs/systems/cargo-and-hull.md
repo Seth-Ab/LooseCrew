@@ -12,7 +12,7 @@ What the crew is paid to carry, what keeps space outside, and the doors in betwe
 
 **1. What it's for.** Cargo is the job. Badly stowed cargo is a second crew that hates you.
 
-**2. Where it is, and what it needs and feeds.** In the hold, with a marked place for the customer's. It comes up by [the lift](#cargo-lift), later with [the crane](#hold-crane), and [rocks](#hull-rocks-and-torn-panels) are what tests it. Special cargo needs [power, cold or food](new-systems.md#cargo-clamps-and-live-cargo).
+**2. Where it is, and what it needs and feeds.** In the hold, with a marked place for the customer's. It comes up by [the lift](#cargo-lift), and [rocks](#hull-rocks-and-torn-panels) are what tests it. Heavy crates, the ones that pay more, go from the lift to their place on [the crane](#hold-crane). Special cargo needs [power, cold or food](new-systems.md#cargo-clamps-and-live-cargo).
 
 **3. Today.** Built: one kind of [`crate.gd`](../../scripts/systems/crate.gd), with a seal, one cartridge inside, and carried by one person. Rocks throw it if it isn't held. The seven strapped crates in the hold are scenery ([`hold.gd`](../../scripts/ship/v2/hold.gd)), and there's nothing to strap a real one with. It still appears aboard by itself: waiting for it in the loading bay is planned ([#275](https://github.com/Seth-Ab/LooseCrew/issues/275)).
 
@@ -32,7 +32,7 @@ What the crew is paid to carry, what keeps space outside, and the doors in betwe
 
 **9. The game: Shake test.** Six crates, a marked floor and a rule that they mustn't overhang. Heavy ones low, tall ones against the wall, THIS WAY UP the way it says. When you think you're done, somebody pulls the red handle and the deck shakes once, on purpose, while you're still parked. What moves was wrong. **Hard because** crates have odd shapes, one hums, and the lane in the middle has to stay clear. **Done well,** nothing in the hold moves for the whole trip. **Done badly,** you know now, and not in the rocks.
 
-**10. Alone and with two.** Alone, one crate at a time, with the lift as a table. With two, a big one goes twice as fast, and one of you is always the person who says "turn it". Two people carrying one thing over a network is hard, as [QUESTS.md](../QUESTS.md#building-it) says, so start with one hauling and one steadying.
+**10. Alone and with two.** Alone, one crate at a time, with the lift as a table. With two, a big one goes twice as fast, and one of you is always the person who says "turn it". Two people carrying one thing over a network is hard, as [QUESTS.md](../QUESTS.md#building-it) says, so start with one hauling and one steadying. What's too heavy even for that is [the crane's](#hold-crane).
 
 **11. Without gravity, and in an alarm.** Without gravity you can throw a crate the length of the hold to a friend, which is the best thing in the game until they miss. In an alarm a loose crate in a doorway keeps the door open, which is built.
 
@@ -44,7 +44,7 @@ What the crew is paid to carry, what keeps space outside, and the doors in betwe
 
 **1. What it's for.** The big way in. It takes people and cargo down through the belly to whatever is under the ship. Without it everything goes through [the airlock](#suit-room-suits-and-airlock), one box at a time.
 
-**2. Where it is, and what it needs and feeds.** In the hold's floor. In stage 5 it needs [the starboard closet](gravity-and-power.md#breaker-rooms). [The lever](bridge.md#flight-lever) won't leave while it's down.
+**2. Where it is, and what it needs and feeds.** In the hold's floor. In stage 5 it needs [the starboard closet](gravity-and-power.md#breaker-rooms). [The lever](bridge.md#flight-lever) won't leave while it's down. A heavy load on it stays there until [the crane](#hold-crane) lifts it off.
 
 **3. Today.** Built: [`cargo_lift.gd`](../../scripts/ship/v2/cargo_lift.gd) takes 9.5 s for 6.35 m, raises a barrier, opens the belly doors, turns back if anyone is in the way, and only runs parked or docked. The loading bay under it is a gray room that stands in for everywhere.
 
@@ -72,15 +72,15 @@ What the crew is paid to carry, what keeps space outside, and the doors in betwe
 
 ## Hold crane
 
-**State:** looks only · **Where:** Hold, on two runways under the ceiling · **Ticket or plan:** [#250](https://github.com/Seth-Ab/LooseCrew/issues/250)
+**State:** looks only · **Where:** Hold, on two runways under the ceiling; panel on the starboard gallery · **Ticket or plan:** [#250](https://github.com/Seth-Ab/LooseCrew/issues/250)
 
-**1. What it's for.** It picks up what people can't, and puts it anywhere in the hold. The point: it makes heavy jobs possible, engines and hull sheets among them, and gives the person who drives it power over everyone below.
+**1. What it's for.** It lifts what no two people can carry, and that's **heavy cargo, which pays more**. The whole idea is two people on two decks: one drives it from a panel upstairs, the other stands below, takes the hook in both hands and guides it on. Without it the crew takes the lighter jobs, as today, and is never stuck.
 
-**2. Where it is, and what it needs and feeds.** On two runways under the hold's ceiling. It would take the most power aboard, 4\* from [the starboard closet](gravity-and-power.md#breaker-rooms), and works with [the lift](#cargo-lift), [crates](#crates-and-straps) and [big repairs](#hull-rocks-and-torn-panels). [The winch](#cargo-winch) hangs on its bridge.
+**2. Where it is, and what it needs and feeds.** The crane rolls along two runways, over the lift's place and as far as the crates. **The panel would hang on the starboard gallery's railing,** on the hold's side, between the frames at z 3.5 and 5.9. From there you look down on [the lift](#cargo-lift), just aft of you, and forward over the crates. It takes nothing from the walkway, no cabin door opens there, and the ladder down is six meters aft. The crane needs 4\* from [the starboard closet](gravity-and-power.md#breaker-rooms), only while it moves. It feeds [heavy crates](#crates-and-straps) into the hold, and [the winch](#cargo-winch) hangs on its bridge.
 
-**3. Today.** Looks only. [`hold.gd`](../../scripts/ship/v2/hold.gd) builds a bridge, a trolley and a hoist that would reach all of the lift's place, and its label says OUT OF ORDER. That's a fine first quest: put it in order.
+**3. Today.** Looks only. [`hold.gd`](../../scripts/ship/v2/hold.gd) builds the bridge, the trolley and the hoist, marked 2 T, with the hook drawn up. It would reach 1.96 m to each side of the middle, so over all of the lift's place and to the crates' inner edges. Its label says OUT OF ORDER. There's no panel and no heavy cargo.
 
-**4. Using it.** **Idea:** a hanging box with six buttons on a cable, worn round the neck: fore, aft, port, starboard, up, down. You walk with the load or stand on a gallery. The hook takes a sling, which somebody has to put round the thing.
+**4. Using it.** **Idea, to unlock it:** after the crew's third paid job\*, the yard sells a crane kit for 500 cr\*: a motor, a rope and the panel. The crew fits it while parked: motor up on the bridge, panel on the railing, rope on the drum. Then one test: lift the yard's 2-ton block off the lift and set it down on a painted cross. The yard takes the OUT OF ORDER sign away, and **[the terminal](bridge.md#contract-terminal-docket-and-shop) starts to show heavy jobs,** marked 2 T, for about half as much pay again\*. **To use it:** the lift brings the load up. Upstairs, two levers roll the crane (fore and aft, port and starboard) and a third works the hook. Let go and it stops and holds. Below, hold LMB on the hook to take it, walk it over the load's ring, and it clicks on. Step back, wave, and up it goes, to the heavy place marked on the deck forward of the lift. Unhook it there and strap it down.
 
 **5. Upkeep.** The wheels flatten if it's always parked in the same place\*, so park it somewhere else each time. The small job is to roll it end to end once, empty, and listen for the thump.
 
@@ -89,26 +89,27 @@ What the crew is paid to carry, what keeps space outside, and the doors in betwe
 | 6. What fails, and where | 7. How to tell | 8. Patch, on the way | 8. Real fix, parked |
 | --- | --- | --- | --- |
 | Flat wheel, on the red carriage | Thump, thump, at an even beat when it rolls | Go slowly | New wheel (Parts), jack and wrench (Tools), up on the runway |
-| Brake worn, in the hoist | The load sinks by itself, a finger a second | Put a crate under it. Quickly | New brake pad (Parts), driver (Tools) |
-| Button box cable torn, at the plug | One direction is missing, or two come at once | Do without port. Turn the load round | New plug (Cables), soldering iron (Tools) |
-| Rope off its drum, up on the trolley | It hangs crooked and jerks every half meter | Lower it all the way and wind it neatly, see [the winch](#cargo-winch) | New rope (Cables), wrench (Tools) |
-| Too much load, at the closet | The hold goes dark as it lifts | Switch off the galley. They'll understand | Another copper bar (Cables). See [breakers](gravity-and-power.md#breaker-rooms) |
+| Brake worn, in the hoist | The load sinks by itself, a finger a second | Set it down where it is, and strap it there | New brake pad (Parts), driver (Tools) |
+| Panel's cable torn, at the plug under the railing | One lever does nothing, or moves the wrong thing. The other two are fine | The hand chain on the hoist: slow, and it always works | New plug (Cables), soldering iron (Tools) |
+| Rope off its drum, up on the trolley | The hook hangs crooked and jerks every half meter, and whoever holds it feels it first | Lower it all the way, while the one below keeps it tight | New rope (Cables), wrench (Tools) |
+| Hook's swivel stiff, over the hook | It won't turn in your hands, and the load comes up twisted | Turn the load, not the hook | Grease (Parts), grease gun (Tools) |
+| Too much load, at the closet | The panel's needle is in the red and the crane stops dead, still holding | Switch off the lift, then try again | Another copper bar (Cables). See [breakers](gravity-and-power.md#breaker-rooms) |
 
-**9. The game: Kill the swing.** A load on a rope is a pendulum, and every start sets it swinging. To stop it, drive after it: roll the trolley the way the load goes, just as it gets to the end, and it hangs still. Then lower it onto the mark. **Hard because** you see it from above or from the side, never both. **Done well,** it kisses the floor with no sound. **Done badly,** it knocks over somebody's neat stack, or dents the rail that then belongs to your legend.
+**9. The game: Take the hook.** **Below,** you've got the hook in your hands and you pull it toward the ring. It only comes as far as the rope lets it. Too little rope and it tugs you back. Too much and it goes slack, tips over and won't click. **Upstairs,** you see where the crane is but not how the rope feels, so you roll the bridge toward your friend and pay out rope a little at a time. Then it's lifted, and it swings: roll after the swing, just as it gets to its end, and it hangs still, while the one below steadies it with a hand. **Hard because** one sees and the other feels, and neither has both. **Done well,** it clicks on at the first try, lands on the mark without a sound, and the client adds 5%\* for "no dents". **Done badly,** it lands crooked and has to be lifted again. The load never falls: the hook only opens when nothing hangs from it.
 
-**10. Alone and with two.** Alone, use short taps and patience. With two it's what cranes are for: the slinger below shows with arms and voice, and the driver does as they're told, or doesn't.
+**10. Alone and with two.** **With two,** it's what it's made for: "Fore. Fore. Bit of rope. Stop. Got it." With three, someone clears the deck and is in the way. **Alone it always works, but slowly.** Roll the hook over the load, lower it until a white mark on the rope reaches the railing, and let go: it stays put. Climb down, pull it over the ring yourself, climb up again. If the crane is a step off, you have to go back up and correct it, so a careful look from the panel saves a trip on the ladder. At the other end the hook lets go by itself once the load is down and the rope is slack.
 
-**11. Without gravity, and in an alarm.** Without gravity the hook is useless for lifting, but the bridge can still push and pull, slowly, so it's a tram for people and freight along the hold. In an alarm it stops with its load where it is, which is why nobody walks under it.
+**11. Without gravity, and in an alarm.** Without gravity there's nothing to lift, and a hook in the air is only in the way, so it's drawn up and the panel says why. Heavy loads are moved with gravity on. If gravity goes with one on the hook, the crane stops, and the one below holds on to the load to keep it from wandering. In an alarm it stops and holds, and nobody walks under it.
 
-**12. Upgrades.** **Repair it** (idea): the first upgrade is making it work, a two-part job with a motor from the yard, 300 cr\*, and three bolts in the ceiling. **Magnet** (idea): 350 cr\*, no sling, and it also takes the prybars off the tool wall. **Long reach** (idea): longer trolley beams, so that it gets to the galleries and can lift a couch up to the mess, once.
+**12. Upgrades.** **The crane kit** (idea) is the first one, above. **Button box** (idea): 250 cr\*, the panel's levers on a long cable, worn round the neck. One player can then walk with the load and hold the hook, so the ladder is no longer in the way of working alone. Two at the panel and the hook are still quicker. **Spreader bar** (idea): 300 cr\* at the yard, two hooks for long things, such as [thrusters](engines.md#thrusters) and [hull sheets](#hull-rocks-and-torn-panels). **Second motor** (idea): 700 cr\* at the yard, 4 T, the heaviest jobs of all, and one more bar of power. **Hook lamp** (idea): 60 cr\*, a spot of light straight under the hook, so that the one upstairs sees where it will come down.
 
 ## Cargo winch
 
 **State:** looks only · **Where:** Hold, on the crane's bridge · **Ticket or plan:** [#46](https://github.com/Seth-Ab/LooseCrew/issues/46), PLAN M4
 
-**1. What it's for.** One person moves a bulky crate in zero-g. That's its whole promise in IDEA.md, and a good one: today a big thing without gravity is a danger to everybody's knees.
+**1. What it's for.** One person moves a bulky crate in zero-g. That's its whole promise in IDEA.md, and a good one: today a big thing without gravity is a danger to everybody's knees. [The crane](#hold-crane) is for heavy loads, with gravity on and a friend. The winch is for bulky ones, without either.
 
-**2. Where it is, and what it needs and feeds.** On the fore side of [the crane's](#hold-crane) bridge, where its mount already hangs. It needs 2\* from [the starboard closet](gravity-and-power.md#breaker-rooms), or a hand crank.
+**2. Where it is, and what it needs and feeds.** On the fore side of [the crane's](#hold-crane) bridge, where its mount already hangs. It works without the crane being unlocked, and needs 2\* from [the starboard closet](gravity-and-power.md#breaker-rooms), or a hand crank.
 
 **3. Today.** Looks only: `--upgrades=winch` shows it, and it's one of the few upgrades with a mount aboard this ship ([`hold.gd`](../../scripts/ship/v2/hold.gd)). The shop doesn't sell it.
 

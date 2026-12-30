@@ -80,7 +80,7 @@ Four words say how real something is:
 | --- | --- | --- | --- | --- |
 | [Crates and straps](./systems/cargo-and-hull.md#crates-and-straps) | Hold, fore half | A customer's crate is built; straps are ideas | Shake test | [#153](https://github.com/Seth-Ab/LooseCrew/issues/153), [#269](https://github.com/Seth-Ab/LooseCrew/issues/269), [#275](https://github.com/Seth-Ab/LooseCrew/issues/275) |
 | [Cargo lift](./systems/cargo-and-hull.md#cargo-lift) | Hold, aft half, and the loading bay | Built; faults are ideas | The rolling mug | [#233](https://github.com/Seth-Ab/LooseCrew/issues/233), [#275](https://github.com/Seth-Ab/LooseCrew/issues/275) |
-| [Hold crane](./systems/cargo-and-hull.md#hold-crane) | Hold, on two runways under the ceiling | Looks only | Kill the swing | [#250](https://github.com/Seth-Ab/LooseCrew/issues/250) |
+| [Hold crane](./systems/cargo-and-hull.md#hold-crane) | Hold, on two runways under the ceiling; panel on the starboard gallery | Looks only | Take the hook | [#250](https://github.com/Seth-Ab/LooseCrew/issues/250) |
 | [Cargo winch](./systems/cargo-and-hull.md#cargo-winch) | Hold, on the crane's bridge | Looks only | Lay the cable | [#46](https://github.com/Seth-Ab/LooseCrew/issues/46), PLAN M4 |
 | [Hull, rocks and torn panels](./systems/cargo-and-hull.md#hull-rocks-and-torn-panels) | Every outer wall | Knocks are built; tears are planned | Hold it, hold it | [#127](https://github.com/Seth-Ab/LooseCrew/issues/127), [#183](https://github.com/Seth-Ab/LooseCrew/issues/183), [#13](https://github.com/Seth-Ab/LooseCrew/issues/13) |
 | [Windows](./systems/cargo-and-hull.md#windows) | Bridge nose, mess, gun rooms, cabins | Built as looks and glass | Race the crack | [#221](https://github.com/Seth-Ab/LooseCrew/issues/221), [#226](https://github.com/Seth-Ab/LooseCrew/issues/226) |
@@ -152,7 +152,7 @@ flowchart LR
   BRK -- port --> SRV[Server room]
   BRK -- port --> PATCH[Patch panel]
   BRK -- starboard --> STAB[Stabilizer] --> GRAV[Gravity]
-  BRK -- starboard --> LIFT[Lift, crane, winch]
+  BRK -- starboard --> LIFT[Lift, winch, crane]
   BRK -- crew --> CREW[Mess, washroom, cabins]
   BRK -- bow --> BRIDGE[Console, chart, terminal]
   PATCH --> TERM[Terminals, call boxes, doors]
@@ -215,10 +215,10 @@ A good evening isn't five faults. It's one, that leads somewhere. Each chain has
 
 ### 5. Everything the crane can lift
 
-1. A big job: the [crane](./systems/cargo-and-hull.md#hold-crane) lifts a new engine out of the lift while still docked. It needs two copper bars in the starboard closet, so one is taken from port.
+1. A heavy job, with heavy pay. At the dock, one of you is at the [crane's](./systems/cargo-and-hull.md#hold-crane) panel on the starboard gallery, the other below with both hands on the hook. Crane and gravity together need two copper bars in the starboard closet, so somebody took one from port.
 2. Port now runs on one bar. The recycler and the [filling station](./systems/air.md#filling-station) together are too much for it, and **somebody just started filling tanks.**
-3. The port closet trips. The recycler stops, the alarm goes, the crane stops with an engine hanging from it.
-4. **What gives it away:** the port passage is dark and the recycler's lamp isn't red but off: no power, not a bad cartridge. **The end:** stop filling, reset, lower the engine, bring the bar home.
+3. The port closet trips. The recycler stops, the alarm goes, and the crane stops and holds: two tons in the air, and a friend beside them.
+4. **What gives it away:** the port passage is dark and the recycler's lamp isn't red but off: no power, not a bad cartridge. **The end:** stop filling, reset the closet, set the load down, bring the bar home.
 5. It's worth playing because nothing broke. The crew did all of it, with good reasons, in four different rooms.
 
 ## Rules for all of them
@@ -303,5 +303,6 @@ For the crew, over dinner:
 8. **Does eating, washing or sleeping do anything?** Or is it better if it does nothing, and people do it anyway?
 9. **Should a crew's wiring, labels and tape stay forever,** so that every ship ends up different?
 10. **Which three new systems would you miss,** if you'd played with them once? And which one here is one too many?
-11. **What are the games like for the person who's bad at timing?** Is there always a slow way?
-12. **Do we want the creature?**
+11. **Should the best-paid cargo need the crane,** and so work best with two? Or is that unfair to a crew of one?
+12. **What are the games like for the person who's bad at timing?** Is there always a slow way?
+13. **Do we want the creature?**
