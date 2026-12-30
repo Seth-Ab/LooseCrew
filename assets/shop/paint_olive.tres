@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ShopItem" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/shop_item.gd" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+id = "paint_olive"
+kind = "paint"
+title = "Olive and bone"
+line = "Yard surplus. Hides dirt well."
+price = 200
+places = Array[String](["depot", "yard"])
+colors = {
+"skin": Color(0.3843, 0.3961, 0.2667, 1),
+"patch": Color(0.5412, 0.5529, 0.4863, 1),
+"odd": Color(0.6039, 0.5725, 0.4784, 1),
+"low": Color(0.2314, 0.2392, 0.1922, 1),
+"accent": Color(0.7529, 0.7098, 0.5922, 1),
+"trim": Color(0.2902, 0.2902, 0.2353, 1),
+"dark": Color(0.1059, 0.1098, 0.0902, 1),
+"name": Color(0.8118, 0.7686, 0.6431, 1),
+"bare": Color(0.3843, 0.3725, 0.2980, 1)
+}

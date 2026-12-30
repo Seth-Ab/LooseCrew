@@ -568,7 +568,19 @@ The outside is built in code by `scripts/ship/v2/v2_hull.gd`, in `scenes/ship/je
 - **Four cowls** round the nozzles at the drive bays. They burn as the engines do, like today's ship's.
 - **The airlock's round door** is on the port side, lit windows are where the cabins and the mess have theirs, and the name is painted low on both sides.
 - **The belly doors** under the hold are two leaves, shut. `show_open(0..1)` draws them and moves what's solid with them, for the cargo lift (#233).
-- **The paint is data:** bone and oxide is `BONE_AND_OXIDE`, a color for each part, and `repaint()` takes another (#234). The worn paint's shader is today's ship's.
+- **The paint is data.** Bone and oxide is `BONE_AND_OXIDE`, a color for each part, and `repaint()` takes others (#234). The worn paint's shader is today's ship's.
+- **Paint is for sale** in the shop, to a ship that has a `HullPaint` (only this one). Each paint is a `ShopItem` of kind `paint` in `assets/shop/`. A bought paint stays the crew's, and going back to one is free wherever the ship is parked. Rails, the orange rings and the marks keep their color in every paint.
+
+| Paint | Price | Sold at |
+|---|---|---|
+| Bone and oxide | what the ship starts with | |
+| Brown primer | 150 cr | depot, yard |
+| Olive and bone | 200 cr | depot, yard |
+| Slate and brass | 200 cr | depot, yard |
+| Deep water | 250 cr | yard |
+| Night haul | 300 cr | yard |
+
+Slate has tarnished brass where the concept picture has yellow, because yellow is for rails. `tools/ship_shots.sh --world=jerry_rig_v2 --views=out-hero --paint=ID` shows one.
 - **It's only outside:** its own sun and fill light the exterior's visual layer, the rooms' lamps don't reach it, and the haze inside doesn't either. `ExteriorView` frames it for the menu.
 
 `tools/v2_test_rooms.gd -- --hull` checks that it's in no room, that every line from outside to a place in a room meets it, and that the doors open and shut.

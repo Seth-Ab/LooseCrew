@@ -6,7 +6,7 @@
 # same view. It opens a window, so it needs a display.
 #
 #   tools/ship_shots.sh [--stage=day-one|fitted] [--light=ship|alarm] [--world=NAME]
-#                       [--views=bridge,corridor,...] [--out=DIR] [--crew=moss] [--perf]
+#                       [--views=bridge,corridor,...] [--out=DIR] [--crew=moss] [--paint=ID] [--perf]
 #
 # --stage=fitted fits what exists so far: the engines and every upgrade.
 # --world=jerry_rig_v2 is the new ship: its finished rooms, "pass" and "term" from the
@@ -27,6 +27,7 @@ for arg in "$@"; do
 		--light=ship|--light=alarm) SHOTS_LIGHT="${arg#*=}" ;;
 		--world=jerry_rig|--world=jerry_rig_v2) SHOTS_WORLD="${arg#*=}" ;;
 		--crew=*) SHOTS_CREW="${arg#*=}" ;;
+		--paint=*) export SHOTS_PAINT="${arg#*=}" ;;
 		--views=*) SHOTS_VIEWS="${arg#*=}" ;;
 		--out=*) SHOTS_OUT="${arg#*=}" ;;
 		--perf) SHOTS_PERF=1 ;;

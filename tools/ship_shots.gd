@@ -230,6 +230,9 @@ func _process(delta: float) -> bool:
 
 
 func _set_up_v2() -> void:
+	var paint := OS.get_environment("SHOTS_PAINT")  # The hull in a paint from assets/shop/.
+	if paint:
+		call_group("v2_hulls", "repaint", load("res://assets/shop/%s.tres" % paint).colors)
 	var doors := root.get_node("Main/World/Doors")
 	for pair: Array in V2_OPEN:
 		doors.host_set(doors.number_of(pair[0], pair[1]), true)

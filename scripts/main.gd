@@ -234,6 +234,11 @@ func load_world(name: String) -> bool:
 	world.name = "World"
 	add_child(world)
 	move_child(world, 0)
+	# At quit, children leave in the reverse of the order they were added in, and SaveGame
+	# has to leave before the world, or it has no ship to save.
+	var saves := $SaveGame
+	remove_child(saves)
+	add_child(saves)
 	_world_name = name
 	_use_menu_view()
 	_count_places()

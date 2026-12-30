@@ -59,6 +59,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/breakers_crew.tscn" id="room_breakers_crew"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/observation.tscn" id="room_observation"]
 [ext_resource type="PackedScene" path="res://scenes/ship/jerry_rig_v2_exterior.tscn" id="exterior"]
+[ext_resource type="Script" path="res://scripts/systems/hull_paint.gd" id="sys_paint"]
 
 [node name="JerryRigV2" type="Node3D"]
 
@@ -225,6 +226,9 @@ script = ExtResource("sys_funds")
 
 [node name="Shop" type="Node" parent="."]
 script = ExtResource("sys_shop")
+
+[node name="HullPaint" type="Node" parent="."]
+script = ExtResource("sys_paint")
 
 [node name="RockKnocks" type="Node" parent="."]
 script = ExtResource("sys_knocks")

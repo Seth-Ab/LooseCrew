@@ -1,5 +1,6 @@
 extends SceneTree
-## The players of tools/shop_test.sh, one per ROLE: "host", "client" and "late", and
+## The players of tools/shop_test.sh, one per ROLE: "host", "client" and "late";
+## "paint-host", "paint-client" and "paint-late", who buy paint aboard the Jerry-Rig v2; and
 ## "soak", which plays many random voyages alone. The players work the terminal with real
 ## key events, and wait for each other with the bots' words (Player._bot_tell()), not for
 ## fixed times. The host takes the jobs and hands them in itself, which other tests cover.
@@ -9,6 +10,7 @@ extends SceneTree
 const LIMIT_S := 40.0
 const AT_LEVER := Vector3(-0.4, 0.05, -11.75)
 const AT_TERMINAL := Vector3(3.2, 0.05, -10.4)
+const AT_TERMINAL_V2 := Vector3(4.6, 3.55, -17.35)
 ## Where thruster 2 goes: inside it, once it's there.
 const IN_BAY_2 := Vector3(3.6, 0.05, 10.9)
 const TRAVEL_SCALE := 60.0
@@ -50,7 +52,7 @@ func _run() -> void:
 	_engines = get_first_node_in_group("engine_system")
 	_upgrades = get_first_node_in_group("ship_upgrades")
 	_ship.changed.connect(func() -> void: print("SEES %s %s" % [_ship.PHASE_NAMES[_ship.phase], _ship.contract_id]))
-	if _role in ["host", "soak"]:
+	if _role in ["host", "soak", "paint-host"]:
 		load("res://scripts/ship/ship_state.gd").travel_scale = TRAVEL_SCALE if _role == "host" else 100000.0
 		root.get_node("Network").host(_port)
 	else:
@@ -66,6 +68,12 @@ func _run() -> void:
 			await _late()
 		"soak":
 			await _soak()
+		"paint-host":
+			await _paint_host()
+		"paint-client":
+			await _paint_client()
+		"paint-late":
+			await _paint_late()
 	_finish()
 
 
@@ -238,6 +246,89 @@ func _final() -> void:
 	print("FINAL %d cr, %s, %s, %s, %s" % [_funds.funds, _ship.describe(), _upgrades.describe(), _engines.describe(), _terminal.describe()])
 
 
+# --- Paint ------------------------------------------------------------------------------
+
+func _paint_host() -> void:
+	var paint := get_first_node_in_group("hull_paint")
+	_check(paint.on == "paint_bone" and paint.owned.is_empty(), "the ship starts in %s" % paint.describe())
+	_check(_shop.goods().all(func(it: Resource) -> bool: return it.kind != "paint"), "paint for sale at Berth 9")
+	_ship._send(PARKED, "", 0.0, 0.0, "yard", [])
+	_give(150)
+	_check(not _shop.host_buy("paint_olive") and _funds.funds == 150 and paint.on == "paint_bone", "olive for 150 cr: %d, %s" % [_funds.funds, paint.describe()])
+	_tell("poor")
+	await _told("refused")
+	_check(_funds.funds == 150 and paint.owned.is_empty(), "the client bought what's too dear: %s" % paint.describe())
+	_give(500)
+	_tell("rich")
+	await _told("painted")
+	_check(_funds.funds == 300 and paint.on == "paint_bone" and paint.owned == ["paint_olive"], "after olive and back: %d cr, %s" % [_funds.funds, paint.describe()])
+	_check(_shop.host_buy("paint_teal") and not _shop.host_buy("paint_teal") and _funds.funds == 50, "teal: %d cr, %s" % [_funds.funds, paint.describe()])
+	print("CHECK start the late joiner")
+	await _until(func() -> bool: return _player._bot_all_told("done", 2), "both to finish")
+	_painted("paint_teal")
+
+
+func _paint_client() -> void:
+	var paint := get_first_node_in_group("hull_paint")
+	await _told("poor")
+	await _step_up()
+	_key("move_back")
+	await _until(func() -> bool: return _terminal.page == "list", "the list")
+	_key("move_back")
+	await _pick("paint_olive")
+	await _shows("Paint: Olive and bone")
+	await _shows("No sale: it costs 200 cr and the crew has 150")
+	await _hold()
+	await _seconds(0.7)
+	_tell("refused")
+	await _told("rich")
+	await _until(func() -> bool: return _funds.funds == 500, "the money")
+	await _shows("Hold E to buy")
+	await _hold()
+	await _until(func() -> bool: return paint.on == "paint_olive", "olive on the ship")
+	await _shows("No sale: it's on the ship")
+	_painted("paint_olive")
+	await _pick("paint_bone")
+	await _shows("Hold E to paint the ship")
+	await _hold()
+	await _until(func() -> bool: return paint.on == "paint_bone", "the first paint back")
+	_painted("paint_bone")
+	_tell("painted")
+	await _until(func() -> bool: return paint.on == "paint_teal" and _funds.funds == 50, "the host's teal")
+	_painted("paint_teal")
+	_tell("done")
+	await _until(func() -> bool: return not root.get_node("Network").is_in_session(), "the host to quit")
+
+
+func _paint_late() -> void:
+	var paint := get_first_node_in_group("hull_paint")
+	await _until(func() -> bool: return paint.on == "paint_teal", "the paint")
+	_check(paint.owned == ["paint_olive", "paint_teal"], "a late joiner has %s" % paint.describe())
+	_painted("paint_teal")
+	_tell("done")
+	await _until(func() -> bool: return not root.get_node("Network").is_in_session(), "the host to quit")
+
+
+## Turns the terminal's pages of goods until this one is picked.
+func _pick(id: String) -> void:
+	for i in 20:
+		if _terminal.goods_showing() and _terminal.goods_showing().id == id:
+			return
+		var before: String = _terminal.picked
+		_key("move_right")
+		# The next press would go past it if this one is still on its way.
+		await _until(func() -> bool: return _terminal.picked != before, "the next thing in the shop")
+		await _seconds(0.1)
+	_check(false, "%s isn't in the shop" % id)
+
+
+## The hull is in this paint.
+func _painted(id: String) -> void:
+	var hull: Node = get_first_node_in_group("v2_hulls")
+	var want: Color = load("res://assets/shop/%s.tres" % id).colors.get("skin", hull.BONE_AND_OXIDE.skin)
+	_check(hull.paint.skin == want and hull.get_node("Mesh").mesh.get_surface_count() > 0, "the hull isn't in %s" % id)
+
+
 # --- Many voyages -----------------------------------------------------------------------
 
 ## Whatever a crew buys, however little it has, and wherever it goes, it can always go on:
@@ -385,7 +476,7 @@ func _fly(id: String, way: Array, on_the_way: Callable) -> void:
 
 
 func _step_up() -> void:
-	await _aim(AT_TERMINAL, _terminal)
+	await _aim(AT_TERMINAL_V2 if get_first_node_in_group("hull_paint") else AT_TERMINAL, _terminal)
 	await _until(_terminal.can_interact, "a free terminal")
 	await _tap()
 	await _until(func() -> bool: return _player.using_terminal() != null, "its turn at the terminal")

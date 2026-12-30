@@ -203,6 +203,8 @@ func _buy_hint() -> String:
 	if problem != "":
 		return "%s: %s" % [it.title, problem]
 	var price := shop.price_of(it)
+	if it.kind == "paint":
+		return "Hold E: paint the ship %s for %s" % [it.title.to_lower(), "%s cr" % ContractDef.money(price) if price > 0 else "free"]
 	return "Hold E: %s%s for %s" % ["" if it.kind == "gas" else "buy the ", it.title.to_lower(),
 		"%s cr" % ContractDef.money(price) if price > 0 else "free"]
 
@@ -383,7 +385,10 @@ func _shop_page() -> Dictionary:
 			goes = "Goes in bay %d" % (bay + 1)
 			if engines.has_thruster(bay):
 				goes += ", in place of the %s one" % engines.state.bays[bay].type
-		return {"title": it.title, "line": it.line, "price": shop.price_of(it), "goes": goes,
+		var paint := HullPaint.find(get_tree()) if it.kind == "paint" else null
+		return {"title": "Paint: %s" % it.title if paint else it.title, "line": it.line, "price": shop.price_of(it), "goes": goes,
+			"on": paint != null and paint.on == it.id,
+			"verb": "Hold E to paint the ship" if paint and paint.has(it.id) else "Hold E to buy",
 			"problem": shop.problem(it.id), "picked": it == goods_showing()})
 	return {"place": ShipState.MAP.place_name(place) if place else "On the way", "rows": rows}
 

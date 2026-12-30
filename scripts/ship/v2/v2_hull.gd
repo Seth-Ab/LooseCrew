@@ -63,6 +63,7 @@ const NAME_SIZE := Vector2(12.0, 2.578)
 
 ## The paint, by what it's for. Set it before the hull is in the tree, or call repaint().
 var paint: Dictionary = BONE_AND_OXIDE
+var _open := 0.0
 
 var _data: Dictionary
 var _faces := {}  # "paint", "glow" or "glass" -> [places, normals, colors, uv, uv2].
@@ -72,6 +73,7 @@ var _doors: Array[Node3D] = []
 
 
 func _ready() -> void:
+	add_to_group("v2_hulls")
 	_data = V2Layout.data
 	_build()
 	# The rooms' lamps don't reach out here.
@@ -82,16 +84,22 @@ func _ready() -> void:
 			light.shadow_caster_mask &= ~EXTERIOR_LAYER
 
 
+## Paints it in BONE_AND_OXIDE but for the colors in `colors`.
 func repaint(colors: Dictionary) -> void:
-	paint = colors
+	var to: Dictionary = BONE_AND_OXIDE.merged(colors, true)
+	if to == paint:
+		return
+	paint = to
 	for child in get_children():
 		child.free()
 	_doors.clear()
 	_build()
+	show_open(_open)
 
 
 ## Draws the belly doors from shut (0) to open (1), and their collision with them.
 func show_open(amount: float) -> void:
+	_open = amount
 	for i in _doors.size():
 		_doors[i].rotation.z = (-1.0 if i == 0 else 1.0) * clampf(amount, 0.0, 1.0) * PI * 0.55
 

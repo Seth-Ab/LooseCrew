@@ -377,7 +377,7 @@ func _check_shop(ship: Node, engines: Node) -> void:
 			_check(false, "%s: %s" % [item.resource_path.get_file(), problem])
 		_check(item.resource_path.get_file() == item.id + ".tres", "%s has the id %s" % [item.resource_path, item.id])
 		kinds[item.kind] = kinds.get(item.kind, 0) + 1
-	_check(kinds == {"gas": 1, "tow": 1, "upgrade": 2, "thruster": 3}, "the shop sells %s" % kinds)
+	_check(kinds == {"gas": 1, "tow": 1, "upgrade": 2, "thruster": 3, "paint": 6}, "the shop sells %s" % kinds)
 	var sold := func(place: String) -> Array:
 		ship_state.place = place
 		return shop.goods().map(func(item: Resource) -> String: return item.id)
@@ -423,6 +423,27 @@ func _check_shop(ship: Node, engines: Node) -> void:
 						var problem: String = shop.problem(item.id)
 						_check(text.contains(item.line) and text.contains(problem if problem else "Hold E to buy") \
 							and goods.all(func(each: Resource) -> bool: return text.contains(each.title)), "%s: %s" % [what, text])
+	# A ship that can be repainted has more goods than fit at once.
+	var paint: Node = load("res://scripts/systems/hull_paint.gd").new()
+	ship.add_child(paint)
+	paint.owned.assign(["paint_teal"])
+	paint.on = "paint_teal"
+	engines.set_start("day-one", -1.0)
+	ship_state.place = "yard"
+	ship_state.phase = 0
+	ship_state.contract_id = ""
+	for funds: int in [0, 123456]:
+		money.funds = funds
+		for item: Resource in shop.goods():
+			terminal.picked = item.id
+			var text := await _drawn(terminal.screen)
+			var what := "the shop with paint, %d cr, %s picked" % [funds, item.id]
+			pages += 1
+			_check_fits(terminal.screen, what)
+			var problem: String = shop.problem(item.id)
+			_check(text.contains(item.title) and text.contains(item.line) and text.contains(problem if problem else "Hold E to"), "%s: %s" % [what, text])
+	_check(shop.goods().size() == 12, "the yard sells %d things to a ship with paint" % shop.goods().size())
+	paint.free()
 	# Every reason there is.
 	ship_state.route = PackedStringArray()
 	ship_state.contract_id = "recycler"
