@@ -77,7 +77,7 @@ func _values() -> void:
 	for pair: Array in [["mouse_sensitivity", [0, 1000, "fast", null, 50.5, true, 1e999]],
 			["invert_look", ["yes", 1, null]], ["field_of_view", [5, 69, 111, 170, []]],
 			["ui_scale", [0, 95, 1000, {}]], ["window_mode", ["huge", 2, null]],
-			["resolution", ["1x1", "99999x99999", "1280", "axb", " 1280x720", 1280, "-1280x720"]],
+			["join_address", ["two words", "caf\u00e9", 5, null, "x".repeat(300)]], ["resolution", ["1x1", "99999x99999", "1280", "axb", " 1280x720", 1280, "-1280x720"]],
 			["vsync", [0, "on"]], ["fps_limit", [-1, 1, 61]], ["render_scale", [0, 5, 900]]]:
 		for bad: Variant in pair[1]:
 			var read: Dictionary = _settings.sanitize({pair[0]: bad, "vsync" if pair[0] != "vsync" else "invert_look":
@@ -90,7 +90,7 @@ func _values() -> void:
 	_check(_settings.read(_file).field_of_view == 80, "a field of view above 110 in the file becomes the default")
 
 	var new_values := {"mouse_sensitivity": 150, "invert_look": true, "field_of_view": 110,
-		"ui_scale": 125, "vsync": false, "fps_limit": 60, "render_scale": 75}
+		"ui_scale": 125, "join_address": "192.168.1.20", "vsync": false, "fps_limit": 60, "render_scale": 75}
 	_settings.change(new_values)
 	var window := {"window_mode": "fullscreen", "resolution": "1920x1080"}
 	_settings.change(window)
@@ -126,7 +126,8 @@ func _values() -> void:
 	_menu._on_reset()
 	_check(_menu._confirm.visible, "resetting the window asks too")
 	_menu._on_keep()
-	_check(_settings.read(_file) == defaults, "resetting both tabs saves the defaults")
+	_check(_settings.read(_file) == defaults.merged({"join_address": "192.168.1.20"}, true),
+		"resetting both tabs saves the defaults, and keeps where the player last joined")
 	await _press("ui_cancel")
 	_check(not _menu.visible and root.get_node("Main/MainMenu").visible, "Esc goes back to the main menu")
 
@@ -150,10 +151,6 @@ func _layout(window: Vector2, percent: int) -> void:
 		view.add_child(layer)
 		if layer.has_method("open"):
 			layer.open()
-		if menu == "main_menu":
-			var texts: Array = root.get_node("Network").REFUSALS.values()
-			texts.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
-			layer._status.text = texts[0]  # The longest thing it says.
 		if menu == "hud":
 			layer.set_process(false)
 			layer.show()
@@ -161,9 +158,13 @@ func _layout(window: Vector2, percent: int) -> void:
 			layer._status.text = "Gripping surface · WASD pull · hold Space to push\nLine attached 10.0 m · hold RMB to reel in · let go to detach\nHolding Grappling hook · G release (hold to throw)\nWearing Air tank (100%) · E with empty hands to take it off"
 			layer._air.text = "NO AIR: HOLDING BREATH 15s\nYour tank is empty: swap it for a full one"
 			layer._place_air()
-		for tab in layer.get_node("%Tabs").get_tab_count() if menu == "settings_menu" else 1:
+			layer._captain.text = "You're the Captain\nCrewmates on your network join at 192.168.100.200"
+		var pages: Array = layer.PAGES.keys() if menu == "main_menu" else []
+		for tab in layer.get_node("%Tabs").get_tab_count() if menu == "settings_menu" else maxi(pages.size(), 1):
 			if menu == "settings_menu":
 				layer.get_node("%Tabs").current_tab = tab
+			if pages:
+				_fill_page(layer, pages[tab])
 			for i in 3:
 				await process_frame
 			var screen := Rect2(Vector2.ZERO, view.size).grow(0.5)
@@ -177,6 +178,25 @@ func _layout(window: Vector2, percent: int) -> void:
 		layer.queue_free()
 		await process_frame
 	view.queue_free()
+
+
+## Shows a page of the start screen with as much on it as there can be.
+func _fill_page(layer: CanvasLayer, page: String) -> void:
+	layer.open_page(page)
+	var save := {"path": "user://saves/crew-2026-12-28-140533.save", "problem": "", "ship": "Jerry-Rig", "place": "Halfway Depot",
+		"crew": ["WWWWWWWWWW", "WWWWWWWWWW", "WWWWWWWWWW", "WWWWWWWWWW", "WWWWWWWWWW", "WWWWWWWWWW"], "funds": 1234567, "date": 1798466733}
+	if page == "Make":
+		layer.get_node("%SavesScroll").show()
+		for problem: String in ["", "damaged", "newer", "locked"]:
+			layer._saves.add_child(layer._row(save.merged({"problem": problem}, true)))
+	if page == "Delete":
+		layer.get_node("%DeleteAbout").text = "\n".join(layer.describe(save))
+	var texts: Array = root.get_node("Network").REFUSALS.values()
+	for text: String in load("res://scripts/systems/save_game.gd").REFUSALS.values():
+		texts.append(text.replace("%s", "crew-2026-12-28-140533.save"))
+	texts.append("Nobody answered at %s. Check the address, and that the Captain has made the crew." % "a-long-name.example.com")
+	texts.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
+	layer.say(texts[0])  # The longest thing it says.
 
 
 func _check_inside(node: Node, screen: Rect2, where: String) -> void:

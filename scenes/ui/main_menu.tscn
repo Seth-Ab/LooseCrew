@@ -13,7 +13,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(520, 0)
+custom_minimum_size = Vector2(560, 0)
 
 [node name="Margin" type="MarginContainer" parent="Center/Panel"]
 theme_override_constants/margin_left = 24
@@ -25,38 +25,131 @@ theme_override_constants/margin_bottom = 12
 theme_override_constants/separation = 9
 
 [node name="Title" type="Label" parent="Center/Panel/Margin/VBox"]
-theme_override_font_sizes/font_size = 32
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 28
 text = "LooseCrew"
 horizontal_alignment = 1
 
-[node name="HostButton" type="Button" parent="Center/Panel/Margin/VBox"]
+[node name="HomePage" type="VBoxContainer" parent="Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
-text = "Host"
+theme_override_constants/separation = 9
 
-[node name="AddressEdit" type="LineEdit" parent="Center/Panel/Margin/VBox"]
+[node name="MakeCrew" type="Button" parent="Center/Panel/Margin/VBox/HomePage"]
 unique_name_in_owner = true
-text = "127.0.0.1"
-placeholder_text = "Host address"
+text = "Make a Crew"
+theme_override_font_sizes/font_size = 20
 
-[node name="JoinButton" type="Button" parent="Center/Panel/Margin/VBox"]
+[node name="JoinCrew" type="Button" parent="Center/Panel/Margin/VBox/HomePage"]
+unique_name_in_owner = true
+text = "Join a Crew"
+theme_override_font_sizes/font_size = 20
+
+[node name="SettingsButton" type="Button" parent="Center/Panel/Margin/VBox/HomePage"]
+unique_name_in_owner = true
+text = "Settings"
+theme_override_font_sizes/font_size = 20
+
+[node name="LockerButton" type="Button" parent="Center/Panel/Margin/VBox/HomePage"]
+unique_name_in_owner = true
+text = "Change how you look"
+flat = true
+
+[node name="Hint" type="Label" parent="Center/Panel/Margin/VBox/HomePage"]
+text = "WASD/mouse move. Space jump, push (while gripping) or thruster (while drifting). Hold LMB grip. E pick up / insert / hand over / use. G release (hold to throw). Jetpack (zero-g): WASD Space Ctrl thrust, Q/E roll. C crew locker.
+Esc settings (frees the mouse). F3 debug overlay, F4 simulated latency."
+theme_override_font_sizes/font_size = 14
+modulate = Color(1, 1, 1, 0.7)
+autowrap_mode = 3
+
+[node name="MakePage" type="VBoxContainer" parent="Center/Panel/Margin/VBox"]
+unique_name_in_owner = true
+visible = false
+theme_override_constants/separation = 9
+
+[node name="About" type="Label" parent="Center/Panel/Margin/VBox/MakePage"]
+text = "You are the Captain: the ship is saved on this computer, and your crew joins you."
+theme_override_font_sizes/font_size = 14
+modulate = Color(1, 1, 1, 0.7)
+autowrap_mode = 3
+
+[node name="NewCrew" type="Button" parent="Center/Panel/Margin/VBox/MakePage"]
+unique_name_in_owner = true
+text = "New crew"
+
+[node name="OldCrews" type="Label" parent="Center/Panel/Margin/VBox/MakePage"]
+unique_name_in_owner = true
+text = ""
+
+[node name="SavesScroll" type="ScrollContainer" parent="Center/Panel/Margin/VBox/MakePage"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 150)
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Saves" type="VBoxContainer" parent="Center/Panel/Margin/VBox/MakePage/SavesScroll"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="OwnAddress" type="Label" parent="Center/Panel/Margin/VBox/MakePage"]
+unique_name_in_owner = true
+text = ""
+theme_override_font_sizes/font_size = 14
+modulate = Color(1, 1, 1, 0.7)
+autowrap_mode = 3
+
+[node name="MakeBack" type="Button" parent="Center/Panel/Margin/VBox/MakePage"]
+unique_name_in_owner = true
+text = "Back"
+
+[node name="JoinPage" type="VBoxContainer" parent="Center/Panel/Margin/VBox"]
+unique_name_in_owner = true
+visible = false
+theme_override_constants/separation = 9
+
+[node name="About" type="Label" parent="Center/Panel/Margin/VBox/JoinPage"]
+text = "Type the address of the Captain's computer. They see it on their screen once they've made the crew."
+theme_override_font_sizes/font_size = 14
+modulate = Color(1, 1, 1, 0.7)
+autowrap_mode = 3
+
+[node name="Address" type="LineEdit" parent="Center/Panel/Margin/VBox/JoinPage"]
+unique_name_in_owner = true
+placeholder_text = "192.168.1.20"
+max_length = 253
+
+[node name="Join" type="Button" parent="Center/Panel/Margin/VBox/JoinPage"]
 unique_name_in_owner = true
 text = "Join"
 
-[node name="LockerButton" type="Button" parent="Center/Panel/Margin/VBox"]
+[node name="JoinBack" type="Button" parent="Center/Panel/Margin/VBox/JoinPage"]
 unique_name_in_owner = true
-text = "Crew locker"
+text = "Back"
 
-[node name="SettingsButton" type="Button" parent="Center/Panel/Margin/VBox"]
+[node name="DeletePage" type="VBoxContainer" parent="Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
-text = "Settings"
+visible = false
+theme_override_constants/separation = 9
+
+[node name="DeleteAbout" type="Label" parent="Center/Panel/Margin/VBox/DeletePage"]
+unique_name_in_owner = true
+text_overrun_behavior = 3
+horizontal_alignment = 1
+
+[node name="Warning" type="Label" parent="Center/Panel/Margin/VBox/DeletePage"]
+text = "This can't be undone."
+horizontal_alignment = 1
+
+[node name="DeleteNo" type="Button" parent="Center/Panel/Margin/VBox/DeletePage"]
+unique_name_in_owner = true
+text = "Keep it"
+
+[node name="DeleteYes" type="Button" parent="Center/Panel/Margin/VBox/DeletePage"]
+unique_name_in_owner = true
+text = "Delete it"
 
 [node name="Status" type="Label" parent="Center/Panel/Margin/VBox"]
 unique_name_in_owner = true
+visible = false
 autowrap_mode = 3
-
-[node name="Hint" type="Label" parent="Center/Panel/Margin/VBox"]
-modulate = Color(1, 1, 1, 0.7)
-theme_override_font_sizes/font_size = 14
-text = "WASD/mouse move. Space jump, push (while gripping) or thruster (while drifting). Hold LMB grip. E pick up / insert / hand over / use. G release (hold to throw). Jetpack (zero-g): WASD Space Ctrl thrust, Q/E roll. C crew locker.
-Esc settings (frees the mouse). F3 debug overlay, F4 simulated latency."
-autowrap_mode = 3
+theme_override_colors/font_color = Color(1, 0.75, 0.2, 1)
