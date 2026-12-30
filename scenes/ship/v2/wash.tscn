@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/ship/v2/v2_room.gd" id="1_room"]
+[ext_resource type="Script" path="res://scripts/ship/v2/washroom.gd" id="1_room"]
 [ext_resource type="Script" path="res://scripts/ship/v2/gray_block.gd" id="2_block"]
 
 [node name="Wash" type="Node3D"]
@@ -27,7 +27,7 @@ tint = "bone"
 
 [node name="Light" type="OmniLight3D" parent="." groups=["room_lights"]]
 position = Vector3(7.6, 6.6, -8.1)
-light_color = Color(0.6, 0.95, 0.95, 1)
+light_color = Color(0.88, 1, 0.94, 1)
 light_energy = 1.1
 shadow_enabled = true
 distance_fade_enabled = true
@@ -36,3 +36,13 @@ distance_fade_shadow = 14.0
 distance_fade_length = 4.0
 omni_range = 4.5
 omni_attenuation = 0.5
+
+[node name="ShowerLamp" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(8.75, 5.4, -8.55)
+light_color = Color(0.6, 0.95, 0.95, 1)
+light_energy = 0.4
+shadow_enabled = false
+distance_fade_enabled = true
+distance_fade_begin = 30.0
+distance_fade_length = 4.0
+omni_range = 2.0
