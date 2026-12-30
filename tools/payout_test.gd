@@ -7,12 +7,6 @@ extends SceneTree
 ## It doesn't use class names, because a -s script compiles before the autoloads exist.
 
 const LIMIT_S := 40.0
-const AT_DESK := Vector3(0.4, 0.05, -11.75)
-const AT_LEVER := Vector3(-0.4, 0.05, -11.75)
-const AT_TERMINAL := Vector3(3.2, 0.05, -10.4)
-## For a second player there: two in the same spot push each other away (PlayerPush).
-const BESIDE_DESK := Vector3(1.2, 0.05, -11.75)
-const BESIDE_TERMINAL := Vector3(3.2, 0.05, -9.6)
 ## Trips go this many times faster: 6 and 15 parsecs in 6 and 16 minutes are 6 and 16 s.
 const TRAVEL_SCALE := 60.0
 const PARKED := 0
@@ -28,6 +22,13 @@ var _board: Node
 var _funds: Node
 var _terminal: Node
 var _clip: Node
+## Where to stand, worked out from the desk and the terminal aboard.
+var _at_desk: Vector3
+var _at_lever: Vector3
+var _at_terminal: Vector3
+## For a second player there: two in the same spot push each other away (PlayerPush).
+var _beside_desk: Vector3
+var _beside_terminal: Vector3
 
 
 func _initialize() -> void:
@@ -52,6 +53,16 @@ func _run() -> void:
 		root.get_node("Network").join("127.0.0.1", _port)
 	await _until(func() -> bool: return get_first_node_in_group("local_player") != null, "its player")
 	_player = get_first_node_in_group("local_player")
+	_at_desk = _player._bot_at_desk(0.4)
+	_at_lever = _player._bot_at_desk(-0.4)
+	_beside_desk = _player._bot_at_desk(1.2)
+	_at_terminal = _player._bot_at_terminal()
+	_beside_terminal = _player._bot_at_terminal(0.8)
+	if _player.get_tree().get_first_node_in_group("flight_lever") and root.find_child("CargoLift", true, false):
+		# Aboard the v2 the docket and the lever are worked from the pilots' pit.
+		var layout: Script = load("res://scripts/ship/v2/v2_layout.gd")
+		for spot: Vector3 in [_at_desk, _at_lever, _beside_desk]:
+			_check(layout.in_pit(Vector2(spot.x, spot.z)) and absf(spot.y - layout.data.nose.pit) < 0.1, "%s isn't in the pilots' pit" % spot)
 	match _role:
 		"host":
 			await _host()
@@ -137,17 +148,17 @@ func _host() -> void:
 ## Flies both jobs.
 func _client() -> void:
 	await _until(func() -> bool: return _docket() != null, "the first docket")
-	await _aim_docket(AT_TERMINAL)
+	await _aim_docket(_at_terminal)
 	await _tap()
 	await _holds()
-	await _aim(AT_DESK, _clip)
+	await _aim(_at_desk, _clip)
 	await _tap()
 	await _until(func() -> bool: return _board.state.taken == "recycler", "recycler taken")
 	_tell("clipped")
 	await _told("plotted")
 	await _leave()
 	await _until(func() -> bool: return _ship.phase == ARRIVED, "the ship to arrive")
-	await _aim_docket(AT_DESK)
+	await _aim_docket(_at_desk)
 	_check(_player.hud_state().hint == "The docket is locked until the ship has docked", "while docking the clip says: %s" % _player.hud_state().hint)
 	await _until(func() -> bool: return _ship.phase == DOCKED, "the ship to dock")
 	print("CHECK docked")
@@ -159,13 +170,13 @@ func _client() -> void:
 	# It's on the floor or still falling. Stand by it if it's too far.
 	await _until(func() -> bool:
 		if _docket().state() == 0:
-			_player._bot_teleport(Vector3(_docket().global_position.x, 0.05, _docket().global_position.z + 0.6))
+			_player._bot_teleport(_player._bot_by_item(_docket()))
 			if _stands():
 				_docket().request_pickup()
 		return _docket().net_holder == _player.peer_id(), "the docket that was dropped")
-	await _aim(AT_DESK, _clip)
+	await _aim(_at_desk, _clip)
 	_check(_player.hud_state().hint == "A contract's docket goes here", "the clip takes a finished job's docket: %s" % _player.hud_state().hint)
-	await _aim(AT_TERMINAL, _terminal)
+	await _aim(_at_terminal, _terminal)
 	_check(_player.hud_state().hint == "E: hand in the docket to get paid", "the terminal says: %s" % _player.hud_state().hint)
 	var docket: Node = _docket()
 	await _tap()
@@ -185,22 +196,22 @@ func _client() -> void:
 	await _until(func() -> bool: return _docket() == null and _board.state.showing == "soup", "soup on the terminal")
 	await _shows("pays in soup")
 	await _print()
-	await _aim_docket(AT_TERMINAL)
+	await _aim_docket(_at_terminal)
 	await _tap()
 	await _holds()
-	await _aim(AT_DESK, _clip)
+	await _aim(_at_desk, _clip)
 	await _tap()
 	await _until(func() -> bool: return _board.state.taken == "soup", "soup taken")
 	await _leave()
 	await _until(func() -> bool: return _ship.phase == DOCKED, "the ship to dock again")
-	await _aim_docket(AT_DESK)
+	await _aim_docket(_at_desk)
 	await _tap()
 	await _holds()
 	# Say it got lost: the lever prints it again, and takes the one before away.
 	var was: String = _docket().name
 	_docket().request_release(_player.hand_transform(), Vector3.ZERO)
 	await _until(func() -> bool: return _docket().net_state == 0, "to let go of the docket")
-	await _aim(AT_TERMINAL, _terminal)
+	await _aim(_at_terminal, _terminal)
 	await _print("Lost the finished job's docket? Hold E to print it again")
 	_check(_docket().name != was and _docket().contract_id == "soup" and _funds.funds == 264, "the new docket: %s for %s" % [_docket().name, _docket().contract_id])
 	await _told("ready")
@@ -213,7 +224,7 @@ func _client() -> void:
 ## Takes the docket off the desk and leaves the game with it.
 func _leaver() -> void:
 	await _until(func() -> bool: return _ship.phase == DOCKED and _docket() != null, "the ship docked, and the docket")
-	await _aim_docket(BESIDE_DESK)
+	await _aim_docket(_beside_desk)
 	await _tap()
 	await _holds()
 	await _seconds(0.3)
@@ -229,10 +240,10 @@ func _late() -> void:
 	await _until(func() -> bool: return _docket() != null and _docket().net_state == 2 and _docket().net_socket == "DocketSlot" \
 		and _player._bot_told("lost it"), "the docket in the slot")
 	await _shows("ALARM")
-	await _aim_docket(BESIDE_TERMINAL)
+	await _aim_docket(_beside_terminal)
 	await _tap()
 	await _holds()
-	await _aim(BESIDE_TERMINAL, _terminal)
+	await _aim(_beside_terminal, _terminal)
 	_check(_player.hud_state().hint == "Contract terminal: no contracts during an alarm", "in an alarm it says: %s" % _player.hud_state().hint)
 	_docket()._rpc_insert.rpc_id(1, "DocketSlot")  # Anyway.
 	await _seconds(0.6)
@@ -274,7 +285,7 @@ func _aim_docket(from: Vector3) -> void:
 
 ## Holds E on the flight lever until the ship leaves.
 func _leave() -> void:
-	await _aim(AT_LEVER, get_first_node_in_group("flight_lever"))
+	await _aim(_at_lever, get_first_node_in_group("flight_lever"))
 	await _until(func() -> bool: return _player.hud_state().hint.begins_with("Hold E: leave for"), "a lever that leaves")
 	_e(true)
 	await _until(_ship.is_travelling, "the ship to leave")
@@ -284,7 +295,7 @@ func _leave() -> void:
 ## Steps up to the terminal, pulls its lever and steps away.
 func _print(says := "Hold E to print this job's docket") -> void:
 	var before: String = _docket().name if _docket() else &""  # Printing frees that one.
-	await _aim(AT_TERMINAL, _terminal)
+	await _aim(_at_terminal, _terminal)
 	await _until(_terminal.can_interact, "a free terminal")
 	await _tap()
 	await _until(func() -> bool: return _player.using_terminal() != null, "its turn at the terminal")
@@ -359,7 +370,8 @@ func _check(ok: bool, what: String) -> void:
 ## Waits, and says for what if it takes too long or the session ends first. `at_end` is for
 ## waiting for that end.
 func _until(true_when: Callable, what: String, at_end := false) -> void:
-	var deadline := Time.get_ticks_msec() + LIMIT_S * 1000.0
+	var limit := LIMIT_S * (2.0 if root.find_child("CargoLift", true, false) else 1.0)  # Slow to load.
+	var deadline := Time.get_ticks_msec() + limit * 1000.0
 	var network := root.get_node("Network")
 	var playing: bool = network.is_in_session()
 	while true:
@@ -370,7 +382,7 @@ func _until(true_when: Callable, what: String, at_end := false) -> void:
 		if true_when.call():
 			return
 		if Time.get_ticks_msec() > deadline:
-			_check(false, "waited %.0f s for %s" % [LIMIT_S, what])
+			_check(false, "waited %.0f s for %s" % [limit, what])
 			_finish()
 			await create_timer(60.0).timeout  # quit() comes first.
 		await process_frame

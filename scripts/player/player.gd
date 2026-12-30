@@ -211,16 +211,10 @@ const LAYER_WORLD := 1
 const LAYER_PLAYERS := 2
 const LAYER_ITEMS := 4
 
-## Where the bots stand to use the contract terminal: in front of it, and beside that.
+## Where the grab test's bots stand to use the contract terminal aboard the Jerry-Rig.
 const BOT_AT_TERMINAL := Vector3(3.2, 0.05, -10.4)
-## For a second and a third player there. Two closer than PlayerPush.DISTANCE push each
-## other away, and in zero-g they drift on.
-const BOT_BESIDE_TERMINAL := Vector3(3.2, 0.05, -9.5)
-const BOT_BEYOND_TERMINAL := Vector3(3.2, 0.05, -11.3)
-const BOT_AT_THRUSTER := Vector3(-3.6, 0.05, 8.6)
-const BOT_AT_DESK := Vector3(0.4, 0.05, -11.75)
-const BOT_AT_LEVER := Vector3(-0.4, 0.05, -11.75)
-## How long a waiting bot step waits before the bot gives up, says so and quits.
+## How long a waiting bot step waits before the bot gives up, says so and quits. Twice as
+## long aboard the Jerry-Rig v2, which takes a late joiner several times as long to load.
 const BOT_WAIT_LIMIT_S := 30.0
 ## The "pace" bot asks for a new suit number this often (s), and walks a lap in this many.
 const PACE_ASK_S := 0.5
@@ -1846,7 +1840,7 @@ func _bot_wait_tick(step: Array) -> void:
 		_bot_step += 1
 		_bot_waited = 0.0
 		step[2].call()
-	elif _bot_waited > BOT_WAIT_LIMIT_S:
+	elif _bot_waited > BOT_WAIT_LIMIT_S * (2.0 if CargoLift.find(get_tree()) else 1.0):
 		print("[bot] %s gave up at step %d, waiting for: %s" % [bot_script, _bot_step, step[0]])
 		_bot_step = 1 << 30
 		get_tree().quit()
@@ -2005,7 +1999,7 @@ func _bot_steps() -> Array:
 			var engines := EngineSystem.find(get_tree())
 			var terminal := ContractTerminal.find(get_tree())
 			var shows := func(id: String) -> bool: return board.state.showing == id
-			var step_up := func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)
+			var step_up := func() -> void: _bot_look_from(_bot_at_terminal(), terminal.glass)
 			return [
 				["the offers", shows.bind("recycler"), step_up],
 				["a free terminal in reach", _bot_can_step_up, _interact],
@@ -2015,13 +2009,13 @@ func _bot_steps() -> Array:
 				["recycler to show, round the end", shows.bind("recycler"), func() -> void: _bot_key("move_left")],
 				["inspector to show, back round the end", shows.bind("inspector"),
 					func() -> void: _bot_take(board, "recycler")],                  # only the host can
-				["its own try to take a contract", _bot_go, func() -> void: _bot_teleport(BOT_AT_THRUSTER)],  # out of the terminal's reach
+				["its own try to take a contract", _bot_go, func() -> void: _bot_teleport(_bot_at_thruster())],  # out of the terminal's reach
 				["the host to see it at thruster 1", _bot_arrived, func() -> void: engines.request_lever(0, false)],
 				["the late joiner to see inspector taken and no thrust", _bot_told.bind("no thrust"), step_up],
 				["a free terminal in reach again", _bot_can_step_up, _interact],
 				["its second turn at the terminal", _bot_is_user, func() -> void: _bot_key("move_right")],
 				["recycler to show, with the late joiner there", shows.bind("recycler"),
-					func() -> void: _bot_teleport(BOT_AT_THRUSTER)],
+					func() -> void: _bot_teleport(_bot_at_thruster())],
 				["the host to see it at thruster 1 again", _bot_arrived, func() -> void: engines.request_lever(0, true)],
 				["thrust", func() -> bool: return engines.thrust() > 0.0, func() -> void: _bot_tell("thrust on")],
 			]
@@ -2055,7 +2049,7 @@ func _bot_steps() -> Array:
 		"terminal":
 			var terminal := ContractTerminal.find(get_tree())
 			var board := ContractBoard.find(get_tree())
-			var step_up := func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)
+			var step_up := func() -> void: _bot_look_from(_bot_at_terminal(), terminal.glass)
 			return [
 				["the offers", func() -> bool: return board.state.showing == "recycler", step_up],
 				["a free terminal in reach", _bot_can_step_up, _interact],
@@ -2065,14 +2059,14 @@ func _bot_steps() -> Array:
 				["the host to be refused", _bot_told.bind("refused"), func() -> void: _bot_key("interact")],  # step away
 				# Step up while drifting.
 				["gravity to go off", func() -> bool: return not GameState.gravity_on,
-					func() -> void: _bot_look_from(BOT_AT_TERMINAL + Vector3.UP * 0.3, terminal.glass); velocity = Vector3(0, 0.2, 0.3)],
+					func() -> void: _bot_look_from(_bot_at_terminal() + Vector3.UP * 0.3, terminal.glass); velocity = Vector3(0, 0.2, 0.3)],
 				["a free terminal in reach, drifting", _bot_can_step_up, _interact],
 				["its second turn at the terminal", _bot_is_user, func() -> void: pass],
 				# The test checks that it doesn't drift, from positions logged once a second.
 				["7 s without drifting", func() -> bool: return _bot_waited > 7.0, func() -> void: pass],
 				["the late joiner to be refused", _bot_told.bind("denied"), func() -> void: _bot_key("interact")],
 				["the terminal to be free", func() -> bool: return terminal.user != peer_id(),
-					func() -> void: _bot_teleport(Vector3(0, 0.1, -9.0))],
+					func() -> void: _bot_teleport(_bot_at_desk(0.0, 3.6))],
 				["its screen to show beacon in the list", _bot_screen_has.bind("3 of 4", " Min | Danger | Pay "),
 					func() -> void: _bot_tell("saw list")],
 				["its screen to show beacon on the map", _bot_screen_has.bind("3 of 4", "A voice on the beacon", "Cargo"),
@@ -2088,7 +2082,7 @@ func _bot_steps() -> Array:
 			]
 		"terminal-late":
 			var terminal := ContractTerminal.find(get_tree())
-			var step_up := func() -> void: _bot_look_from(BOT_BESIDE_TERMINAL, terminal.glass)
+			var step_up := func() -> void: _bot_look_from(_bot_at_terminal(0.9), terminal.glass)
 			var browse := func() -> void: _bot_key("move_right"); terminal.request("next")
 			return [
 				["the client at the terminal", func() -> bool: return terminal.user > 1, step_up],
@@ -2123,7 +2117,7 @@ func _bot_steps() -> Array:
 			]
 		"terminal-host":
 			var terminal := ContractTerminal.find(get_tree())
-			var step_up := func() -> void: _bot_look_from(BOT_BEYOND_TERMINAL, terminal.glass)
+			var step_up := func() -> void: _bot_look_from(_bot_at_terminal(-0.9), terminal.glass)
 			var cartridge := func() -> RecyclerCartridge: return _bot_named("Cartridge1") as RecyclerCartridge
 			return [
 				["the client at the list", func() -> bool: return terminal.user > 1 and terminal.page == "list", step_up],
@@ -2174,7 +2168,7 @@ func _bot_steps() -> Array:
 		"docket":
 			var terminal := ContractTerminal.find(get_tree())
 			var board := ContractBoard.find(get_tree())
-			var step_up := func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)
+			var step_up := func() -> void: _bot_look_from(_bot_at_terminal(), terminal.glass)
 			var look_at_docket := func(from: Vector3) -> void: _bot_look_from(from, _bot_docket().get_node("Band"))
 			var hand := func() -> void: print("[bot] hand %s" % (held_item().name if held_item() else &"empty"))
 			var shows := func(id: String) -> bool: return board.state.showing == id
@@ -2202,11 +2196,11 @@ func _bot_steps() -> Array:
 				["Docket2 in the slot", printed.bind("2 slot"), let_go],
 				["to let go of the lever", _bot_go, leave],
 				["a late joiner to see Docket2 in the slot", _bot_told.bind("2 slot"),
-					func() -> void: look_at_docket.call(BOT_AT_TERMINAL)],
+					func() -> void: look_at_docket.call(_bot_at_terminal())],
 				["Docket2 in reach", at_docket, _interact],
 				["Docket2 in hand, and the host at the desk", func() -> bool: return has_docket.call() \
-					and find(get_tree(), 1).global_position.distance_to(Vector3(0.1, 0.05, -11.6)) < 0.2,
-					func() -> void: _bot_look_from(Vector3(0.1, 0.05, -10.2), find(get_tree(), 1)._head)],
+					and find(get_tree(), 1).global_position.distance_to(_bot_at_desk(0.1, 1.0)) < 0.2,
+					func() -> void: _bot_look_from(_bot_at_desk(0.1, 2.4), find(get_tree(), 1)._head)],
 				["the host in reach", _bot_aims_at.bind(find(get_tree(), 1)), _interact],  # hand it to the host
 				# The host clips it, so the lever won't print.
 				["a late joiner to see Docket2 on the clip", _bot_told.bind("2 clip"), step_up],
@@ -2215,7 +2209,7 @@ func _bot_steps() -> Array:
 				["the lever, with goats taken", pulled, let_go],
 				["to let go of the lever again", _bot_go, leave],
 				["the terminal to be free", func() -> bool: return terminal.user == 0,
-					func() -> void: look_at_docket.call(BOT_AT_DESK)],
+					func() -> void: look_at_docket.call(_bot_at_desk(0.4))],
 				["Docket2 on the clip in reach", at_docket, _interact],             # give goats up
 				# Print over the docket in this hand.
 				["Docket2 back in hand, and gravity off", func() -> bool: return has_docket.call() and not GameState.gravity_on \
@@ -2228,7 +2222,7 @@ func _bot_steps() -> Array:
 				["to let go of the lever for Docket3", _bot_go, hand],
 				["its second look at its hand", _bot_go, leave],
 				["a late joiner to see Docket3 in the slot", func() -> bool: return terminal.user == 0 and _bot_told("3 slot"),
-					func() -> void: look_at_docket.call(BOT_AT_TERMINAL)],
+					func() -> void: look_at_docket.call(_bot_at_terminal())],
 				["Docket3 in reach", at_docket, _interact],
 				["a late joiner to see Docket3 in hand", func() -> bool: return has_docket.call() and _bot_told("3 held"),
 					func() -> void: _bot_docket().request_release(hand_transform(), Vector3(-0.2, 0.1, 0.1))],
@@ -2239,7 +2233,7 @@ func _bot_steps() -> Array:
 				["Docket4 in the slot", printed.bind("4 slot"), let_go],
 				["to let go of the lever for Docket4", _bot_go, leave],
 				["a late joiner to see Docket4 in the slot", func() -> bool: return terminal.user == 0 and _bot_told("4 slot"),
-					func() -> void: look_at_docket.call(BOT_AT_TERMINAL)],
+					func() -> void: look_at_docket.call(_bot_at_terminal())],
 				["Docket4 in reach", at_docket, _interact],
 				["a late joiner to see Docket4 in hand", func() -> bool: return has_docket.call() and _bot_told("4 held"),
 					func() -> void: get_tree().quit()],                             # leave with it in hand
@@ -2248,28 +2242,27 @@ func _bot_steps() -> Array:
 			var terminal := ContractTerminal.find(get_tree())
 			var board := ContractBoard.find(get_tree())
 			var clip := ItemSocket.find(get_tree(), "DocketClip")
-			var to_clip := func() -> void: _bot_look_from(BOT_AT_DESK, clip)
+			var to_clip := func() -> void: _bot_look_from(_bot_at_desk(0.4), clip)
 			var has_docket := func() -> bool: return _bot_docket() != null and _bot_docket().net_holder == 1
 			var at_loose := func() -> bool:
 				# It drifts, so look again until it's in reach.
-				var at := _bot_docket().global_position
-				_bot_look_from(Vector3(at.x, 0.05, at.z + 0.8), _bot_docket().get_node("Band"))
+				_bot_look_from(_bot_by_item(_bot_docket()), _bot_docket().get_node("Band"))
 				return _bot_aims_at_docket()
 			return [
-				["the session", _bot_go, func() -> void: _bot_teleport(Vector3(0.1, 0.05, -11.6))],
+				["the session", _bot_go, func() -> void: _bot_teleport(_bot_at_desk(0.1, 1.0))],
 				["the client to hand it Docket2, and a late joiner to see that",
 					func() -> bool: return has_docket.call() and _bot_told("2 held"), to_clip],
 				["the clip in reach", _bot_aims_at.bind(clip), _interact],          # take goats
 				["goats taken", func() -> bool: return board.state.taken == "goats",
-					func() -> void: _bot_teleport(Vector3(-0.6, 0.05, -10.6))],
+					func() -> void: _bot_teleport(_bot_at_desk(-0.6, 2.0))],
 				["the client to give goats up", func() -> bool: return board.state.taken == "",
 					func() -> void: GameState.request_gravity(false)],
 				# With the thruster off the lever won't print, but the clip still works.
 				["the client to leave, and a late joiner to see Docket4 loose", _bot_told.bind("4 loose"),
-					func() -> void: _bot_teleport(BOT_AT_THRUSTER)],
+					func() -> void: _bot_teleport(_bot_at_thruster())],
 				["to be at thruster 1", _bot_go, func() -> void: EngineSystem.find(get_tree()).request_lever(0, false)],
 				["no thrust", func() -> bool: return EngineSystem.find(get_tree()).thrust() <= 0.0,
-					func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)],
+					func() -> void: _bot_look_from(_bot_at_terminal(), terminal.glass)],
 				["a free terminal in reach", _bot_can_step_up, _interact],
 				["its turn at the terminal", _bot_is_user, func() -> void: _bot_press("interact", true)],
 				["the lever, without thrust", func() -> bool: return _terminal_press_ms < 0,
@@ -2515,9 +2508,9 @@ func _bot_steps() -> Array:
 			var clip := ItemSocket.find(get_tree(), "DocketClip")
 			var lever: FlightLever = get_tree().get_first_node_in_group("flight_lever")
 			var recycler: OxygenRecycler = get_tree().get_first_node_in_group("ship_systems")
-			var to_lever := func() -> void: _bot_look_from(BOT_AT_LEVER, lever)
-			var to_clip := func() -> void: _bot_look_from(BOT_AT_DESK, clip)
-			var to_slot := func() -> void: _bot_look_from(BOT_AT_TERMINAL, _bot_docket().get_node("Band"))
+			var to_lever := func() -> void: _bot_look_from(_bot_at_desk(-0.4), lever)
+			var to_clip := func() -> void: _bot_look_from(_bot_at_desk(0.4), clip)
+			var to_slot := func() -> void: _bot_look_from(_bot_at_terminal(), _bot_docket().get_node("Band"))
 			var press := func() -> void: _bot_press("interact", true)
 			var let_go := func() -> void: _bot_press("interact", false)
 			var at_lever := _bot_aims_at.bind(lever)
@@ -2563,21 +2556,21 @@ func _bot_steps() -> Array:
 				["E to do nothing", func() -> bool: return not _bot_docket()._pred_active,
 					func() -> void: _bot_docket().request_pickup()],                # sent anyway
 				["the host to refuse it", func() -> bool: return not _bot_docket()._pred_active and _bot_docket().is_clipped(),
-					func() -> void: _bot_teleport(BOT_AT_THRUSTER)],
+					func() -> void: _bot_teleport(_bot_at_thruster())],
 				["to be at thruster 1", _bot_arrived, func() -> void: _bot_named("FuelHose1").request_pickup()],
 				["the ship to stop, and a late joiner to see it", func() -> bool: return ship.speed <= 0.0 and _bot_told("late"),
 					func() -> void: _bot_named("FuelHose1").request_insert(ItemSocket.find(get_tree(), "ThrusterPort1"))],
 				["the ship to carry on", func() -> bool: return ship.speed > 0.0, func() -> void: _bot_tell("on")],
-				["the recycler to fail", recycler.is_failed, func() -> void: _bot_teleport(Vector3(-4.6, 0.1, 8.0))],
+				["the recycler to fail", recycler.is_failed, func() -> void: _bot_teleport(_bot_at_recycler())],
 				["1.5 s of alarm", func() -> bool: return _bot_waited > 1.5 and _bot_arrived(),
 					func() -> void: _bot_named("Cartridge1").request_pickup()],
 				["the spent cartridge", has.bind("Cartridge1"),
 					func() -> void: _bot_named("Cartridge1").request_release(hand_transform(), Vector3.ZERO)],
-				["to let go of it", func() -> bool: return held_item() == null, func() -> void: _bot_teleport(Vector3(-5.0, 0.1, 1.6))],
+				["to let go of it", func() -> bool: return held_item() == null, func() -> void: _bot_teleport(_bot_by_item(_bot_named("Cartridge2")))],
 				["to be at the spares", _bot_arrived, func() -> void: _bot_named("Cartridge2").request_pickup()],
 				# Not where the spent one floats: the spare would knock it away, maybe into
 				# the socket or a loose tank.
-				["the spare", has.bind("Cartridge2"), func() -> void: _bot_teleport(Vector3(-4.6, 0.1, 9.0))],
+				["the spare", has.bind("Cartridge2"), func() -> void: _bot_teleport(_bot_at_recycler(-1.0))],
 				["to be back at the recycler", _bot_arrived,
 					func() -> void: _bot_named("Cartridge2").request_insert(ItemSocket.find(get_tree(), "RecyclerSocket"))],
 				["the recycler to work, still on the way", func() -> bool: return not recycler.is_failed() and ship.is_travelling(), to_lever],
@@ -2590,7 +2583,7 @@ func _bot_steps() -> Array:
 					return has_docket.call() and board.state.taken == "inspector", to_lever],
 				["the lever, before getting paid", at_lever, press],
 				["to be told to hand the docket in", told_why.bind("hand in the docket at the contract terminal first"),
-					func() -> void: let_go.call(); _bot_look_from(BOT_AT_TERMINAL, terminal.glass)],
+					func() -> void: let_go.call(); _bot_look_from(_bot_at_terminal(), terminal.glass)],
 				["the terminal to take the docket", _bot_can_hand_in, _interact],
 				["the ship to be parked", func() -> bool: return ship.phase == ShipState.Phase.PARKED and board.state.taken == "",
 					func() -> void: _bot_tell("parked")],
@@ -2613,12 +2606,12 @@ func _bot_steps() -> Array:
 				["the client to try without a docket", _bot_told.bind("none"), print_docket.bind("seeds")],
 				["the client to try seeds", _bot_told.bind("far"),
 					func() -> void: print_docket.call("inspector"); _bot_plot(["lantern", "yard"])],
-				["the client to clip inspector", _bot_told.bind("clipped"), func() -> void: _bot_teleport(BOT_AT_THRUSTER)],
+				["the client to clip inspector", _bot_told.bind("clipped"), func() -> void: _bot_teleport(_bot_at_thruster())],
 				["to be at thruster 1", _bot_go, func() -> void: engines.request_lever(0, false)],
 				["the client to try without thrust", _bot_told.bind("dead"), func() -> void: engines.request_lever(0, true)],
 				["the thruster to run", func() -> bool: return engines.thrust() > 0.0, func() -> void: GameState.request_gravity(false)],
 				["gravity to go off", func() -> bool: return not GameState.gravity_on,
-					func() -> void: _bot_teleport(Vector3(0.0, 0.6, -10.0)); _bot_tell("go")],
+					func() -> void: _bot_teleport(_bot_at_desk(0.0, 2.6) + Vector3.UP * 0.55); _bot_tell("go")],
 				["the ship to carry on", _bot_told.bind("on"), func() -> void: pass],
 				["the late joiner to see it move", _bot_told.bind("moving"),
 					func() -> void: get_tree().get_first_node_in_group("ship_systems").host_fail()],
@@ -2653,14 +2646,14 @@ func _bot_steps() -> Array:
 				for bay: int in bays:
 					engines.request_lever(bay, on)
 			# Between the bays on both sides, in reach of all four levers.
-			var to_levers := func() -> void: _bot_teleport(Vector3(0.0, 0.05, 9.4))
+			var to_levers := func() -> void: _bot_teleport(_bot_at_levers())
 			return [
 				["the client to be there", _bot_told.bind("here"), func() -> void:
 					_bot_plot(["beacon"])
 					terminal.printing.emit("beacon", terminal.get_node("DocketSlot"))
-					_bot_look_from(BOT_AT_TERMINAL, _bot_docket().get_node("Band"))],
+					_bot_look_from(_bot_at_terminal(), _bot_docket().get_node("Band"))],
 				["the docket in reach", _bot_aims_at_docket, _interact],
-				["the docket in hand", func() -> bool: return held_item() is Docket, func() -> void: _bot_look_from(BOT_AT_DESK, clip)],
+				["the docket in hand", func() -> bool: return held_item() is Docket, func() -> void: _bot_look_from(_bot_at_desk(0.4), clip)],
 				["the clip in reach", _bot_aims_at.bind(clip), _interact],
 				["beacon taken", func() -> bool: return ContractBoard.find(get_tree()).state.taken == "beacon", to_levers],
 				["all four levers in reach", _bot_go, levers.bind([0, 1], false)],
@@ -2682,7 +2675,7 @@ func _bot_steps() -> Array:
 			var clip := ItemSocket.find(get_tree(), "DocketClip")
 			var terminal := ContractTerminal.find(get_tree())
 			var lever: FlightLever = get_tree().get_first_node_in_group("flight_lever")
-			var to_lever := func() -> void: _bot_look_from(BOT_AT_LEVER, lever)
+			var to_lever := func() -> void: _bot_look_from(_bot_at_desk(-0.4), lever)
 			var press := func() -> void: _bot_press("interact", true)
 			var let_go := func() -> void: _bot_press("interact", false)
 			var at_lever := func(hint: String) -> bool: return _bot_aims_at(lever) and hud_state().hint == hint
@@ -2698,11 +2691,11 @@ func _bot_steps() -> Array:
 					let_go.call(); _bot_tell("towed")],
 				["the host to be ready again", func() -> bool: return _bot_told("go again") and at_lever.call("Hold E: leave for Beacon 12"), press],
 				["the ship to leave again", func() -> bool: return ship.is_travelling(), let_go],
-				["the ship to arrive", func() -> bool: return ship.phase == ShipState.Phase.ARRIVED, func() -> void: _bot_look_from(BOT_AT_DESK, clip)],
+				["the ship to arrive", func() -> bool: return ship.phase == ShipState.Phase.ARRIVED, func() -> void: _bot_look_from(_bot_at_desk(0.4), clip)],
 				["the ship to dock, with the docket in reach", func() -> bool:
 					return ship.phase == ShipState.Phase.DOCKED and _bot_aims_at_docket(), _interact],
 				["the docket in hand", func() -> bool: return held_item() is Docket,
-					func() -> void: _bot_look_from(BOT_AT_TERMINAL, terminal.glass)],
+					func() -> void: _bot_look_from(_bot_at_terminal(), terminal.glass)],
 				["the terminal to take the docket", _bot_can_hand_in, _interact],
 				["the ship to be parked there", func() -> bool: return ship.phase == ShipState.Phase.PARKED and ship.place == "beacon", to_lever],
 				["a tow on offer, for some of the pay", func() -> bool:
@@ -2728,9 +2721,9 @@ func _bot_steps() -> Array:
 					GameState.request_gravity(false)
 					_bot_plot(["depot"])
 					terminal.printing.emit("recycler", terminal.get_node("DocketSlot"))
-					_bot_look_from(BOT_AT_TERMINAL, _bot_docket().get_node("Band"))],
+					_bot_look_from(_bot_at_terminal(), _bot_docket().get_node("Band"))],
 				["the docket in reach", _bot_aims_at_docket, _interact],
-				["the docket in hand", func() -> bool: return held_item() is Docket, func() -> void: _bot_look_from(BOT_AT_DESK, clip)],
+				["the docket in hand", func() -> bool: return held_item() is Docket, func() -> void: _bot_look_from(_bot_at_desk(0.4), clip)],
 				["the clip in reach", _bot_aims_at.bind(clip), _interact],
 				["the client to hold on", _bot_told.bind("ready"), ship.request_leave],
 				["the first knock", func() -> bool: return knocks.hits == 1, func() -> void: pass],
@@ -2753,7 +2746,7 @@ func _bot_steps() -> Array:
 				]
 			return [
 				["the session", _bot_go, func() -> void: _bot_tell("here")],
-				["gravity to go off", func() -> bool: return not GameState.gravity_on, _bot_grip_floor.bind(Vector3(0.0, 0.05, -10.0))],
+				["gravity to go off", func() -> bool: return not GameState.gravity_on, func() -> void: _bot_grip_floor(_bot_at_desk(1.2, 2.6))],
 				["a grip, at rest", func() -> bool: return is_gripping() and _bot_waited > 1.5, func() -> void: _bot_tell("ready")],
 				["the first knock", func() -> bool: return knocks.hits == 1, func() -> void: pass],
 				["the view to shake", func() -> bool: return _camera.h_offset != 0.0, func() -> void: pass],
@@ -2883,7 +2876,10 @@ func _bot_arrived() -> bool:
 
 
 func _bot_aims_at(target: Object) -> bool:
-	return target != null and _bot_arrived() and interact_target() == target
+	# The host measures from what's in hand to a socket, so its own bot waits for that to
+	# have come along after a teleport, as _bot_arrived() does for a client's.
+	return target != null and _bot_arrived() and (not multiplayer.is_server() or _bot_items_here()) \
+		and interact_target() == target
 
 
 ## The docket, or the socket it's in.
@@ -3051,14 +3047,57 @@ func _bot_look_from(at: Vector3, target: Node3D) -> void:
 ## A standing spot `dist` m in front of `node` (along its +Z), on the deck floor under it.
 func _bot_in_front(node: Node3D, dist: float, right := 0.0) -> Vector3:
 	var at := node.global_transform * Vector3(right, 0.0, dist)
-	var floor_y := 3.5 if node.global_position.y > 3.5 else 0.0
-	return Vector3(at.x, floor_y + 0.05, at.z)
+	# Aboard the Jerry-Rig v2 what's used from a floor can sit a little under its height.
+	var height := node.global_position.y + (0.9 if CargoLift.find(get_tree()) else 0.0)
+	return Vector3(at.x, _bot_floor(Vector3(at.x, height, at.z)) + 0.05, at.z)
+
+
+## The floor under a place: a deck's, or aboard the Jerry-Rig v2 the layout's, with its
+## pilots' pit.
+func _bot_floor(at: Vector3) -> float:
+	var room := V2Layout.room_of(at) if CargoLift.find(get_tree()) else ""
+	if room != "":
+		return V2Layout.floor_at(room, Vector2(at.x, at.z))
+	return 3.5 if at.y > 3.5 else 0.0
+
+
+## At the pilot's desk: `right` of its middle, `off` from it.
+func _bot_at_desk(right: float, off := 0.85) -> Vector3:
+	return _bot_in_front(get_tree().root.find_child("BridgeConsole", true, false), off, right)
+
+
+## In front of the contract terminal. Two closer than PlayerPush.DISTANCE push each other
+## away, and in zero-g they drift on, so a second player there stands `right` of the first.
+func _bot_at_terminal(right := 0.0) -> Vector3:
+	# Aboard the Jerry-Rig v2 the bridge's aft wall is right of it: that spot is round the
+	# other side instead, past the one left of the first.
+	if right > 0.0 and CargoLift.find(get_tree()):
+		return _bot_in_front(ContractTerminal.find(get_tree()), 1.25, -1.6)
+	return _bot_in_front(ContractTerminal.find(get_tree()), 1.65, right)
+
+
+## By thruster 1's port, in reach of its lever and hose.
+func _bot_at_thruster() -> Vector3:
+	return _bot_in_front(ItemSocket.find(get_tree(), "ThrusterPort1"), 1.02)
+
+
+## Between the four ports, in reach of all their levers.
+func _bot_at_levers() -> Vector3:
+	var middle := Vector3.ZERO
+	for i in EngineView.BAYS:
+		middle += ItemSocket.find(get_tree(), "ThrusterPort%d" % (i + 1)).global_position / EngineView.BAYS
+	return Vector3(middle.x, _bot_floor(middle) + 0.05, middle.z)
+
+
+## In front of the oxygen recycler, or `right` of that.
+func _bot_at_recycler(right := 0.0) -> Vector3:
+	return _bot_in_front(get_tree().get_first_node_in_group("ship_systems"), 1.8, right)
 
 
 ## A clear standing spot near `item` on the deck under it, within reach and not behind a wall.
 func _bot_by_item(item: Node3D) -> Vector3:
 	var origin := item.global_position
-	var floor_y := 3.5 if origin.y > 3.5 else 0.0
+	var floor_y := _bot_floor(origin)
 	for dist: float in [1.1, 0.85, 1.4]:
 		for step in 16:
 			var angle := step * TAU / 16.0

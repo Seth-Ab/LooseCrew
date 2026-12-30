@@ -9,10 +9,6 @@ extends SceneTree
 
 const LIMIT_S := 30.0
 const STEP_PIXELS := 45.0  # TurnControl.PIXELS_PER_STEP
-const AT_WING := Vector3(-1.67, 0.05, -11.56)
-const AT_LEVER := Vector3(-0.4, 0.05, -11.75)
-const AT_HOOK := Vector3(-3.6, 0.05, -10.4)
-const AT_THRUSTER := Vector3(-3.6, 0.05, 8.6)
 ## Trips go this many times faster: 10 parsecs in 11 minutes are then 16.5 s.
 const TRAVEL_SCALE := 40.0
 
@@ -24,6 +20,9 @@ var _chart: Node3D
 var _ship: Node
 var _board: Node
 var _smallest := INF
+## Where to stand, worked out from what's aboard.
+var _at_wing: Vector3
+var _at_lever: Vector3
 
 
 func _initialize() -> void:
@@ -38,6 +37,12 @@ func _run() -> void:
 	_chart = get_first_node_in_group("star_chart")
 	_ship = get_first_node_in_group("ship_state")
 	_board = get_first_node_in_group("contract_board")
+	_at_wing = _by_desk(-1.67, 1.04)
+	_at_lever = _by_desk(-0.4, 0.85)
+	if _v2():  # Aboard the v2 the chart and the lever are worked from the pilots' pit.
+		var layout: Script = load("res://scripts/ship/v2/v2_layout.gd")
+		for spot: Vector3 in [_at_wing, _at_lever]:
+			_check(layout.in_pit(Vector2(spot.x, spot.z)) and absf(spot.y - layout.data.nose.pit) < 0.1, "%s isn't in the pilots' pit" % spot)
 	if _role == "looks":
 		await _looks()
 		_finish()
@@ -97,7 +102,8 @@ func _looks() -> void:
 				_check_fits(what)
 				_check(("Add: %s" % map.place_name(to)) in text if to else "No " in text, "%s says: %s" % [what, text])
 				_check_map(what)
-				_check_line(what, from, to)
+				for line_map: Node3D in [_chart.projection] + get_nodes_in_group("chart_projections"):
+					_check_line(line_map, what, from, to)
 				if zoom == 0:
 					_check(_chart.projection.names().size() == map.places().size(), "%s names only %s" % [what, _chart.projection.names()])
 		_chart._zoom.value = 0
@@ -140,9 +146,12 @@ func _looks() -> void:
 		var text := await _drawn()
 		_check(text.begins_with("ALARM") and text.count("failed") == failures and not "Heading" in text, "%d alarms show as: %s" % [failures, text])
 		_check_fits("%d alarms" % failures)
-	_check(not _chart.projection.visible, "the map is still there in an alarm")
+	for map_: Node3D in [_chart.projection] + get_nodes_in_group("chart_projections"):
+		_check(not map_.visible, "the map at %s is still there in an alarm" % map_.global_position)
 	_check(_chart.add_problem() == "not during an alarm" and _chart.undo_problem() == "not during an alarm", "the course can change in an alarm")
 	await _pages(map)
+	if _v2():
+		await _check_pit()
 	print("CHECK %d screens, courses of up to %d legs" % [screens, most])
 	print("  names on the map at least %.1f degrees tall from the wing" % _smallest)
 
@@ -207,13 +216,18 @@ func _check_fits(what: String) -> void:
 			_check(not entry[1].grow(-4.0).intersects(other[1].grow(-4.0)), "%s: '%s' is over '%s'" % [what, entry[0], other[0]])
 
 
-## The map as someone at the wing sees it, worked out from what's drawn and not from how
+## Each map as someone beside it sees it, worked out from what's drawn and not from how
 ## ChartProjection lays it out: no name is over another, a place or the sun, and each is
-## tall enough to read.
+## tall enough to read. The wing's map is seen from the wing, and aboard the v2 the big one
+## over the star projector from where someone stands at its pedestal.
 func _check_map(what: String) -> void:
-	var map: Node3D = _chart.projection
+	_check_map_from(_chart.projection, _at_wing + Vector3.UP * 1.6, what)
+	for copy: Node3D in get_nodes_in_group("chart_projections"):
+		_check_map_from(copy, _at_pedestal(copy) + Vector3.UP * 1.6, what + ", at the pedestal")
+
+
+func _check_map_from(map: Node3D, eyes: Vector3, what: String) -> void:
 	_check(map.visible, "%s: there's no map" % what)
-	var eyes := AT_WING + Vector3.UP * 1.6
 	var view := Transform3D(Basis.looking_at(map.global_position - eyes), eyes).affine_inverse()
 	var boxes := {}
 	for id: String in map.names():
@@ -231,6 +245,52 @@ func _check_map(what: String) -> void:
 			_check(not place.intersects(boxes[other]), "%s: the name of %s is over %s" % [what, other, id])
 
 
+## Where someone's feet are who stands at the big map's pedestal: as far off as at the wing.
+func _at_pedestal(copy: Node3D) -> Vector3:
+	var at: Vector3 = copy.get_parent().global_transform * Vector3(0, 0, copy.EYE.z)
+	var layout: Script = load("res://scripts/ship/v2/v2_layout.gd")
+	return Vector3(at.x, layout.floor_at("bridge", Vector2(at.x, at.z)), at.z)
+
+
+## Aboard the v2: a player fits where the pedestal's checks look from, and from the pilots'
+## pit nothing but the desk itself is between their eyes and its two screens.
+func _check_pit() -> void:
+	await physics_frame
+	await physics_frame
+	var space: PhysicsDirectSpaceState3D = _chart.get_world_3d().direct_space_state
+	for copy: Node3D in get_nodes_in_group("chart_projections"):
+		var body := PhysicsShapeQueryParameters3D.new()
+		body.shape = CapsuleShape3D.new()
+		body.shape.radius = 0.35
+		body.shape.height = 1.8
+		body.transform.origin = _at_pedestal(copy) + Vector3.UP * 0.93
+		body.collision_mask = 1
+		var hits := space.intersect_shape(body)
+		_check(hits.is_empty(), "nobody can stand at the pedestal, for %s" % [hits.map(func(hit: Dictionary) -> String: return hit.collider.name)])
+	var desk: Node3D = root.find_child("BridgeConsole", true, false)
+	for pair: Array in [[_by_desk(0.0, 0.85), desk.get_node("Glass")], [_at_wing, _chart.get_node("Glass")]]:
+		var glass: MeshInstance3D = pair[1]
+		var eyes: Vector3 = pair[0] + Vector3.UP * 1.6
+		var at: Vector3 = glass.global_transform * glass.get_aabb().get_center()
+		var ray := PhysicsRayQueryParameters3D.create(eyes, at, 1)
+		var hit := space.intersect_ray(ray)
+		_check(hit.is_empty() or desk == hit.collider or desk.is_ancestor_of(hit.collider),
+			"%s is hidden from the pit by %s" % [glass.get_path(), hit.get("collider")])
+
+
+func _v2() -> bool:
+	return root.find_child("CargoLift", true, false) != null
+
+
+## A spot by the pilot's desk, `right` of its middle and `off` from it, on the floor there.
+func _by_desk(right: float, off: float) -> Vector3:
+	var at: Vector3 = (root.find_child("BridgeConsole", true, false) as Node3D).global_transform * Vector3(right, 0, off)
+	var floor_y := 0.0
+	if _v2():
+		floor_y = load("res://scripts/ship/v2/v2_layout.gd").floor_at("bridge", Vector2(at.x, at.z))
+	return Vector3(at.x, floor_y + 0.05, at.z)
+
+
 ## Where a box is in a view, by the tangents of the angles from its middle.
 func _seen(to_view: Transform3D, box: AABB) -> Rect2:
 	var seen := Rect2()
@@ -243,8 +303,7 @@ func _seen(to_view: Transform3D, box: AABB) -> Rect2:
 
 ## The line on the map runs along the heading, from the foot of the last place, and ends at
 ## the foot of the one it meets.
-func _check_line(what: String, from: String, to: String) -> void:
-	var map: Node3D = _chart.projection
+func _check_line(map: Node3D, what: String, from: String, to: String) -> void:
 	var way: Vector2 = map.line[1] - map.line[0]
 	_check(map.line[0].distance_to(map.foot_of(from)) < 0.001, "%s: the line doesn't start at %s" % [what, from])
 	# The plane is as much narrower than TubeScreen's map across as along.
@@ -264,7 +323,7 @@ func _host() -> void:
 	await _until(func() -> bool: return _player._bot_all_told("same", 2), "both to have the same chart")
 	# The chart follows the thrusters.
 	var engines: Node = get_first_node_in_group("engine_system")
-	_player._bot_teleport(AT_THRUSTER)
+	_player._bot_teleport(_player._bot_at_thruster())
 	await _seconds(0.2)
 	engines.request_lever(0, false)
 	await _until(func() -> bool: return _player._bot_all_told("off", 2), "both to see the engines off")
@@ -298,7 +357,7 @@ func _client() -> void:
 	await _press("UndoLeg", "Undo leg: no course yet")
 	_check(_course() == "berth", "there's no course yet: %s" % _course())
 
-	await _aim(AT_HOOK, book)
+	await _aim(_player._bot_in_front(root.find_child("CodeBookHook", true, false), 1.2), book)
 	_e(true)
 	await _until(func() -> bool: return book.net_holder == _player.peer_id(), "to take the code book")
 	_e(false)
@@ -321,7 +380,7 @@ func _client() -> void:
 
 	await _turn_to("ChartZoom", 1)
 	# Lost, far away. It comes back while the rest goes on.
-	_player._bot_teleport(Vector3(0, 0.05, 0.5))
+	_player._bot_teleport(_player._bot_at_recycler())
 	await _until(_stands, "the host to see it in the corridor")
 	book.request_release(_player.hand_transform(), Vector3.ZERO)
 	await _until(func() -> bool: return book.net_state == 0, "the code book to be loose")
@@ -339,7 +398,7 @@ func _client() -> void:
 	await _until(func() -> bool: return get_first_node_in_group("ship_systems").working, "the alarm to end")
 	await _until(func() -> bool: return book.net_socket == "CodeBookHook", "the lost code book to come back to its hook")
 
-	await _aim(AT_LEVER, get_first_node_in_group("flight_lever"))
+	await _aim(_at_lever, get_first_node_in_group("flight_lever"))
 	_check(_player.hud_state().hint == "Hold E: leave for Halfway Depot", "the lever says: %s" % _player.hud_state().hint)
 	_e(true)
 	await _until(_ship.is_travelling, "the ship to leave")
@@ -394,7 +453,7 @@ func _turn_to(what: String, to: int) -> void:
 		return
 	if "lean" in control:
 		by = wrapi(by, -floori(control.steps / 2.0), ceili(control.steps / 2.0))
-	await _aim(AT_WING, control)
+	await _aim(_at_wing, control)
 	_e(true)
 	await _until(func() -> bool: return control.holder == _player.peer_id(), "to hold %s" % what)
 	for i in absi(by) * 3:
@@ -408,7 +467,7 @@ func _turn_to(what: String, to: int) -> void:
 ## A tap of E on Add or Undo, once the hint says that, and waits for the host's answer.
 func _press(what: String, hint: String) -> void:
 	var button: Node = _chart.get_node(what)
-	await _aim(AT_WING, button)
+	await _aim(_at_wing, button)
 	_check(_player.hud_state().hint == hint, "%s says '%s', not '%s'" % [what, _player.hud_state().hint, hint])
 	var was: int = button.value
 	_e(true)
@@ -422,7 +481,7 @@ func _press(what: String, hint: String) -> void:
 ## The lever won't, and the host says why.
 func _refused(why: String) -> void:
 	var lever: Node = get_first_node_in_group("flight_lever")
-	await _aim(AT_LEVER, lever)
+	await _aim(_at_lever, lever)
 	_check(_player.hud_state().hint == "Can't leave: " + why, "the lever says '%s', not '%s'" % [_player.hud_state().hint, why])
 	lever._reason = ""
 	_e(true)
@@ -538,6 +597,8 @@ func _check(ok: bool, what: String) -> void:
 
 
 func _until(true_when: Callable, what: String, limit_s := LIMIT_S) -> void:
+	if _v2():  # Slow to load.
+		limit_s *= 2.0
 	var deadline := Time.get_ticks_msec() + limit_s * 1000.0
 	while not true_when.call():
 		if Time.get_ticks_msec() > deadline:

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Headless check of docking and getting paid aboard the Jerry-Rig (ShipState, CrewFunds,
+# Headless check of docking and getting paid aboard the Jerry-Rig v2, or with
+# --world=jerry_rig the Jerry-Rig (ShipState, CrewFunds,
 # DocketSlot). tools/payout_test.gd plays every part. The offers are recycler, soup and
 # goats, and trips run at 60x.
 #   host    prints the first docket and plots the courses. It tries to pay before leaving,
@@ -17,14 +18,25 @@
 # pays once: 400 for the recycler, and 250 for soup, which only shows on the payout. The
 # pump at Berth 9, on the way to Old Relay, takes 36 for the 18 gas flown.
 #
-# Pass --latency=MS to run it with simulated delay.
+# Pass --world=jerry_rig to run it aboard today's ship (default jerry_rig_v2) and
+# --latency=MS to run it with simulated delay.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
 export PORT="${PORT:-24780}"
 LOG_DIR="$(mktemp -d)"
 WATCHDOG_S=150
-EXTRA_ARGS=("$@")
+WORLD=jerry_rig_v2
+EXTRA_ARGS=()
+for arg in "$@"; do
+	case "$arg" in
+		--world=*) WORLD="${arg#*=}" ;;
+		*) EXTRA_ARGS+=("$arg") ;;
+	esac
+done
+[ -f "scenes/ship/${WORLD}.tscn" ] || { echo "FAIL: unknown world '$WORLD'"; exit 2; }
+# The v2 takes a few times as long to load.
+[ "$WORLD" != jerry_rig_v2 ] || WATCHDOG_S=300
 PIDS=()
 fail() {
 	# When the host quits, the others say what they were waiting for and quit too.
@@ -42,7 +54,7 @@ fail() {
 }
 run() {  # run ROLE: one headless instance logging to ROLE.log
 	: >"$LOG_DIR/$1.log"
-	ROLE="$1" "$GODOT" --headless --path . -s res://tools/payout_test.gd -- --contracts=recycler,soup,goats --no-contract-scripts \
+	ROLE="$1" "$GODOT" --headless --path . -s res://tools/payout_test.gd -- --contracts=recycler,soup,goats --no-contract-scripts --world="$WORLD" \
 		${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} >"$LOG_DIR/$1.log" 2>&1 &
 	PIDS+=($!)
 }
