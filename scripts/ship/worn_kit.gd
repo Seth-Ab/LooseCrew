@@ -36,17 +36,19 @@ extends RefCounted
 ## The new ship's colors, and the only place they're written down.
 const COLORS := {
 	# Plates, from the most common to the least.
-	"bone": Color("#a99c7f"), "putty": Color("#8d8471"), "ash": Color("#5f6568"),
+	"bone": Color("#777062"), "putty": Color("#676156"), "ash": Color("#5f6568"),
 	"gun": Color("#3b3e40"),  # Ribs, frames and posts.
 	"petrol": Color("#27575a"), "oxide": Color("#7a3522"), "olive": Color("#595b3c"),
 	"sand": Color("#9c7f4c"), "navy": Color("#2b3a4c"),
 	"deck": Color("#5e5b55"), "deck_dark": Color("#514f4b"),
 	"soot": Color("#1c1c1d"),  # Behind and between the plates.
-	# Bare metal: "steel" is brushed sheet and "alloy" a darker one.
+	# Bare metal: "steel" is bright and brushed, for worktops and what hands keep shiny. Walls are
+	# "umber", an old brown sheet, and "alloy" is a dark gray one.
 	"iron": Color("#6b6966"), "bare": Color("#8f8d88"), "brass": Color("#a87c40"),
-	"steel": Color("#94948f"), "alloy": Color("#66686a"),
-	# Moulded plastic, seats and padding.
-	"cream": Color("#b3a78a"), "shell": Color("#74787a"), "vinyl": Color("#7d3a27"), "pad": Color("#54483a"), "pad_dark": Color("#3a4346"),
+	"steel": Color("#94948f"), "umber": Color("#4a413a"), "alloy": Color("#55514c"),
+	# Moulded plastic, seats, padding and woven cloth.
+	"cream": Color("#b3a78a"), "husk": Color("#7f725c"), "shell": Color("#5f605c"), "vinyl": Color("#7d3a27"), "pad": Color("#54483a"), "pad_dark": Color("#3a4346"),
+	"rug": Color("#6a2c1d"), "rug_dark": Color("#33201a"), "wool": Color("#a08a62"), "wool_blue": Color("#33505a"), "leaf": Color("#5c7a3c"), "leaf_dark": Color("#40592f"),
 	"rubber": Color("#141415"), "wire_red": Color("#5a1f16"), "wire_blue": Color("#23384c"),
 	"wire_brown": Color("#5f4a22"),
 	"letters": Color("#cfc4a4"), "paper": Color("#b9a47a"), "ink": Color("#161616"),
@@ -62,16 +64,19 @@ const COLORS := {
 	"grime": Color("#17120d"), "dust": Color("#6f6350"),
 }
 ## What isn't painted steel, by its color. The paint's shader draws each of them its own way.
-enum Stuff { PAINTED, METAL, PLASTIC, RUBBER, CLOTH }
+enum Stuff { PAINTED, METAL, PLASTIC, RUBBER, CLOTH, HAMMERED, WOVEN, ROLLED }
 const STUFF := {
-	"iron": Stuff.METAL, "bare": Stuff.METAL, "brass": Stuff.METAL, "steel": Stuff.METAL, "alloy": Stuff.METAL,
+	"iron": Stuff.METAL, "bare": Stuff.METAL, "brass": Stuff.METAL, "steel": Stuff.METAL, "umber": Stuff.ROLLED, "alloy": Stuff.METAL,
 	"deck": Stuff.METAL, "deck_dark": Stuff.METAL,
-	"cream": Stuff.PLASTIC, "shell": Stuff.PLASTIC, "vinyl": Stuff.PLASTIC,
+	"cream": Stuff.PLASTIC, "husk": Stuff.PLASTIC, "shell": Stuff.PLASTIC, "vinyl": Stuff.PLASTIC,
 	"rubber": Stuff.RUBBER, "wire_red": Stuff.RUBBER, "wire_blue": Stuff.RUBBER, "wire_brown": Stuff.RUBBER,
 	"pad": Stuff.CLOTH, "pad_dark": Stuff.CLOTH,
+	# Paint that dried in dimples, as on old machines.
+	"bone": Stuff.HAMMERED, "petrol": Stuff.HAMMERED, "oxide": Stuff.HAMMERED, "olive": Stuff.HAMMERED, "sand": Stuff.HAMMERED, "navy": Stuff.HAMMERED,
+	"rug": Stuff.WOVEN, "rug_dark": Stuff.WOVEN, "wool": Stuff.WOVEN, "wool_blue": Stuff.WOVEN, "leaf": Stuff.WOVEN, "leaf_dark": Stuff.WOVEN,
 }
 ## What plates are painted in, and how often.
-const PLATE_MIX := {"bone": 8, "putty": 7, "ash": 3, "steel": 2, "cream": 2}
+const PLATE_MIX := {"bone": 7, "putty": 7, "ash": 3, "umber": 4, "husk": 1}
 const WIRES: Array[String] = ["rubber", "rubber", "rubber", "wire_red", "wire_blue", "wire_brown"]
 
 const PAINT_SHADER := preload("res://scripts/ship/worn_paint.gdshader")
@@ -811,7 +816,148 @@ func sticker(size: Vector2, place: Transform3D, tint := "paper", text := "") -> 
 	wear = worn_by
 
 
-func _letters(text: String, font: Font, height: float, width: float, place: Transform3D, tint: String) -> void:
+## A door sign is this high, and stands on its brackets this far off the wall, in a box this
+## deep with a rim this proud of its face: SIGN_OFF + SIGN_BOX + SIGN_RIM is all it reaches.
+const SIGN_HIGH := 0.28
+const SIGN_OFF := 0.044
+const SIGN_BOX := 0.036
+const SIGN_RIM := 0.01
+const SIGN_EDGE := 0.026  # How wide the rim is.
+## How high a door sign's capitals are, and how bright, beside the brightest lamp: enough to
+## read across a room, not so much that they glare.
+const SIGN_LETTERS := 0.125
+const SIGN_GLOW := 0.22
+## A name plate is this high, and a floor plate this deep.
+const NAME_PLATE_HIGH := 0.2
+const FLOOR_PLATE := 0.34
+
+
+## A lit sign over a doorway, like an old ship's or cinema's exit sign: a dark steel box with
+## cut corners on two brackets, a raised rim with bolts in it, and the name in letters that
+## shine dimly on its dull face, over a thin orange line for the way through. `place` is the
+## middle of its back on the wall, facing out. Pass a smaller `off` where it hangs from a slope,
+## which leaves less room. The letters are a lamp, so they dim in an alarm.
+func door_sign(text: String, place: Transform3D, width := 1.2, high := SIGN_HIGH, off := SIGN_OFF) -> void:
+	var cut := minf(0.055, high * 0.22)
+	var front := off + SIGN_BOX
+	var outline := octagon(Vector2(width, high), cut)
+	var inner := octagon(Vector2(width, high) - Vector2.ONE * 2.0 * SIGN_EDGE, cut - SIGN_EDGE * (2.0 - sqrt(2.0)))
+	for side: float in [-1.0, 1.0]:
+		var x := side * maxf(width / 2.0 - 0.15, width * 0.26)
+		plate("iron", Vector2(0.07, high * 0.78), place * ShipKit.at(x, 0, 0), 0.005, 0.42, 0.45)
+		if off > 0.005:
+			block("gun", Vector3(0.035, high * 0.54, off), place * ShipKit.at(x, 0, off / 2.0 + 0.0025))
+	prism("gun", outline, SIGN_BOX, place * ShipKit.at(0, 0, off + SIGN_BOX / 2.0))
+	prism("gun", outline, SIGN_RIM, place * ShipKit.at(0, 0, front + SIGN_RIM / 2.0), inner)
+	var spots: Array[Vector2] = [Vector2(-1, 0), Vector2(1, 0)]
+	if width >= 0.7:
+		spots = [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]
+	for spot in spots:
+		var at := Vector2(width / 2.0 - SIGN_EDGE / 2.0, 0.0) if spot.y == 0.0 else Vector2(width / 2.0 - cut - 0.035, high / 2.0 - SIGN_EDGE / 2.0)
+		bolt(place * ShipKit.at(spot.x * at.x, spot.y * at.y, front + SIGN_RIM, Vector3(0, 0, _random.randf() * PI)), 0.008, 0.005)
+	# People have to read the face, so it's kept cleaner than the box.
+	var worn_by := wear
+	var rusty_by := rust
+	wear = minf(wear, 0.25)
+	rust = minf(rust, 0.08)
+	prism("soot", inner, 0.002, place * ShipKit.at(0, 0, front + 0.001), PackedVector2Array(), 0.95)
+	var face := high - 2.0 * SIGN_EDGE
+	var strip := _flat(Vector2(width - 2.0 * SIGN_EDGE - 0.12, 0.009))
+	strip.uv2s.fill(Vector2(NO_CREASE, -1.0))
+	_add(DECAL, strip, place * ShipKit.at(0, -face * 0.36, front + 0.002 + LIFT), "door", 0.6)
+	_letters(text.to_upper(), LABEL_FONT, minf(SIGN_LETTERS, face * 0.55), width - 2.0 * SIGN_EDGE - 0.08,
+		place * ShipKit.at(0, face * 0.07, front + 0.002 + LIFT), "amber", LAMP, SIGN_GLOW)
+	wear = worn_by
+	rust = rusty_by
+
+
+## How wide a door sign is for `text`, with its letters as big as they get.
+static func sign_width(text: String) -> float:
+	var box := _text_box(_text_shape(text.to_upper(), LABEL_FONT))
+	return box.size.x / box.size.y * SIGN_LETTERS + 2.0 * SIGN_EDGE + 0.16
+
+
+## A small enamel plate with a name, for a shelf or a place to work: its rim rolled over, a
+## thin line round it and stencilled letters, standing a little off the wall on a screw at each
+## end. It isn't lit. `place` is the middle of its back on the wall.
+func name_plate(text: String, place: Transform3D, width := 0.9, tint := "navy") -> void:
+	const OFF := 0.008
+	const SHEET := 0.004
+	const ROLL := 0.006
+	const ROUND := 0.022
+	var high := NAME_PLATE_HIGH
+	var face := OFF + SHEET
+	var screw := width / 2.0 - 0.045
+	for side: float in [-1.0, 1.0]:
+		turned("iron", [Vector2(0.012, 0), Vector2(0.012, OFF), Vector2(0, OFF)], place * ShipKit.at(side * screw, 0, 0), 0.42, 0.45, 8)
+	var worn_by := wear
+	var rusty_by := rust
+	wear *= 0.35
+	rust *= 0.25
+	prism(tint, octagon(Vector2(width, high) - Vector2.ONE * ROLL, ROUND * 0.6), SHEET, place * ShipKit.at(0, 0, OFF + SHEET / 2.0), PackedVector2Array(), 0.3)
+	var ring := PackedVector3Array()
+	var half := Vector2(width, high) / 2.0 - Vector2.ONE * (ROLL + ROUND)
+	for corner in 4:
+		var middle := Vector2(half.x if corner in [0, 3] else -half.x, half.y if corner < 2 else -half.y)
+		for step in 4:
+			var way := Vector2.from_angle((corner + step / 3.0) * PI / 2.0) * ROUND
+			ring.append(Vector3(middle.x + way.x, middle.y + way.y, 0))
+	ring.append(ring[0])
+	tube(tint, ROLL, ring, place * ShipKit.at(0, 0, face), false, 0.3, 0.0, 6)
+	var line := Vector2(width, high) - Vector2.ONE * 0.05
+	var horiz := _flat(Vector2(line.x, 0.005))
+	var vert := _flat(Vector2(0.005, line.y - 0.005))
+	horiz.uv2s.fill(Vector2(NO_CREASE, -1.0))
+	vert.uv2s.fill(Vector2(NO_CREASE, -1.0))
+	for side: float in [-1.0, 1.0]:
+		_add(DECAL, horiz, place * ShipKit.at(0, side * line.y / 2.0, face + LIFT), "letters", 0.4)
+		_add(DECAL, vert, place * ShipKit.at(side * (line.x - 0.005) / 2.0, 0, face + LIFT), "letters", 0.4)
+	for side: float in [-1.0, 1.0]:
+		bolt(place * ShipKit.at(side * screw, 0, face, Vector3(0, 0, _random.randf() * PI)), 0.009, 0.004)
+	_letters(text.to_upper(), LABEL_FONT, high * 0.56, width - 0.17, place * ShipKit.at(0, 0, face + LIFT), "letters")
+	wear = worn_by
+	rust = rusty_by
+
+
+## A name on the floor, for a doorway with no door: a plate let into the deck, with a border of
+## bare steel and a bolt at each end of it, too flat to trip on. `place` is on the floor and
+## faces up, and the letters' tops point along its Y.
+func floor_plate(text: String, place: Transform3D, width := 1.4) -> void:
+	const BORDER := 0.03
+	const THICK := 0.006
+	const CUT := 0.03
+	var size := Vector2(width, FLOOR_PLATE)
+	var inner := octagon(size - Vector2.ONE * 2.0 * BORDER, CUT - BORDER * (2.0 - sqrt(2.0)))
+	prism("steel", octagon(size, CUT), THICK, place * ShipKit.at(0, 0, THICK / 2.0), inner, 0.45)
+	prism("gun", inner, THICK - 0.002, place * ShipKit.at(0, 0, (THICK - 0.002) / 2.0), PackedVector2Array(), 0.8)
+	for x: float in [-1.0, 1.0]:
+		for y: float in [-1.0, 1.0]:
+			bolt(place * ShipKit.at(x * (width / 2.0 - 0.07), y * (size.y / 2.0 - BORDER / 2.0), THICK, Vector3(0, 0, _random.randf() * PI)), 0.009, 0.002)
+	var worn_by := wear
+	wear = minf(wear, 0.5)
+	_letters(text.to_upper(), STENCIL_FONT, minf(0.16, size.y * 0.5), width - 0.16, place * ShipKit.at(0, 0, THICK - 0.002 + LIFT), "letters")
+	wear = worn_by
+
+
+## Letters in `font`, centered, `height` high but no wider than `width`. On LAMP they shine,
+## `power` times as bright as the brightest lamp.
+func _letters(text: String, font: Font, height: float, width: float, place: Transform3D, tint: String, surface := DECAL, power := 1.0) -> void:
+	var letters := _text_shape(text, font)
+	var box := _text_box(letters)
+	var scale := minf(height / box.size.y, width / box.size.x)
+	var out := Shape.new()
+	out.vertices = Transform3D(Basis.from_scale(Vector3.ONE * scale), -box.get_center() * scale) * letters.vertices
+	out.normals = letters.normals
+	out.indices = letters.indices
+	for vertex in out.vertices:
+		out.uvs.append(Vector2(vertex.x, vertex.y))
+	out.uv2s.resize(out.uvs.size())
+	out.uv2s.fill(Vector2(NO_CREASE, -1.0))
+	_add(surface, out, place, tint, 0.75, 0.0, power)
+
+
+## The flat faces of some text, made once.
+static func _text_shape(text: String, font: Font) -> Shape:
 	var key := "text %s %s" % [text, font.resource_path]
 	if not _shapes.has(key):
 		var mesh := TextMesh.new()
@@ -823,22 +969,22 @@ func _letters(text: String, font: Font, height: float, width: float, place: Tran
 		var made := Shape.new()
 		made.vertices = arrays[Mesh.ARRAY_VERTEX]
 		made.normals = arrays[Mesh.ARRAY_NORMAL]
-		made.indices = arrays[Mesh.ARRAY_INDEX]
+		var raw: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for i in range(0, raw.size(), 3):
+			var a := made.vertices[raw[i]]
+			var b := made.vertices[raw[i + 1]]
+			var c := made.vertices[raw[i + 2]]
+			if (c - a).cross(b - a).z > 1e-7:
+				made.indices.append_array([raw[i], raw[i + 1], raw[i + 2]])
 		_shapes[key] = made
-	var letters: Shape = _shapes[key]
+	return _shapes[key]
+
+
+static func _text_box(letters: Shape) -> AABB:
 	var box := AABB(letters.vertices[0], Vector3.ZERO)
 	for vertex in letters.vertices:
 		box = box.expand(vertex)
-	var scale := minf(height / box.size.y, width / box.size.x)
-	var out := Shape.new()
-	out.vertices = Transform3D(Basis.from_scale(Vector3.ONE * scale), -box.get_center() * scale) * letters.vertices
-	out.normals = letters.normals
-	out.indices = letters.indices
-	for vertex in out.vertices:
-		out.uvs.append(Vector2(vertex.x, vertex.y))
-	out.uv2s.resize(out.uvs.size())
-	out.uv2s.fill(Vector2(NO_CREASE, -1.0))
-	_add(DECAL, out, place, tint, 0.75)
+	return box
 
 
 # --- Geometry ------------------------------------------------------------------------------------------

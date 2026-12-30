@@ -224,7 +224,7 @@ Placeholders, and how the gray box has them, as plain blocks in no color that me
 | Room | Blocks |
 | --- | --- |
 | Bridge | Desk across the nose, its middle at z −22.3. Two seats at (±1.05, −20.8). Star map in the middle at (0, −19.6). Contract terminal on the starboard wall |
-| Mess | Finished: [the mess hall](#the-mess-hall). Table 4 × 1 with benches, middle at (−3.8, −12.9). Galley counter along the port wall. Couches with backs and a low table round (4.4, −12.9), two arcade machines by the aft wall. The middle, x −1.2 to 1.2, stays clear |
+| Mess | Finished: [the mess hall](#the-mess-hall). Table 4 × 1 with benches, middle at (−3.8, −12.9). Galley counter along the port wall. Couches with backs and a low table round (4.4, −12.9), two arcade machines and a jukebox by the aft wall. A fridge, a bookcase, a cupboard and a plant fill the corners. The middle, x −1.2 to 1.2, stays clear |
 | Cabin | Bunk 2 × 0.9 along the outer wall under the window, a locker beside the doorway, 0.4 m from it so that a rail fits between, one wall empty |
 | Workshop | Finished: [the workshop](#the-workshop). Bench 3.6 × 1.3 at (0, −10.4). Shelves on the fore wall, both sides of the doorway, with their tops at 0.9 m. Counter with pump and tap in the aft port corner |
 | Hold | Finished: [the hold](#the-hold). Crates at the sides of the fore half, clear of the rails in the fore corners. A lane 2 m wide stays clear from the workshop to the side hatches |
@@ -272,8 +272,9 @@ Every room of the new ship is dressed with the parts in [`worn_kit.gd`](../scrip
 **The look**
 
 - **Dull and dirty.** Plates are bone, putty and ash gray, with ribs in gun gray. Petrol, oxide, olive, sand and navy are for single things. All of them are in `WornKit.COLORS`, and no other script has a color of its own.
-- **Few things glow:** tubes, bulkhead lamps and small lamps on panels.
-- **Materials differ by how they shine,** since a playtest on 2026-12-29 where everything looked like drywall. A part's color says what it's made of (`WornKit.STUFF`): painted steel has a soft gloss, bare metal (`steel`, `alloy`, `iron`, `brass` and the decks) is brushed and mirrors lamps, plastic (`cream`, `shell`) is smooth and never chips, and rubber and sewn padding (`pad`, `pad_dark`) hardly shine. The lamps in the mirror are made up by the shader, so they cost next to nothing, and they dim in an alarm.
+- **Few things glow:** tubes, bulkhead lamps, door signs and small lamps on panels.
+- **Names are on real signs,** since a playtest on 2026-12-29, in every room, finished or gray: lit steel boxes on brackets over the doors (`door_sign()`), which dim with the lamps in an alarm, enamel plates over shelves and places to work (`name_plate()`), and steel plates let into the floor where a doorway has no door (`floor_plate()`). Only marks stay sprayed on: what a floor is for, a crane's load, a crate's owner.
+- **Materials differ by how they shine,** since a playtest on 2026-12-29 where everything looked like drywall. A part's color says what it's made of (`WornKit.STUFF`): painted steel has a soft gloss, bare metal (`steel`, `alloy`, `iron`, `brass` and the decks) is brushed and mirrors lamps, plastic (`cream`, `shell`, `husk`) is smooth and never chips, rubber and sewn padding (`pad`, `pad_dark`) hardly shine, and rugs, wool and leaves are woven. After the next walk the walls' pale and colored panels (`bone`, `putty`, `petrol`, `oxide`, `olive`, `sand`, `navy`) got hammered paint, with small dimples, and their metal ones are dark brown rolled sheet (`umber`). Bright brushed `steel` is only for worktops and tools. The lamps in the mirror are made up by the shader, so they cost next to nothing, and they dim in an alarm.
 - **Pipes end in something:** a flange, and in a wall a box they go into. Their ends are closed.
 - **Paint chips** down to dark metal with a rusty rim, most along edges and in patches. Dirt runs down walls and gathers in corners, and dust lies on whatever faces up.
 - **No two plates are alike.** Sizes, colors and extras (vents, hatches, open bays, dials) come from the kit's seed, and each plate has its own piece of the wear.
@@ -304,7 +305,7 @@ The port passage on the main deck, its breaker closet and its maintenance termin
 - **Light:** five warm lamps along the ceiling, and two that are dead. The terminal glows amber and the closet is a cold green. The haze is thinner than in the kit's preview, because this passage is 25 m long.
 - **In an alarm** the lamps go dim and red ones come on, as soon as any system in the `ship_systems` group is down. `tools/ship_shots.sh --world=jerry_rig_v2 --light=alarm` puts one there for a picture.
 - **The terminal and the breakers are only looks** until stage 5, and look it: a shutter over the keys says KEYS LOCKED, and the breakers are behind grilles with a padlock.
-- **The hold's name is on its door too,** because that doorway is so high that the sign over it is up behind the ceiling rail.
+- **The hold's name is on its door too,** on a steel plate, because that doorway is so high that the sign over it is up behind the ceiling rail.
 
 **How long a view takes to draw,** at 1600×900, from `tools/ship_shots.sh --world=jerry_rig_v2 --perf`. A frame at 60 fps has 16.7 ms for everything.
 
@@ -390,19 +391,22 @@ The mess and rec hall (`mess_hall.gd`, 4F, #226), after [`mess.jpg`](./design/je
 - **To starboard** couches stand round a low table with a small ship of light over it, which turns slowly. By the aft wall are two arcade machines, `OUT OF ORDER`.
 - **Two windows on each side** (`v2_side_window.gd`) have the bridge's sky, at half its speed for comfort.
 - **The outer walls lean in** over 2.6 m, so what covers them and the edges of the ceiling and the floor is cut to shape.
-- **Strings of small lamps** hang close under the ceiling, where nobody floats into them.
+- **Slopes over the walls fore and aft** (`SLOPES` in the layout, 0.9 m) lean in like the outer walls, so the room is eight-sided along its length too.
+- **Strings of small lamps** hang as somebody left them: from hooks at uneven places, some lower than others, crossing over the middle, and with bulbs that are askew, weak or gone. They hang 0.65 m under the ceiling at most, over everybody's head, and are soft: nobody bumps into them.
+- **Every corner has something of the crew's** (after a walk on 2026-12-29, when they looked empty): a fridge with notes on it, a bookcase with a radio, the galley's cupboard beside the pantry, and Basil the plant beside a jukebox. All are solid and only looks.
+- **Signs of life:** a rug, cushions and a blanket, supper's tray and three mugs on the table, a game of cards, a target with darts, a board of pictures and notes, a mug for each of six on hooks, posters and a clock. What stands on a table collides, and what's on a wall is at most 12 cm deep.
 - **New and solid,** within what was there: the couches' backs, 0.95 m high, and the lamps over the table, from 2.1 m up. In the picture the couches run round the corner and there are three lamps like these.
 
 **How long a view takes to draw,** at 1600×900, from `tools/ship_shots.sh --world=jerry_rig_v2 --perf`:
 
 | View | Windows PC (RTX 3060), gray blocks | Finished |
 | --- | --- | --- |
-| `mess`, to the bridge's door | 1.02 ms | 1.57 ms |
-| `mess-port`, the table and the galley | | 1.46 ms |
-| `mess-starboard`, the couches | | 1.54 ms |
-| `workshop`, from its aft end | | 1.65 ms |
+| `mess`, to the bridge's door | 1.02 ms | 1.65 ms |
+| `mess-port`, the table and the galley | | 1.55 ms |
+| `mess-starboard`, the couches | | 1.64 ms |
+| `workshop`, from its aft end | | 1.73 ms |
 | `spares`, the shelves | 1.01 ms | 1.42 ms |
-| `rinse`, the counter with the pump | 1.00 ms | 1.35 ms |
+| `rinse`, the counter with the pump | 1.00 ms | 1.44 ms |
 | `tools`, the wall of tools | | 1.35 ms |
 | **At most** | | **3 ms** |
 
@@ -410,10 +414,10 @@ The whole game, hosted at 1920×1080 on the same PC with no limit on its frame r
 
 | From | Before | After |
 | --- | --- | --- |
-| The mess hall, to the bridge | 527 fps | 374 fps |
-| The mess hall, through the open door to the landing | 323 fps | 247 fps |
-| The workshop, through the open door to the hold | 353 fps | 264 fps |
-| The hold, through the open door to the workshop | 312 fps | 301 fps |
+| The mess hall, to the bridge | 527 fps | 363 fps |
+| The mess hall, through the open door to the landing | 323 fps | 235 fps |
+| The workshop, through the open door to the hold | 353 fps | 259 fps |
+| The hold, through the open door to the workshop | 312 fps | 286 fps |
 | The hold, from the crew deck | 234 fps | 234 fps |
 
 ## Where this differs from the pictures

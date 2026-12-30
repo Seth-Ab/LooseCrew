@@ -10,12 +10,13 @@
 //            than usual it has fewer dents too, and with less grime it's more even
 //   CUSTOM1  metal, roughness, gloom (how deep inside something it is), and a PATTERN plus 16
 //            times what it's made of (WornKit.STUFF): PAINTED steel, bare METAL, PLASTIC,
-//            RUBBER or CLOTH
+//            RUBBER, CLOTH, HAMMERED
+//            paint, WOVEN cloth or ROLLED, dark sheet metal
 //   CUSTOM2  how far the four edges of the wall it's on are, where dirt gathers
 //
 // What tells materials apart is mostly how they shine. Paint has a soft gloss and chips down
 // to bright steel, metal is brushed one way and mirrors the lamps, plastic is smooth, even and
-// scuffed, and rubber and cloth hardly shine. The lamps in the mirror are made up: rows of
+// scuffed, and rubber and cloth hardly shine. Hammered paint has fine dimples that glint. The lamps in the mirror are made up: rows of
 // them on a ceiling over the camera's room, `room_light` bright. V2Lighting dims that too.
 //
 // All noise comes from two pictures with mipmaps, laid on each face by its own coordinates.
@@ -47,6 +48,11 @@ const int METAL = 1;
 const int PLASTIC = 2;
 const int RUBBER = 3;
 const int CLOTH = 4;
+const int HAMMERED = 5;
+const int WOVEN = 6;
+const int ROLLED = 7;
+const float DIMPLES = 0.11;  // Meters the dents' picture covers as hammered paint.
+const float THREAD = 0.012;
 const float CORNER = 0.24;  // How far dirt reaches out of a corner.
 const float GRATE = 0.045;
 const float GRATE_ACROSS = 0.16;
@@ -124,7 +130,7 @@ void fragment() {
 	int code = int(finish.w * 255.0 + 0.5);
 	int pattern = code & 15;
 	int stuff = code >> 4;
-	bool chips = stuff == 0;
+	bool chips = stuff == 0 || stuff == HAMMERED;
 	float mottled = min(amounts.w, 1.0) * (chips ? 0.6 : 0.35);
 	vec3 color = paint * mix(0.9, 1.1, fract(part * 31.7)) * mix(0.97, mix(0.72, 1.12, smoothstep(-2.4, 2.4, wide.b)), mottled);
 	float shine = 0.5;
@@ -167,6 +173,27 @@ void fragment() {
 		color = mix(color, color * 0.4, button * clear_);
 		rough = 0.95;
 		shine = 0.15;
+	} else if (stuff == HAMMERED) {
+		vec2 dimple = (texture(dents, on / DIMPLES + own.yx).rg - 0.5) * 2.0;
+		bent = bent * 0.5 + dimple * 0.2;
+		color *= 1.0 + 0.3 * (dimple.x + dimple.y);
+		metal = 0.12;
+		rough = 0.6;
+	} else if (stuff == ROLLED) {
+		// Old sheet that has gone brown: cloudy, not brushed, with a few pale scratches.
+		float cloud = smoothstep(-2.2, 2.2, wide.b + 0.6 * wide.r + 0.25 * near.g);
+		float scratch = smoothstep(2.0, 2.9, (texture(worn, on.yx * vec2(1.3, 0.12) + own.yx).b - 0.5) * 8.0);
+		color = color * mix(0.72, 1.3, cloud) + 0.05 * scratch;
+		metal = 0.75;
+		rough = mix(0.62, 0.44, cloud);
+		bent *= 1.2;
+	} else if (stuff == WOVEN) {
+		float clear_ = clamp(0.4 * THREAD / max(pixel, 0.0001) - 0.6, 0.0, 1.0);
+		vec2 thread = abs(fract(UV / THREAD + vec2(0.5 * floor(UV.y / THREAD), 0.0)) - 0.5);
+		color *= (1.0 + 0.1 * near.r) * mix(0.9, 1.15 - 0.9 * max(thread.x, thread.y), clear_);
+		bent = vec2(0.0);
+		rough = 1.0;
+		shine = 0.1;
 	}
 
 	// Dirt that ran down the walls, and soot in the corners.
@@ -190,7 +217,7 @@ void fragment() {
 	rim *= worn_off;
 	color = mix(color, rim_tint, rim * min(1.0, 0.35 + rust * 0.6));
 	color = mix(color, mix(chip_dark, chip_light, smoothstep(-2.0, 2.0, near.b)), core);
-	float eaten = smoothstep(1.67 - 0.83 * rust, 4.0, rusty) * min(0.9 * rust, 1.0) * (chips ? 1.0 : stuff == METAL ? 0.6 : 0.0);
+	float eaten = smoothstep(1.67 - 0.83 * rust, 4.0, rusty) * min(0.9 * rust, 1.0) * (chips ? 1.0 : stuff == METAL || stuff == ROLLED ? 0.6 : 0.0);
 	color = mix(color, mix(rust_dark, rust_light, smoothstep(-1.6, 1.6, near.g)), eaten);
 
 	metal = max(metal, core * 0.8) * (1.0 - 0.9 * eaten) * (1.0 - 0.5 * clamp(grime, 0.0, 1.0));

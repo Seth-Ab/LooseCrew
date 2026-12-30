@@ -43,6 +43,9 @@ var _parts := {
 	"stencil": [func(k: WornKit) -> void: k.stencil("AIR 2", Transform3D.IDENTITY, 0.2), AABB(Vector3(-0.5, -0.101, 0), Vector3(1, 0.202, 0.005)), 0],
 	"hazard": [func(k: WornKit) -> void: k.hazard(Vector2(1, 0.1), Transform3D.IDENTITY), AABB(Vector3(-0.5, -0.05, 0), Vector3(1, 0.1, 0.005)), 0],
 	"sticker": [func(k: WornKit) -> void: k.sticker(Vector2(0.5, 0.2), Transform3D.IDENTITY, "paper", "CHECK ME"), AABB(Vector3(-0.255, -0.11, 0), Vector3(0.51, 0.22, 0.005)), 0],
+	"door_sign": [func(k: WornKit) -> void: k.door_sign("HOLD", Transform3D.IDENTITY, 1.0), AABB(Vector3(-0.5, -0.14, 0), Vector3(1.0, 0.28, 0.1)), 0],
+	"name_plate": [func(k: WornKit) -> void: k.name_plate("SPARES", Transform3D.IDENTITY, 0.9), AABB(Vector3(-0.45, -0.1, 0), Vector3(0.9, 0.2, 0.022)), 0],
+	"floor_plate": [func(k: WornKit) -> void: k.floor_plate("PORT PASSAGE", Transform3D.IDENTITY, 1.4), AABB(Vector3(-0.7, -0.17, 0), Vector3(1.4, 0.34, 0.01)), 0],
 }
 
 var _failures := 0
@@ -131,7 +134,7 @@ func _check_meanings() -> void:
 		_parts[part][0].call(kit)
 		var node := kit.build()
 		for tint: String in ["door", "grip"]:
-			var wanted: bool = part in ["doorway", "door_frame"] if tint == "door" else part in ["grab_rail", "railing"]
+			var wanted: bool = part in ["doorway", "door_frame", "door_sign"] if tint == "door" else part in ["grab_rail", "railing"]
 			var found := false
 			for surface in node.mesh.get_surface_count():
 				for color: Color in node.mesh.surface_get_arrays(surface)[Mesh.ARRAY_COLOR]:
