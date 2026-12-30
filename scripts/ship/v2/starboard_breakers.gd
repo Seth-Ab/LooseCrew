@@ -216,7 +216,7 @@ func _crew_side_cabinet(kit: WornKit, block: GrayBlock) -> void:
 	kit.plate("soot", Vector2(0.46, size.y - 0.08), mid, 0.012, 0.85)
 	for i in 3:
 		var bx := (i - 1) * 0.11
-		kit.duct([Vector3(bx, -size.y / 2.0 + 0.08, 0.042), Vector3(bx, size.y / 2.0 - 0.08, 0.042)], 0.022, ["brass", "oxide", "alloy"][i])
+		kit.duct([mid * Vector3(bx, -size.y / 2.0 + 0.08, 0.042), mid * Vector3(bx, size.y / 2.0 - 0.08, 0.042)], 0.022, ["brass", "oxide", "alloy"][i])
 	kit.name_plate("CREW BUS", mid * ShipKit.at(0, 0.72, 0.068), 0.42, "navy")
 
 

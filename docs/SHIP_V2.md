@@ -432,6 +432,7 @@ The suit room (`suit_room.gd`) is the airlock too: people suit up there to go ou
 - **The place for cargo** in front of it is marked on the floor, `CARGO IN` and `KEEP CLEAR`, with a straight way from there to the door.
 - **Six suit bays** (`01`–`06`) stand along the fore wall under one lit header, each 0.92 m wide with a color of its own, padding, a hook, a gauge and an air hose. They're empty.
 - **By the way in** are a bench, a locked maintenance terminal and a cabinet.
+- **The corner to get ready in** is along the starboard wall, fore of the radio room's door (it had lockers until playtest 3): a padded bench with boots under it, a coil of safety line and two pairs of gloves on pegs, three helmets on an open rack, a suit on a stand with a patch half sewn on, a mirror, a `SUIT CHECK` board and two air hose reels with their couplings. The bench, the rack and the stand are solid.
 - **Two rails along the ceiling** lead from one end to the other without gravity, besides the one by the door.
 - **The inner door** is the one to the fore passage. It opens with E and closes by itself.
 - **The bow breaker closet** (`bow_breakers.gd`), off the starboard end, mirrors the port passage's, with locked breakers in cold green light and a door that stays as it was left.
@@ -443,7 +444,7 @@ The suit room (`suit_room.gd`) is the airlock too: people suit up there to go ou
 | --- | --- |
 | `suit`, the six bays | 1.57 ms |
 | `suit-door`, to the round outer door | 1.53 ms |
-| `suit-aft`, to the lockers and the breaker closet | 1.59 ms |
+| `suit-aft`, to the get-ready corner and the radio room | 1.59 ms |
 | `breakers-bow`, into the bow breaker closet | 1.46 ms |
 | **At most** | **3 ms** |
 
