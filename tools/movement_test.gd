@@ -440,6 +440,7 @@ func _initialize() -> void:
 		_phases.append(["bridge glass: players and thrown items stop at every pane of it (zero-g)", 90.0, _phase_nose_stop])
 	if W.has("doorways"):
 		_phases.append(["walk through every doorway and back (gravity on)", 30.0, _phase_doorways])
+	_phases.append(["a loose item that got out of the ship is back where it started", 3.0, _phase_outside])
 	_phases.append(["grappling hook: fire at a wall, coast, fire again and reel in (zero-g)", 10.0,
 		_phase_hook_reel])
 	_phases.append(["grappling hook: a miss doesn't pull, and Use does nothing with gravity on", 3.0,
@@ -2916,6 +2917,25 @@ func _phase_window_rail(_delta: float) -> bool:
 	Input.action_press("grip")
 	_d.next_t = _phase_t + 0.1  # Before the grip pulls the body down to the desk, which nudges it along.
 	return false
+
+
+## A knock once threw a cartridge into a hollow wall, and with gravity back on it fell for ever.
+func _phase_outside(_delta: float) -> bool:
+	if _d.is_empty():
+		_set_gravity(true)
+		for marker: Node3D in root.get_node("Main/World/ItemSpawns").get_children():
+			var item: RigidBody3D = root.get_node("Main/Items").get_node_or_null(NodePath(marker.name))
+			if item and item.net_state == 0 and not marker.has_meta("socket"):
+				_d.item = item
+				_d.start = marker.global_position
+				break
+		if not _d.has("item"):
+			return _fail("there's no loose item to throw out")
+		_d.item.global_position = Vector3(0, -120, 0)
+		_d.item.linear_velocity = Vector3(0, -30, 0)
+		return false
+	_d.waiting = "%s to be back, it's at %s" % [_d.item.name, _fmt(_d.item.global_position)]
+	return _phase_t > 1.0 and _d.item.global_position.distance_to(_d.start) < 1.0
 
 
 ## Gravity off: drift at the window upright, which the rail stops, and lying across it

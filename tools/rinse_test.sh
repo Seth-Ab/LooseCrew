@@ -21,6 +21,7 @@ export PORT="${PORT:-24960}"
 LOG_DIR="$(mktemp -d)"
 WATCHDOG_S=150
 EXTRA_ARGS=("$@")
+[[ " $* " == *" --world="* ]] || EXTRA_ARGS+=(--world=jerry_rig)
 LAG_MS=0
 for arg in "$@"; do
 	case "$arg" in --latency=*) LAG_MS="${arg#--latency=}" ;; esac
