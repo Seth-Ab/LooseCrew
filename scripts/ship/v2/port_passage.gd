@@ -196,13 +196,6 @@ func _over(kit: WornKit, side: String, x: float, door: Vector3, fore: float, aft
 	_sign(kit, V2Layout.title("hold"), on.at(on.length / 2.0, on.height * 0.34, 0.015), 1.4, 0.22, 0.014)
 
 
-## Narrower here, so the floor plate clears the slopes along both sides of the passage.
-func _floor_name(kit: WornKit, text: String, at: Vector3, into: Vector3) -> void:
-	var place := Transform3D(Basis((-into).cross(Vector3.UP), -into, Vector3.UP), at)
-	kit.floor_plate(text, place, 1.06)
-	signs.append({"text": text, "at": at})
-
-
 ## A slope along the floor, closed at both ends.
 func _slope(kit: WornKit, side: String, free: Vector2) -> void:
 	kit.plates(_hall.wall(side, free.x, free.y), 0.3, MIX)
@@ -286,15 +279,15 @@ func _ceiling(kit: WornKit, fore: float, aft: float) -> void:
 
 
 func _deck(kit: WornKit, fore: float, aft: float) -> void:
-	const NAMED := 1.05  # The ends stay flat, for the names on them.
-	var from := fore + (NAMED if fore == _fore else 0.0)
-	var to := aft - (NAMED if aft == _aft else 0.0)
+	const FLAT_END := 1.05  # The ends stay flat, in front of the openings.
+	var from := fore + (FLAT_END if fore == _fore else 0.0)
+	var to := aft - (FLAT_END if aft == _aft else 0.0)
 	kit.deck(Rect2(_port, from, _starboard - _port, to - from), 0.0, 0.85)
-	for z: float in [_fore, _aft - NAMED]:
+	for z: float in [_fore, _aft - FLAT_END]:
 		if z >= fore and z < aft:
-			var place := ShipKit.at(_hall.at.x, -0.03, z + NAMED / 2.0, Vector3(-PI / 2.0, 0, 0))
-			kit.plate("deck", Vector2(_starboard - _port, NAMED), place, 0.03, 0.5)
-			kit.bolts(place * ShipKit.at(0, 0, 0.03), Vector2(_starboard - _port, NAMED), 0.08, 0.014)
+			var place := ShipKit.at(_hall.at.x, -0.03, z + FLAT_END / 2.0, Vector3(-PI / 2.0, 0, 0))
+			kit.plate("deck", Vector2(_starboard - _port, FLAT_END), place, 0.03, 0.5)
+			kit.bolts(place * ShipKit.at(0, 0, 0.03), Vector2(_starboard - _port, FLAT_END), 0.08, 0.014)
 
 
 ## Three pipes in the corner over the outer wall. They end in the ribs beside the ladder.

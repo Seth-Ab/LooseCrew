@@ -12,8 +12,8 @@ const BAYS := {
 }
 const SLOPES: Array[String] = ["plain", "ribbed", "vent", "plain", "ribbed", "plain", "vent", "ribbed"]
 const CEILING_TINTS: Array[String] = ["ash", "ash", "putty"]
-## Both ends are plain plates, for the names on them.
-const NAMED := 1.05
+## Both ends are plain plates.
+const FLAT_END := 1.05
 ## Lamps in the ceiling, inboard of the rail, and those that burn. Each of these has a light.
 const LAMPS: Array[float] = [-2.1, 0.92, 7.05]
 const LIT: Array[float] = [-2.1, 7.05]
@@ -87,9 +87,9 @@ func _dress() -> void:
 		for z in DOOR_LAMPS:
 			if z > cuts[i] and z < cuts[i + 1]:
 				kit.bulkhead_lamp(flat_wall(side, wall, z, z, low, top).at(0, DOOR_LAMP_Y, 0.015), "amber", true, 0.04)
-		var bars := Vector2(cuts[i] + (NAMED if i == 0 else 0.0), cuts[i + 1] - (NAMED if i == 1 else 0.0))
+		var bars := Vector2(cuts[i] + (FLAT_END if i == 0 else 0.0), cuts[i + 1] - (FLAT_END if i == 1 else 0.0))
 		grated(kit, Rect2(left, bars.x, wide, bars.y - bars.x), low)
-		flat_deck(kit, Rect2(left, fore if i == 0 else aft - NAMED, wide, NAMED), low)
+		flat_deck(kit, Rect2(left, fore if i == 0 else aft - FLAT_END, wide, FLAT_END), low)
 		_end_post(kit, Vector2(edge, fore if i == 0 else aft), Vector2(out, 1.0 if i == 0 else -1.0), true)
 		if i == 0:
 			slope_seams(kit)

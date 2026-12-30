@@ -278,7 +278,7 @@ static func grated(kit: WornKit, area: Rect2, y: float) -> void:
 	kit.plate("soot", area.size, ShipKit.at(area.get_center().x, y - 0.05, area.get_center().y, Vector3(-PI / 2.0, 0, 0)), 0.01, 0.8)
 
 
-## Flat deck plates, for what's written on them.
+## Flat deck plates, where hands and eyes don't want a grating.
 static func flat_deck(kit: WornKit, area: Rect2, y: float, count := 1) -> void:
 	var size := Vector2(area.size.x, area.size.y / count)
 	for i in count:
@@ -348,7 +348,7 @@ func _is_open(wall: int) -> bool:
 # --- Doorways ---------------------------------------------------------------------------------
 
 ## The frame, the floor under the door and the sign of each doorway, and the plates over it up
-## to `top`. Where passages meet there's only the name on the floor.
+## to `top`. Where passages meet there's nothing: a direction board nearby says what's that way.
 func _dress_doorways(kit: WornKit, top: float) -> void:
 	for door in V2Layout.doorways(room):
 		var into := Vector3.ZERO
@@ -358,7 +358,6 @@ func _dress_doorways(kit: WornKit, top: float) -> void:
 				into = Vector3(wall_faces(wall).x, 0, wall_faces(wall).y)
 		var at := Vector3(door.at.x, V2Layout.floor_y(room), door.at.y)
 		if door.open:
-			_floor_name(kit, V2Layout.title(door.to), at + into * 0.6, into)
 			continue
 		var place := Transform3D(Basis(Vector3.UP.cross(into), Vector3.UP, into), at + into * V2Layout.HALF_WALL)
 		var clear := Vector2(door.width, door.height)
@@ -426,10 +425,20 @@ func _sign(kit: WornKit, text: String, place: Transform3D, width: float, high :=
 	signs.append({"text": text, "at": place.origin})
 
 
-func _floor_name(kit: WornKit, text: String, at: Vector3, into: Vector3) -> void:
-	var place := Transform3D(Basis((-into).cross(Vector3.UP), -into, Vector3.UP), at)
-	kit.floor_plate(text, place)
-	signs.append({"text": text, "at": at})
+## A board that points the way, where passages meet: a row for each of up to three places. A row
+## is a room's id, or a name of its own, and whether it's to the right of whoever stands before
+## the board. `at` is the board's middle on the wall, facing out.
+static func direction_board(kit: WornKit, at: Transform3D, rows: Array) -> void:
+	const ROW := 0.21
+	var size := Vector2(0.98, rows.size() * ROW + 0.08)
+	kit.plate("gun", size + Vector2.ONE * 0.08, at, 0.022)
+	kit.plate("umber", size, at * ShipKit.at(0, 0, 0.022), 0.008)
+	kit.bolts(at * ShipKit.at(0, 0, 0.030), size + Vector2.ONE * 0.04, 0.02, 0.008)
+	for i in rows.size():
+		var place: String = rows[i][0]
+		var title := V2Layout.title(place) if place in V2Layout.rooms() else place
+		kit.name_plate("%s ->" % title if rows[i][1] else "<- %s" % title,
+			at * ShipKit.at(0, ((rows.size() - 1) / 2.0 - i) * ROW, 0.032), 0.88, "petrol")
 
 
 # --- Rails ---------------------------------------------------------------------------------------

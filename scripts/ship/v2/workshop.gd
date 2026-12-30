@@ -105,7 +105,6 @@ func _fore(kit: WornKit) -> void:
 		V2Panels.sheet(kit, on, Rect2(0, 0, on.length, 0.88), "ash", 0.024)
 		V2Panels.sheets(kit, on, Rect2(0, 0.88, on.length, 1.32), "bone")
 		V2Panels.sheets(kit, on, Rect2(0, 2.2, on.length, _top - 2.2), "ash")
-		kit.name_plate("Spares", on.at(on.length / 2.0, 2.55, V2Panels.DEPTH), 0.86)
 		for shelf: String in SHELF_PLATES:
 			for spec: Array in SHELF_PLATES[shelf]:
 				var x: float = spec[0]
@@ -136,7 +135,7 @@ func _tools(kit: WornKit, on: ShipKit.Wall) -> void:
 	var board := Rect2(0, 1.05, on.length, 1.25)
 	V2Panels.sheet(kit, on, board, "shell", 0.03)
 	V2Panels.sheets(kit, on, Rect2(0, 2.3, on.length, _top - 2.3), "ash")
-	kit.name_plate("Tools", on.at(on.length / 2.0, 2.62, V2Panels.DEPTH), 0.86)
+	kit.name_plate("Tools", on.at(on.length / 2.0, 2.42, V2Panels.DEPTH), 0.86)
 	var count := 7
 	for i in count:
 		var hung := on.at((i + 0.5) * on.length / count, 2.18, 0.03) * Transform3D(Basis.from_scale(Vector3.ONE * 1.3), Vector3.ZERO)

@@ -56,7 +56,7 @@ func _dress() -> void:
 					var fore_w := _wall_between(wall, a, b, 0.0, top, 0.0, rail_start)
 					V2Panels.bay(kit, fore_w, "steel", DEFAULT_PAINT)
 					StoreParts.tool_pegboard(kit, fore_w, Rect2(0.08, 1.05, fore_w.length - 0.16, 1.10))
-					kit.name_plate("WRENCHES", fore_w.at(fore_w.length * 0.5, 2.34, 0.038), minf(0.72, fore_w.length * 0.75), "petrol")
+					kit.name_plate("WRENCHES", fore_w.at(fore_w.length * 0.5, 2.22, 0.038), minf(0.72, fore_w.length * 0.75), "petrol")
 				flat_plates(kit, _wall_between(wall, a, b, 0.0, top, rail_start, frame_lo), ["putty", "ash"], 0.65)
 				if span.length - frame_hi > 0.02:
 					flat_plates(kit, _wall_between(wall, a, b, 0.0, top, frame_hi, span.length), ["putty", "ash"], 0.65)
@@ -69,7 +69,7 @@ func _dress() -> void:
 					var fore_w := _wall_between(wall, a, b, 0.0, top, rail_end, span.length)
 					V2Panels.bay(kit, fore_w, "steel", DEFAULT_PAINT)
 					StoreParts.tool_pegboard(kit, fore_w, Rect2(0.08, 1.05, fore_w.length - 0.16, 1.10))
-					kit.name_plate("WRENCHES", fore_w.at(fore_w.length * 0.5, 2.34, 0.038), minf(0.72, fore_w.length * 0.75), "petrol")
+					kit.name_plate("WRENCHES", fore_w.at(fore_w.length * 0.5, 2.22, 0.038), minf(0.72, fore_w.length * 0.75), "petrol")
 		elif into.x < -0.5 and absf(into.y) > 0.1:  # Angled starboard outer wall (with 45-deg slope).
 			var mid := span.length * 0.5
 			var hr := BANDS[0].x * 0.5
@@ -105,7 +105,6 @@ func _dress() -> void:
 	_build_tool_bench_rack(things, get_node("Shelf"))
 	StoreParts.drill_press(things, ShipKit.at(6.35, 0.0, -13.48))
 	StoreParts.long_tool_rack(things, ShipKit.at(5.96, 0.0, -13.59), 0.30, 1.62, 0.24)
-	things.name_plate("TOOLS", ShipKit.at(6.30, 2.38, -13.695), 0.78, "petrol")
 	_add_still(things, "Furniture")
 	_alarm_lenses()
 

@@ -255,7 +255,7 @@ func _deck(kit: WornKit) -> void:
 	var hold_edge := absf(V2Layout.outline("hold")[0].x)
 	# Grated overlook deck across the hold span.
 	grated(kit, Rect2(-hold_edge, _fore, 2.0 * hold_edge, _aft - _fore), _low)
-	# Starboard end: flat steel deck for STARBOARD GALLERY floor plate.
+	# Starboard end: flat steel deck.
 	flat_deck(kit, Rect2(hold_edge, _fore, _area.end.x - hold_edge, _aft - _fore), _low, 2)
 	# Port end: cut cleanly around the fore ladder hole (_hole: x -5.50..-4.30, z -9.10..-7.90).
 	flat_deck(kit, Rect2(_area.position.x, _hole.end.y, -hold_edge - _area.position.x, _aft - _hole.end.y), _low, 1)
@@ -332,7 +332,6 @@ func _clock(kit: WornKit) -> void:
 	kit.block("ink", Vector3(0.014, 0.10, 0.003), at * ShipKit.at(0, 0, 0.029, Vector3(0, 0, -0.85)) * ShipKit.at(0, 0.040, 0))
 	kit.block("ink", Vector3(0.009, 0.145, 0.003), at * ShipKit.at(0, 0, 0.034, Vector3(0, 0, 1.35)) * ShipKit.at(0, 0.060, 0))
 	kit.turned("brass", [Vector2(0.016, 0.036), Vector2(0.016, 0.042), Vector2(0.0, 0.042)], at, 0.38, 0.45, 12)
-	kit.name_plate("TIME", at * ShipKit.at(0, 0.33, 0.0), 0.56, "navy")
 
 
 ## Big old framed cutaway deck map of the Jerry-Rig v2 above the lookout bench.
@@ -410,8 +409,12 @@ func _fire_point(kit: WornKit) -> void:
 	kit.lamp("failed", Vector3(0.022, 0.016, 0.006), call_at * ShipKit.at(0, 0.045, 0.052), 0.16)
 
 
-## Enamel directional plaques over the fore ladder and in the starboard corner.
+## The fore ladder's plaque over it, and the direction boards where the galleries arrive.
 func _wayfinding(kit: WornKit) -> void:
 	var ladder_wall := flat_wall("port", _area.position.x, _fore, _hole.end.y, _low, _top)
 	kit.name_plate("FORE LADDER", ladder_wall.at(ladder_wall.length * 0.5, 2.34, 0.020), 0.76, "olive")
-	kit.name_plate("HOLD", ShipKit.at(4.72, _low + 2.48, _fore + V2Panels.DEPTH + 0.005), 0.88, "petrol")
+	# For whoever comes forward along a gallery.
+	var y := _low + 1.66
+	var z := _fore + V2Panels.DEPTH + 0.005
+	direction_board(kit, ShipKit.at(-4.65, y, z), [["mess", true], ["wash", true]])
+	direction_board(kit, ShipKit.at(4.65, y, z), [["mess", false], ["Fore ladder", false]])

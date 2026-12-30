@@ -86,7 +86,6 @@ func _mount(kit: WornKit) -> void:
 		var out := Basis(Vector3.UP, PI / 4.0 + i * PI / 2.0)
 		kit.duct([out.z * 0.2 + Vector3.UP * 2.45, out.z * 0.42 + Vector3.UP * 2.6, out.z * 0.42 + Vector3.UP * 2.86], 0.035,
 			"sand" if i % 2 == 0 else "oxide")
-	kit.name_plate("GRAVITY STABILIZER", ShipKit.at(-0.62, 2.9, 0, Vector3(0, -PI / 2.0, 0)), 0.82, "navy")
 
 
 ## The eight-sided frame round the rings, fore and aft of the core, and what props it up.

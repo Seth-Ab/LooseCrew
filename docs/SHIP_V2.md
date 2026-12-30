@@ -26,17 +26,13 @@ Orange is a doorway, yellow a ladder, blue a maintenance terminal, green a start
 
 **Decided by the owner on 2026-12-29, after playtest 2: every door is opened by hand** (#218). Until then, the ones on the way through the ship opened by themselves (#210), also for whoever only walked past, and in the passages that was annoying: 709 doors opened or closed in about 20 minutes. Opening by themselves may come back as an upgrade.
 
-A tap of E on a door opens it, from either side, also with something in hand, while holding a rail, while drifting and while towing a crewmate. A tap on the plate on its frame closes it. Every doorway with a frame has a door, of one of two kinds, and the [table of doorways](#doorways) says which:
-
-- **Closes by itself:** the 18 on the way through the ship and into the big rooms everybody uses. They close 0.6 s after the last one near them has gone. Near is 2.2 m from the eyes to the opening, in one of its two rooms, which is more than E reaches (1.8 m). So a door waits for whoever opened it, however slowly they drift.
-- **Closes by hand:** the 20 into cabins, stores and closets. They stay as they were left.
+A tap of E on a door opens it, from either side, also with something in hand, while holding a rail, while drifting and while towing a crewmate. A tap on the plate on its frame closes it sooner. Every doorway with a frame has a door, and **every door closes by itself** (the owner, after the playtest on 2026-12-30: "all the doors need to be auto-close"), 0.6 s after the last one near it has gone. Near is 2.2 m from the eyes to the opening, in one of its two rooms, which is more than E reaches (1.8 m). So a door waits for whoever opened it, however slowly they drift, and in a small room it stays open as long as somebody is by it.
 
 The passages of the main deck's loop meet in openings 3 m high with no frame and no door, so nothing closes the loop. The suit room's round outer door stays shut. A door that a tripped breaker leaves half open comes with power, in stage 5, and locked cabins with 4E.
 
 - **A door never closes on anything:** a player, a loose item, a hose, the hook's line or a hand in the doorway keeps it open, and if something gets in while it closes, it opens again.
 - **Two leaves slide into the walls beside the doorway,** so none swings into a room, and the opening keeps its full width. `layout.py` checks that there's wall enough for them, and that no two doors slide into the same piece.
-- **Gray for the ones that close by themselves, pale for the others.** Every door has a handle, and a plate on its frame on both sides. All are in worn paint, the gray ones with a striped edge.
-- **Which is which** is `BY_HAND` in [`layout.py`](./design/jerry-rig-v2/layout.py): the rooms whose doors are closed by hand.
+- **One look for all:** dull gray with a striped edge, in worn paint beside a finished room and in plain shapes elsewhere. Every door has a handle, and a plate on its frame on both sides.
 - **For the upgrade,** a door whose `opens_itself` is set ([`v2_door.gd`](../scripts/ship/v2/v2_door.gd)) opens for whoever comes near. None is.
 
 Closed doors also hide what's behind them: each player's computer draws only the rooms their camera can see into, and turns on only the lamps that shine there ([`v2_view.gd`](../scripts/ship/v2/v2_view.gd)). It works that out from the layout and the doors, so a moved wall or doorway needs nothing more.
@@ -299,7 +295,12 @@ Every room of the new ship is dressed with the parts in [`worn_kit.gd`](../scrip
 
 - **Dull and dirty.** Plates are bone, putty and ash gray, with ribs in gun gray. Petrol, oxide, olive, sand and navy are for single things. All of them are in `WornKit.COLORS`, and no other script has a color of its own.
 - **Few things glow:** tubes, bulkhead lamps, door signs and small lamps on panels.
-- **Names are on real signs,** since a playtest on 2026-12-29, in every room, finished or gray: lit steel boxes on brackets over the doors (`door_sign()`), which dim with the lamps in an alarm, enamel plates over shelves and places to work (`name_plate()`), and steel plates let into the floor where a doorway has no door (`floor_plate()`). Only marks stay sprayed on: what a floor is for, a crane's load, a crate's owner.
+- **Names are on real signs,** since a playtest on 2026-12-29, in every room, finished or gray: lit steel boxes on brackets over the doors (`door_sign()`), which dim with the lamps in an alarm, enamel plates over shelves and places to work (`name_plate()`), and direction boards where passages meet. Since the playtest on 2026-12-30 **nothing with a name lies on the floor**, only marks for what the floor is for. Only marks stay sprayed on: what a floor is for, a crane's load, a crate's owner.
+- **Where a sign hangs** (the same playtest):
+  - What it names is right under or beside it, and it can be seen from the way in. A plate that names nothing goes.
+  - A room has its name over its door, not on a plate inside it. Say it once: fewer signs, and better.
+  - A plate over a shelf is centered over that shelf, at one height in a room, about 2.0 to 2.2 m, straight, on a flat piece of wall: not over a panel's edge or a pipe, not behind anything, not in a corner.
+  - A direction board (`WornRoom.direction_board()`) is on the wall that faces whoever arrives, with up to three places that way and an arrow for each, pointing right as seen from there. The names are the rooms' own, so a renamed room keeps its board right. Check the arrows against the layout when a room moves.
 - **Materials differ by how they shine,** since a playtest on 2026-12-29 where everything looked like drywall. A part's color says what it's made of (`WornKit.STUFF`): painted steel has a soft gloss, bare metal (`steel`, `alloy`, `iron`, `brass` and the decks) is brushed and mirrors lamps, plastic (`cream`, `shell`, `husk`) is smooth and never chips, rubber and sewn padding (`pad`, `pad_dark`) hardly shine, and rugs, wool and leaves are woven. After the next walk the walls' pale and colored panels (`bone`, `putty`, `petrol`, `oxide`, `olive`, `sand`, `navy`) got hammered paint, with small dimples, and their metal ones are dark brown rolled sheet (`umber`). Bright brushed `steel` is only for worktops and tools. The lamps in the mirror are made up by the shader, so they cost next to nothing, and they dim in an alarm.
 - **Pipes end in something:** a flange, and in a wall a box they go into. Their ends are closed.
 - **Paint chips** down to dark metal with a rusty rim, most along edges and in patches. Dirt runs down walls and gathers in corners, and dust lies on whatever faces up.
@@ -333,7 +334,7 @@ The typeface is called Haul and was drawn for this game, after stock fonts looke
 | `HAND` | What the crew wrote itself: `sticker()` uses it unless its color is `warning` |
 | `YARD` | The shipyard's own script |
 
-- **The yard's script** is over the name on every door sign, name plate and floor plate, and alone on crates and brands (`stencil()` with `yard`). It has one sign for each letter and number, so it says what the letters say, and somebody may work it out. Nobody ever has to read it.
+- **The yard's script** is over the name on every door sign and name plate, and alone on crates and brands (`stencil()` with `yard`). It has one sign for each letter and number, so it says what the letters say, and somebody may work it out. Nobody ever has to read it.
 - **The yard's signs are plain nouns:** `FIRE`, `TOOLS`, `EMPTY`. No jokes, no sentences, no orders but `KEEP CLEAR`.
 - **The crew's notes** are a few words in lower case about one real thing, with a name if it's somebody's: `bulb out`, `jumper, Dot`, `48, counted`. Few of them.
 - **Contracts and the shop** read like a freight listing: what it is, how many, what it needs. The customer's line says something a customer would, and never a punch line.
@@ -416,7 +417,7 @@ The suit room (`suit_room.gd`) is the airlock too: people suit up there to go ou
 - **By the way in** are a bench, a locked maintenance terminal and a cabinet.
 - **Two rails along the ceiling** lead from one end to the other without gravity, besides the one by the door.
 - **The inner door** is the one to the fore passage. It opens with E and closes by itself.
-- **The bow breaker closet** (`bow_breakers.gd`), off the starboard end, mirrors the port passage's, with locked breakers in cold green light and a door that stays as it was left.
+- **The bow breaker closet** (`bow_breakers.gd`), off the starboard end, mirrors the port passage's, with locked breakers in cold green light and a door like the others.
 - **In an alarm** the lamps dim and a red one comes on in each of the two rooms.
 
 **How long a view takes to draw,** at 1600×900, from `tools/ship_shots.sh --world=jerry_rig_v2 --perf`:
@@ -554,7 +555,7 @@ Seven store rooms — six on the main deck (`parts`, `tools`, `air`, `filters`, 
 
 ## The stabilizer room
 
-`stabilizer` (x 5.65 to 9.1, z 6.2 to 10.55) is the aft half of what was the gas hose store, with its own door off the starboard passage, opened and closed by hand. When gravity fails someone has to get to the machine, and a room with a door on the loop is a clear place to go to from either way round. It's [`stabilizer_room.gd`](../scripts/ship/v2/stabilizer_room.gd), and it follows the rings in [`v2_hold.jpg`](./design/jerry-rig-v2/img/v2_hold.jpg).
+`stabilizer` (x 5.65 to 9.1, z 6.2 to 10.55) is the aft half of what was the gas hose store, with its own door off the starboard passage, opened by hand. When gravity fails someone has to get to the machine, and a room with a door on the loop is a clear place to go to from either way round. It's [`stabilizer_room.gd`](../scripts/ship/v2/stabilizer_room.gd), and it follows the rings in [`v2_hold.jpg`](./design/jerry-rig-v2/img/v2_hold.jpg).
 
 - **The shape** is eight-sided, with slopes along all four walls under the ceiling and two heavy frames across.
 - **The machine** ([`gravity_stabilizer_v2.gd`](../scripts/ship/v2/gravity_stabilizer_v2.gd)) is 2 m across: three nested rings round a glowing core in a cage, inside an eight-sided frame with beads of light, on a stepped plinth and hung from a mount in the ceiling. Thick cables run along the floor and pipes overhead into boxes on the walls. It's a new look of `GravityStabilizer`, so it spins, slows, jerks, wobbles and flickers as today's does, and decides nothing. Three gauges with lamps toward the door show grease, alignment and coil, and the better model adds two canisters.
@@ -580,7 +581,7 @@ The main deck's starboard passage (`starboard_passage.gd`), sister to the port p
 The main deck's two cross-passages (`cross_passage.gd`), 11 m wide and 1.9 m deep, linking the port and starboard sides at the bow and the stern.
 
 - **Eight-sided bays, not one flat box:** heavy stepped gun-gray frames across the passages divide them into short octagonal segments centered on the doors, with low corner slopes, an inner upper slope (and flat band behind the inner wall's grab rail), and three overhead pipes along the outer corner ending in flanged end-wall boxes.
-- **Wayfinding:** lit `door_sign()`s over the doors (with the aft hold sign on its upper slope), bolted floor plates at the open turns into the port and starboard passages, and steel-framed `FORE LOOP` / `AFT LOOP` direction boards: on both end walls fore, and on the hold's wall aft, whose ends have the doors to the cable store and the crew breakers.
+- **Wayfinding:** lit `door_sign()`s over the doors (with the aft hold sign on its upper slope) and six direction boards. In the fore passage one on each end wall (`Port gun`, `Air`, `Engine room`, and the same to starboard) and one at each end of the fore wall, for whoever comes up a side passage (`Suits`, `Workshop`, the other gun room). In the aft passage two on the hold's wall, for whoever comes out of the engine room (`Filters`, `Port gun`, `Suits` to port, `Stabilizer`, `Stbd gun`, `Suits` to starboard). The aft passage's ends and aft wall are taken by doors. On the crew deck the landing has one at each end of its fore wall, for whoever comes forward along a gallery (`Mess`, `Washroom` to port, `Mess`, `Fore ladder` to starboard). Where the galleries meet the aft gallery, no wall faces whoever arrives, and the doors there have their signs.
 - **Fore passage:** centered on the suit room and workshop crossing with a flat bordered steel deck plate, an `AIRLOCK LOG` terminal to port, and a framed `MAIN DECK MAP` loop schematic on the fore wall.
 - **Aft passage:** warmer, darker and grimy toward the engine room (`umber`, `alloy`, `oxide`), with a grated floor, an `ENGINE LOG` terminal, and thick flanged pipes punching through the engine bulkhead into a brass `ENGINE FEED` crossover manifold with twin pressure gauges, a warm amber warning lamp and a red shutoff valve wheel.
 - **Light:** three warm ceiling trays in each passage (two shadow lights, one center fill light), shifting deeper amber in the aft passage, plus a red alarm light each.
