@@ -40,7 +40,7 @@ var _parts := {
 	"loom": [func(k: WornKit) -> void: k.loom(Vector3.ZERO, Vector3(1, 0, 0), 7, 0.05, 0.2), AABB(Vector3(-0.1, -0.4, -0.1), Vector3(1.2, 0.5, 0.2)), 0],
 	"tube_lamp": [func(k: WornKit) -> void: k.tube_lamp(Transform3D.IDENTITY, 1.2), AABB(Vector3(-0.68, -0.1, 0), Vector3(1.36, 0.2, 0.14)), 0],
 	"bulkhead_lamp": [func(k: WornKit) -> void: k.bulkhead_lamp(Transform3D.IDENTITY), AABB(Vector3(-0.113, -0.113, 0), Vector3(0.226, 0.226, 0.15)), 0],
-	"stencil": [func(k: WornKit) -> void: k.stencil("AIR 2", Transform3D.IDENTITY, 0.2), AABB(Vector3(-0.5, -0.101, 0), Vector3(1, 0.202, 0.005)), 0],
+	"stencil": [func(k: WornKit) -> void: k.stencil("AIR 2", Transform3D.IDENTITY, 0.2), AABB(Vector3(-0.3, -0.101, 0), Vector3(0.6, 0.202, 0.005)), 0],
 	"hazard": [func(k: WornKit) -> void: k.hazard(Vector2(1, 0.1), Transform3D.IDENTITY), AABB(Vector3(-0.5, -0.05, 0), Vector3(1, 0.1, 0.005)), 0],
 	"sticker": [func(k: WornKit) -> void: k.sticker(Vector2(0.5, 0.2), Transform3D.IDENTITY, "paper", "CHECK ME"), AABB(Vector3(-0.255, -0.11, 0), Vector3(0.51, 0.22, 0.005)), 0],
 	"door_sign": [func(k: WornKit) -> void: k.door_sign("HOLD", Transform3D.IDENTITY, 1.0), AABB(Vector3(-0.5, -0.14, 0), Vector3(1.0, 0.28, 0.1)), 0],

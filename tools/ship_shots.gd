@@ -81,6 +81,7 @@ const V2 := {
 	"engine-walk": [Vector3(-2.6, 5.1, 19.2), Vector3(3.4, 4.2, 24), 80.0, Vector3(3.0, 3.5, 13.8), 0.0],
 	"engine-station": [Vector3(2.7, 5.1, 17.6), Vector3(6.6, 4.4, 19.0), 75.0, Vector3(-3.0, 3.5, 13.8), 0.0],
 	"engine-stern": [Vector3(-2.6, 5.15, 14.9), Vector3(1.0, 3.6, 21), 85.0, Vector3(2.0, 3.5, 13.8), 0.0],
+	"observation-doors": [Vector3(0.5, 5.15, 16.2), Vector3(3.8, 5.3, 12.75), 80.0, Vector3(0, 0, 2), 0.0],
 	"observation": [Vector3(-5.5, 5.15, 14.4), Vector3(2, 4, 14.5), 85.0, Vector3(1.5, 3.5, 14.0), 90.0],
 	# Each ship system in its place.
 	"bridge": [Vector3(0, 5.2, -16.7), Vector3(0, 4.7, -22.3), 75.0, Vector3(-2, 3.5, -19), 0.0],
@@ -130,6 +131,7 @@ const V2 := {
 	"store-air": [Vector3(-5.85, 1.6, 4.7), Vector3(-8.65, 1.4, 4.7), 82.0, Vector3(0, 0, 2), 0.0],
 	"store-filters": [Vector3(-5.85, 1.6, 8.6), Vector3(-8.65, 1.4, 8.6), 82.0, Vector3(0, 0, 2), 0.0],
 	"store-gas": [Vector3(6.15, 1.65, 3.7), Vector3(8.0, 1.1, 5.8), 85.0, Vector3(0, 0, 2), 0.0],
+	"pantry-door": [Vector3(-7.3, 5.1, -7.2), Vector3(-7.2, 5.2, -9.25), 85.0, Vector3(0, 0, 2), 0.0],
 	"store-pantry": [Vector3(-7.2, 5.1, -8.95), Vector3(-7.75, 4.9, -7.2), 82.0, Vector3(0, 0, 2), 0.0],
 	"store-cables": [Vector3(-5.95, 1.65, 11.65), Vector3(-9, 0.9, 11.65), 90.0, Vector3(0, 0, 2), 0.0],
 	"out-hero": [Vector3(-31, 11, -40), Vector3(0, 2.6, -3), 38.0, Vector3(0, 0, 2), 0.0],

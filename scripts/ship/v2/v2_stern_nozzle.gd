@@ -163,15 +163,11 @@ func _build_v2_plume(type: String) -> void:
 	_plume.position.z = bell_len * 0.90
 	_shown.add_child(_plume)
 
-	var outer_col := Color(1.0, 0.24, 0.02)
-	var mid_col := Color(1.0, 0.48, 0.06)
-	var core_col := Color(1.0, 0.94, 0.80)
-	if type == "efficient":
-		outer_col = Color(1.0, 0.29, 0.03)
-		mid_col = Color(1.0, 0.56, 0.12)
-	elif type == "scrap":
-		outer_col = Color(0.92, 0.20, 0.02)
-		mid_col = Color(0.98, 0.42, 0.05)
+	# Each kind of drive burns in its own color, redder at the edge and nearly white inside.
+	var glow := ShipKit.color(kind.glow)
+	var outer_col := glow.lerp(Color(1.0, 0.24, 0.02), 0.6)
+	var mid_col := glow
+	var core_col := glow.lerp(Color(1.0, 0.94, 0.80), 0.75)
 
 	# Tighter root radii and balanced additive brightness so the nozzle interior rim reads cleanly around the jet!
 	var layers: Array = [
@@ -335,14 +331,15 @@ static func _get_throat_mat(type: String, running: bool) -> Material:
 			sh.code = """
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
+uniform vec3 glow : source_color;  // The kind of drive's own.
 void fragment() {
 	// UV.y = 0 at bell lip -> 1 deep in the throat. Dark soot-stained inner bell wall near lip,
-	// glowing warm orange deeper inside, hot amber-white core only at the deep throat!
+	// glowing in the drive's color deeper inside, and nearly white only at the deep throat.
 	float d = clamp(UV.y, 0.0, 1.0);
 	vec3 lip = vec3(0.06, 0.035, 0.02);
-	vec3 wall = vec3(0.42, 0.14, 0.025);
-	vec3 mid = vec3(1.05, 0.38, 0.06);
-	vec3 core = vec3(1.65, 1.15, 0.58);
+	vec3 wall = glow * 0.4;
+	vec3 mid = glow * 1.1;
+	vec3 core = mix(glow, vec3(1.0), 0.55) * 1.6;
 	vec3 col = mix(lip, wall, smoothstep(0.04, 0.38, d));
 	col = mix(col, mid, smoothstep(0.38, 0.72, d));
 	col = mix(col, core, smoothstep(0.72, 0.98, d));
@@ -350,6 +347,7 @@ void fragment() {
 }
 """
 			sm.shader = sh
+			sm.set_shader_parameter("glow", ShipKit.color(EngineBay.KINDS[type].glow))
 			_throat_mats[key] = sm
 		else:
 			var m := StandardMaterial3D.new()

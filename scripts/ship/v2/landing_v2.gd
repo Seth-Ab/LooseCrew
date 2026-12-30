@@ -82,8 +82,8 @@ func _dress() -> void:
 	_deck(kit)
 	_hold_edge_beam(kit)
 	_dress_doorways(kit, _top - _low - CUT)
+	_sign_boards(kit, "wash")
 	_mess_slope_signs(kit)
-	_wash_door_header(kit)
 	_terminal(kit)
 	_clock(kit)
 	_ship_map(kit)
@@ -308,15 +308,6 @@ func _mess_slope_signs(kit: WornKit) -> void:
 			var sw := _fore_slope_wall(door.at.x - 1.0, door.at.x + 1.0)
 			var place := sw.at(1.0, WornKit.SIGN_HIGH / 2.0 + 0.06, V2Panels.DEPTH + 0.012)
 			_sign(kit, V2Layout.title("mess"), place, 1.55, WornKit.SIGN_HIGH, 0.018)
-
-
-## Add the WASHROOM door sign over the starboard doorway (since _dress_doorways stopped at top - CUT).
-func _wash_door_header(kit: WornKit) -> void:
-	for door in V2Layout.doorways(room):
-		if door.to == "wash":
-			var place := Transform3D(Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT), Vector3(_area.end.x, _low + door.height + DOOR_SIDE + 0.24, door.at.y))
-			kit.plate("ash", Vector2(door.width + 2.0 * DOOR_SIDE - WornKit.GAP, 0.44), place, 0.02, 0.85)
-			_sign(kit, V2Layout.title("wash"), place * ShipKit.at(0, 0, 0.02), 1.15, WornKit.SIGN_HIGH)
 
 
 # --- Lookout fittings and storytelling -------------------------------------------------------

@@ -31,6 +31,7 @@ func _dress() -> void:
 	_under(kit)
 	_fore_wall(kit)
 	_dress_doorways(kit, PANELS - V2Layout.floor_y(room))
+	_sign_boards(kit, "crew_aft")
 	var mesh := kit.build("Dressing")
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mesh)
