@@ -12,7 +12,7 @@ Choosing a job, plotting the way, leaving, and arriving. Almost all of it works.
 
 **1. What it's for.** The ship's one honest voice. It says what's down and where, how much air there is, how the trip goes, and when a rock is coming. Without it the crew has to find out by walking.
 
-**2. Where it is, and what it needs and feeds.** In the pilots' pit. It reads every [ship system](air.md#oxygen-recycler-and-cartridges), [the gas](engines.md#gas-tanks-and-fuel-cells) and [the rocks](cargo-and-hull.md#hull-rocks-and-torn-panels). In stage 5 it needs [the bow closet](gravity-and-power.md#breaker-rooms), and it's as good as [the lines](information.md#patch-panel) that reach it.
+**2. Where it is, and what it needs and feeds.** In the pilots' pit. It reads every [ship system](air.md#oxygen-recycler-and-cartridges), [the gas](engines.md#gas-tanks-and-fuel-cells) and [the rocks](cargo-and-hull.md#hull-rocks-and-torn-panels). In stage 5 it needs [the bow bank](gravity-and-power.md#breaker-rooms), and it's as good as [the lines](information.md#line-frame) that reach it.
 
 **3. Today.** Built: [`bridge_console.gd`](../../scripts/ship/bridge_console.gd) shows the failed system, its room and its fault, the cabin air with the time left, and the trip, the gas and the range when all is well. It's always right, and the same for everyone.
 
@@ -24,7 +24,7 @@ Choosing a job, plotting the way, leaving, and arriving. Almost all of it works.
 
 | 6. What fails, and where | 7. How to tell | 8. Patch, on the way | 8. Real fix, parked |
 | --- | --- | --- | --- |
-| Line loose, in the cable store | One row is frozen: it says 98% for ten minutes | Go and look at the real thing | Plug it back in or change the cord (Cables), see [the patch panel](information.md#patch-panel), tester (Cables) |
+| Line loose, in the cable store | One row is frozen: it says 98% for ten minutes | Go and look at the real thing | Plug it back in or change the cord (Cables), see [the line frame](information.md#line-frame), tester (Cables) |
 | Tube going, behind the glass | The picture shrinks and turns brown at the edges | Turn the brightness up | New tube (Cables), driver (Tools) |
 | Fan stopped, under the desk | It's warm on the knees, and the picture swims after ten minutes | Prop the desk's hatch open | New small fan (Parts), driver (Tools) |
 | Sender lies, at the machine itself | The number moves, but wrongly: gas goes up on the way | Believe the glass column | New sender (Cables), wrench (Tools) |
@@ -44,9 +44,9 @@ Choosing a job, plotting the way, leaving, and arriving. Almost all of it works.
 
 **1. What it's for.** The map the course is drawn on. Without it the ship can't leave, because the lever wants a course.
 
-**2. Where it is, and what it needs and feeds.** On the desk's port wing, floating green over the glass, with a big copy over the projector for everybody else. It needs [the bow closet](gravity-and-power.md#breaker-rooms) and feeds [the course](#code-book-and-course) and [the lever](#flight-lever).
+**2. Where it is, and what it needs and feeds.** On the desk's port wing, floating green over the glass, with a big copy over the projector for everybody else. It needs [the bow bank](gravity-and-power.md#breaker-rooms) and feeds [the course](#code-book-and-course) and [the lever](#flight-lever).
 
-**3. Today.** Built: [`star_chart.gd`](../../scripts/ship/star_chart.gd) holds the course on the host, [`chart_projection.gd`](../../scripts/ship/chart_projection.gd) draws the map twice, and it goes out in an alarm. Rocky lanes, fuel and gas for each leg are on it. It never blurs.
+**3. Today.** Built: [`star_chart.gd`](../../scripts/ship/star_chart.gd) holds the course on the host, [`chart_projection.gd`](../../scripts/ship/chart_projection.gd) draws the map twice, and it goes out in an alarm. Rocky lanes, fuel and gas for each leg are on it. It never blurs. Behind it stands the ship herself as a turning hologram ([`ship_hologram.gd`](../../scripts/ship/v2/ship_hologram.gd)), which only looks, and would be a good place to show [where the trouble is](#bridge-console).
 
 **4. Using it.** Turn the zoom dial, look for the lanes, see where the course ends. The wheels and buttons beside it belong to [the course](#code-book-and-course). Built.
 
@@ -170,7 +170,7 @@ Choosing a job, plotting the way, leaving, and arriving. Almost all of it works.
 
 **1. What it's for.** Work and money. It offers jobs, prints the docket, pays, and sells gas, engines, cells and paint. Without it the crew is unemployed.
 
-**2. Where it is, and what it needs and feeds.** On the bridge's aft starboard side. It feeds [the lever](#flight-lever) with a job, and [the engines](engines.md#thrusters) with parts. It needs [the bow closet](gravity-and-power.md#breaker-rooms), and [the radio](new-systems.md#the-radio) if that ever carries the offers.
+**2. Where it is, and what it needs and feeds.** It's the aft one of the bridge's two crew desks to starboard. It feeds [the lever](#flight-lever) with a job, and [the engines](engines.md#thrusters) with parts. It needs [the bow bank](gravity-and-power.md#breaker-rooms), and [the radio](new-systems.md#the-radio) if that ever carries the offers.
 
 **3. Today.** Built: [`contract_terminal.gd`](../../scripts/ship/contract_terminal.gd) shows four or five offers, one user at a time, prints one docket and takes it back when docked. [`shop.gd`](../../scripts/systems/shop.gd) sells what the place has, and fits it at once.
 

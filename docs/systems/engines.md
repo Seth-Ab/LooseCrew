@@ -46,7 +46,7 @@ Everything between the gas aboard and the push at the stern. The four kinds of t
 
 **2. Where it is, and what it needs and feeds.** One lever beside each port, the upper bays' levers down where people reach them. They need [a hose](#fuel-hoses-and-their-rack) in the port, and they hold [the thrusters](#thrusters). A shaking bay loosens [the feed manifold](#engine-feed-manifold) on the other side of the bulkhead.
 
-**3. Today.** Built: [`engine_lever.gd`](../../scripts/ship/engine_lever.gd) asks the host to turn a thruster on or off, and refuses without a hose. The bays ([`engine_bay_v2.gd`](../../scripts/ship/v2/engine_bay_v2.gd)) are solid housings, and an empty one has a striped lid with its number. The host's rule is that plugging a hose in starts the engine by itself. Nothing jams or comes loose.
+**3. Today.** Built: [`engine_lever.gd`](../../scripts/ship/engine_lever.gd) asks the host to turn a thruster on or off, and refuses without a hose. The bays ([`engine_bay_v2.gd`](../../scripts/ship/v2/engine_bay_v2.gd)) are solid housings, and an empty one has a bolted lid with cut wires and a NO UNIT plate. The host's rule is that plugging a hose in starts the engine by itself. Nothing jams or comes loose.
 
 **4. Using it.** Tap E on the lever: on or off. That's built. **Idea:** a third notch in the middle runs an engine at half, for half the gas and half the push. It's where a crew nurses a cracked one home.
 
@@ -168,13 +168,13 @@ Everything between the gas aboard and the push at the stern. The four kinds of t
 
 ## Fuel pump
 
-**State:** looks only on the first ship · **Where:** No place on this ship yet · **Ticket or plan:** [#49](https://github.com/Seth-Ab/LooseCrew/issues/49)
+**State:** looks only · **Where:** Engine room, the pump skid proposed · **Ticket or plan:** [#49](https://github.com/Seth-Ab/LooseCrew/issues/49)
 
 **1. What it's for.** On the first ship it's a model with no job. [#49](https://github.com/Seth-Ab/LooseCrew/issues/49) asks what it should do. The proposal here: it moves gas **by choice**, between cells, out of drums, and out of a wreck you're salvaging. Without it gas only comes from depots.
 
 **2. Where it is, and what it needs and feeds.** A good place is the gas store, on the fore wall beside the windlass, with a hose through the door to [the column](#gas-tanks-and-fuel-cells). It needs power from [the starboard breakers](gravity-and-power.md#breaker-rooms), or an arm.
 
-**3. Today.** Looks only, and only aboard the first Jerry-Rig: [`engine_room.gd`](../../scripts/ship/engine_room.gd) builds it and `--upgrades=fuel_pump` on the host shows it. The new ship has no mount for it and the shop doesn't sell it.
+**3. Today.** Looks only, and only aboard the first Jerry-Rig: [`engine_room.gd`](../../scripts/ship/engine_room.gd) builds it and `--upgrades=fuel_pump` on the host shows it. The new ship has no mount for it and the shop doesn't sell it, but its engine room has a pump on a skid with a slowly turning shaft ([`engine_machinery_v2.gd`](../../scripts/ship/v2/engine_machinery_v2.gd)), only looks, which could be it.
 
 **4. Using it.** **Idea:** clip the short hose to a drum, a cell or a tow line's fuel port, set the arrow to IN or OUT, prime it and switch it on. It takes 5 gas\* a stroke by hand, or runs by itself with power.
 

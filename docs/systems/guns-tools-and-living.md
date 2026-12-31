@@ -8,15 +8,15 @@ What the crew shoots with, carries, eats and sleeps in, and where the parts for 
 
 ## Gun rooms
 
-**State:** looks only; planned for M5 · **Where:** Port and starboard gun rooms · **Ticket or plan:** [#47](https://github.com/Seth-Ab/LooseCrew/issues/47), [#227](https://github.com/Seth-Ab/LooseCrew/issues/227), PLAN M5
+**State:** the ball turrets are built; shells, damage and targets are planned for M5 · **Where:** Port and starboard gun rooms, and outside them · **Ticket or plan:** [#47](https://github.com/Seth-Ab/LooseCrew/issues/47), [#227](https://github.com/Seth-Ab/LooseCrew/issues/227), PLAN M5
 
 **1. What it's for.** To keep somebody else off the ship. One gun on each side, so there's always a side that can't shoot and a pilot who has to turn.
 
-**2. Where it is, and what it needs and feeds.** Off the two long passages. They need [shells](#shell-lockers-and-hoists), power from the port and starboard [closets](gravity-and-power.md#breaker-rooms), and [a pilot](bridge.md#flying-by-hand). They make heat, noise and hot brass.
+**2. Where it is, and what it needs and feeds.** Off the two long passages. They need [shells](#shell-lockers-and-hoists), power from the port and starboard [banks](gravity-and-power.md#breaker-rooms), and [a pilot](bridge.md#flying-by-hand). They make heat, noise and hot brass.
 
-**3. Today.** Looks only. [`gun_room.gd`](../../scripts/ship/v2/gun_room.gd) has the blister, a seat on a turntable, chained grips, a breech marked SAFE and a tally that says SHOTS FIRED 0000. It does nothing until M5.
+**3. Today.** Built, since the playtest of 2026-12-30: [`ball_turret.gd`](../../scripts/ship/v2/ball_turret.gd), a caged glass ball with a seat and two barrels, one in each room. It rides out through the ship's side in 1.5 s, aims 70 degrees to each side and 65 up and down, and fires tracers. There's no damage, no ammunition and nothing to shoot at until M5. The shells in their racks, the LIVE boxes and a tally that says SHOTS FIRED 0000 are looks ([`gun_room.gd`](../../scripts/ship/v2/gun_room.gd)).
 
-**4. Using it.** Planned (M5): one sits and aims, somebody ejects the spent shell and loads the next by hand. **Idea** for the steps: pull the breech open, haul out the hot case, slide the shell in until it clicks, shut it, slap the gunner's shoulder.
+**4. Using it.** Built: E on the hatch gets you in, the mouse aims, the left button fires, and holding E brings you back. What you held waits on an ammunition box. A blackout brings the turret in by itself. Planned (M5): somebody ejects the spent shells and loads the next by hand. **Idea** for how, now that the gunner is outside: the belts run from the two LIVE boxes through the ring, and whoever stays in the room keeps them fed. Pull the empty belt out, slide a shell into each link, and knock twice on the hatch.
 
 **5. Upkeep.** Barrels foul and the turntable grinds\*. The small job is the brush from the shell locker, pushed down the barrel five times, with everyone making the same joke.
 
@@ -27,12 +27,12 @@ What the crew shoots with, carries, eats and sleeps in, and where the parts for 
 | Case stuck, in the breech | The handle opens halfway, and it's hot | Kick the handle | Puller (Tools), new extractor claw (Parts) |
 | Turntable dragging, under the seat | It turns well to port and badly to starboard | A crewmate pushes the seat | Grease and new rollers (Parts), jack (Tools) |
 | Sight out of true, on the gun | You hit left of everything, always by the same amount | Aim right | Set it on a known star: driver (Tools), shims (Parts) |
-| Firing line dead, in the closet or the cord | Click, nothing, and the red lamps at the blister are dark | Fire it by hand with the lanyard | New fuse or line (Cables), driver (Tools) |
+| Firing line dead, at the breakers or in the cord | Click, nothing, and the red lamps at the ring are dark | Fire it by hand with the lanyard | New fuse or line (Cables), driver (Tools) |
 | Barrel hot, all of it | Smoke, and the air over it shimmers. The shots start to wander | Wait, or a bucket of water | Swap the liner: liner (Parts), wrench and jack (Tools) |
 
 **9. The game: Hot case.** The spent case is too hot to hold. You have two seconds before you drop it, and three steps to the bin. Pull, turn, throw. Then the fresh one, which must *not\* be thrown. Wrong order and there's a hot case rolling under the gunner's seat. **Hard because** it's quick, and the rhythm changes when the barrel gets hot. **Done well,** the gun fires every four seconds\* and the gunner never looks round. **Done badly,** somebody dances.
 
-**10. Alone and with two.** Alone you climb out of the seat to load, so a shot takes ten seconds\*. With two, it's a gun. With three, someone brings shells, and the room is full.
+**10. Alone and with two.** Alone you ride in, fill the boxes and ride out again, so you count your shots\*. With two, it's a gun. With three, someone brings shells, and the room is full.
 
 **11. Without gravity, and in an alarm.** Without gravity a case floats off spinning and stays hot, so throw it at the net. Firing pushes the seat, not the ship. In an alarm the guns keep whatever power they have, and that's a choice for [the bridge's rack](gravity-and-power.md#bridge-breaker-rack).
 
@@ -169,7 +169,7 @@ What the crew shoots with, carries, eats and sleeps in, and where the parts for 
 
 **1. What it's for.** Food, light, and the room where everybody wakes up. A crew that has eaten together should be a little better at everything, and a crew that hasn't should not be punished, only grumpy.
 
-**2. Where it is, and what it needs and feeds.** Between the bridge and the cabins. It needs [the crew closet](gravity-and-power.md#breaker-rooms), [water](new-systems.md#water-and-plumbing) and [the pantry](#pantry). It heats the crew deck when the oven's on.
+**2. Where it is, and what it needs and feeds.** Between the bridge and the cabins. It needs [the crew bank](gravity-and-power.md#breaker-rooms), [water](new-systems.md#water-and-plumbing) and [the pantry](#pantry). It heats the crew deck when the oven's on.
 
 **3. Today.** Looks only: [`mess_hall.gd`](../../scripts/ship/v2/mess_hall.gd) has a four-burner stove, a sink, a fridge, pans, and a table that's always half set. Blacked-out players wake here, which is built.
 
@@ -201,7 +201,7 @@ What the crew shoots with, carries, eats and sleeps in, and where the parts for 
 
 **1. What it's for.** Food, and the ship's chemistry set. Vinegar cleans contacts, oil frees valves, salt melts ice, flour makes paste. It's the seventh store, and the only one that smells good.
 
-**2. Where it is, and what it needs and feeds.** Opens into [the mess](#mess-and-galley). It feeds the galley and half of the repairs on these pages. Its cold box needs [the crew closet](gravity-and-power.md#breaker-rooms).
+**2. Where it is, and what it needs and feeds.** Opens into [the mess](#mess-and-galley). It feeds the galley and half of the repairs on these pages. Its cold box needs [the crew bank](gravity-and-power.md#breaker-rooms).
 
 **3. Today.** Looks only: [`store_pantry.gd`](../../scripts/ship/v2/store_pantry.gd) has shelves of tins, sacks, spices, nets of strange fruit and a cold box.
 
@@ -233,7 +233,7 @@ What the crew shoots with, carries, eats and sleeps in, and where the parts for 
 
 **1. What it's for.** To get the soot off. A crew that looks like what it's been through is good. A crew that can wash it off is better.
 
-**2. Where it is, and what it needs and feeds.** To starboard of the landing. It needs [water](new-systems.md#water-and-plumbing), [heat](new-systems.md#heating-and-ice) and [the crew closet](gravity-and-power.md#breaker-rooms). Its drain is right above other people's problems.
+**2. Where it is, and what it needs and feeds.** To starboard of the landing. It needs [water](new-systems.md#water-and-plumbing), [heat](new-systems.md#heating-and-ice) and [the crew bank](gravity-and-power.md#breaker-rooms). Its drain is right above other people's problems.
 
 **3. Today.** Looks only: [`washroom.gd`](../../scripts/ship/v2/washroom.gd) has a shower with a two-minute rule, a zero-g toilet with thigh straps, a basin and a duck.
 
@@ -265,7 +265,7 @@ What the crew shoots with, carries, eats and sleeps in, and where the parts for 
 
 **1. What it's for.** Your room. The one place aboard where nothing is your job. [CREW_QUARTERS.md](../CREW_QUARTERS.md) has the plan for filling it.
 
-**2. Where it is, and what it needs and feeds.** Three on each side of the crew deck. They hang on [the crew closet](gravity-and-power.md#breaker-rooms) and [the heating](new-systems.md#heating-and-ice), and sit over the guns and the air store, so you hear everything.
+**2. Where it is, and what it needs and feeds.** Three on each side of the crew deck. They hang on [the crew bank](gravity-and-power.md#breaker-rooms) and [the heating](new-systems.md#heating-and-ice), and sit over the guns and the air store, so you hear everything.
 
 **3. Today.** Looks only: [`cabin.gd`](../../scripts/ship/v2/cabin.gd) builds six, each with one big thing of its owner's, a bunk, a locker and an empty wall. The doors work. Decorating ([#16](https://github.com/Seth-Ab/LooseCrew/issues/16)) and locking the empty ones are planned.
 
@@ -299,7 +299,7 @@ What the crew shoots with, carries, eats and sleeps in, and where the parts for 
 
 **2. Where it is, and what it needs and feeds.** Parts and Tools at the bow, Air and Filters to port, Gas to starboard, Cables aft, the Pantry upstairs. They need nothing but a tidy crew. **They feed every repair on these pages.** [The table on the first page](../SYSTEMS.md#what-is-in-which-store) says with what.
 
-**3. Today.** Looks only, with two exceptions in the air store: the four air tanks on its shelf are real ([`store_air.gd`](../../scripts/ship/v2/store_air.gd)), and one cradle of [the filling station](air.md#filling-station) works. Everything else is scenery behind bars, so that nobody grabs it by mistake. Many shelf plates already fit this idea: O-RINGS, VALVES, COUPLINGS, CRIMPS.
+**3. Today.** Looks only, with two exceptions in the air store: the four air tanks and the plain one in its racks are real ([`store_air.gd`](../../scripts/ship/v2/store_air.gd)), and one cradle of [the filling station](air.md#filling-station) works. Everything else is scenery behind bars, so that nobody grabs it by mistake. Many shelf plates already fit this idea: O-RINGS, VALVES, COUPLINGS, CRIMPS.
 
 **4. Using it.** **Idea:** the shelf fronts open. E on a bin gives you **one** part, and the bin shows how many are left. Tools hang on painted shadows in the tool store, and there's one of each: whoever has the wrench has the wrench. Parts are bought by the bin when parked, 10 to 40 cr\*.
 
@@ -329,9 +329,9 @@ What the crew shoots with, carries, eats and sleeps in, and where the parts for 
 
 **1. What it's for.** Where things are made and mended in peace. Spares hang here in sight, and the bench turns two broken things into one that works. Without it a crew can only buy.
 
-**2. Where it is, and what it needs and feeds.** Between the bow and the hold, so everyone walks through. It takes from all of [the stores](#the-seven-stores), and holds [the rinse pump](air.md#rinse-pump). It needs [the bow closet](gravity-and-power.md#breaker-rooms) for its big lamp and the grinder.
+**2. Where it is, and what it needs and feeds.** Between the bow and the hold, so everyone walks through. It takes from all of [the stores](#the-seven-stores), and holds [the rinse pump](air.md#rinse-pump). It needs [the bow bank](gravity-and-power.md#breaker-rooms) for its big lamp and the grinder.
 
-**3. Today.** Built: six places for spares with a lamp that's green while they're full ([`spares_socket.gd`](../../scripts/ship/v2/spares_socket.gd)). Two air tanks and one spare cartridge start there, and the hook and a tank start on the bench. The bench, the drawers and the tool wall are looks ([`workshop.gd`](../../scripts/ship/v2/workshop.gd)).
+**3. Today.** Built: six places for spares with a lamp that's green while they're full ([`spares_socket.gd`](../../scripts/ship/v2/spares_socket.gd)). Two air tanks, a plain tank and one spare cartridge start there. The hook starts on the bench, and its place on the shelf is empty. The bench, the drawers and the tool wall are looks ([`workshop.gd`](../../scripts/ship/v2/workshop.gd)).
 
 **4. Using it.** Built: take a spare, put it back. **Idea:** clamp a broken part in the vise, and the drawing on the wall shows what it should look like. Two burnt breakers make a good one, two worn belts don't.
 
@@ -360,9 +360,9 @@ What the crew shoots with, carries, eats and sleeps in, and where the parts for 
 
 **1. What it's for.** Two desks with screens that do nothing. The idea is one job for both: the engines run better when somebody looks after them. Without anybody there, they run as they do today.
 
-**2. Where it is, and what it needs and feeds.** On the engine room's starboard platform, looking at all four drives, with its twin on the bridge. It needs [the thrusters](engines.md#thrusters), and [a line](information.md#patch-panel) between the two.
+**2. Where it is, and what it needs and feeds.** On the engine room's starboard platform, looking at all four drives, with its twin on the bridge, the fore desk to starboard. It needs [the thrusters](engines.md#thrusters), and [a line](information.md#line-frame) between the two.
 
-**3. Today.** Looks only: [`engine_room_v2.gd`](../../scripts/ship/v2/engine_room_v2.gd) has the station with two screens, and [`bridge_deck.gd`](../../scripts/ship/v2/bridge_deck.gd) the desk with a mug.
+**3. Today.** Looks only: [`engine_room_v2.gd`](../../scripts/ship/v2/engine_room_v2.gd) has the station with two screens. The bridge now has four crew desks ([`bridge_deck.gd`](../../scripts/ship/v2/bridge_deck.gd)). Two are in use or spoken for (the contract terminal, and the maintenance terminal), the fore one to port is proposed as [the call desk](information.md#call-boxes-and-the-bridges-call-desk), and **the fore one to starboard is this one.**
 
 **4. Using it.** **Idea:** four sliders, one for each thruster, and four bars on the screen. Each engine has its own best place, and it wanders. Somebody at the station gets a few percent more out of them\*.
 
@@ -391,7 +391,7 @@ What the crew shoots with, carries, eats and sleeps in, and where the parts for 
 
 **1. What it's for.** To do nothing together. Long trips need calm, and calm needs somewhere to sit. It's also the only system aboard whose failure everyone fixes at once.
 
-**2. Where it is, and what it needs and feeds.** Around the low table, with the arcade machines and the jukebox by the aft wall. It takes 1\* from [the crew closet](gravity-and-power.md#breaker-rooms), and it's always the first thing somebody switches off.
+**2. Where it is, and what it needs and feeds.** Around the low table, with the arcade machines and the jukebox by the aft wall. It takes 1\* from [the crew bank](gravity-and-power.md#breaker-rooms), and it's always the first thing somebody switches off.
 
 **3. Today.** Looks only: [`mess_hall.gd`](../../scripts/ship/v2/mess_hall.gd) has two arcade machines marked OUT OF ORDER, a jukebox, cards and a dartboard. The game has no music yet. Sitting down is planned ([#179](https://github.com/Seth-Ab/LooseCrew/issues/179)).
 
