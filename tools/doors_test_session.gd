@@ -1,7 +1,7 @@
 extends SceneTree
 ## The players of tools/doors_test.sh aboard the Jerry-Rig v2, one per ROLE: "host", "client"
 ## and "late", with real key input. There are two sessions, with GRAVITY "on" and "off". In each,
-## the host and the client go to half of the doors that close by themselves, and the halves are
+## the host and the client go to half of the doors on the way through the ship, and the halves are
 ## the other way round without gravity. Then the client works a few doors, and the host sees to
 ## what's in them. The late joiner comes in the first one only.
 ##
@@ -14,6 +14,11 @@ const SHUT_S := 1.6  # Long enough for a door to close that nothing keeps open.
 const CREW := 3.55  # The feet, just over the crew deck.
 const AWAY := Vector3(0.0, CREW, -12.0)  # In the mess, near no door.
 const HOST_AWAY := Vector3(1.6, CREW, -12.0)
+## The doors into cabins, stores and closets: there's not always room to go past one, so the
+## round leaves them out. Every door closes by itself (_check_all_close).
+const SMALL_ROOMS := ["comms", "parts", "tools", "shells_port", "shells_starboard", "breakers_port",
+	"computer", "air", "filters", "gas", "stabilizer", "pantry", "wash", "cabin_1", "cabin_2",
+	"cabin_3", "cabin_4", "cabin_5", "cabin_6", "cables", "coolant"]
 
 var _role := OS.get_environment("ROLE")
 var _failures := 0
@@ -69,7 +74,7 @@ func _host() -> void:
 	_go(HOST_AWAY)
 	if _gravity:
 		await _check_hose()
-		await _check_kinds()
+		await _check_all_close()
 	print("CHECK start the client")
 	await _until(func() -> bool: return get_nodes_in_group("players").size() == 2, "the client", TOLD_LIMIT_S)
 	root.get_node("GameState").request_gravity(_gravity)
@@ -123,7 +128,9 @@ func _host() -> void:
 	# left open (pantry and bow breakers) and one kept open by a tank.
 	await _told("suit ok")
 	_check(_door("suit", "fore").is_shut(), "the airlock's inner door closed by itself behind the client")
-	_check(_door("suit", "breakers_bow").open, "the host sees the bow breaker closet's door open")
+	_check(_door("suit", "comms").open, "the host sees the comms room's door open")
+	_go(_beside(_door("mess", "pantry"), -1.0))  # Near the pantry, so it waits.
+	await _seen()
 	_check(_doors.host_set(_number(_door("mess", "pantry")), true), "the host opens the pantry")
 	_item("Tank2").host_place(Transform3D(Basis.IDENTITY, Vector3(5.65, 0.25, -4.1)))
 	var gun := _door("starboard", "gun_starboard")
@@ -135,8 +142,9 @@ func _host() -> void:
 	await _told_all("seen")
 	# And all three close for everybody.
 	_item("Tank2").host_place(Transform3D(Basis.IDENTITY, Vector3(7.4, 0.25, -4.1)))
+	_go(HOST_AWAY)
 	_check(_doors.host_set(_number(_door("mess", "pantry")), false), "the host closes the pantry")
-	_check(_doors.host_set(_number(_door("suit", "breakers_bow")), false), "the host closes the bow breaker closet")
+	_check(_doors.host_set(_number(_door("suit", "comms")), false), "the host closes the comms room")
 	await _until(func() -> bool: return _all_shut(), "every door to close")
 	_player._bot_tell("end")
 
@@ -160,7 +168,7 @@ func _client() -> void:
 	await _from_a_rail()
 	if not _gravity:
 		await _towing()
-	await _by_hand()
+	await _cabin()
 	_go(AWAY)
 	_player._bot_tell("ready item")
 	await _told("items done")
@@ -170,9 +178,10 @@ func _client() -> void:
 	await _suit_room()
 	_player._bot_tell("suit ok")
 	await _told("for late")
-	_check(_door("mess", "pantry").open and _door("starboard", "gun_starboard").open and _door("suit", "breakers_bow").open, "the three doors are open: %s" % _doors.describe())
+	_check(_door("mess", "pantry").open and _door("starboard", "gun_starboard").open and _door("suit", "comms").open, "the three doors are open: %s" % _doors.describe())
 	_player._bot_tell("seen")
 	await _told("end")
+	_go(AWAY)
 	await _until(func() -> bool: return _all_shut(), "every door to close")
 
 
@@ -180,7 +189,7 @@ func _late() -> void:
 	# Right from the start, and without moving there.
 	var pantry := _door("mess", "pantry")
 	var gun := _door("starboard", "gun_starboard")
-	var bow := _door("suit", "breakers_bow")
+	var bow := _door("suit", "comms")
 	await _until(func() -> bool: return pantry.openness > 0.0, "the pantry's door")
 	_check(pantry.openness == 1.0 and gun.openness == 1.0 and bow.openness == 1.0, "all three doors are open at once: %.2f, %.2f, %.2f" % [pantry.openness, gun.openness, bow.openness])
 	_check(_doors.doors.filter(func(door: Node3D) -> bool: return door.openness > 0.0).size() == 3, "only those three are: %s" % _doors.describe())
@@ -191,7 +200,7 @@ func _late() -> void:
 
 # --- What the client does -----------------------------------------------------------------
 
-## Goes to both sides of each of these doors, which close by themselves. Walking or drifting past
+## Goes to both sides of each of these doors. Walking or drifting past
 ## one leaves it closed, and a tap of E opens it. By the time its other side comes, it must have
 ## closed again.
 func _round(share: Array) -> void:
@@ -357,8 +366,8 @@ func _towing() -> void:
 
 
 ## Cabin 1's door: closed to whoever walks into it, opened with a tank in hand, not closed on
-## whoever stands in it, and it stays as it was left.
-func _by_hand() -> void:
+## whoever stands in it, waiting for whoever is inside near it, and closed behind them.
+func _cabin() -> void:
 	var door := _door("gallery_port", "cabin_1")
 	_go(Vector3(-4.4, CREW, -1.665))
 	await _move(PI / 2.0, 1.5)
@@ -405,9 +414,14 @@ func _by_hand() -> void:
 	await _tap_e()
 	await _until(func() -> bool: return door.openness == 1.0, "the door to open from inside")
 	await _settle()
-	_go(AWAY)
 	await _seconds(SHUT_S)
-	_check(door.openness == 1.0 and _doors.is_open(_number(door)), "it stays as it was left")
+	_check(door.openness == 1.0, "it waits while somebody inside is near")
+	_go(AWAY)
+	await _until(func() -> bool: return door.is_shut() and not _doors.is_open(_number(door)), "cabin 1's door to close by itself")
+	await _aim(Vector3(-4.75, CREW, -1.665), door, Vector3(0.2, 1.6, -0.1))
+	await _tap_e()
+	await _until(func() -> bool: return door.openness == 1.0, "the door to open once more")
+	await _settle()
 	await _aim(Vector3(-4.75, CREW, -1.665), door, _frame(door, -1.0))
 	await _tap_e()
 	await _until(func() -> bool: return door.is_shut(), "it to close")
@@ -418,7 +432,8 @@ func _by_hand() -> void:
 
 func _take_tank() -> void:
 	var tank := _item("Tank1")
-	await _aim(Vector3(0.9, 0.05, -9.15), tank)
+	# It starts in its rack on the port shelf, and lies on the bench once it has been put down.
+	await _aim(Vector3(-1.66, 0.05, -12.3) if tank.net_socket == "WorkshopTank" else Vector3(0.9, 0.05, -9.15), tank)
 	await _tap_e()
 	await _until(func() -> bool: return tank.net_holder == _player.peer_id(), "the tank")
 
@@ -474,8 +489,8 @@ func _line() -> void:
 
 
 ## The suit room is the airlock: its door to the fore passage opens with E and closes by itself,
-## the shut round outer door stops the player, and the bow breaker closet's door stays open once
-## opened.
+## the shut round outer door stops the player, and the door of the tiny comms room waits for
+## whoever is in there and closes once they've gone.
 func _suit_room() -> void:
 	var inner := _door("suit", "fore")
 	_go(Vector3(0, 0.05, -17.6))
@@ -490,18 +505,24 @@ func _suit_room() -> void:
 	await _move(PI / 2.0, 3.0)
 	_check(_player.global_position.x < -2.6 and _player.global_position.x > -3.0, "the shut outer door stops the client: %s" % _player.global_position)
 	await _until(func() -> bool: return inner.is_shut(), "the suit room's door to close by itself")
-	var bow := _door("suit", "breakers_bow")
+	var bow := _door("suit", "comms")
 	_go(Vector3(2.4, 0.05, -17.1))
 	await _move(-PI / 2.0, 1.5)
-	_check(bow.is_shut() and _player.global_position.x < 3.25, "the closed bow breaker door stops the client: %s" % _player.global_position)
+	_check(bow.is_shut() and _player.global_position.x < 3.25, "the closed comms door stops the client: %s" % _player.global_position)
 	await _aim(Vector3(2.4, 0.05, -17.1), bow, Vector3(0.1, 1.4, -0.1))
-	_check(bow.body.interact_hint() == "Open the door to Bow breakers", "the bow breakers hint: %s" % bow.body.interact_hint())
+	_check(bow.body.interact_hint() == "Open the door to Comms", "the comms hint: %s" % bow.body.interact_hint())
 	await _tap_e()
-	await _until(func() -> bool: return bow.openness == 1.0, "the bow breaker door to open")
+	await _until(func() -> bool: return bow.openness == 1.0, "the comms door to open")
 	await _settle()
-	_go(AWAY)
+	_go(Vector3(4.3, 0.05, -17.1))  # Inside, in the doorway's way out.
 	await _seconds(SHUT_S)
-	_check(bow.openness == 1.0 and _doors.is_open(_number(bow)), "the bow breaker door stays open")
+	_check(bow.openness == 1.0, "the comms door waits for whoever is inside")
+	_go(AWAY)
+	await _until(func() -> bool: return bow.is_shut() and not _doors.is_open(_number(bow)), "the comms door to close by itself")
+	# And open again with somebody by it, for the late joiner.
+	await _aim(Vector3(2.4, 0.05, -17.1), bow, Vector3(0.1, 1.4, -0.1))
+	await _tap_e()
+	await _until(func() -> bool: return bow.openness == 1.0, "the comms door to open again")
 
 
 # --- What the host does -------------------------------------------------------------------
@@ -523,8 +544,7 @@ func _items_in_doors() -> void:
 		_check(not _doors.host_set(_number(door), false), "%s can't be closed on the tank" % door.name)
 		tank.host_place(Transform3D(Basis.IDENTITY, at - behind * 1.2 + Vector3.UP * 0.25))
 		await _seconds(0.1)
-		if not door.closes_itself:
-			_check(_doors.host_set(_number(door), false), "%s can be closed once it's clear" % door.name)
+		_check(_doors.host_set(_number(door), false), "%s can be closed once it's clear" % door.name)
 		await _until(func() -> bool: return door.is_shut(), "%s to close" % door.name)
 		for speed: float in [3.0, 7.0]:
 			tank._host_change(0, 0, "", at - behind * 0.9 + Vector3.UP * 1.2, Quaternion.IDENTITY, behind * speed, 0)
@@ -556,14 +576,12 @@ func _check_hose() -> void:
 	await _until(func() -> bool: return _all_shut(), "every door to close")
 
 
-## With nobody near, only the doors into cabins, stores and closets stay open. And a door can
-## still be told to open for whoever comes near, for an upgrade.
-func _check_kinds() -> void:
+## With nobody near, every door closes. And a door can still be told to open for whoever comes
+## near, for an upgrade.
+func _check_all_close() -> void:
 	_doors.host_set_all(true)
 	await _seconds(SHUT_S)
-	var open: Array = _doors.doors.filter(func(one: Node3D) -> bool: return one.openness == 1.0)
-	_check(open.size() == 21 and not open.any(func(one: Node3D) -> bool: return one.closes_itself), "21 doors stay as they were left: %s" % _doors.describe())
-	_check(_closing().size() == 18 and _closing().all(func(one: Node3D) -> bool: return one.is_shut()), "18 close by themselves")
+	_check(_doors.doors.size() == 39 and _doors.doors.all(func(one: Node3D) -> bool: return one.is_shut()), "all 39 doors close by themselves: %s" % _doors.describe())
 	_doors.host_set_all(false)
 	await _until(_all_shut, "every door to close")
 	var door := _door("workshop", "hold")
@@ -582,14 +600,14 @@ func _others() -> int:
 	return 2 if _gravity else 1
 
 
-## The doors that close by themselves.
-func _closing() -> Array:
-	return _doors.doors.filter(func(door: Node3D) -> bool: return door.closes_itself)
+## The doors on the way through the ship and into its big rooms.
+func _ways() -> Array:
+	return _doors.doors.filter(func(door: Node3D) -> bool: return door.to not in SMALL_ROOMS)
 
 
 ## This player's half of them. The other half with gravity off.
 func _share() -> Array:
-	var doors := _closing()
+	var doors := _ways()
 	return range(doors.size()).filter(func(i: int) -> bool: return (i % 2 == 0) == ((_role == "host") == _gravity)) \
 		.map(func(i: int) -> Node3D: return doors[i])
 

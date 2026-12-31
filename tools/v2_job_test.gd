@@ -384,7 +384,7 @@ func _place_for(thing: Node3D, on_foot: bool, rails: Array, nearer := 0.0) -> Ve
 		for turn in 24:
 			for up: float in ([0.02] if on_foot else [0.4, 0.02, 0.8, -0.2]):
 				var feet := Vector3(target.x, 0.0, target.z) + Vector3(ring, 0, 0).rotated(Vector3.UP, turn * TAU / 24.0)
-				feet.y = up + (layout.floor_at(room, Vector2(feet.x, feet.z)) if room == "bridge" else floor_y)
+				feet.y = up + (layout.floor_at(room, Vector2(feet.x, feet.z)) if room in ["bridge", "engine"] else floor_y)
 				if in_bay:
 					feet.y = up - load("res://scripts/ship/v2/cargo_lift.gd").DEPTH
 					var lift: Dictionary = layout.data.lift

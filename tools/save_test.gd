@@ -594,10 +594,11 @@ func _on_file() -> Dictionary:
 
 
 ## Everything a save is for, in one line that's the same on every peer.
-func _state() -> String:
+## `saving` says of an item outside any socket where the next session puts it: where it starts.
+func _state(saving := false) -> String:
 	var items := get_nodes_in_group("items").filter(func(item: Node) -> bool: return item.item_type != &"docket")
 	items = items.map(func(item: Node) -> String:
-		return "%s %s %s" % [item.name, item.socket_name() if item.state() == SECURED else "-", item.detail()])
+		return "%s %s %s" % [item.name, item.socket_name() if item.state() == SECURED else _start_socket(item) if saving else "-", item.detail()])
 	items.sort()
 	return "%d cr; %s; %s; %s; offers %s taken %s; course %s; docket %s; %s" % [_funds.funds, _ship.describe(), _upgrades.describe(),
 		_engines.describe(), ",".join(_board.state.offers), _board.state.taken, ">".join(_chart.course),
@@ -605,8 +606,13 @@ func _state() -> String:
 		+ ("; paint %s" % get_first_node_in_group("hull_paint").describe() if get_first_node_in_group("hull_paint") else "")
 
 
+func _start_socket(item: Node) -> String:
+	var marker: Node = root.get_node_or_null("Main/World/ItemSpawns/%s" % item.name)
+	return marker.get_meta("socket") if marker and marker.has_meta("socket") else "-"
+
+
 func _say(word: String) -> void:
-	print("%s %s" % [word, _state()])
+	print("%s %s" % [word, _state(word == "SAVED")])
 
 
 func _main() -> Node:

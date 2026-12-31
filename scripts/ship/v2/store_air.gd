@@ -2,8 +2,7 @@ extends "res://scripts/ship/v2/store_base.gd"
 ## Air store (main deck, port): rows of pressurized blue air bottles behind buckled straps and
 ## retaining bars along the fore wall, a compressor & air filling station with brass gauges on
 ## the aft wall, and the low ready-tank shelf on the outer port wall where four real game
-## AirTanks (AirTank3..6) sit on rubber pads under numbered bay plates and a manifold pipe.
-## Floor area around (-7.6, 5.6) stays clear for Tank2.
+## AirTanks (AirTank3..6) sit in racks (`Spares` in the scene) under a manifold pipe.
 
 const TANK_ZS: Array[float] = [3.5, 4.3, 5.1, 5.9]
 const SLOPE_CUT := 0.44
@@ -17,7 +16,7 @@ const FILL_SHUT := 0.1
 
 
 func _setup_solids() -> void:
-	# The aft-wall air filling station & compressor (clear of Tank2 at z=5.6): solid but for the
+	# The aft-wall air filling station & compressor: solid but for the
 	# niche with the working cradle and its valve (fill_station.tscn), which hands reach into.
 	var on := _fill_station()
 	var half := FILL_SIZE / 2.0
@@ -101,19 +100,15 @@ func _outer_air_manifold(kit: WornKit, area: Rect2, top: float) -> void:
 	kit.name_plate("AIR TANKS", ShipKit.at(x + 0.055, 2.66, 4.70, Vector3(0, PI * 0.5, 0)), 1.35, "petrol")
 	for i in TANK_ZS.size():
 		var z := TANK_ZS[i]
-		# Numbered enamel bay plate + gauge + drop feed hose cleanly above each real tank.
-		var bay_tf := ShipKit.at(x + 0.055, 1.98, z, Vector3(0, PI * 0.5, 0))
-		kit.name_plate("AIR 0%d" % (i + 1), bay_tf, 0.52, "navy")
+		# Gauge + feed pipe down into the top of each rack.
 		kit.dial(0.052, ShipKit.at(x + 0.055, 2.24, z + 0.20, Vector3(0, PI * 0.5, 0)), 0.72 + 0.05 * i)
-		# Rubber back-bumper pads behind each tank at y = 1.24.
-		kit.block("rubber", Vector3(0.025, 0.14, 0.34), ShipKit.at(x + 0.052, 1.24, z), 0.88)
-		kit.tube("brass", 0.014, [Vector3(x + 0.06, 2.24, z), Vector3(x + 0.06, 1.66, z)], Transform3D.IDENTITY, false, 0.4, 0.5, 8)
+		kit.tube("brass", 0.014, [Vector3(x + 0.06, 2.24, z), Vector3(x + 0.06, 1.44, z)], Transform3D.IDENTITY, false, 0.4, 0.5, 8)
 	# Vertical riser connecting the ceiling pipes into the manifold cleanly beside READY AIR TANKS.
 	kit.duct([Vector3(x + 0.06, 2.24, 3.74), Vector3(x + 0.06, top - 0.055, 3.74)], 0.033, "petrol")
 	kit.block("gun", Vector3(0.11, 0.10, 0.12), ShipKit.at(x + 0.06, 2.24, 3.74))
 
 
-## OuterShelf (top at y = 0.90): flat steel worktop with 4 rubber mats for the real AirTanks,
+## OuterShelf (top at y = 0.90): flat steel worktop under the four air tank racks,
 ## and 2 lower open shelves filled with reserve blue bottles behind iron retaining bars.
 func _dress_ready_shelf(kit: WornKit, block: GrayBlock) -> void:
 	block.drawn = false
@@ -121,8 +116,6 @@ func _dress_ready_shelf(kit: WornKit, block: GrayBlock) -> void:
 	# Brushed steel top worktop sitting cleanly above the open rack posts (no top_cap overlap!).
 	kit.block("steel", Vector3(block.size.x - 0.012, 0.022, block.size.z - 0.012),
 		block.transform * ShipKit.at(0, block.size.y * 0.5 - 0.011, 0), 0.40, 0.48)
-	for z in TANK_ZS:
-		kit.plate("rubber", Vector2(0.38, 0.38), ShipKit.at(block.position.x, 0.90, z, Vector3(-PI * 0.5, 0, 0)), 0.005, 0.88)
 	# Fill lower 2 tiers with strapped reserve blue air bottles (standing on level 0, stacked/boxes on level 1).
 	for cell in cells:
 		var p: Transform3D = cell.place
@@ -133,6 +126,7 @@ func _dress_ready_shelf(kit: WornKit, block: GrayBlock) -> void:
 				StoreParts.bottle_air(kit, p * ShipKit.at(bx, 0, 0.0, Vector3(0, 0.12 * (k % 3 - 1), 0)),
 					0.068, 0.33, "navy" if k % 2 else "petrol", true)
 			StoreParts.retaining_bar(kit, cell, 0.22, "iron")
+			StoreParts.retaining_bar(kit, cell, 0.11, "iron")
 		else:
 			if cell.bay == 1:
 				StoreParts.box(kit, p * ShipKit.at(-0.22, 0, 0.01), Vector3(0.34, 0.22, 0.30), "navy", 0, "VALVES")
@@ -143,6 +137,7 @@ func _dress_ready_shelf(kit: WornKit, block: GrayBlock) -> void:
 					var bx := lerpf(-cell.width * 0.40, cell.width * 0.40, float(k) / maxf(1, n - 1))
 					StoreParts.bottle_air(kit, p * ShipKit.at(bx, 0, 0.0), 0.066, 0.33, "petrol" if k % 2 else "navy", false)
 				StoreParts.strap_band(kit, cell, 0.19, 2, "pad_dark")
+				StoreParts.retaining_bar(kit, cell, 0.27, "iron")
 
 
 ## SideShelf on the fore wall: 4 tiers of rows of blue air bottles behind straps & guard bars!

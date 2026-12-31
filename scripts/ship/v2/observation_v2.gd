@@ -160,7 +160,7 @@ func _under(kit: WornKit) -> void:
 func _fore_wall(kit: WornKit) -> void:
 	var z := wall_at("fore")
 	var low := V2Layout.floor_y(room)
-	var designs: Array[String] = ["locker", "patched", "padded", "vent", "moulded", "service"]
+	var designs: Array[String] = ["patched", "service", "padded", "vent", "moulded", "service"]
 	var number := 0
 	for side: float in [-1.0, 1.0]:  # Beside them a sheet cut to the side wall.
 		for layer: Array in [["soot", 0.0, -0.01, 0.006, 0.0], ["umber", 0.0, 0.0, 0.03, WornKit.GAP]]:
@@ -188,5 +188,3 @@ func _fore_wall(kit: WornKit) -> void:
 		piece(kit, V2EngineRoom.SLOPE_TINTS[i], corners, Vector3.BACK, 0.03)
 	piece(kit, "soot", [Vector3(-FOOT, PANELS, z - 0.01), Vector3(FOOT, PANELS, z - 0.01), Vector3(HALF - LEAN, top, z - 0.01), Vector3(LEAN - HALF, top, z - 0.01)], Vector3.BACK, 0.006, 0.0)
 	kit.tube("gun", 0.05, [Vector3(-FOOT, PANELS, z), Vector3(FOOT, PANELS, z)], Transform3D.IDENTITY, false)
-	for x: float in [-1.4, 1.4]:
-		kit.name_plate("ENGINE DECK" if x < 0.0 else "GAS", ShipKit.at(x, 5.75, z + V2Panels.DEPTH + 0.014), 1.0)

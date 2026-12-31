@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/ship/alarm_light.gd" id="5_alarm"]
 [ext_resource type="PackedScene" path="res://scenes/ship/gas_tank_v2.tscn" id="6_tank"]
 [ext_resource type="PackedScene" path="res://scenes/ship/hose_rack_v2.tscn" id="7_rack"]
+[ext_resource type="PackedScene" path="res://scenes/ship/v2/spares_socket.tscn" id="9_rack"]
 
 [node name="Engine" type="Node3D"]
 script = ExtResource("1_room")
@@ -137,51 +138,196 @@ size = Vector3(0.7, 0.94, 0.54)
 tint = "steel"
 drawn = false
 
+[node name="Compressors" type="StaticBody3D" parent="."]
+position = Vector3(-4.62, 1.025, 15.58)
+script = ExtResource("2_block")
+size = Vector3(1.52, 2.05, 1.56)
+tint = "steel"
+drawn = false
+
+[node name="ValveBank" type="StaticBody3D" parent="."]
+position = Vector3(-4.95, 1.32, 17.68)
+script = ExtResource("2_block")
+size = Vector3(0.86, 2.64, 1.36)
+tint = "steel"
+drawn = false
+
+[node name="SeparatorDrum" type="StaticBody3D" parent="."]
+position = Vector3(-3.2, 0.78, 18.85)
+script = ExtResource("2_block")
+size = Vector3(0.8, 1.56, 0.8)
+tint = "steel"
+drawn = false
+
+[node name="PumpSkid" type="StaticBody3D" parent="."]
+position = Vector3(-4.51, 0.83, 20.67)
+script = ExtResource("2_block")
+size = Vector3(0.9, 1.66, 1.24)
+tint = "steel"
+drawn = false
+
+[node name="CondenserBank" type="StaticBody3D" parent="."]
+position = Vector3(4.82, 1.04, 14.98)
+script = ExtResource("2_block")
+size = Vector3(1.12, 2.08, 1.32)
+tint = "steel"
+drawn = false
+
+[node name="CoolantHeader" type="StaticBody3D" parent="."]
+position = Vector3(3.07, 0.51, 14.95)
+script = ExtResource("2_block")
+size = Vector3(0.58, 1.02, 0.76)
+tint = "steel"
+drawn = false
+
+[node name="GeneratorSkid" type="StaticBody3D" parent="."]
+position = Vector3(4.74, 0.81, 19.48)
+script = ExtResource("2_block")
+size = Vector3(1.04, 1.62, 1.76)
+tint = "steel"
+drawn = false
+
+[node name="ValveTree" type="StaticBody3D" parent="."]
+position = Vector3(3.07, 1.33, 18.91)
+script = ExtResource("2_block")
+size = Vector3(0.58, 2.66, 0.72)
+tint = "steel"
+drawn = false
+
+[node name="SternInjector" type="StaticBody3D" parent="."]
+position = Vector3(-1.82, 0.74, 21.95)
+script = ExtResource("2_block")
+size = Vector3(0.76, 1.48, 0.76)
+tint = "steel"
+drawn = false
+
+[node name="SternCooler" type="StaticBody3D" parent="."]
+position = Vector3(1.85, 0.71, 21.95)
+script = ExtResource("2_block")
+size = Vector3(0.78, 1.42, 0.78)
+tint = "steel"
+drawn = false
+
+[node name="PipeBridgePort" type="StaticBody3D" parent="."]
+position = Vector3(-3.92, 2.46, 17.6)
+script = ExtResource("2_block")
+size = Vector3(5.68, 0.52, 0.52)
+tint = "steel"
+drawn = false
+
+[node name="PipeBridgeForeStbd" type="StaticBody3D" parent="."]
+position = Vector3(4.92, 2.68, 15.01)
+script = ExtResource("2_block")
+size = Vector3(3.72, 0.66, 0.48)
+tint = "steel"
+drawn = false
+
+[node name="PipeBridgeAftStbd" type="StaticBody3D" parent="."]
+position = Vector3(4.92, 2.48, 18.91)
+script = ExtResource("2_block")
+size = Vector3(3.72, 0.42, 0.48)
+tint = "steel"
+drawn = false
+
+[node name="LowPipePort" type="StaticBody3D" parent="."]
+position = Vector3(-4.68, 2.64, 16.56)
+script = ExtResource("2_block")
+size = Vector3(4.24, 1.32, 0.34)
+tint = "steel"
+drawn = false
+
+[node name="LowPipeStbd" type="StaticBody3D" parent="."]
+position = Vector3(4.92, 2.09, 18.91)
+script = ExtResource("2_block")
+size = Vector3(3.72, 0.24, 0.34)
+tint = "steel"
+drawn = false
+
 [node name="GasLight" type="OmniLight3D" parent="." groups=["room_lights"]]
 position = Vector3(0, 3.2, 17.6)
 light_color = Color(1, 0.45, 0.75, 1)
-light_energy = 2.0
+light_energy = 2.2
 distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_length = 4.0
-omni_range = 6.0
+omni_range = 6.5
 omni_attenuation = 0.7
+
+[node name="BilgeLight" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(0, -0.08, 17.6)
+light_color = Color(1, 0.5, 0.45, 1)
+light_energy = 2.8
+distance_fade_enabled = true
+distance_fade_begin = 26.0
+distance_fade_length = 4.0
+omni_range = 5.8
+omni_attenuation = 0.65
+
+[node name="SternGlow" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(0, 1.85, 22.35)
+light_color = Color(1, 0.64, 0.3, 1)
+light_energy = 2.4
+distance_fade_enabled = true
+distance_fade_begin = 28.0
+distance_fade_length = 4.0
+omni_range = 7.2
+omni_attenuation = 0.7
+
+[node name="RecyclerLight" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(4.45, 2.35, 16.55)
+light_color = Color(1, 0.82, 0.58, 1)
+light_energy = 2.1
+distance_fade_enabled = true
+distance_fade_begin = 26.0
+distance_fade_length = 4.0
+omni_range = 5.4
+omni_attenuation = 0.72
+
+[node name="PortWorkLight" type="OmniLight3D" parent="." groups=["room_lights"]]
+position = Vector3(-4.15, 2.1, 16.55)
+light_color = Color(1, 0.74, 0.44, 1)
+light_energy = 2.0
+distance_fade_enabled = true
+distance_fade_begin = 26.0
+distance_fade_length = 4.0
+omni_range = 5.2
+omni_attenuation = 0.75
 
 [node name="Light1" type="OmniLight3D" parent="." groups=["room_lights"]]
 position = Vector3(-2.9, 6.9, 20.9)
-light_color = Color(1, 0.84, 0.64, 1)
-light_energy = 3.6
+light_color = Color(1, 0.82, 0.58, 1)
+light_energy = 3.1
 shadow_enabled = true
 distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 9.5
-omni_attenuation = 0.5
+omni_range = 9.2
+omni_attenuation = 0.55
 
 [node name="Light2" type="OmniLight3D" parent="." groups=["room_lights"]]
 position = Vector3(2.9, 6.9, 20.9)
-light_color = Color(1, 0.84, 0.64, 1)
-light_energy = 3.6
+light_color = Color(1, 0.82, 0.58, 1)
+light_energy = 3.1
 shadow_enabled = true
 distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 9.5
-omni_attenuation = 0.5
+omni_range = 9.2
+omni_attenuation = 0.55
 
 [node name="Light3" type="OmniLight3D" parent="." groups=["room_lights"]]
 position = Vector3(0, 2.5, 13.95)
-light_color = Color(1, 0.8, 0.5, 1)
-light_energy = 3.6
+light_color = Color(1, 0.76, 0.46, 1)
+light_energy = 3.0
 shadow_enabled = true
 distance_fade_enabled = true
 distance_fade_begin = 30.0
 distance_fade_shadow = 14.0
 distance_fade_length = 4.0
-omni_range = 6.8
-omni_attenuation = 0.5
+omni_range = 6.5
+omni_attenuation = 0.55
 
 [node name="AlarmLight" type="OmniLight3D" parent="."]
 position = Vector3(0, 5.6, 21.6)
@@ -191,3 +337,14 @@ omni_range = 12.0
 omni_attenuation = 1.0
 script = ExtResource("5_alarm")
 strength = 1.8
+
+[node name="Spares" type="Node3D" parent="."]
+
+[node name="EngineAirTank" parent="Spares" instance=ExtResource("9_rack")]
+position = Vector3(1.8, 0.75, 13.17)
+accepted_type = &"air_tank"
+tag = "10"
+stand = "wall"
+plate = "AIR TANKS"
+plate_at = Vector3(0, 0.86, -0.15)
+plate_wide = 0.5

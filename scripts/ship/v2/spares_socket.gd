@@ -1,13 +1,23 @@
 class_name SparesSocket
 extends ItemSocket
-## A shaped spares rack on the workshop's fore shelves (air tank, tank, recycler cartridge or
-## grappling hook). The host owns what's in it (ItemSocket). Each rack builds a mount shaped
-## for its item with a live status lamp on its front lip; the shelf's enamel name plate sits
-## on the fore wall above it. Origin is on the shelf top, +Z into the room.
+## A shaped spares rack (air tank, tank, recycler cartridge or grappling hook), on a shelf, on
+## a stand of its own on the floor, or on a bracket on a wall. The host owns what's in it
+## (ItemSocket). Each rack builds a mount shaped for its item with a live status lamp on its
+## front lip. Origin is under the plinth (on the shelf top), +Z into the room.
 
 const LAMP_ENERGY := 1.4
+## A rack takes a loose item only from right at its mount.
+const CAPTURE := 0.2
+## From the origin back to the wall of a rack that stands or hangs at one.
+const BACK := 0.27
 
 @export var tag := ""
+## "floor" stands on the deck under it (the origin is that far over it), "wall" hangs.
+@export_enum("shelf", "floor", "wall") var stand := "shelf"
+## Words on a plate on the wall over a group of racks, at plate_at from this one.
+@export var plate := ""
+@export var plate_at := Vector3.ZERO
+@export var plate_wide := 0.6
 
 var _was_full := -1
 
@@ -17,7 +27,12 @@ func _ready() -> void:
 	_label.visible = false
 	_configure_mount()
 	_build_mount()
+	_add_solids()
 	_update_lamp(true)
+
+
+func capture_radius() -> float:
+	return CAPTURE
 
 
 func interact_hint() -> String:
@@ -84,14 +99,14 @@ func _configure_mount() -> void:
 	_lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	match accepted_type:
 		&"air_tank":
-			box.size = Vector3(0.36, 0.08, 0.36)
-			shape_node.position = Vector3(0, 0.04, 0)
+			box.size = Vector3(0.36, 0.036, 0.36)
+			shape_node.position = Vector3(0, 0.018, 0)
 			_mount.position = Vector3(0, 0.34, 0.01)
 			_mount.rotation = Vector3.ZERO
 			_lamp.position = Vector3(0, 0.018, 0.184)
 		&"tank":
-			box.size = Vector3(0.38, 0.08, 0.36)
-			shape_node.position = Vector3(0, 0.04, 0)
+			box.size = Vector3(0.38, 0.036, 0.36)
+			shape_node.position = Vector3(0, 0.018, 0)
 			_mount.position = Vector3(0, 0.34, 0.01)
 			_mount.rotation = Vector3.ZERO
 			_lamp.position = Vector3(0, 0.018, 0.184)
@@ -128,9 +143,69 @@ func _build_mount() -> void:
 			_build_cartridge_bay(kit)
 		&"grappling_hook":
 			_build_hook_holster(kit)
+	if stand == "floor":
+		_build_floor_stand(kit)
+	elif stand == "wall":
+		_build_wall_bracket(kit)
+	if plate != "":
+		kit.name_plate(plate, ShipKit.at(plate_at.x, plate_at.y, plate_at.z), plate_wide, "petrol")
 	var mesh := kit.build("MountMesh")
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mesh)
+
+
+## A bolted foot on the deck, a boxed post with gussets and a flange under the plinth, and two
+## ties back to the wall.
+func _build_floor_stand(kit: WornKit) -> void:
+	var high := position.y
+	kit.block("gun", Vector3(0.42, 0.03, 0.42), ShipKit.at(0, -high + 0.015, -0.03))
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			kit.bolt(ShipKit.at(sx * 0.17, -high + 0.031, -0.03 + sz * 0.17, Vector3(-PI / 2.0, 0, 0)), 0.014, 0.01)
+	kit.block("umber", Vector3(0.16, high - 0.054, 0.2), ShipKit.at(0, -high / 2.0, -0.07))
+	kit.block("gun", Vector3(0.34, 0.03, 0.34), ShipKit.at(0, -0.024, -0.01))
+	for sx: float in [-1.0, 1.0]:
+		kit.prism("gun", [Vector2(0, 0), Vector2(0.09, 0), Vector2(0, 0.14)], 0.03,
+			ShipKit.at(sx * 0.079, -high + 0.028, -0.07, Vector3(0, 0.0 if sx > 0.0 else PI, 0)))
+	_build_ties(kit)
+
+
+## A plate on the wall under the rack, two arms under the plinth and a strut under each.
+func _build_wall_bracket(kit: WornKit) -> void:
+	kit.block("gun", Vector3(0.3, 0.34, 0.02), ShipKit.at(0, -0.19, -BACK + 0.01))
+	for sx: float in [-1.0, 1.0]:
+		kit.block("umber", Vector3(0.05, 0.04, BACK + 0.08), ShipKit.at(sx * 0.11, -0.028, (-BACK + 0.08) / 2.0))
+		kit.tube("gun", 0.018, [Vector3(sx * 0.11, -0.31, -BACK + 0.012), Vector3(sx * 0.11, -0.045, 0.05)], Transform3D.IDENTITY, false, 0.5, 0.2, 10)
+		kit.bolt(ShipKit.at(sx * 0.11, -0.33, -BACK + 0.02), 0.012, 0.01)
+	_build_ties(kit)
+
+
+func _build_ties(kit: WornKit) -> void:
+	for y: float in [0.03, 0.52]:
+		kit.block("iron", Vector3(0.07, 0.032, BACK - 0.17), ShipKit.at(0, y, -(BACK + 0.17) / 2.0), 0.42, 0.45)
+
+
+## A rack that isn't on a shelf is solid itself: its back, its cheeks and what carries it.
+## The front stays open, so that E finds the tank in it.
+func _add_solids() -> void:
+	if stand == "shelf":
+		return
+	_solid(Vector3(0.36, 0.56, BACK - 0.135), Vector3(0, 0.28, -(BACK + 0.135) / 2.0))
+	for sx: float in [-1.0, 1.0]:
+		_solid(Vector3(0.035, 0.5, 0.2), Vector3(sx * 0.17, 0.26, -0.04))
+	if stand == "floor":
+		_solid(Vector3(0.36, position.y, 0.34), Vector3(0, -position.y / 2.0, -0.05))
+	else:
+		_solid(Vector3(0.3, 0.34, 0.2), Vector3(0, -0.19, -BACK + 0.1))
+
+
+func _solid(size: Vector3, at: Vector3) -> void:
+	var box := BoxShape3D.new()
+	box.size = size
+	var shape := CollisionShape3D.new()
+	shape.shape = box
+	shape.position = at
+	add_child(shape)
 
 
 ## Bolted plinth, shaped retaining cup (tapered bowl for capsule air tanks, flat collar for

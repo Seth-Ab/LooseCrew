@@ -5,9 +5,10 @@ extends Node3D
 ## walls beside it, so nothing swings into a room. Closed, they stop players and items like
 ## the wall does.
 ##
-## V2Doors says whether it should be `open`, and this only moves there. It never closes on
-## anyone or anything: while something is in the doorway as this peer sees it, the leaves go
-## back. The host then opens the door for everybody (V2Doors).
+## V2Doors says whether it should be `open`, and this only moves there. Every door closes by
+## itself once nobody is near, but never on anyone or anything: while something is in the
+## doorway as this peer sees it, the leaves go back. The host then opens the door for everybody
+## (V2Doors).
 ##
 ## It's worked with E on a leaf, or on either side's frame when it's open.
 ##
@@ -25,9 +26,6 @@ const TUCK := 0.005
 const POST := 0.15
 const POST_DEPTH := 0.03
 const PLATE_Y := 1.15
-## With less than this between a doorway and the ceiling, the sign over it is hard to see from
-## below, so the name is on the door as well.
-const SIGN_ROOM := 0.6
 ## Something this far from the leaves counts as in the doorway. The host's is wider, or a
 ## client could go on seeing something in the way of a door the host has closed.
 const CLEARANCE := 0.1
@@ -62,8 +60,6 @@ var from := ""
 var to := ""
 var width := 1.0
 var height := 2.2
-## Whether it closes by itself once nobody is near, or stays as it was left.
-var closes_itself := false
 ## Whether it opens for whoever comes near, too. None does: the crew found that annoying in the
 ## passages. It's here for an upgrade, which sets it on every peer alike.
 var opens_itself := false
@@ -92,7 +88,6 @@ func setup(door: Dictionary) -> void:
 	to = door.to
 	width = door.width
 	height = door.height
-	closes_itself = door.closes == "itself"
 	transform = V2Layout.door_place(door)
 
 
@@ -259,18 +254,17 @@ func _build_leaf(side: float) -> void:
 
 func _plain_leaf(side: float, size: Vector3, title: String) -> Node3D:
 	var kit := ShipKit.new()
-	kit.block("slate" if closes_itself else "bone", size, Transform3D.IDENTITY, 0.008)
-	# A handle, and a dark edge on the ones that close by themselves.
+	kit.block("slate", size, Transform3D.IDENTITY, 0.008)
+	# A handle and a dark edge.
 	for face: float in [-1.0, 1.0]:
-		var handle := Vector3(-side * (size.x / 2.0 - (0.16 if closes_itself else 0.09)), PLATE_Y - height / 2.0, face * DEPTH / 2.0)
-		kit.block("bone" if closes_itself else "dark", Vector3(0.05, 0.34, 0.03), Transform3D(Basis.IDENTITY, handle), 0.004)
-		if closes_itself:
-			var edge := Vector3(-side * (size.x / 2.0 - 0.05), 0.0, face * DEPTH / 2.0)
-			kit.block("dark", Vector3(0.06, height, 0.012), Transform3D(Basis.IDENTITY, edge), 0.004)
+		var handle := Vector3(-side * (size.x / 2.0 - 0.16), PLATE_Y - height / 2.0, face * DEPTH / 2.0)
+		kit.block("bone", Vector3(0.05, 0.34, 0.03), Transform3D(Basis.IDENTITY, handle), 0.004)
+		var edge := Vector3(-side * (size.x / 2.0 - 0.05), 0.0, face * DEPTH / 2.0)
+		kit.block("dark", Vector3(0.06, height, 0.012), Transform3D(Basis.IDENTITY, edge), 0.004)
 	return kit.build(title)
 
 
-## Bone, or bare gray with a striped edge if it closes by itself, with a handle. What's on it
+## Bare gray with a striped edge and a handle. What's on it
 ## stays within the wall's thickness, or it would show through the wall when the door opens.
 func _worn_leaf(side: float, size: Vector3, title: String) -> Node3D:
 	const PROUD := 0.016
@@ -285,20 +279,15 @@ func _worn_leaf(side: float, size: Vector3, title: String) -> Node3D:
 		var middle := -inner * OVERLAP / 2.0
 		var low := 0.62
 		var high := height - low - 0.12
-		for part: Array in [[low, -height / 2.0 + 0.04 + low / 2.0, "ash"], [high, height / 2.0 - 0.04 - high / 2.0, "ash" if closes_itself else "bone"]]:
+		for part: Array in [[low, -height / 2.0 + 0.04 + low / 2.0], [high, height / 2.0 - 0.04 - high / 2.0]]:
 			plate.y = part[0]
 			var at := on * ShipKit.at(middle, part[1], 0)
-			kit.plate(part[2], plate, at, PROUD)
+			kit.plate("ash", plate, at, PROUD)
 			kit.bolts(at * ShipKit.at(0, 0, PROUD), plate, 0.05, 0.011)
-		var handle := on * ShipKit.at(inner * (size.x / 2.0 - OVERLAP - (0.19 if closes_itself else 0.09)), PLATE_Y - height / 2.0, PROUD)
+		var handle := on * ShipKit.at(inner * (size.x / 2.0 - OVERLAP - 0.19), PLATE_Y - height / 2.0, PROUD)
 		kit.plate("gun", Vector2(0.08, 0.4), handle, 0.004)
 		kit.block("iron", Vector3(0.034, 0.3, 0.016), handle * ShipKit.at(0, 0, 0.012), 0.42, 0.45)
-		if closes_itself:
-			var here := to if face > 0.0 else from
-			if inner > 0.0 and V2Layout.top_y(here) - V2Layout.floor_y(here) - height < SIGN_ROOM:
-				var name := V2Layout.title(from if face > 0.0 else to)
-				kit.floor_plate(name, on * ShipKit.at(middle - inner * 0.12, 1.75 - height / 2.0, PROUD), plate.x - 0.4)
-			kit.hazard(Vector2(0.07, high - 0.1), on * ShipKit.at(inner * (size.x / 2.0 - OVERLAP - 0.09), height / 2.0 - 0.04 - high / 2.0, PROUD))
+		kit.hazard(Vector2(0.07, high - 0.1), on * ShipKit.at(inner * (size.x / 2.0 - OVERLAP - 0.09), height / 2.0 - 0.04 - high / 2.0, PROUD))
 	var built := kit.build(title)
 	built.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	return built

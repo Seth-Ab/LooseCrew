@@ -399,7 +399,7 @@ None of this exists. Fourteen proposals, in the same depth as the systems aboard
 
 **2. Where it is, and what it needs and feeds.** It comes aboard with [cargo](cargo-and-hull.md#crates-and-straps), lives near warmth ([servers](#server-room), [the starboard feed](gravity-and-power.md#breaker-rooms) with its sandwich), travels through [the ducts](#air-ducts-and-vents), and eats at [the pantry](guns-tools-and-living.md#pantry).
 
-**3. Today.** Nothing exists. The sandwich in the starboard breaker closet does ([`starboard_breakers.gd`](../../scripts/ship/v2/starboard_breakers.gd)), and somebody has been at it.
+**3. Today.** Nothing exists. The sandwich in the starboard breaker closet did, and somebody had been at it, until that closet became the [computer room](../../scripts/ship/v2/computer_room.gd).
 
 **4. Using it.** **Idea:** one creature at a time, the size of a boot, round, with too many feet. Never seen for long: a tail, two eyes in a vent, something rolling behind a crate. It's never hurt. You catch it, and then you've got to decide.
 
