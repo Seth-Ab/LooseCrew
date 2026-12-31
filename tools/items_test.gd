@@ -4,7 +4,7 @@ extends SceneTree
 
 const SLACK := 0.03
 ## Parts that may stick out further than that.
-const MAY_STICK_OUT: Array[String] = ["Valve", "Handle", "Port"]
+const MAY_STICK_OUT: Array[String] = ["Valve", "Handle", "Port", "Horn"]
 ## Items whose band runs round another way than up: from its end, a ring is never in sight.
 const LYING := {"GrapplingHook": Vector3.BACK, "FuelHose": Vector3.BACK}
 const SIDES := 16
@@ -32,10 +32,11 @@ func _run() -> void:
 	_check_tanks(scenes)
 	_check_cartridge(scenes["Cartridge"])
 	_check_crate(scenes["Crate"])
+	_check_extinguisher(scenes["FireExtinguisher"])
 	_check_catches(scenes["Tank"])
 	await _check_preview(scenes)
 	if _failures == 0:
-		print("PASS: %d items build, fit their collision shape and show their band from every side, the tanks can be told apart, the gauge follows the air, the cartridge shows whether it's fresh and how clean, the crate whether it's sealed, bad ones are caught, the preview shows them all" % scenes.size())
+		print("PASS: %d items build, fit their collision shape and show their band from every side, the tanks can be told apart, the gauge follows the air, the cartridge shows whether it's fresh and how clean, the crate whether it's sealed, the fire extinguisher its charge and its horn, bad ones are caught, the preview shows them all" % scenes.size())
 	quit(1 if _failures else 0)
 
 
@@ -209,6 +210,30 @@ func _check_crate(scene: PackedScene) -> void:
 			if not hit.is_empty():
 				highest = maxf(highest, hit.position.y)
 	_check(absf(highest - (item.WALL - item.SIZE.y / 2.0)) < 0.002, "an open crate is filled up to %.3f" % highest)
+	item.free()
+
+
+## Red and not the blue of a tank to breathe from, with a gauge that follows its charge, and a
+## horn at its side that points ahead in a hand and only there. It fits its shape both ways.
+func _check_extinguisher(scene: PackedScene) -> void:
+	var item := _made(scene)
+	for part: String in ["Looks", "Valve", "Horn", "Band"]:
+		_check(item._parts.has(item.get_node(part)), "the extinguisher's %s isn't drawn between ticks" % part)
+	_check(_has_tint(item.get_node("Looks"), "warning") and not _has_tint(item.get_node("Looks"), "air"), "the extinguisher isn't red")
+	var needle: Node3D = item.get_node("Looks/Needle")
+	for level: float in [1.0, 0.5, 0.0]:
+		item.charge = level
+		item._update_visuals()
+		_check(absf(angle_difference(needle.rotation.z, _kit.dial_turn(level))) < 0.001, "its needle isn't at %d%%" % roundi(level * 100))
+	var horn: MeshInstance3D = item.get_node("Horn")
+	for state: int in [1, 0, 2]:  # Held, loose and secured.
+		item.net_state = state
+		item._update_visuals()
+		var ahead := -horn.mesh.get_aabb().position.z
+		_check(ahead > 0.25 if state == 1 else ahead < 0.05, "in state %d the horn reaches %.2f ahead" % [state, ahead])
+		var problems := _problems(item, Vector3.UP)
+		_check(problems.is_empty(), "an extinguisher in state %d: %s" % [state, ", ".join(problems)])
+		_check(not item.get_node("Cloud").emitting, "it sprays by itself")
 	item.free()
 
 

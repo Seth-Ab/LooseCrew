@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/v2/fire_bracket.gd" id="1_socket"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_foot"]
+size = Vector3(0.24, 0.08, 0.24)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_back"]
+size = Vector3(0.42, 0.88, 0.07)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lamp"]
+size = Vector3(0.05, 0.014, 0.012)
+
+[node name="FireBracket" type="StaticBody3D"]
+collision_mask = 0
+script = ExtResource("1_socket")
+accepted_type = &"fire_extinguisher"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, -0.04, 0.12)
+shape = SubResource("BoxShape3D_foot")
+
+[node name="Back" type="CollisionShape3D" parent="."]
+position = Vector3(0.06, 0.32, 0.035)
+shape = SubResource("BoxShape3D_back")
+
+[node name="Mount" type="Marker3D" parent="."]
+position = Vector3(0, 0.3, 0.135)
+
+[node name="Lamp" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.018, 0.247)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_lamp")
+
+[node name="Label" type="Label3D" parent="."]
+visible = false

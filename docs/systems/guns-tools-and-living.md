@@ -134,15 +134,15 @@ What the crew shoots with, carries, eats and sleeps in, and where the parts for 
 
 ## Fire extinguisher
 
-**State:** planned; looks only today · **Where:** Landing, the FIRE point · **Ticket or plan:** [#278](https://github.com/Seth-Ab/LooseCrew/issues/278), [#279](https://github.com/Seth-Ab/LooseCrew/issues/279)
+**State:** built; fires are planned, faults are ideas · **Where:** Landing, the FIRE point · **Ticket or plan:** [#278](https://github.com/Seth-Ab/LooseCrew/issues/278), [#279](https://github.com/Seth-Ab/LooseCrew/issues/279)
 
 **1. What it's for.** It puts out fires, and with gravity off it throws you backwards, which will be used far more often.
 
 **2. Where it is, and what it needs and feeds.** On the landing, beside the terminal. It fills up on its bracket. [Fires](new-systems.md#fire-detection-and-shutoffs) need it, and [the jetpack](#jetpack) will be jealous.
 
-**3. Today.** Looks only today: [`landing_v2.gd`](../../scripts/ship/v2/landing_v2.gd) builds a red bottle, a horn and a break-glass box. The ship can't burn. The real item is planned ([#278](https://github.com/Seth-Ab/LooseCrew/issues/278)).
+**3. Today.** Built ([#278](https://github.com/Seth-Ab/LooseCrew/issues/278)): [`fire_extinguisher.gd`](../../scripts/systems/fire_extinguisher.gd) is one real bottle on [a bracket](../../scripts/ship/v2/fire_bracket.gd) that fills it up. The ship can't burn yet, so for now it's only good for flying. The break-glass box beside it is looks only.
 
-**4. Using it.** Planned ([#278](https://github.com/Seth-Ab/LooseCrew/issues/278)): take it, hold RMB, spray up to 4 m for 12 s. It pushes you away up to 3 m/s without gravity. Holding on stops that. It's full again after 20 s on its bracket.
+**4. Using it.** Built: take it, hold RMB, spray up to 4 m\* for 12 s\*. Without gravity it pushes you away from where you aim, up to 3 m/s\*, and whoever you hold or who holds you comes along. Holding on stops that. It's full again after 20 s\* on its bracket.
 
 **5. Upkeep.** The powder cakes at the bottom\*. The small job is to turn it upside down and thump it whenever you walk past. Crews make a habit of it, and it looks like a greeting.
 
@@ -159,7 +159,7 @@ What the crew shoots with, carries, eats and sleeps in, and where the parts for 
 
 **10. Alone and with two.** Alone, always possible. With two, one is the wall: brace against your friend and they brace against the door. [#279](https://github.com/Seth-Ab/LooseCrew/issues/279) suggests that two are quicker, and here's why they would be.
 
-**11. Without gravity, and in an alarm.** Planned: without gravity flames are round balls that drift, and the spray moves you. In an alarm the fire point's lamp stays lit, and the bottle's band can be found by its glow.
+**11. Without gravity, and in an alarm.** Without gravity the spray moves you (built), and flames are round balls that drift (planned). In an alarm the bracket's lamp stays lit, and the bottle's band can be found by its glow.
 
 **12. Upgrades.** **Second one** (idea): 100 cr\* at the depot, for the engine room. **Foam filling** (idea): 80 cr\*, sticks to what it hits, and also seals a small tear, badly. **Steering horn** (idea): made at the bench, two handles. It's meant for aiming fires, and that's what everybody will say.
 

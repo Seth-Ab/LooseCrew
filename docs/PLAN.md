@@ -392,6 +392,10 @@ What to look at, then and next time:
 - [x] The recycler cartridge and the customer's crate, whose looks now say what state they're in (#269). Still to be watched in play: does everyone see which cartridge is spent without the label, in red light too, and is a cartridge's green band ever taken for a fresh filter?
 - [ ] The grappling hook, fuel hose, docket and code book (#270).
 
+**A tool of its own, asked for by the owner on 2026-12-30:**
+
+- [x] The fire extinguisher (#278): one aboard, on a bracket at the landing's fire point. Hold RMB to spray for up to 12 s, 4 m far. With gravity off it pushes whoever holds it the other way, up to 3 m/s, unless they hold on. Its bracket fills it in 20 s. All four numbers are placeholders. There's nothing to put out yet: fires are #279, in M4. Still to be watched in play: is flying with it fun and easy to understand, and does it leave a reason to use the grappling hook and to buy the jetpack?
+
 **Walk on 2026-12-29, one player alone, through the finished rooms:** the port passage and the breaker closets look good. The hold's many small panels looked busy, repetitive and patchy, its upper half and the suit room were too square, the airlock was cramped, the crane across the hold seemed useless, and door frames flickered as the head moved. All of that is reworked. A second playtest the same day: much better. A few busy walls are welcome, so the hold got some of the passage's small plates and the passage some big sheets. Everything looked like the same drywall, so metal, plastic, paint, rubber and padding now each look their own way, and pipes have closed ends. An idea for stage 5: a rock's knock throws panels off the wall, and the crew puts them back.
 
 **Playtest 3:** a full job on the new ship, from taking it to getting paid. What to look at:

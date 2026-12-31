@@ -21,6 +21,7 @@ const SHELF := 0.75
 ## What an item's own state can be, besides how its scene starts: the values to set for it.
 const VARIANTS := {
 	"Cartridge": {"spent": {"spent": true}, "rinsed": {"spent": true, "rinsed": 5}, "customers": {"customers": true}},
+	"FireExtinguisher": {"empty": {"charge": 0.0}},
 	"Crate": {"open": {"sealed": false}, "empty": {"sealed": false}},
 }
 const SUITS := {Item.State.HELD: "teal", Item.State.WORN: "brick"}
