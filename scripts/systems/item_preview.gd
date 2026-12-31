@@ -21,6 +21,7 @@ const SHELF := 0.75
 ## What an item's own state can be, besides how its scene starts: the values to set for it.
 const VARIANTS := {
 	"Cartridge": {"spent": {"spent": true}, "rinsed": {"spent": true, "rinsed": 5}, "customers": {"customers": true}},
+	"GrapplingHook": {"out": {"line_attached": true, "line_anchor": Vector3(1.6, 1.9, 1.2)}},
 	"FireExtinguisher": {"empty": {"charge": 0.0}},
 	"Crate": {"open": {"sealed": false}, "empty": {"sealed": false}},
 }

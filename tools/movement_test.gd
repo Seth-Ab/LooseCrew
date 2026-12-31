@@ -1775,7 +1775,7 @@ func _watch_frame(delta: float) -> void:
 	if _phase_t - _d.stage_t < EVEN_SETTLE_S:
 		return
 	var item: bool = _d.move == "item"
-	var shell: Node3D = _d.hook.get_node("Barrel")
+	var shell: Node3D = _d.hook.get_node("Looks")
 	var now := {
 		"at": shell.global_position if item else _camera.global_position,
 		"hand": _camera.global_transform.affine_inverse() * shell.global_position,

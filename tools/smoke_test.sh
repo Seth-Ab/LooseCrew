@@ -99,6 +99,11 @@ grep -q "\[hook\] GrapplingHook1 line attached at .* (on join)" "$LOG_DIR/late.l
 	|| fail "late joiner didn't see the hook's line attached when it joined"
 grep -q "\[hook\] GrapplingHook1 line detached" "$LOG_DIR/late.log" \
 	|| fail "late joiner never saw the hook's line detach"
+# Every peer draws the claw at the line's end while it's attached, and back on the muzzle after.
+for name in host client late; do
+	CLAW="$(sed -n 's/.*\[hook\] GrapplingHook1 claw //p' "$LOG_DIR/$name.log" | paste -sd' ' -)"
+	[ "$CLAW" = "out back" ] || fail "$name drew the hook's claw: '$CLAW' (expected 'out back')"
+done
 grep -q "\[item\] GrapplingHook1 -> loose" "$LOG_DIR/host.log" || fail "host never let go of the grappling hook"
 
 # Jetpack: the host gives itself one by RPC, and every peer hears of it. The
@@ -130,6 +135,6 @@ echo "PASS: client $CLIENT_ID connected, both players spawned on both sides, hos
 echo "      tank picked up, released, secured and drifting, gravity off on both, rail caught,"
 echo "      tank grabbed, let go, grabbed and carried with LMB and E, denied grab left it with the host,"
 echo "      client's hand stayed put on the floor under WASD, as seen by every peer,"
-echo "      host's hook line attached and detached on the client, late joiner saw it attached on join,"
+echo "      host's hook line attached and detached on the client, late joiner saw it attached on join, its claw out and back on every peer,"
 echo "      host's jetpack heard by every peer, host's 90° roll seen by the client (last ${CLIENT_ROLL}°) and the late joiner."
 rm -rf "$LOG_DIR"

@@ -27,23 +27,20 @@ var _shell: Node3D
 static var _line_mesh: ArrayMesh
 
 
+func dress() -> void:
+	_shell = HoseLooks.coupling(self)
+
+
 func _ready() -> void:
 	number = name.trim_prefix("FuelHose").to_int()
 	super()
-	var kit := ShipKit.new()
-	var lying := Vector3(PI / 2.0, 0, 0)
-	kit.cylinder("steel", 0.07, 0.16, ShipKit.at(0, 0, -0.06, lying))
-	kit.cylinder("grip", 0.082, 0.1, ShipKit.at(0, 0, 0.06, lying), -1.0, ShipKit.MATTE)
-	kit.cylinder("hose", 0.056, 0.08, ShipKit.at(0, 0, 0.14, lying), -1.0, ShipKit.MATTE)
-	_shell = kit.build("Shell")
-	add_child(_shell)
 	if _line_mesh == null:
 		_line_mesh = CrewBody.make_hose_mesh()
 	for i in 2:
 		var part := MeshInstance3D.new()
 		var skin := ShaderMaterial.new()
 		skin.shader = CrewBody.hose_shader
-		skin.set_shader_parameter("color", ShipKit.color("hose"))
+		skin.set_shader_parameter("color", WornKit.color("rubber"))
 		skin.set_shader_parameter("start_radius", LINE_RADIUS)
 		skin.set_shader_parameter("end_radius", LINE_RADIUS)
 		part.mesh = _line_mesh
@@ -128,7 +125,7 @@ func _process(delta: float) -> void:
 	if _wind_t > 0.0:
 		end.origin = global_position.lerp(_wind_from, smoothstep(0.0, 1.0, _wind_t / WIND_BACK_S))
 	_shell.global_transform = end
-	_band.global_transform = end * ShipKit.at(0, 0, -0.03, Vector3(PI / 2.0, 0, 0))
+	_band.global_transform = end * ShipKit.at(0, 0, HoseLooks.BAND_Z, Vector3(PI / 2.0, 0, 0))
 	# The rack and the bays show the hoses that are in place.
 	_label.visible = _label.visible and held
 	var drawn := (held or _wind_t > 0.0) and reel() != null

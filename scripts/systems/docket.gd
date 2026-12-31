@@ -24,8 +24,12 @@ var contract_id := ""
 var _logged_epoch := -1
 
 
+func dress() -> void:
+	DocketLooks.paper(self)
+
+
 func _ready() -> void:
-	_print_paper()
+	_print_text()  # First, so that it's drawn between ticks like the paper.
 	super()
 
 
@@ -97,10 +101,7 @@ func _exit_tree() -> void:
 	print("[docket] %s gone" % name)
 
 
-func _print_paper() -> void:
-	var kit := ShipKit.new()
-	kit.block("pale", Vector3(SIZE.x, SIZE.y, THICK), ShipKit.at(0, ABOVE - SIZE.y / 2.0, 0), 0.002)
-	add_child(kit.build("Paper"))
+func _print_text() -> void:
 	var def := contract()
 	if def == null:
 		return
@@ -118,6 +119,7 @@ func _print_paper() -> void:
 func _write(part: String, text: String, y: float, line: float, weight: int) -> float:
 	var label := ShipKit.lettering(text, ShipKit.at(EDGE - SIZE.x / 2.0, y, THICK / 2.0 + 0.001), Vector2(100, line), "ink", weight)
 	label.name = part
+	label.modulate = WornKit.color("ink")
 	label.pixel_size = line / label.font.get_height(label.font_size)
 	label.width = (SIZE.x - EDGE * 2.0) / label.pixel_size
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
