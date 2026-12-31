@@ -6,7 +6,7 @@
 # player's head, whose mouth is open; the client's is gone out of range, muffled by a shut door
 # and clear through the open one, and heard from the head while the view is somewhere else; muted, with push to talk and no key held, with a menu open or
 # blacked out nothing is heard, whatever it sends; broken packets do no harm; and its positions
-# keep coming while it walks and talks. Beside it, without a session: packets, lost frames
+# keep coming while it walks and talks. Closing the window stops the voices first, and quits. Beside it, without a session: packets, lost frames
 # filled in, microphones' names and rates, and what the player is told. And in the
 # empty ship: each door muffles a voice when it's shut and not when it's open, a window's glass
 # stops one, and a gunner outside in a ball turret is muffled.
