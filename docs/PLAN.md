@@ -189,7 +189,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - **Contracts on offer** (#71). The owner decided on 2026-12-26: four or five contracts are offered at a time. The crew takes one by clipping a paper docket to the pilot's desk (#73). The terminal's screen is green at first, and other colors are unlocked later (#72). Its map is a picture and stays one: the route chart goes on the pilot's desk (#122).
 - **How offers are picked.** The host picks them when a session starts, and one is always gentle (danger 1 or 2) and in range of the ship as it is. If nothing is, for example with no gas, the nearest gentle one is offered anyway. New offers come after each payout (#147). `ContractBoard` (`scripts/systems/contract_board.gd`) holds the offers, and `assets/contracts/` holds the first ten contracts, with placeholder text and numbers.
 - **Range counts the gas aboard, not the size of the tank.** Places with fuel on the way fill the tank, if the ship can reach them (#123). Trip time follows SHIP.md's rule, in `EngineSystem.leg_minutes()`, which the terminal, the console and the trip itself share (#43).
-- **The contract terminal** (#72). One player uses it at a time and everyone sees the same offer and page, because the host owns both. You stay where you were standing when you step up, and with gravity off you're held there. An alarm, a blackout, leaving the game or being moved out of reach steps you away. With no thruster running, every offer says "Too far for this ship" and its gas line says the engines are off.
+- **The contract terminal** (#72). One player uses it at a time and everyone sees the same offer and page, because the host owns both. You stay where you were standing when you step up, and with gravity off you're held there. Your view moves in front of the screen, which then fills most of it and works as the menu (#289, asked for by the owner on 2026-12-30), and moves back to your eyes when you step away. The mouse does nothing meanwhile. Only the view moves, so crewmates see you stand and look as before, and nothing is sent for it. How long it takes and how much of the view the screen fills are constants in `TerminalView`, to tune in play. It's only for this terminal. An alarm, a blackout, leaving the game or being moved out of reach steps you away. With no thruster running, every offer says "Too far for this ship" and its gas line says the engines are off.
 - **The screen's alarm is red**, not green, because green means "working" everywhere else aboard. It's part of the screen's palette, so other tube colors can have their own.
 - **A job is taken by hand** (#73). Holding E at the terminal pulls its lever, which prints a paper docket into the slot. The docket is an item: anyone can take it, hand it over or lose it. Clipping it to the pilot's desk takes the contract, and taking it off gives the contract up. The host does both as part of moving the docket, so the paper and the contract always agree.
 - **There's one docket at a time.** Printing another removes the one before, even out of someone's hand, so a lost docket never matters. The lever won't print while a job is taken, for one that's too far, or with no thrust, and the HUD says which. A fuel stop counts as in range.
@@ -218,7 +218,7 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - **The first contract is scripted** (#153, decided on 2026-12-28). Halfway by distance, on either route, the ship's own recycler fails, once each time the job is taken. The crew can race on its tanks (full pay), repair (full pay), or fit the customer's cartridge (half pay, with a line from the customer on the payout). It happens every time the job is taken, not only the first. `tools/first_contract_test.sh` plays all three endings.
 - **The spare turns out to be used** (#153). When the recycler fails, every cartridge of the ship's own is spent, wherever it is. Not before, so nobody can clean one ahead of time. Repairing means rinsing one by hand: put it under the tap in the utility room's galley and work the pump, 10 good strokes (#182, below). Any spent cartridge can be rinsed, in emergencies outside this contract too. The quick swap with a fresh spare still works there, but until now a crew that had used it had no way to make another repair.
 - **Rinsing is a game of timing** (#182, decided on 2026-12-28). A needle swings on a gauge at the pump and a tap of E pushes: in the green it rinses once, outside it's wasted and costs a little more time. A cartridge takes about 20 s done well, and 45 s when every other push is wasted. Nobody can fail for good, and it never gets dirtier. A second player can hold the hose steady, which about doubles the time the needle is in the green. The player who pushes is judged by their own gauge, so lag doesn't cost them. The green's place, the swing and the times are placeholders at the top of `scripts/ship/rinse_pump.gd`. `tools/rinse_test.sh` covers it.
-- **The customer's crate** (#153) is put in the cargo room when the job is taken, and goes when it's given up or paid for. One person can carry it. Holding E on the lid for 1.5 s breaks the seal. Only fitting the cartridge in the recycler counts as using it, even if it's put back later. Opening the crate costs nothing, and neither does losing it, so nobody gets stuck.
+- **The customer's crate** (#153) is put in the cargo room, or aboard the Jerry-Rig v2 in the loading bay (#275), when the job is taken, and goes when it's given up or paid for. One person can carry it. Holding E on the lid for 1.5 s breaks the seal. Only fitting the cartridge in the recycler counts as using it, even if it's put back later. Opening the crate costs nothing, and neither does losing it, so nobody gets stuck.
 - **The depot services the ship on docking** (#153): its own cartridges are fresh again, and one is fitted if the recycler is empty. Otherwise a crew that raced would arrive without air, and the terminal, which takes nothing in an alarm, wouldn't pay it. A customer's cartridge that was used stays aboard as the crew's.
 - **The ship has a place on a star map** (#123). `assets/star_map.tres` holds the places, the lanes between them with their lengths and rocks, and which places have fuel. A session starts at Berth 9, from where every contract is as far as it was when distances were fixed. After arriving, distances count from there. Names, lanes and lengths are placeholders. It's what the star chart on the pilot's desk (#126) shows.
 - **There are two ways to the depot:** 6 parsecs through rocks, or 10 clear ones by Lantern Stop, a waypoint with fuel. The rocks knock the ship (#127).
@@ -303,7 +303,7 @@ Still to ask:
 - Give nobody instructions about the engines. Do new players work out hose, then lever? Do they expect the lever to need turning on after connecting a hose?
 - Do the hoses get in the way in zero-g, or look wrong when their holder is on the far side of the tank?
 - Do players find the settings on Esc? Is the text comfortable at 100%, and do the mouse sensitivity and field of view go far enough both ways?
-- Do players find the contract terminal, and can they compare two offers without being told how? Can someone read it over the user's shoulder? Does staying where you stood feel right, or should stepping up move you in front of it?
+- Do players find the contract terminal, and can they compare two offers without being told how? Can someone read it over the user's shoulder? Since #289 the view moves to the screen on E: does that feel like using a screen aboard the ship? Is the movement comfortable, also in zero-g and from the side? Do players miss looking round while they use it?
 - In the test room (`--world=test_room`), try the panel of controls with `--latency=120`. Does a dial feel good with lag? Is a step the right length, and is right or up for more what people expect? Does the still view feel natural, and do they find out that they have to hold E?
 - With F4 latency on, and on Wi-Fi if you can, do crewmates move evenly (#151)? A crewmate whose positions stop coming is drawn carrying on for up to 0.4 s, then eased to where they are. Does that ever look wrong, for example when they stop, catch a rail or tow someone?
 - Do new players find the lever (hold E), and work out that the docket goes on the pilot's desk? Does taking a job this way feel like a moment or a chore? Can they read the paper in the hand and on the desk, in both gravity states?
@@ -394,12 +394,16 @@ What to look at, then and next time:
 
 - [x] The air tank and the plain tank, which set the pattern, with a preview of every item in each state (#268). Still to be watched in play: is the band bright enough, or too bright, and does anyone reach for a bottle that's only scenery?
 - [x] The recycler cartridge and the customer's crate, whose looks now say what state they're in (#269). Still to be watched in play: does everyone see which cartridge is spent without the label, in red light too, and is a cartridge's green band ever taken for a fresh filter?
-- [ ] The grappling hook, fuel hose, docket and code book (#270).
+- [x] The grappling hook, whose claw goes out with its line, the fuel hose, the docket and the code book (#270). No concept picture shows them, so their looks are a first proposal. Still to be watched in play: does the thinner line show well enough across the hold, in red light too, and are the docket and the code book as easy to read as before?
 
 **Beside those, on 2026-12-30:** a tool of its own that the owner asked for, and a gap closed:
 
 - [x] The air store's filling station (#282): a cradle for one air tank and a valve beside it. It fills an empty tank in 25 s, a placeholder, by itself. It's free and takes no cabin air for now, but it doesn't fill while the oxygen recycler is down, so nobody can live off tanks instead of repairing. The second cradle and its gauges are only looks, behind a locked guard. Still to be watched in play: is it clear without help how to fill a tank, and does the time feel right?
 - [x] The fire extinguisher (#278): one aboard, on a bracket at the landing's fire point. Hold RMB to spray for up to 12 s, 4 m far. With gravity off it pushes whoever holds it the other way, up to 3 m/s, unless they hold on. Its bracket fills it in 20 s. All four numbers are placeholders. There's nothing to put out yet: fires are #279, in M4. Still to be watched in play: is flying with it fun and easy to understand, and does it leave a reason to use the grappling hook and to buy the jetpack?
+
+**And loading cargo**, which the owner asked for on the same day:
+
+- [x] The first contract's crate waits in the loading bay, and the crew fetches it with the cargo lift before leaving (#275, [the cargo lift](./SHIP_V2.md#the-cargo-lift)). One player can do it alone, with gravity on and off. Still to be watched in play: is it clear that the cargo is downstairs, and is fetching it fun or a chore?
 
 **Walk on 2026-12-29, one player alone, through the finished rooms:** the port passage and the breaker closets look good. The hold's many small panels looked busy, repetitive and patchy, its upper half and the suit room were too square, the airlock was cramped, the crane across the hold seemed useless, and door frames flickered as the head moved. All of that is reworked. A second playtest the same day: much better. A few busy walls are welcome, so the hold got some of the passage's small plates and the passage some big sheets. Everything looked like the same drywall, so metal, plastic, paint, rubber and padding now each look their own way, and pipes have closed ends. An idea for stage 5: a rock's knock throws panels off the wall, and the crew puts them back.
 
@@ -411,6 +415,7 @@ What to look at, then and next time:
 - **Spares:** take one and put it back, on foot and in zero-g.
 - **Drives:** shut off and start all four, and move a hose between a lower and an upper one. Buy a thruster while someone stands where it goes.
 - **The cargo lift:** ride it with two or more, jump on it, send it down onto someone. Are its buttons and barrier clear?
+- **Loading the crate** (#275): take the first job. Does everyone work out that the cargo is downstairs, from the lever or before that? Is fetching it fun or a chore, alone and together, and without gravity?
 - **The stabilizer room:** is its door easy to find in zero-g, and is the core too bright?
 - **Zero-g:** do the steps of the pilots' pit feel odd to hold on to?
 - **Cabins:** roomy enough?
@@ -424,10 +429,29 @@ What to look at, then and next time:
 - **The cabins** still felt small. They're longer and deeper now, without the frame that cut them in two, and the cable store and the crew breakers went down a deck to make room.
 - **For later: outside.** The cargo lift and the airlock should take players outside the ship. Nobody can see the hull in the game until then, only in the menu. It belongs with #13 and #184.
 
+**Playtest on 2026-12-30, two players, about nine minutes over the internet:** no job was flown, so the list for playtest 3 is still open. Joining worked, with a ping of about 35 ms. What came of it:
+
+- **Every door should close by itself,** also those into cabins, stores and closets.
+- **The tank racks are liked:** tanks elsewhere should stand in them too.
+- **Signs on the floor go,** for now, and signs on walls should hang where they make sense.
+- **Four breaker rooms are too many.** One stays (`breakers_port`), and the others become rooms for other work on the ship: `comms`, `computer` and `coolant`. They're only looks until stage 5.
+
+**More from the same evening,** two players on foot:
+
+- **All windows should be real:** clear glass with the outside and each other in it, instead of a picture on the pane. The glass nose should be part of the hull's shape.
+- **The guns belong outside.** Each gun room gets a ball turret: a player sits down in it, it rides out through the ship's side, and they aim and fire it. Damage, ammunition and targets still wait for M5.
+- **The engine room** should make people squeeze round machinery, with a floor on several levels. The lockers beside the recycler go.
+- **The bridge** is empty: desks to sit at instead of terminals against the back wall, rails, more things, no switch panel on the ceiling, and a star map that looks like a hologram.
+- **The suit room's** starboard lockers look out of place.
+- **Loose pipes** stood in the air in the hold, in front of the workshop's door.
+- The new body wasn't seen, because only `--look=species:moss` shows it.
+
+**The first whole job on the new ship, later the same evening,** two players over the internet: the drums from the berth to the depot, a course plotted by hand, six minutes on the way with four knocks, docked, handed in and paid 1,100 cr, and 500 cr spent at the depot. No errors in the log. The owner: "everything's fine for now", so the old ship can go (#231) once this round of work is merged. Not tried: the recycler emergency, an old save, four drives, and more than two players.
+
 **Stage 5: Make the small rooms matter.** [SYSTEMS.md](./SYSTEMS.md) has ideas for each of them, none decided.
 
 - [ ] 5A: Decide how a fault works, for two players as well as three.
-- [ ] 5B: Four breaker closets, each powering one part of the ship.
+- [ ] 5B: One breaker room with a bank for each part of the ship, and repairs of their own in the comms, computer and coolant rooms.
 - [ ] 5C: Ten maintenance terminals that show what broke nearby and what it needs.
 - [ ] 5D: Seven small stores, each for one kind of part.
 - [ ] 5E: Run the recycler repair through all three.

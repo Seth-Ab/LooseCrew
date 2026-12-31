@@ -14,7 +14,7 @@ What the crew is paid to carry, what keeps space outside, and the doors in betwe
 
 **2. Where it is, and what it needs and feeds.** In the hold, with a marked place for the customer's. It comes up by [the lift](#cargo-lift), and [rocks](#hull-rocks-and-torn-panels) are what tests it. Heavy crates, the ones that pay more, go from the lift to their place on [the crane](#hold-crane). Special cargo needs [power, cold or food](new-systems.md#cargo-clamps-and-live-cargo).
 
-**3. Today.** Built: one kind of [`crate.gd`](../../scripts/systems/crate.gd), with a seal, one cartridge inside, and carried by one person. Rocks throw it if it isn't held. The seven strapped crates in the hold are scenery ([`hold.gd`](../../scripts/ship/v2/hold.gd)), and there's nothing to strap a real one with. It still appears aboard by itself: waiting for it in the loading bay is planned ([#275](https://github.com/Seth-Ab/LooseCrew/issues/275)).
+**3. Today.** Built: one kind of [`crate.gd`](../../scripts/systems/crate.gd), with a seal, one cartridge inside, and carried by one person. Rocks throw it if it isn't held. The seven strapped crates in the hold are scenery ([`hold.gd`](../../scripts/ship/v2/hold.gd)), and there's nothing to strap a real one with. The customer's crate waits in the loading bay, the crew brings it up on [the lift](#cargo-lift), and the ship doesn't leave without it ([#275](https://github.com/Seth-Ab/LooseCrew/issues/275)).
 
 **4. Using it.** Built: pick up, carry, put down, hold E on the lid to break the seal. **Idea:** set it on the floor track, throw a strap over, pull the ratchet. A strapped crate shows the same green band as anything secured.
 
@@ -44,9 +44,9 @@ What the crew is paid to carry, what keeps space outside, and the doors in betwe
 
 **1. What it's for.** The big way in. It takes people and cargo down through the belly to whatever is under the ship. Without it everything goes through [the airlock](#suit-room-suits-and-airlock), one box at a time.
 
-**2. Where it is, and what it needs and feeds.** In the hold's floor. In stage 5 it needs [the starboard closet](gravity-and-power.md#breaker-rooms). [The lever](bridge.md#flight-lever) won't leave while it's down. A heavy load on it stays there until [the crane](#hold-crane) lifts it off.
+**2. Where it is, and what it needs and feeds.** In the hold's floor. In stage 5 it needs [the starboard bank](gravity-and-power.md#breaker-rooms). [The lever](bridge.md#flight-lever) won't leave while it's down. A heavy load on it stays there until [the crane](#hold-crane) lifts it off.
 
-**3. Today.** Built: [`cargo_lift.gd`](../../scripts/ship/v2/cargo_lift.gd) takes 9.5 s for 6.35 m, raises a barrier, opens the belly doors, turns back if anyone is in the way, and only runs parked or docked. The loading bay under it is a gray room that stands in for everywhere.
+**3. Today.** Built: [`cargo_lift.gd`](../../scripts/ship/v2/cargo_lift.gd) takes 9.5 s for 6.35 m, raises a barrier, opens the belly doors, turns back if anyone is in the way, and only runs parked or docked. The loading bay under it is a gray room that stands in for everywhere. A customer's crate is fetched from there, and loose things that block the lift with nobody near are set aside, so it can never be stuck.
 
 **4. Using it.** Press the button on the post, on the platform's side or in the bay. Ride it. Built.
 
@@ -59,7 +59,7 @@ What the crew is paid to carry, what keeps space outside, and the doors in betwe
 | One chain longer than the others, at a corner | The platform arrives with one corner low, and round things roll there | Shim that corner with a board | Crank it level: chain link (Parts), wrench (Tools) |
 | Belly doors iced, below | It stops at the first meter and groans | Send it back up and down again, twice | Chip them free: prybar (Tools), salt (Pantry) |
 | Button post dead, one of three | That one does nothing, the others work | Use another | New button (Cables), driver (Tools) |
-| Overload cutout, in the starboard closet | It stops dead halfway and the closet's needle is in the red | Get off, one by one, and argue about who goes | Shed a load, or add a copper bar (Cables). See [breakers](gravity-and-power.md#breaker-rooms) |
+| Overload cutout, in the starboard bank | It stops dead halfway and the bank's needle is in the red | Get off, one by one, and argue about who goes | Shed a load, or add a copper bar (Cables). See [breakers](gravity-and-power.md#breaker-rooms) |
 | Barrier stuck up, round the hole | The lift is up, and there's a fence round nothing | Climb over | New spring (Parts), driver (Tools) |
 
 **9. The game: The rolling mug.** To level the platform, put a mug on its side in the middle and work the four corner cranks. Tilt it and the mug rolls. Bring it to the painted dot and make it stay. **Hard because** each crank moves the whole platform about the other three, so you learn to do corners in pairs. **Done well,** the lift runs smooth and a stack of crates rides without straps. **Done badly,** the mug goes over the edge and down to the bay, and somebody has to ride down to get it.
@@ -76,7 +76,7 @@ What the crew is paid to carry, what keeps space outside, and the doors in betwe
 
 **1. What it's for.** It lifts what no two people can carry, and that's **heavy cargo, which pays more**. The whole idea is two people on two decks: one drives it from a panel upstairs, the other stands below, takes the hook in both hands and guides it on. Without it the crew takes the lighter jobs, as today, and is never stuck.
 
-**2. Where it is, and what it needs and feeds.** The crane rolls along two runways, over the lift's place and as far as the crates. **The panel would hang on the starboard gallery's railing,** on the hold's side, between the frames at z 3.5 and 5.9. From there you look down on [the lift](#cargo-lift), just aft of you, and forward over the crates. It takes nothing from the walkway, no cabin door opens there, and the ladder down is six meters aft. The crane needs 4\* from [the starboard closet](gravity-and-power.md#breaker-rooms), only while it moves. It feeds [heavy crates](#crates-and-straps) into the hold, and [the winch](#cargo-winch) hangs on its bridge.
+**2. Where it is, and what it needs and feeds.** The crane rolls along two runways, over the lift's place and as far as the crates. **The panel would hang on the starboard gallery's railing,** on the hold's side, between the frames at z 3.5 and 5.9. From there you look down on [the lift](#cargo-lift), just aft of you, and forward over the crates. It takes nothing from the walkway, no cabin door opens there, and the ladder down is six meters aft. The crane needs 4\* from [the starboard bank](gravity-and-power.md#breaker-rooms), only while it moves. It feeds [heavy crates](#crates-and-straps) into the hold, and [the winch](#cargo-winch) hangs on its bridge.
 
 **3. Today.** Looks only. [`hold.gd`](../../scripts/ship/v2/hold.gd) builds the bridge, the trolley and the hoist, marked 2 T, with the hook drawn up. It would reach 1.96 m to each side of the middle, so over all of the lift's place and to the crates' inner edges. Its label says OUT OF ORDER. There's no panel and no heavy cargo.
 
@@ -93,7 +93,7 @@ What the crew is paid to carry, what keeps space outside, and the doors in betwe
 | Panel's cable torn, at the plug under the railing | One lever does nothing, or moves the wrong thing. The other two are fine | The hand chain on the hoist: slow, and it always works | New plug (Cables), soldering iron (Tools) |
 | Rope off its drum, up on the trolley | The hook hangs crooked and jerks every half meter, and whoever holds it feels it first | Lower it all the way, while the one below keeps it tight | New rope (Cables), wrench (Tools) |
 | Hook's swivel stiff, over the hook | It won't turn in your hands, and the load comes up twisted | Turn the load, not the hook | Grease (Parts), grease gun (Tools) |
-| Too much load, at the closet | The panel's needle is in the red and the crane stops dead, still holding | Switch off the lift, then try again | Another copper bar (Cables). See [breakers](gravity-and-power.md#breaker-rooms) |
+| Too much load, at the breakers | The panel's needle is in the red and the crane stops dead, still holding | Switch off the lift, then try again | Another copper bar (Cables). See [breakers](gravity-and-power.md#breaker-rooms) |
 
 **9. The game: Take the hook.** **Below,** you've got the hook in your hands and you pull it toward the ring. It only comes as far as the rope lets it. Too little rope and it tugs you back. Too much and it goes slack, tips over and won't click. **Upstairs,** you see where the crane is but not how the rope feels, so you roll the bridge toward your friend and pay out rope a little at a time. Then it's lifted, and it swings: roll after the swing, just as it gets to its end, and it hangs still, while the one below steadies it with a hand. **Hard because** one sees and the other feels, and neither has both. **Done well,** it clicks on at the first try, lands on the mark without a sound, and the client adds 5%\* for "no dents". **Done badly,** it lands crooked and has to be lifted again. The load never falls: the hook only opens when nothing hangs from it.
 
@@ -109,7 +109,7 @@ What the crew is paid to carry, what keeps space outside, and the doors in betwe
 
 **1. What it's for.** One person moves a bulky crate in zero-g. That's its whole promise in IDEA.md, and a good one: today a big thing without gravity is a danger to everybody's knees. [The crane](#hold-crane) is for heavy loads, with gravity on and a friend. The winch is for bulky ones, without either.
 
-**2. Where it is, and what it needs and feeds.** On the fore side of [the crane's](#hold-crane) bridge, where its mount already hangs. It works without the crane being unlocked, and needs 2\* from [the starboard closet](gravity-and-power.md#breaker-rooms), or a hand crank.
+**2. Where it is, and what it needs and feeds.** On the fore side of [the crane's](#hold-crane) bridge, where its mount already hangs. It works without the crane being unlocked, and needs 2\* from [the starboard bank](gravity-and-power.md#breaker-rooms), or a hand crank.
 
 **3. Today.** Looks only: `--upgrades=winch` shows it, and it's one of the few upgrades with a mount aboard this ship ([`hold.gd`](../../scripts/ship/v2/hold.gd)). The shop doesn't sell it.
 
@@ -168,13 +168,13 @@ What the crew is paid to carry, what keeps space outside, and the doors in betwe
 
 ## Windows
 
-**State:** built as looks and glass · **Where:** Bridge nose, mess, gun rooms, cabins · **Ticket or plan:** [#221](https://github.com/Seth-Ab/LooseCrew/issues/221), [#226](https://github.com/Seth-Ab/LooseCrew/issues/226)
+**State:** glass is built; cracks are ideas · **Where:** Bridge nose, mess, cabins and the ball turrets · **Ticket or plan:** [#221](https://github.com/Seth-Ab/LooseCrew/issues/221), [#226](https://github.com/Seth-Ab/LooseCrew/issues/226)
 
 **1. What it's for.** To see where you're going, what's coming, and that there is something out there. A ship without a view is a cellar.
 
-**2. Where it is, and what it needs and feeds.** The bridge's nose, two on each side of the mess, one for each cabin and the two gun blisters. They leak [air](air.md#cabin-air-and-blackouts) if they go, and [ice](new-systems.md#heating-and-ice) forms on them first.
+**2. Where it is, and what it needs and feeds.** The bridge's nose, two on each side of the mess, one for each cabin, and the glass of the two [ball turrets](guns-tools-and-living.md#gun-rooms). They leak [air](air.md#cabin-air-and-blackouts) if they go, and [ice](new-systems.md#heating-and-ice) forms on them first.
 
-**3. Today.** Built: [`v2_window.gd`](../../scripts/ship/v2/v2_window.gd) draws the stars and the planet, [`v2_side_window.gd`](../../scripts/ship/v2/v2_side_window.gd) the mess hall's. They're solid, and nothing can crack them.
+**3. Today.** Built: clear glass with the real outside behind it, and no longer a picture on the pane ([`v2_window.gd`](../../scripts/ship/v2/v2_window.gd) for the nose, [`v2_side_window.gd`](../../scripts/ship/v2/v2_side_window.gd) for the rest). There's one sky for the whole ship ([`v2_sky.gd`](../../scripts/ship/v2/v2_sky.gd)), which streams past on the way, and from a turret you can see into the rooms. All of it is solid, and nothing can crack it.
 
 **4. Using it.** Look out. **Idea:** a wiper with a handle for the nose, and shutters you crank down over each pane before a rocky lane: safe, and blind.
 
@@ -200,15 +200,15 @@ What the crew is paid to carry, what keeps space outside, and the doors in betwe
 
 ## Doors
 
-**State:** built; faults are ideas · **Where:** 38 framed doorways · **Ticket or plan:** [#210](https://github.com/Seth-Ab/LooseCrew/issues/210), [#218](https://github.com/Seth-Ab/LooseCrew/issues/218)
+**State:** built; faults are ideas · **Where:** 39 framed doorways · **Ticket or plan:** [#210](https://github.com/Seth-Ab/LooseCrew/issues/210), [#218](https://github.com/Seth-Ab/LooseCrew/issues/218)
 
 **1. What it's for.** They keep rooms apart: light, noise, later air, smoke and fire. A stuck door turns the loop into a corridor.
 
-**2. Where it is, and what it needs and feeds.** Every framed doorway: 18 close by themselves and 20 stay as you leave them. Stage 5 gives them power from [the closets](gravity-and-power.md#breaker-rooms) and makes a tripped one leave them half open (planned).
+**2. Where it is, and what it needs and feeds.** Every framed doorway, 39 of them. Eight more openings have no door. Stage 5 gives them power from [the breakers](gravity-and-power.md#breaker-rooms) and makes a tripped one leave them half open (planned).
 
-**3. Today.** Built: [`v2_doors.gd`](../../scripts/ship/v2/v2_doors.gd) opens a door with a tap of E from either side, and it never closes on anything. None opens by itself, though the switch for that is in the code, for a later upgrade.
+**3. Today.** Built: [`v2_doors.gd`](../../scripts/ship/v2/v2_doors.gd) opens a door with a tap of E from either side. Since the playtest of 2026-12-30 every one closes by itself once nobody is near, also those of cabins and stores, and it never closes on anything. None opens by itself, though the switch for that is in the code, for a later upgrade.
 
-**4. Using it.** Tap E on the door. Tap E on the plate to close it. Built.
+**4. Using it.** Tap E on the door, and it closes behind you. Tap E on the plate to close it sooner. Built.
 
 **5. Upkeep.** Rollers collect grit, and the one to the mess takes the most\*. The small job is to sweep the track with a boot.
 
@@ -217,10 +217,10 @@ What the crew is paid to carry, what keeps space outside, and the doors in betwe
 | 6. What fails, and where | 7. How to tell | 8. Patch, on the way | 8. Real fix, parked |
 | --- | --- | --- | --- |
 | Roller off its track, at the foot of one leaf | One leaf moves and the other scrapes and stops | Squeeze through sideways | New roller (Parts), prybar and mallet (Tools) |
-| No power, at the closet | Both leaves stop halfway, and so do its neighbors | Push them by hand, slowly | Breaker (Cables), driver (Tools). See [breakers](gravity-and-power.md#breaker-rooms) |
+| No power, at the breakers | Both leaves stop halfway, and so do its neighbors | Push them by hand, slowly | Breaker (Cables), driver (Tools). See [breakers](gravity-and-power.md#breaker-rooms) |
 | Something in the track, on the floor | It opens again each time, politely, forever | Find the marble | Pick it out: long hook (Tools). Bring the marble to [the parts store](guns-tools-and-living.md#the-seven-stores) (Parts) |
 | Frame bent by a knock, in the wall | It closes to a hand's width, and there's a gap at the top | Leave it open | Jack the frame (Tools), new shim (Parts) |
-| Button line crossed, in the cable store | You press here and it opens over there | Ask who's laughing | Sort the cords: tester (Cables). See [the patch panel](information.md#patch-panel) |
+| Button line crossed, in the cable store | You press here and it opens over there | Ask who's laughing | Sort the cords: tester (Cables). See [the line frame](information.md#line-frame) |
 
 **9. The game: Lift and nudge.** A leaf that's off its track weighs as much as you do. Put the prybar under it and lean: it rises while you hold. At the right height, tap the roller sideways with the mallet. Too low and it jams, too high and it jumps the other way. **Hard because** your arm sinks slowly, so you have about one good second. **Done well,** it drops in with a clunk and glides. **Done badly,** it's stuck in a new way, and the gap is still wide enough to squeeze through, always.
 
@@ -232,13 +232,13 @@ What the crew is paid to carry, what keeps space outside, and the doors in betwe
 
 ## Suit room, suits and airlock
 
-**State:** looks only · **Where:** Suit room, at the bow · **Ticket or plan:** [#13](https://github.com/Seth-Ab/LooseCrew/issues/13), [#184](https://github.com/Seth-Ab/LooseCrew/issues/184), [#228](https://github.com/Seth-Ab/LooseCrew/issues/228)
+**State:** looks only, but for the inner door and two tank racks · **Where:** Suit room, at the bow · **Ticket or plan:** [#13](https://github.com/Seth-Ab/LooseCrew/issues/13), [#184](https://github.com/Seth-Ab/LooseCrew/issues/184), [#228](https://github.com/Seth-Ab/LooseCrew/issues/228)
 
 **1. What it's for.** The way outside for people. Without it nobody fixes the hull from outside, visits a dock on foot or fetches what drifted off.
 
-**2. Where it is, and what it needs and feeds.** One room across the bow, with six bays and the round outer door. It needs [air tanks](air.md#air-tanks), [the bow closet](gravity-and-power.md#breaker-rooms), and an owner's decision about going outside.
+**2. Where it is, and what it needs and feeds.** One room across the bow, with six bays and the round outer door. It needs [air tanks](air.md#air-tanks), [the bow bank](gravity-and-power.md#breaker-rooms), and an owner's decision about going outside.
 
-**3. Today.** Looks only: [`suit_room.gd`](../../scripts/ship/v2/suit_room.gd) has six empty bays, a door that says SHUT - LOCKED, and a marked place for cargo. The inner door works. The crew already wears its suits all day.
+**3. Today.** Mostly looks: [`suit_room.gd`](../../scripts/ship/v2/suit_room.gd) has six empty bays, a door that says SHUT - LOCKED, a marked place for cargo, and a corner to get ready in, with a bench, helmets on a rack and a SUIT CHECK board. Built: the inner door, and two empty racks for air tanks by the outer one. The crew already wears its suits all day.
 
 **4. Using it.** **Idea,** until [#13](https://github.com/Seth-Ab/LooseCrew/issues/13) is decided: helmet on, tank on, checked by a friend, inner door shut, pull the big handle, watch the dial sink, turn the wheel. Coming back is the same in reverse, plus whatever you've brought.
 

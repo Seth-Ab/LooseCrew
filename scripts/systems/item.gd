@@ -338,6 +338,11 @@ func host_place(at: Transform3D) -> void:
 	_host_change(State.LOOSE, 0, "", at.origin, at.basis.get_rotation_quaternion(), Vector3.ZERO, 0)
 
 
+## Host only. Where it comes back to if it gets out of the ship, instead of where it spawned.
+func host_set_start(at: Transform3D) -> void:
+	_start = at
+
+
 ## What a save (SaveGame) keeps of this item, besides its socket. Subclasses override it,
 ## and host_restore(), with the state that's theirs.
 func saved_state() -> Dictionary:
@@ -410,6 +415,8 @@ func _apply_state(p_state: State, p_holder: int, p_socket: String, epoch: int,
 		if p_state == State.LOOSE:
 			global_position = pos
 			quaternion = rot
+			# Tell the physics now: from an input event it would first put back where it was.
+			force_update_transform()
 			freeze = false
 			linear_velocity = velocity
 			angular_velocity = Vector3.ZERO
@@ -605,7 +612,10 @@ func _update_visuals() -> void:
 	_label.global_position = _vis_position + Vector3.UP * 0.5
 	# Your own body isn't drawn, so what's on your back would float behind you.
 	# This hides the label and the shadow too.
-	visible = not (state() == State.WORN and holder() == local_id)
+	# What's in your hand would hang in front of the contract terminal's screen.
+	visible = not (holder() == local_id and (state() == State.WORN \
+		or (state() == State.HELD and Player.find(get_tree(), local_id) != null \
+			and Player.find(get_tree(), local_id).view_is_away())))
 	# Don't float a label in the holder's own face.
 	_label.visible = not ((state() == State.HELD or state() == State.WORN) \
 		and holder() == local_id)

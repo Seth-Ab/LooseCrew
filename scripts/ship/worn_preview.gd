@@ -239,7 +239,6 @@ static func build_parts() -> Node3D:
 	kit.grab_rail([Vector3(16.7, 1.5, 0.12), Vector3(18.4, 1.5, 0.12)])
 	kit.door_sign("HOLD", ShipKit.at(19.6, 1.35, 0.0), 1.1)
 	kit.name_plate("SPARES", ShipKit.at(17.55, 1.1, 0.0), 0.9)
-	kit.floor_plate("PORT PASSAGE", ShipKit.at(17.3, 0.02, 0.5, Vector3(-PI / 2.0, 0, 0)), 1.3)
 
 	# Pipes, cables and lamps.
 	_backing(kit, 21.6, 26.4, HIGH)

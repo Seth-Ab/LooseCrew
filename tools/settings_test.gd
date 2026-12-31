@@ -11,6 +11,8 @@ extends SceneTree
 
 const MENUS: Array[String] = ["main_menu", "hud", "crew_locker", "settings_menu"]
 const WINDOWS: Array[Vector2] = [Vector2(1280, 720), Vector2(1920, 1080), Vector2(3440, 1440)]
+## Also narrow ones, for the HUD round the contract terminal's screen.
+const SCREEN_WINDOWS: Array[Vector2] = [Vector2(1280, 720), Vector2(3440, 1440), Vector2(1280, 800), Vector2(1024, 768), Vector2(1600, 1200)]
 const CLIENT_TIMEOUT_S := 20.0
 
 var _role := OS.get_environment("ROLE")
@@ -148,6 +150,9 @@ func _values() -> void:
 	for size in WINDOWS:
 		for percent: int in [80, 150]:
 			await _layout(size, percent)
+	for size in SCREEN_WINDOWS:
+		for percent: int in [80, 100, 150]:
+			await _at_screen(size, percent)
 
 
 ## Every control has to be on screen, apart from what scrolls.
@@ -193,6 +198,63 @@ func _layout(window: Vector2, percent: int) -> void:
 		layer.queue_free()
 		await process_frame
 	view.queue_free()
+
+
+## At the contract terminal, whose glass fills most of the view (TerminalView), everything the
+## HUD still shows is on screen, clear of the glass and of each other.
+func _at_screen(window: Vector2, percent: int) -> void:
+	var view := SubViewport.new()
+	view.size = window / _settings.ui_factor(window, percent)
+	root.add_child(view)
+	var hud: CanvasLayer = load("res://scenes/ui/hud.tscn").instantiate()
+	view.add_child(hud)
+	hud.set_process(false)
+	hud.show()
+	var where := "at the terminal at %s, %d%%" % [window, percent]
+	hud._status.text = "Contract terminal · A/D browse · W/S map, list, shop · E step away\nLost the finished job's docket? Hold E to print it again"
+	hud._charge.show()
+	var glass: Vector2 = load("res://scripts/ship/contract_terminal.gd").GLASS
+	var terminal_view: GDScript = load("res://scripts/player/terminal_view.gd")
+	var high: float = 2.0 * terminal_view.place(Transform3D.IDENTITY, 80.0, view.size).origin.z * tan(deg_to_rad(40.0))
+	var size := glass / high * view.size.y
+	var screen := Rect2((Vector2(view.size) - size) / 2.0, size)
+	for air: String in ["AIR: CABIN 100%\nTank on back: 100%", "NO AIR: HOLDING BREATH 15s\nYour tank is empty: swap it for a full one"]:
+		hud._air.text = air
+		var voice: Node = root.get_node("Voice")
+		hud.show_voice(voice.problem_text(voice.Mic.MISSING, true, "macOS"), true)
+		hud.make_room(true)
+		hud._place_air()
+		for i in 3:
+			await process_frame
+		var shown: Array[Rect2] = [_text_rect(hud._status), _text_rect(hud._air), hud._charge.get_global_rect(), hud._voice.get_global_rect()]
+		_check(hud._voice.visible and hud._voice.text == hud.SCREEN_PROBLEM, "a microphone problem still shows %s" % where)
+		_check(not shown[3].intersects(shown[1]), "the voice is clear of the air %s: %s" % [where, shown])
+		var names := ["the status", "the air", "the charge", "the voice"]
+		for i in shown.size():
+			_check(not shown[i].intersects(screen), "%s is clear of the screen %s: %s in %s" % [names[i], where, shown[i], screen])
+			_check(Rect2(Vector2.ZERO, view.size).grow(0.5).encloses(shown[i]), "%s is in the window %s: %s" % [names[i], where, shown[i]])
+			_check(i == 0 or not shown[i].intersects(shown[0]), "the HUD's lines are clear of each other %s: %s" % [where, shown])
+		for text: String in ["Microphone muted", "Talking", "Hold V to talk"]:
+			hud.show_voice(text, false)
+			hud.make_room(true)
+			await process_frame
+			_check(hud._voice.text == text and not hud._voice.get_global_rect().intersects(screen), "'%s' is clear of the screen %s" % [text, where])
+	for node: Control in [hud._crosshair, hud._hint, hud._captain]:
+		_check(not node.visible, "%s is hidden %s" % [node.name, where])
+	var fresh: CanvasLayer = load("res://scenes/ui/hud.tscn").instantiate()
+	view.add_child(fresh)
+	fresh.set_process(false)
+	var long: String = root.get_node("Voice").problem_text(3, true, "macOS")
+	for each: CanvasLayer in [hud, fresh]:
+		each.show_voice(long, true)
+		each.make_room(false)
+	for i in 3:
+		await process_frame
+	_check(hud._voice.text == long and hud._voice.get_global_rect().is_equal_approx(fresh._voice.get_global_rect()),
+		"the voice line is back in its corner after the terminal %s" % where)
+	_check(hud._crosshair.visible and hud._captain.visible and hud._status.offset_bottom == -hud.EDGE, "the HUD is itself again after the terminal")
+	view.queue_free()
+	await process_frame
 
 
 ## Shows a page of the start screen with as much on it as there can be.

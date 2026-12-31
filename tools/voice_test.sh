@@ -4,10 +4,12 @@
 # client with one of 1500 Hz. A second client joins while they talk, and what comes out of its
 # speakers is measured: each tone is there without holes, from its own side and from the right
 # player's head, whose mouth is open; the client's is gone out of range, muffled by a shut door
-# and clear through the open one; muted, with push to talk and no key held, with a menu open or
+# and clear through the open one, and heard from the head while the view is somewhere else; muted, with push to talk and no key held, with a menu open or
 # blacked out nothing is heard, whatever it sends; broken packets do no harm; and its positions
 # keep coming while it walks and talks. Beside it, without a session: packets, lost frames
-# filled in, microphones' names and rates, and what the player is told.
+# filled in, microphones' names and rates, and what the player is told. And in the
+# empty ship: each door muffles a voice when it's shut and not when it's open, a window's glass
+# stops one, and a gunner outside in a ball turret is muffled.
 #
 # No microphone is opened. Pass --latency=MS for simulated delay. Uses PORT.
 set -euo pipefail
@@ -41,6 +43,7 @@ wait_for() {  # wait_for ROLE PATTERN: until a line of its log matches
 	done
 }
 run units settings.json test_room
+run ship none jerry_rig_v2
 run host go jerry_rig_v2 --voice-tone=440
 wait_for host "^\[net\] hosting"
 run mate go jerry_rig_v2 --voice-tone=1500
@@ -59,6 +62,6 @@ done
 if grep -E "SCRIPT ERROR|ERROR:" "$LOG_DIR"/*.log; then
 	fail "errors in logs"
 fi
-grep -E "^CHECK .*(:| steady )" "$LOG_DIR/ear.log" | sed 's/^CHECK /      /'
+grep -E "^CHECK .*(:| steady )" "$LOG_DIR/ear.log" "$LOG_DIR/ship.log" -h | sed 's/^CHECK /      /'
 echo "PASS: each voice arrives from the right player, only in range, and muffled, muted and silent when it should be"
 rm -rf "$LOG_DIR"

@@ -13,7 +13,8 @@ extends Item
 ## whenever the hook leaves its holder's hand (dropped, thrown, handed over,
 ## socketed, or the holder blacks out or leaves) and when gravity comes back on.
 ## Every peer draws the line from the hook, which sits at the holder's hand as
-## that peer sees them, to the anchor.
+## that peer sees them, to the anchor. The claw is on the muzzle or, while the line
+## is attached, open at the anchor (HookLooks).
 
 const RANGE := 15.0
 ## Top reel speed (m/s).
@@ -41,8 +42,19 @@ var _line_pred_attached := false
 var _line_pred_anchor := Vector3.ZERO
 var _line_pred_ms := 0
 
+var _claw: MeshInstance3D
+
 @onready var _line: MeshInstance3D = $Line
 @onready var _anchor_mark: MeshInstance3D = $AnchorMark
+
+
+func dress() -> void:
+	HookLooks.tool(self)
+	_claw = HookLooks.folded(self)
+	add_child(_claw)
+	$Band.mesh = HookLooks.band()
+	$Line.mesh = HookLooks.line()
+	$AnchorMark.mesh = HookLooks.open(self)
 
 
 func _ready() -> void:
@@ -166,20 +178,29 @@ func _process(delta: float) -> void:
 	if _line_pending > 0 and Time.get_ticks_msec() - _line_pred_ms > PREDICTION_TIMEOUT_MS:
 		_line_pending = 0
 	super(delta)
-	var shown := is_attached()
-	_line.visible = shown
-	_anchor_mark.visible = shown
-	if not shown:
+	if not _anchor_mark.visible:
 		return
-	var from := global_position
+	var from := global_transform * HookLooks.MUZZLE
 	var to := anchor()
-	var span := to - from
-	var length := span.length()
-	_anchor_mark.global_position = to
-	if length < 0.01:
-		_line.visible = false
-		return
-	var dir := span / length
+	var dir := from.direction_to(to)
+	if dir == Vector3.ZERO:
+		dir = -global_basis.z
 	var up := Vector3.RIGHT if absf(dir.y) > 0.99 else Vector3.UP
 	var basis := Basis.looking_at(dir, up)
-	_line.global_transform = Transform3D(Basis(basis.x, basis.y, basis.z * length), from + span * 0.5)
+	_anchor_mark.global_transform = Transform3D(basis, to)
+	# The line ends in the claw's eye.
+	var length := from.distance_to(to) - HookLooks.EYE
+	_line.visible = length > 0.01
+	if _line.visible:
+		_line.global_transform = Transform3D(Basis(basis.x, basis.y, basis.z * length), from + dir * length * 0.5)
+
+
+## The claw is in one place at a time.
+func _update_visuals() -> void:
+	super()
+	var out := is_attached()
+	if out == _claw.visible:
+		print("[hook] %s claw %s" % [name, "out" if out else "back"])
+	_claw.visible = not out
+	_anchor_mark.visible = out
+	_line.visible = _line.visible and out

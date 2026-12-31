@@ -168,6 +168,8 @@ func _problem(mate: Player) -> String:
 		return "they are held"
 	if _is_out(_player) or _is_out(mate):
 		return "blacked out"
+	if BallTurret.of(_player) or BallTurret.of(mate):
+		return "in a ball turret"
 	if _player.global_position.distance_to(mate.global_position) > Item.HOST_REACH:
 		return "out of reach"
 	return ""

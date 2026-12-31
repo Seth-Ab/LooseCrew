@@ -171,10 +171,12 @@ func _physics_process(_delta: float) -> void:
 	_tick += 1
 	if _looked and _tick % TICKS_A_LOOK != 0:
 		return
-	var camera := get_viewport().get_camera_3d()
-	if camera == null:
+	# Not the viewport's camera: at the contract terminal that's at the screen (TerminalView),
+	# and the ears stay on the head.
+	var me := get_tree().get_first_node_in_group("local_player") as Player
+	if me == null:
 		return
-	_blocked = _share_blocked(camera.global_position, global_position)
+	_blocked = _share_blocked(me.eyes().origin, global_position)
 	if not _looked:
 		_looked = true
 		muffled = _blocked

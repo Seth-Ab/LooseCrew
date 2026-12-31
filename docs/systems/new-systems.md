@@ -2,21 +2,21 @@
 
 > Part of [the ship's systems](../SYSTEMS.md), a **brainstorm, not a design**. Everything here is an idea unless it says built, looks only or planned, and every number marked \* is a placeholder. [How to read it](../SYSTEMS.md#how-to-read-it).
 
-None of this exists. Fourteen proposals, in the same depth as the systems aboard. Each begins with why it would make the game better, and none of them needs a moved wall.
+None of this works yet. Fourteen proposals, in the same depth as the systems aboard. Each begins with why it would make the game better, and none of them needs a moved wall. **Three have had a finished room since the playtest of 2026-12-30:** the servers (the computer room), cooling (the coolant room) and the radio (the comms room). The rooms are only looks until stage 5, and each has a hatch marked for its repair.
 
 **On this page:** [Server room](#server-room) · [Cooling](#cooling) · [Generator](#generator) · [Air ducts and vents](#air-ducts-and-vents) · [Water and plumbing](#water-and-plumbing) · [Heating and ice](#heating-and-ice) · [Sensors and the dish](#sensors-and-the-dish) · [The radio](#the-radio) · [Fire detection and shutoffs](#fire-detection-and-shutoffs) · [Cargo clamps and live cargo](#cargo-clamps-and-live-cargo) · [Waste chute](#waste-chute) · [Sick bay](#sick-bay) · [Ship's pests](#ships-pests) · [Repair robot](#repair-robot)
 
 ## Server room
 
-**State:** idea · **Where:** Cable store, beside the patch panel · **Ticket or plan:** none
+**State:** the room is looks only; how it works is an idea · **Where:** Computer room, off the starboard passage · **Ticket or plan:** PLAN 5B
 
 **1. What it's for.** The ship's thinking. **Why it would be good:** it gives information a body. When the ship is clever there's a warm, howling reason for it, and when she's stupid you can go and fix that. It helps with plotting, finding causes, early warnings, job offers, doors and aiming. **Without it everything can still be done by hand,** only slower or with less warning.
 
-**2. Where it is, and what it needs and feeds.** **Where:** the cable store's aft wall has a tall rack of small drums. Three racks fit in its place, in the same solid block, next to [the patch panel](information.md#patch-panel). It's a narrow room for two, and it gets hot, which is the point. (Two other places would do: the lockers on the engine room's port platform, for heat, or the crew closet's side cabinet, for its bird's nest.) It needs [the port closet](gravity-and-power.md#breaker-rooms), lines, and [cooling](#cooling). It feeds every screen aboard.
+**2. Where it is, and what it needs and feeds.** The ship's computer room, the only tidy room aboard. It needs [the starboard bank](gravity-and-power.md#breaker-rooms), [lines](information.md#line-frame), and [cooling](#cooling). It feeds every screen aboard.
 
-**3. Today.** Nothing exists on this ship. The first Jerry-Rig had two server racks in its electrical room ([`electrical_room.gd`](../../scripts/ship/electrical_room.gd)), only looks, and [SHIP.md](../SHIP.md#crew-deck-rest) describes them. The room this one had in mind for them wasn't built again.
+**3. Today.** Looks only ([`computer_room.gd`](../../scripts/ship/v2/computer_room.gd)): two cabinets with turning tape reels, a CORE BAY between them with its circuit boards pulled out, a MAINFRAME wall of blinking lamps, and a console with a stool. Slots along the floor already look like cooling. The CORE BAY is where the repair is marked, and the best place for the modules below.
 
-**4. Using it.** **Three racks, two slots each: six slots.** Modules are items the size of a cartridge, and there are more of them than slots. You plug in what this trip needs. **PLOT** warns when a course is a bad idea. **DIAG** makes terminals name the cause and not only the symptoms. **ROCKS** doubles the warning. **BROKER** finds one more job. **DOORS** opens doors by themselves. **GUNNER** draws a lead on the sight. **WEAR** says what will break next. **COOK** knows what's in the pantry. **They have opinions, not answers.** Every line comes with how sure they are: "PUMP BELT. 70%." And **neighbors in one rack gossip:** ROCKS beside PLOT suggests a thinner lane. DIAG beside WEAR blames the same machine for everything. DOORS beside GUNNER is something you only do once.
+**4. Using it.** **Three rows in the CORE BAY, two slots each: six slots.** Modules are items the size of a cartridge, and there are more of them than slots. You plug in what this trip needs. **PLOT** warns when a course is a bad idea. **DIAG** makes terminals name the cause and not only the symptoms. **ROCKS** doubles the warning. **BROKER** finds one more job. **DOORS** opens doors by themselves. **GUNNER** draws a lead on the sight. **WEAR** says what will break next. **COOK** knows what's in the pantry. **They have opinions, not answers.** Every line comes with how sure they are: "PUMP BELT. 70%." And **neighbors in one row gossip:** ROCKS beside PLOT suggests a thinner lane. DIAG beside WEAR blames the same machine for everything. DOORS beside GUNNER is something you only do once.
 
 **5. Upkeep.** Fans swallow dust, the racks heat the room, and modules get odd with age: they repeat themselves, or grow fond of one answer\*. The small job is to brush the fans, and to restart the oldest module before a big trip, not during one.
 
@@ -29,8 +29,8 @@ None of this exists. Fourteen proposals, in the same depth as the systems aboard
 | Crashed job, in one module | All of its lamps stand still, in a pattern. The other modules are fine | Do without it | Restart it, below. No part, boot key (Tools) |
 | Dead module, in a slot | No lamps at all, and it's cold | Ask a person | New module (Cables), or a mended one from the bench, driver (Tools) |
 | Corrupted disk, in the drawer | Nonsense with great confidence: "GOAT IN COURSE 98%" | Believe the opposite. It works surprisingly often | Sort the disks, below. New disk (Cables), no tool |
-| No power, at the port closet | The whole room is dark, and so is the recycler's lamp | Everything by hand, as on day one | Breaker (Cables), driver (Tools). See [breakers](gravity-and-power.md#breaker-rooms) |
-| Cord out, on the panel beside it | It's thinking, busily, and nobody hears it: one screen has its last word | Read the module's own small lamps | Plug it in: cord (Cables), tester (Cables) |
+| No power, at the starboard bank | The whole room is dark, and the stabilizer is winding down | Everything by hand, as on day one | Breaker (Cables), driver (Tools). See [breakers](gravity-and-power.md#breaker-rooms) |
+| Cord out, on the line frame | It's thinking, busily, and nobody hears it: one screen has its last word | Read the module's own small lamps | Plug it in: cord (Cables), tester (Cables) |
 
 **9. The game: Wake them in order.** A cold start draws heat like a stove. Each module has a row of lamps, and before it boots it blinks a pattern that says who it waits for: two short blinks, "after slot two". Work out the order, and start them one by one. Each one that starts drives the heat up. Two vent flaps bring it down, and open flaps let in dust, which the next one will choke on. **Hard because** you're reading, waiting and airing at the same time, and the right moment to start the next is a little before it's safe. **Done well,** all six are up in half a minute, and they're "fresh": 10% surer\* for this trip. **Done badly,** it cuts out, with a sad falling whistle, and you begin again from the coolest one. **The second game is the jury:** three modules name three causes. Two of them agree, and one of them is sick. But which? Ask each something you already know ("Is gravity on?"), throw out the liar, and take what's left. **The third is the drawer:** disks jumbled by a knock, each with half a picture on its edge. Slide them until the picture is whole. It's a drawing by whoever ran this ship before, a new one each time.
 
@@ -38,19 +38,19 @@ None of this exists. Fourteen proposals, in the same depth as the systems aboard
 
 **11. Without gravity, and in an alarm.** Without gravity hot air doesn't rise, so it sits round the rack like a ball, and only a fan or your own flapping moves it. In an alarm DIAG is worth its slot ten times over, if someone thought to plug it in. **The rule that must never break: it may be late, blank, unsure or silly, but it never stops anything from being done by hand, and it never strands a crew.** Fuel, reach and air are never its opinion. Those numbers come from [the console](bridge.md#bridge-console), and are right.
 
-**12. Upgrades.** **Fourth rack** (idea): 800 cr\* at the yard, two more slots, and one more copper bar's worth of heat. **Better cooling** (idea): 300 cr\*, a pipe to the radiators, so the fans only whisper. **Odd modules** (idea): from quests and wrecks. A customs computer that knows every form. A liner's butler that announces visitors. A chess program that joins the jury and is always the sick one. **A name** (idea): after twenty trips, it asks for one.
+**12. Upgrades.** **Fourth row** (idea): 800 cr\* at the yard, two more slots, and one more copper bar's worth of heat. **Better cooling** (idea): 300 cr\*, a pipe to the radiators, so the fans only whisper. **Odd modules** (idea): from quests and wrecks. A customs computer that knows every form. A liner's butler that announces visitors. A chess program that joins the jury and is always the sick one. **A name** (idea): after twenty trips, it asks for one.
 
 ## Cooling
 
-**State:** idea; the radiators are looks · **Where:** A loop from the engine room to the roof · **Ticket or plan:** none
+**State:** the room and the radiators are looks only; how it works is an idea · **Where:** Coolant room, off the aft passage, and a loop to the roof · **Ticket or plan:** PLAN 5B
 
 **1. What it's for.** It carries heat away. **Why it would be good:** heat is the price of doing too much at once, and you can see and feel it coming. It ties engines, guns and servers together without another alarm. Without it things run hot: slower first, then off.
 
-**2. Where it is, and what it needs and feeds.** The pipes run along the starboard passage, where three already hang under the ceiling, and up to the louvred radiators on the roof. It takes heat from [the thrusters](engines.md#thrusters), [the stabilizer](gravity-and-power.md#gravity-stabilizer), [the guns](guns-tools-and-living.md#gun-rooms) and [the servers](#server-room), and gives some to [the heating](#heating-and-ice).
+**2. Where it is, and what it needs and feeds.** From the coolant room, against the engine room. The pipes run along the starboard passage, where three already hang under the ceiling, and up to the louvred radiators on the roof. It takes heat from [the thrusters](engines.md#thrusters), [the stabilizer](gravity-and-power.md#gravity-stabilizer), [the guns](guns-tools-and-living.md#gun-rooms) and [the servers](#server-room), and gives some to [the heating](#heating-and-ice).
 
-**3. Today.** The roof has radiator bays, and the passage has pipes, one of them leaking into a bucket. All of it is looks ([`v2_hull.gd`](../../scripts/ship/v2/v2_hull.gd), [`starboard_passage.gd`](../../scripts/ship/v2/starboard_passage.gd)).
+**3. Today.** Looks only. [`coolant_room.gd`](../../scripts/ship/v2/coolant_room.gd) has two tanks with sight glasses, a window of glowing coolant, a pump with a turning flywheel, a MANIFOLD with four gauges, and a filter hatch where the repair is marked. The roof has radiator bays, and the starboard passage has pipes, one of them leaking into a bucket ([`v2_hull.gd`](../../scripts/ship/v2/v2_hull.gd), [`starboard_passage.gd`](../../scripts/ship/v2/starboard_passage.gd)).
 
-**4. Using it.** **Idea:** four valves, each with a colored bulb on it that goes from blue to red. Open the way from what's hot to the roof. There's only enough coolant for two hot things at a time.
+**4. Using it.** **Idea:** four valves on the MANIFOLD, one under each gauge, which goes from blue to red. Open the way from what's hot to the roof. There's only enough coolant for two hot things at a time.
 
 **5. Upkeep.** Coolant seeps, and that bucket in the passage is how you know\*. The small job is to pour the bucket back in at the top, which has gone on for years.
 
@@ -58,8 +58,8 @@ None of this exists. Fourteen proposals, in the same depth as the systems aboard
 
 | 6. What fails, and where | 7. How to tell | 8. Patch, on the way | 8. Real fix, parked |
 | --- | --- | --- | --- |
-| Coolant low, at the tank | A gurgle in all the pipes, and every bulb creeps up together | Pour in anything wet. Tea works | Coolant (Gas), funnel (Tools) |
-| Pump tired, at the foot of the loop | The pipe out is hot, the pipe back is cold, and nothing moves | Shake the pipe | New impeller (Parts), wrench (Tools) |
+| Coolant low, at the tank | A gurgle in all the pipes, and every gauge creeps up together | Pour in anything wet. Tea works | Coolant (Gas), funnel (Tools) |
+| Pump tired, in the coolant room | The pipe out is hot, the pipe back is cold, and nothing moves | Shake the pipe | New impeller (Parts), wrench (Tools) |
 | Louver stuck shut, on the roof | One radiator pings, and its pipe comes back as hot as it went | Use the other radiator | Free it from the hatch: prybar and grease gun (Tools), new hinge (Parts) |
 | Clamp leaking, in the starboard passage | It's the bucket. It fills twice as fast | A bigger bucket | New clamp (Gas), driver (Tools) |
 | Air lock, at the highest bend | Knocking overhead, like someone wanting in | Knock back, with the mallet (Tools) | Bleed it: bleed key (Tools), new washer (Air) |
@@ -74,13 +74,13 @@ None of this exists. Fourteen proposals, in the same depth as the systems aboard
 
 ## Generator
 
-**State:** idea · **Where:** Engine room, port side · **Ticket or plan:** none
+**State:** looks only; how it works is an idea · **Where:** Engine room, aft to starboard · **Ticket or plan:** none
 
-**1. What it's for.** It makes the power that [the closets](gravity-and-power.md#breaker-rooms) hand out. **Why it would be good:** today "power" would come from nowhere. A machine for it gives the dark a cause and an address. Without it the ship has what's in [the battery](gravity-and-power.md#emergency-battery).
+**1. What it's for.** It makes the power that [the breakers](gravity-and-power.md#breaker-rooms) hand out. **Why it would be good:** today "power" would come from nowhere. A machine for it gives the dark a cause and an address. Without it the ship has what's in [the battery](gravity-and-power.md#emergency-battery).
 
-**2. Where it is, and what it needs and feeds.** On the engine room's floor to port, between the gas column and the side wall. Whether it fits beside the ladder needs measuring. It turns with [the thrusters](engines.md#thrusters), or by itself on a little [gas](engines.md#gas-tanks-and-fuel-cells). It feeds the four closets through five copper bars.
+**2. Where it is, and what it needs and feeds.** In the engine room, aft to starboard, where a machine with a slowly turning flywheel already stands. It turns with [the thrusters](engines.md#thrusters), or by itself on a little [gas](engines.md#gas-tanks-and-fuel-cells). It feeds the four banks through five copper bars.
 
-**3. Today.** Nothing exists. The ship simply works.
+**3. Today.** Looks only: a generator with a flywheel that turns ([`engine_machinery_v2.gd`](../../scripts/ship/v2/engine_machinery_v2.gd)). It makes nothing, and the ship simply works.
 
 **4. Using it.** **Idea:** a flywheel as tall as a person, a clutch pedal, a crank and one big dial. While engines run it runs. Parked, or with all of them stopped, it needs a start and sips half a gas\* a minute.
 
@@ -142,7 +142,7 @@ None of this exists. Fourteen proposals, in the same depth as the systems aboard
 
 **1. What it's for.** Water for the shower, the galley and the rinse pump. **Why it would be good:** water is the friendliest disaster. It goes downhill to places with electricity in them, and it floats in balls when the gravity's off. Without it the crew is thirsty, dirty, and can't rinse a cartridge.
 
-**2. Where it is, and what it needs and feeds.** The tank would be in the slope over the pantry, where it's highest. Pipes go down to the washroom, the galley, and through the deck to the workshop. The drain runs aft over the starboard closet, because of course it does. It needs [heat](#heating-and-ice), or it freezes, and it troubles [the starboard breakers](gravity-and-power.md#breaker-rooms) when it leaks.
+**2. Where it is, and what it needs and feeds.** The tank would be in the slope over the pantry, where it's highest. Pipes go down to the washroom, the galley, and through the deck to the workshop. The drain runs aft over the breaker room, because of course it does. It needs [heat](#heating-and-ice), or it freezes, and it troubles [the starboard breakers](gravity-and-power.md#breaker-rooms) when it leaks.
 
 **3. Today.** Nothing works. [`washroom.gd`](../../scripts/ship/v2/washroom.gd), [`mess_hall.gd`](../../scripts/ship/v2/mess_hall.gd) and the workshop have taps, basins and pipes to look at. The rinse pump's water is only in its sound and words.
 
@@ -158,7 +158,7 @@ None of this exists. Fourteen proposals, in the same depth as the systems aboard
 | Blocked trap, under a sink | It empties slowly, burps, and smells | Hot water and hope | Plunger (Tools), soda and vinegar (Pantry) |
 | Frozen line, along the hull | Nothing comes, and the pipe has a white coat | A warm towel, for a while | Lag it: felt (Parts), tape (Tools). See [ice](#heating-and-ice) |
 | Tank low, over the pantry | It spits air, in all three places at once | Shorter showers, no rinsing for fun | Fill it at a depot, or melt ice: bucket (Tools), ice from the hull, jugs (Pantry) |
-| Leak onto a breaker, over the starboard closet | A room trips whenever somebody showers | Nobody showers | Seal the joint: seal (Parts), wrench (Tools), and dry the closet |
+| Leak onto a breaker, over the starboard bank | A room trips whenever somebody showers | Nobody showers | Seal the joint: seal (Parts), wrench (Tools), and dry the bank |
 
 **9. The game: Beat the water.** A piece of the pipe is gone and there are six bits on the floor: straight ones, bends, one with a crack. Somebody opened the tap too early, and the water is on its way: you hear it coming along the wall. Lay the bits so that they join, and turn each to fit. **Hard because** the water needs ten seconds, and one bit leaks if you don't look at it first. **Done well,** it goes through with a happy gurgle. **Done badly,** you get a shower. The water stops when you shut the tap, and you can take all the time you like for the second try.
 
@@ -174,7 +174,7 @@ None of this exists. Fourteen proposals, in the same depth as the systems aboard
 
 **1. What it's for.** To keep people, pipes and doors from freezing. **Why it would be good:** cold is slow, quiet trouble that you see on your breath, and it changes how rooms look. Ice is something to hit. Without heat, things get stiff and slow, and nobody dies of it.
 
-**2. Where it is, and what it needs and feeds.** A radiator in each part of the ship, fed by [the crew closet](gravity-and-power.md#breaker-rooms) or by warm lumps from [the cooling loop](#cooling). The outer rooms get cold first: cabins, guns, the airlock.
+**2. Where it is, and what it needs and feeds.** A radiator in each part of the ship, fed by [the crew bank](gravity-and-power.md#breaker-rooms) or by warm lumps from [the cooling loop](#cooling). The outer rooms get cold first: cabins, guns, the airlock.
 
 **3. Today.** Nothing exists, and it's never cold. The suits look warm.
 
@@ -190,7 +190,7 @@ None of this exists. Fourteen proposals, in the same depth as the systems aboard
 | Ice on the belly doors, under the lift | The lift groans and turns back | Again, with feeling | Chip it: prybar (Tools), salt (Pantry) |
 | Ice in a line, along the hull | One machine is weak after every stop in the shade | Hot water from the galley | Lag it: felt (Parts), tape (Tools) |
 | Thermostat wrong, on the landing | It's tropical, and the wheel says "low" | Open a cabin door | New thermostat (Cables), driver (Tools) |
-| Heater breaker shed and forgotten, in the crew closet | You can see your breath in all cabins, on both sides | Blankets | Switch it back on. No part, meter (Cables) if it won't stay |
+| Heater breaker shed and forgotten, in the crew bank | You can see your breath in all cabins, on both sides | Blankets | Switch it back on. No part, meter (Cables) if it won't stay |
 
 **9. The game: Find the crack line.** Ice doesn't break where you hit it, but along lines inside it. Tap it with the bar's end and listen: a dull tap is thick, a high one is near a line. Then hit along the line, and a whole plate comes off at once. **Hard because** what's under it is a pipe. **Done well,** three blows, one big satisfying slab, and ice for the drinks. **Done badly,** you make snow, for a while. If you hit the pipe, it's [the plumber's](#water-and-plumbing) turn.
 
@@ -206,7 +206,7 @@ None of this exists. Fourteen proposals, in the same depth as the systems aboard
 
 **1. What it's for.** Eyes and ears for what's outside. **Why it would be good:** it gives the bridge something to find and not only something to read, and it makes the way there matter. Without it you see rocks when they're in the window.
 
-**2. Where it is, and what it needs and feeds.** The dish is on the hull's fore hump, over the crew deck's landing. It'd be worked from [the second desk](guns-tools-and-living.md#engine-station-and-the-bridges-second-desk), or from the observation deck. It needs [the bow closet](gravity-and-power.md#breaker-rooms), and feeds [the chart](bridge.md#star-chart), [the console](bridge.md#bridge-console), [the radio](#the-radio) and job offers.
+**2. Where it is, and what it needs and feeds.** The dish is on the hull's fore hump, over the crew deck's landing. It'd be worked from [the bridge's fore desk to starboard](guns-tools-and-living.md#engine-station-and-the-bridges-second-desk), or from the scope in the comms room. It needs [the bow bank](gravity-and-power.md#breaker-rooms), and feeds [the chart](bridge.md#star-chart), [the console](bridge.md#bridge-console), [the radio](#the-radio) and job offers.
 
 **3. Today.** The dish, two masts and a feed horn are on the hull as looks ([`v2_hull.gd`](../../scripts/ship/v2/v2_hull.gd)). [#49](https://github.com/Seth-Ab/LooseCrew/issues/49) asks what the dish is for. Thermal and oxygen readers are planned for M4.
 
@@ -234,35 +234,35 @@ None of this exists. Fourteen proposals, in the same depth as the systems aboard
 
 ## The radio
 
-**State:** idea · **Where:** Bridge, over the starboard desk · **Ticket or plan:** none
+**State:** the room is looks only; how it works is an idea · **Where:** Comms room, off the suit room · **Ticket or plan:** PLAN 5B for the room
 
 **1. What it's for.** To talk to anyone who isn't aboard. **Why it would be good:** the people in the contracts get voices, distress calls get urgent, and the bridge gets a job that's about people. Without it jobs are text, as now.
 
-**2. Where it is, and what it needs and feeds.** By the bridge's starboard desk, or as [the bookcase's radio in the mess](guns-tools-and-living.md#couches-arcade-jukebox-and-seats), which plays music when nobody calls. It needs [the dish](#sensors-and-the-dish) for far places and [the bow closet](gravity-and-power.md#breaker-rooms).
+**2. Where it is, and what it needs and feeds.** In the comms room, beside [the patch panel](information.md#patch-panel), which can send it to any room with a box. So the bridge takes a call without leaving its seat, once somebody has joined the two. It needs [the dish](#sensors-and-the-dish) for far places and [the bow bank](gravity-and-power.md#breaker-rooms).
 
-**3. Today.** Nothing exists. The mess has a radio on its bookcase as looks ([`mess_hall.gd`](../../scripts/ship/v2/mess_hall.gd)). Clients speak only in one line of text at [the terminal](bridge.md#contract-terminal-docket-and-shop).
+**3. Today.** Looks only ([`comms_room.gd`](../../scripts/ship/v2/comms_room.gd)): two receivers with tuning scales, a round scope with a moving green line, meters, a hand microphone, a headset, and an ANTENNA FEED up through the ceiling. A hatch on the aft wall marks where the repair will be. The mess has a small radio on its bookcase ([`mess_hall.gd`](../../scripts/ship/v2/mess_hall.gd)). Clients speak only in one line of text at [the terminal](bridge.md#contract-terminal-docket-and-shop).
 
-**4. Using it.** **Idea:** a lamp blinks, somebody lifts the handset. Three or four short answers to pick from, or simply hang up. Clients call halfway with news. Tugs haggle. Strangers want to know if you're using that thruster.
+**4. Using it.** **Idea, in two steps.** **First you only hear.** Hold E on a dial and turn it: static, a weather report for somewhere else, a tug's crew arguing, and now and then something useful, such as rocks in the next lane or what they pay at the yard. The scope shows how close you are: the line gets calm where someone is talking. **Later you answer.** A lamp blinks, somebody takes the microphone, and there are three or four short answers to pick from, or simply hang up. Clients call halfway with news. Tugs haggle. Strangers want to know if you're using that thruster. All of it is text on the scope's foot as well as sound, so it can begin before there are any voices.
 
-**5. Upkeep.** The handset's cord stretches until it reaches the pit\*, and batteries go. The small job is to hang up properly, or the client hears what you think of him.
+**5. Upkeep.** The microphone's cord stretches until it reaches the suit room\*, and the tubes grow tired. The small job is to hang up properly, or the client hears what you think of him.
 
 **6, 7 and 8. What fails, how to tell, and how to fix it.**
 
 | 6. What fails, and where | 7. How to tell | 8. Patch, on the way | 8. Real fix, parked |
 | --- | --- | --- | --- |
-| Off the hook, on the desk | Nobody has called for ages. How nice | Enjoy the quiet | Hang it up. New hook spring (Parts), driver (Tools) |
+| Microphone off its cradle, on the ledge | Nobody has called for ages. How nice | Enjoy the quiet | Hang it up. New hook spring (Parts), driver (Tools) |
 | Off frequency, on the dial | Everyone sounds like a duck | Talk to ducks | New crystal (Cables), driver (Tools) |
 | Dish pointing elsewhere, on the roof | It's fine near a port and dead a parsec out | Climb and turn it by hand | See [the dish](#sensors-and-the-dish): wrench (Tools), grease (Parts) |
-| Microphone wet, in the handset | They say "what?" and you hear them well | Shout | New capsule (Cables), driver (Tools) |
-| Two calls on one line, at the panel | The goat farmer is talking to the inspector. It's going well | Listen | Sort out [the cords](information.md#patch-panel): tester (Cables) |
+| Microphone wet, on its cradle | They say "what?" and you hear them well | Shout | New capsule (Cables), driver (Tools) |
+| Two calls on one line, at the patch panel | The goat farmer is talking to the inspector. It's going well | Listen | Pull the cord that joins them, at [the patch panel](information.md#patch-panel). No part |
 
 **9. The game: Say again.** A message comes in with holes in it: "...dock at ...teen, mind the ...ates." You can ask for one word again, three times. Then write it down on the pad by picking from the words you think you heard. **Hard because** "goats" and "gates" are the same through static, and the ship is shaking. **Done well,** you dock at the right berth, and there's a tip. **Done badly,** you're at berth sixteen with a surprised stranger, and that can be the better story.
 
 **10. Alone and with two.** Alone, listen twice. With two, one listens and one writes, and what's on the pad in the end is nobody's fault. In a crew with voice chat, the listener can only repeat what they hear.
 
-**11. Without gravity, and in an alarm.** Without gravity the handset floats up to your ear by itself, once. In an alarm the first thing the radio does is ring, and it's always someone selling something.
+**11. Without gravity, and in an alarm.** Without gravity the microphone floats up to your ear by itself, once. In an alarm the first thing the radio does is ring, and it's always someone selling something.
 
-**12. Upgrades.** **Better aerial** (idea): 200 cr\*. **Address book** (idea): numbers of people you've helped. Some come when you call. **Second handset** (idea): 60 cr\*, for the galley, so that the cook can argue with suppliers.
+**12. Upgrades.** **Answering** (idea): 200 cr\*, the second step above, and level 2 of [the patch panel](information.md#patch-panel). **Better aerial** (idea): 200 cr\*, one lane further. **Address book** (idea): numbers of people you've helped. Some come when you call. **Second handset** (idea): 60 cr\*, for the galley, so that the cook can argue with suppliers.
 
 ## Fire detection and shutoffs
 
@@ -270,7 +270,7 @@ None of this exists. Fourteen proposals, in the same depth as the systems aboard
 
 **1. What it's for.** To notice a fire early, and to take its air away. **Why it would be good:** it gives [doors](cargo-and-hull.md#doors) and [ducts](#air-ducts-and-vents) a reason, and gives a crew without an extinguisher a slower way that always works, which [#279](https://github.com/Seth-Ab/LooseCrew/issues/279) asks for. Without it you smell it first.
 
-**2. Where it is, and what it needs and feeds.** A smoke eye in each room, and a shutoff handle outside each door on the passage side. It needs [the closets](gravity-and-power.md#breaker-rooms) for the eyes, and nothing for the handles.
+**2. Where it is, and what it needs and feeds.** A smoke eye in each room, and a shutoff handle outside each door on the passage side. It needs [the breakers](gravity-and-power.md#breaker-rooms) for the eyes, and nothing for the handles.
 
 **3. Today.** Nothing exists. The landing has a red call box and a fire blanket's place, as looks ([`landing_v2.gd`](../../scripts/ship/v2/landing_v2.gd)). Fires are planned ([#279](https://github.com/Seth-Ab/LooseCrew/issues/279)) and wait for an owner's decision.
 
@@ -302,7 +302,7 @@ None of this exists. Fourteen proposals, in the same depth as the systems aboard
 
 **1. What it's for.** Cargo that needs something: to be held, powered, cooled, vented or fed. **Why it would be good:** [the contracts](bridge.md#contract-terminal-docket-and-shop) already promise it. The seeds must stay frozen, the drums want venting, and the goats won't stay in their crates. This makes those rules real. Without it a goat is a box.
 
-**2. Where it is, and what it needs and feeds.** Four places along the hold's port wall, each with a floor clamp, a power socket, a cold pipe and a hook for a feed bag. They need [the starboard closet](gravity-and-power.md#breaker-rooms), [cooling](#cooling) and [the pantry](guns-tools-and-living.md#pantry).
+**2. Where it is, and what it needs and feeds.** Four places along the hold's port wall, each with a floor clamp, a power socket, a cold pipe and a hook for a feed bag. They need [the starboard bank](gravity-and-power.md#breaker-rooms), [cooling](#cooling) and [the pantry](guns-tools-and-living.md#pantry).
 
 **3. Today.** Nothing works. `assets/contracts/` has goats, seeds, drums, a glass sheet, a passenger and more, with rules such as "Vent them on the way", but only the first contract's crate is ever loaded ([`contract_events.gd`](../../scripts/systems/contract_events.gd)).
 
@@ -315,7 +315,7 @@ None of this exists. Fourteen proposals, in the same depth as the systems aboard
 | 6. What fails, and where | 7. How to tell | 8. Patch, on the way | 8. Real fix, parked |
 | --- | --- | --- | --- |
 | Clamp's jaw bent, in the floor | It bites on one side, and the crate turns on it | Lean on it. Wedge a board in | Straighten it: mallet and vise (Tools), new jaw (Parts) |
-| Power socket tripped, at the starboard closet | The freezer's dial starts to climb, and its hum has stopped | Run a cord from the workshop | Breaker (Cables), driver (Tools) |
+| Power socket tripped, at the starboard bank | The freezer's dial starts to climb, and its hum has stopped | Run a cord from the workshop | Breaker (Cables), driver (Tools) |
 | Vent stuck, on a drum | It whistles higher and higher, and the paint blisters | Knock the valve with the mallet (Tools) | New vent valve (Air), wrench (Tools) |
 | Latch chewed, on a live crate | Hay on the floor, one crate too quiet, and something in the galley | A carrot from the pantry, and patience | New latch (Parts), driver (Tools) |
 | Straw in the drain, at the wall | A smell with a front edge | Open the hold's doors, both | Shovel (Tools), chute, soda (Pantry) |
@@ -399,7 +399,7 @@ None of this exists. Fourteen proposals, in the same depth as the systems aboard
 
 **2. Where it is, and what it needs and feeds.** It comes aboard with [cargo](cargo-and-hull.md#crates-and-straps), lives near warmth ([servers](#server-room), [the starboard feed](gravity-and-power.md#breaker-rooms) with its sandwich), travels through [the ducts](#air-ducts-and-vents), and eats at [the pantry](guns-tools-and-living.md#pantry).
 
-**3. Today.** Nothing exists. The sandwich in the starboard breaker closet does ([`starboard_breakers.gd`](../../scripts/ship/v2/starboard_breakers.gd)), and somebody has been at it.
+**3. Today.** Nothing exists. The sandwich in the starboard breaker room did, and somebody had been at it, until that room became the [computer room](../../scripts/ship/v2/computer_room.gd).
 
 **4. Using it.** **Idea:** one creature at a time, the size of a boot, round, with too many feet. Never seen for long: a tail, two eyes in a vent, something rolling behind a crate. It's never hurt. You catch it, and then you've got to decide.
 
@@ -429,7 +429,7 @@ None of this exists. Fourteen proposals, in the same depth as the systems aboard
 
 **1. What it's for.** A small, old machine that carries out exactly what it's told. **Why it would be good:** it gives a crew of two a third pair of hands without giving them a cleverer player. It's funny when it fails, because it was you. Without it the same jobs need legs.
 
-**2. Where it is, and what it needs and feeds.** Its box is under [the workshop's](guns-tools-and-living.md#workshop-bench-and-spares-shelf) bench. It charges from [the bow closet](gravity-and-power.md#breaker-rooms), and goes where the doors let it. [Pests](#ships-pests) ride on it.
+**2. Where it is, and what it needs and feeds.** Its box is under [the workshop's](guns-tools-and-living.md#workshop-bench-and-spares-shelf) bench. It charges from [the bow bank](gravity-and-power.md#breaker-rooms), and goes where the doors let it. [Pests](#ships-pests) ride on it.
 
 **3. Today.** Nothing exists.
 

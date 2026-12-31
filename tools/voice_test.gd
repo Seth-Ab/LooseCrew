@@ -4,6 +4,7 @@ extends SceneTree
 ##
 ## units:  packets, what's made of broken ones, lost frames, names of microphones, and what
 ##         the player is told. No session.
+## ship:   what each door, open and shut, window and ball turret's hatch does to a voice. No session.
 ## host:   talks with a tone of HOST_HZ, says which phase it is (in the file GO) and hears the
 ##         mate.
 ## mate:   a client that talks with a tone of MATE_HZ, from wherever a phase puts it.
@@ -13,7 +14,7 @@ extends SceneTree
 const HOST_HZ := 440.0
 const MATE_HZ := 1500.0
 ## [name, seconds]. Each peer acts on it at once, and measures from SETTLE_S on.
-const PHASES := [["near", 2.6], ["far", 2.6], ["shut", 2.8], ["open", 2.8], ["mute", 2.4], ["quiet", 2.4],
+const PHASES := [["near", 2.6], ["view", 2.6], ["far", 2.6], ["shut", 2.8], ["open", 2.8], ["mute", 2.4], ["quiet", 2.4],
 	["push", 2.4], ["menu", 2.4], ["walk", 4.0], ["out", 1.7], ["end", 1.8]]
 const SETTLE_S := 1.2
 const LISTEN_S := 1.0
@@ -56,6 +57,8 @@ func _run() -> void:
 	if _failures == 0:
 		if _role == "units":
 			await _units()
+		elif _role == "ship":
+			await _ship()
 		else:
 			await _session()
 	print("PASS: %s" % _role if _failures == 0 else "FAIL: %d checks (%s)" % [_failures, _role])
@@ -223,6 +226,14 @@ func _ear_in(phase: String) -> void:
 	match phase:
 		"near":
 			_me().reset_look(PI / 2.0, 0.0)  # To port: the host is on the left and the mate on the right.
+		"view":
+			# As at the contract terminal: something else is drawn, behind walls and turned round.
+			var view := Camera3D.new()
+			root.add_child(view)
+			view.look_at_from_position(FAR + Vector3.UP, FAR + Vector3(1, 1, 0))
+			view.make_current()
+		"far":
+			_me()._camera.make_current()
 		"shut":
 			_stand(EAR_AT_DOOR)
 		"mute":
@@ -252,6 +263,10 @@ func _ear_in(phase: String) -> void:
 		mates.x, mates.y, came, speaker.muffled if speaker else -1.0, _voice.mouth_of(mate)])
 	_check(hosts.length() > 0.01, "%s: the host is heard" % phase)
 	match phase:
+		"view":
+			_check(root.get_camera_3d() != _me()._camera, "the view is somewhere else")
+			_check(hosts.x > hosts.y * 1.3 and mates.y > mates.x * 1.3 and speaker.muffled < 0.1,
+				"with the view somewhere else they're still heard from the head")
 		"near":
 			_check(hosts.x > hosts.y * 1.3 and mates.y > mates.x * 1.3, "each is heard from their own side")
 			_check(came > 15 and came < 35, "about 25 packets a second come: %d" % came)
@@ -331,6 +346,50 @@ func _change(values: Dictionary) -> void:
 
 
 # --- Without a session ------------------------------------------------------------------
+
+## Two people on each side of whatever is between them, at the height of their heads.
+func _ship() -> void:
+	const HEAD := 1.6
+	const OFF := 0.8
+	var speaker: Node = load("res://scripts/player/voice_speaker.gd").new(&"Voice")
+	root.get_node("Main").add_child(speaker)
+	var doors: Array = _doors().doors
+	for open: bool in [false, true]:
+		for door: Node3D in doors:
+			door.jump(open)
+		for i in 3:
+			await physics_frame
+		for door: Node3D in doors:
+			var middle := Vector3(door.global_position.x, _layout().floor_y(door.from) + HEAD, door.global_position.z)
+			var out := door.global_basis.z.normalized() * OFF
+			for way: float in [1.0, -1.0]:
+				var blocked: float = speaker._share_blocked(middle - out * way, middle + out * way)
+				_check(blocked == (0.0 if open else 1.0), "the %s door between %s and %s muffles %.2f" % ["open" if open else "shut", door.from, door.to, blocked])
+	print("CHECK ship: %d doors" % doors.size())
+	var windows := 0
+	var frames: GDScript = load("res://scripts/ship/v2/v2_window_frames.gd")
+	for room: Node in root.get_node("Main/World/Rooms").get_children():
+		for window: Dictionary in room.get("windows") if room.get("windows") else []:
+			var spot: Dictionary = frames.place(room.room, window)
+			var side: Vector3 = spot.right * 0.6
+			var here: Vector3 = spot.middle + spot.into * 0.6
+			_check(speaker._share_blocked(here, spot.middle - spot.into * 3.0) == 1.0, "a window in %s stops a voice" % room.room)
+			_check(speaker._share_blocked(here - side, here + side) == 0.0, "two people at a window in %s hear each other" % room.room)
+			windows += 1
+	_check(windows > 0, "there are windows")
+	var hatches := get_nodes_in_group("turrets")
+	for turret: Node3D in hatches:
+		var gunner: Vector3 = turret.to_global(Vector3(0, 0, -turret.TRAVEL))
+		var mate: Vector3 = turret.to_global(Vector3(0, 0, 2.5))
+		_check(speaker._share_blocked(mate, gunner) == 1.0 and speaker._share_blocked(gunner, mate) == 1.0,
+			"a gunner outside is muffled for the gun room: %s" % turret.describe())
+	_check(hatches.size() == 2, "both ball turrets are there")
+	print("CHECK ship: %d windows, %d hatches" % [windows, hatches.size()])
+
+
+func _layout() -> GDScript:
+	return load("res://scripts/ship/v2/v2_layout.gd")
+
 
 func _units() -> void:
 	var codec: Object = load("res://scripts/network/voice_codec.gd")
