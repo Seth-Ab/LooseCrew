@@ -415,6 +415,8 @@ func _apply_state(p_state: State, p_holder: int, p_socket: String, epoch: int,
 		if p_state == State.LOOSE:
 			global_position = pos
 			quaternion = rot
+			# Tell the physics now: from an input event it would first put back where it was.
+			force_update_transform()
 			freeze = false
 			linear_velocity = velocity
 			angular_velocity = Vector3.ZERO
