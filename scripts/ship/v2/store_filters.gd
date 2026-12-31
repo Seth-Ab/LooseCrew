@@ -89,7 +89,6 @@ func _dress_scrubber_hood(kit: WornKit, block: GrayBlock) -> void:
 	for sx: float in [-1.0, 1.0]:
 		kit.dial(0.064, on * ShipKit.at(sx * 0.42, 0.10, face_z), 0.65 if sx < 0 else 0.38)
 		kit.lamp("working" if sx < 0 else "cool", Vector3(0.055, 0.020, 0.010), on * ShipKit.at(sx * 0.42, -0.06, face_z + 0.002), 0.24)
-	kit.name_plate("FILTERS", on * ShipKit.at(0, -0.195, face_z), 0.88, "olive")
 	# Exhaust ducts hugging the outer back wall (<= 0.10 m off wall!) up into the ceiling.
 	var duct_z := -d * 0.5 + 0.064
 	for sz: float in [-0.36, 0.36]:
@@ -167,7 +166,6 @@ func _dress_dirty_shelf(kit: WornKit, block: GrayBlock) -> void:
 					var cx := lerpf(-0.28, 0.28, float(k) / 2.0)
 					StoreParts.cartridge(kit, p * ShipKit.at(cx, 0, 0.01 * (k - 1), Vector3(0, 0.22 * (k - 1), 0)),
 						Vector3(0.20, 0.34, 0.20), "umber", false, true)
-				kit.sticker(Vector2(0.42, 0.09), p * ShipKit.at(0.0, 0.06, cell.lip_z + StoreParts.LIP_D * 0.5 + 0.002), "warning", "SPENT")
 			StoreParts.retaining_bar(kit, cell, 0.22, "iron")
 		elif cell.level == 2:
 			if cell.bay == 0:

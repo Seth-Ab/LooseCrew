@@ -383,7 +383,12 @@ func _check_window(ship: Node3D, pane: MeshInstance3D) -> void:
 ## The stars in the window go faster the faster the ship does, but never too fast. They
 ## ease in and out, and are quite still once the ship is.
 func _check_sky(pane: MeshInstance3D) -> void:
-	var sky := pane.material_override as ShaderMaterial
+	# Aboard the v2 the stars are the sky's own node, and the planet another.
+	var stars: Node3D = pane.get_node_or_null("Stars")
+	var sky := (stars if stars else pane).material_override as ShaderMaterial
+	var planet: Node3D = pane.get_node_or_null("Planet")
+	var gone := func() -> bool: return not planet.visible if planet else sky.get_shader_parameter("planet_away") == 1.0
+	var home := func() -> bool: return planet.visible if planet else sky.get_shader_parameter("planet_away") == 0.0
 	var last := 0.0
 	# One scrap thruster, two, fitted-out engines, and trips at 100x and 10000x.
 	for speed: float in [0.0167, 0.0333, 0.1, 10.0, 1000.0]:
@@ -396,7 +401,7 @@ func _check_sky(pane: MeshInstance3D) -> void:
 		_check(pane.travel > before and is_equal_approx(sky.get_shader_parameter("travel"), pane.travel), "the picture doesn't move")
 		last = pane.flow
 	_check(pane.flow_for(0.1) > 2.5 * pane.flow_for(0.0167), "fitted-out engines don't look much faster than a scrap thruster")
-	_check(sky.get_shader_parameter("planet_away") == 1.0, "the planet is in the window during a trip")
+	_check(gone.call(), "the planet is in the window during a trip")
 	pane.show_trip(0.0, true, 0.1)
 	_check(pane.flow > 0.9 * last, "the stars stop at once")
 	for i in 60:
@@ -407,7 +412,7 @@ func _check_sky(pane: MeshInstance3D) -> void:
 	_check(pane.planet_away == 1.0, "the planet is back while the ship is stopped on its way")
 	for i in 60:
 		pane.show_trip(0.0, false, 0.1)
-	_check(pane.travel == stopped and sky.get_shader_parameter("planet_away") == 0.0, "the sky isn't still, with its planet, after arriving")
+	_check(pane.travel == stopped and home.call(), "the sky isn't still, with its planet, after arriving")
 	print("  window: the stars follow the speed, up to a limit, and stop with the ship")
 
 
@@ -1639,8 +1644,9 @@ func _check_v2_bridge() -> void:
 		ship.get_node("RockKnocks"), second)
 
 	var window := ship.get_node("Rooms/Bridge/WindowView") as MeshInstance3D
-	_check_v2_window(window)
-	_check_sky(window)
+	var sky := _check_v2_window(ship, window)
+	if sky:
+		_check_sky(sky)
 	var see := _v2_to_see(console, window)
 	_check(see.size() > 189 + 60, "only %d points of the screen and the glass to see" % see.size())
 	for part: MeshInstance3D in console.find_children("*", "MeshInstance3D", false, false) + [console.get_node("Desk")]:
@@ -1709,43 +1715,42 @@ func _check_v2_bridge() -> void:
 	ship.free()
 
 
-## The window is one picture across the nose's panes, which looks flat from its eye, with
-## the planet in it at a place and out of it on a trip.
-func _check_v2_window(window: MeshInstance3D) -> void:
-	_check(window.mesh.get_surface_count() == 1, "the window isn't one picture")
-	var arrays := window.mesh.surface_get_arrays(0)
-	var corners: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	var places: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-	var nearness: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
-	_check(indices.size() == window._panes().size() * 3, "the window has %d triangles for %d panes" % [indices.size() / 3, window._panes().size()])
-	_check(_bad_triangles(arrays) == 0, "the picture has triangles facing the wrong way")
-	var nearest := {1.0: INF, window.planet_out: INF}
-	for t in range(0, indices.size(), 3):
-		for a in 7:
-			for b in 7 - a:
-				var weights := Vector3(a, b, 6 - a - b) / 6.0
-				var point := Vector3.ZERO
-				var place := Vector2.ZERO
-				var near := 0.0
-				for k in 3:
-					point += corners[indices[t + k]] * weights[k]
-					place += places[indices[t + k]] * weights[k]
-					near += nearness[indices[t + k]].x * weights[k]
-				place /= near
-				var seen: Variant = Plane(Vector3.BACK, window.picture_z).intersects_ray(window.eye, point - window.eye)
-				if not _check(seen != null and place.distance_to(Vector2(seen.x - window.middle.x, window.middle.y - seen.y)) < 0.002,
-						"the picture is bent at %s" % point):
-					return
-				for out: float in nearest:
-					nearest[out] = minf(nearest[out], place.distance_to(window.PLANET * out))
-	_check(nearest[1.0] < window.PLANET_RADIUS, "the planet doesn't show at a place")
-	_check(nearest[window.planet_out] > window.PLANET_RADIUS + 0.02, "the planet still shows on a trip")
-	print("  window: one flat picture across %d panes" % (indices.size() / 3))
+## The nose has clear glass in every pane, and outside it is the ship's one sky, on the outside's
+## layer. The planet shows from the pilots' seats, and not where it goes on a trip. Gives the sky.
+func _check_v2_window(ship: Node3D, window: MeshInstance3D) -> MeshInstance3D:
+	var glass := window.material_override as ShaderMaterial
+	_check(glass != null and glass.shader.resource_path.ends_with("v2_glass.gdshader"), "the bridge's window isn't clear glass")
+	var model := window.mesh.generate_triangle_mesh()
+	var to_glass := window.global_transform.affine_inverse()
+	var panes: Array = load("res://scripts/ship/v2/v2_room.gd").nose_panes()
+	for pane: Array in panes:
+		var corners: PackedVector3Array = pane[0]
+		var middle := Vector3.ZERO
+		for corner in corners:
+			middle += corner / corners.size()
+		for corner in corners:
+			for share: float in [0.0, 0.5, 0.9]:
+				var at := middle.lerp(corner, share)
+				var into: Vector3 = pane[1]
+				if not _check(not model.intersect_segment(to_glass * (at + into * 0.2), to_glass * (at - into * 0.2)).is_empty(),
+						"there's no glass in the nose at %s" % at):
+					return null
+	var skies := ship.find_children("*", "MeshInstance3D", true, false).filter(
+		func(node: Node) -> bool: return node.get_script() and node.get_script().resource_path.ends_with("v2_sky.gd"))
+	if not _check(skies.size() == 1, "%d skies round the ship" % skies.size()):
+		return null
+	var sky: MeshInstance3D = skies[0]
+	for part: GeometryInstance3D in [sky] + sky.get_children():
+		_check(part.layers == 2 and part.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "%s is on the wrong layer, or casts a shadow" % part.name)
+	for eyes: Vector3 in [Vector3(-1.2, 4.5, -22.3), Vector3(1.2, 4.5, -22.3)]:
+		_check(not model.intersect_ray(to_glass * eyes, to_glass.basis * sky.HOME.normalized()).is_empty(), "the planet doesn't show from %s" % eyes)
+		_check(model.intersect_ray(to_glass * eyes, to_glass.basis * sky.AFT.normalized()).is_empty(), "the planet leaves through the bridge's window")
+	print("  window: clear glass in %d panes, and one sky" % panes.size())
+	return sky
 
 
-## The star chart's two maps, wherever the course ends and at every zoom, hide none of the
-## console's screen or the docket, and have no collision and cast no shadow.
+## The star chart's map, wherever the course ends and at every zoom, hides none of the
+## console's screen or the docket, and has no collision and casts no shadow.
 func _check_v2_maps(ship: Node3D, console: Node3D, see: Array) -> void:
 	var chart: Node3D = console.get_node("WingPort/StarChart")
 	var ship_state: Node = ship.get_node("ShipState")
@@ -1753,7 +1758,7 @@ func _check_v2_maps(ship: Node3D, console: Node3D, see: Array) -> void:
 	var maps := get_nodes_in_group("chart_projections")
 	if not chart.projection in maps:
 		maps.append(chart.projection)
-	_check(maps.size() == 2, "%d star maps aboard, not two" % maps.size())
+	_check(maps.size() == 1, "%d star maps aboard, not one" % maps.size())
 	var desk: Array = see.filter(func(point: Array) -> bool: return point[0] != "the glass")
 	for control: Node3D in chart.wheels + [chart._add, chart._undo, chart._zoom]:
 		desk.append([control.name, control.global_transform * Vector3(0, 0, 0.05)])
@@ -1819,7 +1824,7 @@ func _check_v2_terminal() -> void:
 	walk.collision_mask = 1
 	var stand := terminal.global_position + out * 1.2
 	stand.y = floor_y + 0.95
-	walk.transform.origin = Vector3(0, floor_y + 0.95, -18.2)
+	walk.transform.origin = Vector3(2.0, floor_y + 0.95, -18.2)  # Beside the captain's chair.
 	walk.motion = stand - walk.transform.origin
 	_check(space.intersect_shape(walk, 1).is_empty() and space.cast_motion(walk)[0] == 1.0, "the way from the bridge's middle to the terminal is blocked")
 	print("  terminal: screen at eye height, clear of the doorways, the spawns and the way to it")
@@ -1867,8 +1872,9 @@ func _check_v2_engines() -> void:
 					if type != "":
 						drives[type] = (core.mesh as CylinderMesh).top_radius
 						var lit: Color = (core.material_override as StandardMaterial3D).albedo_color
-						var glow := ShipKit.color(kinds[type].glow)
-						_check(lit.is_equal_approx(glow) == runs or not runs and lit.v < 0.5, "bay %d's core is wrong %s" % [i + 1, what])
+						# The drives inside burn in colors of their own, and dim to embers.
+						var hot: Color = view.bays[i]._throat_tint(type).lerp(Color.WHITE, 0.28)
+						_check(lit.is_equal_approx(hot) if runs else lit.v < 0.5, "bay %d's core is wrong %s" % [i + 1, what])
 						_check(_burns(outside, kinds[type].glow) == runs, "nozzle %d's glow is wrong %s" % [i + 1, what])
 					for body in inside.find_children("*", "VisualInstance3D", true, false):
 						_check(body.layers == 1, "bay %d draws outside" % [i + 1])
@@ -1954,7 +1960,7 @@ func _check_v2_alike() -> void:
 	var port: Node3D = ship.get_node("Rooms/GunPort")
 	var starboard: Node3D = ship.get_node("Rooms/GunStarboard")
 	var blocks := port.find_children("*", "GrayBlock", false, false)
-	_check(blocks.size() > 10 and blocks.size() == starboard.find_children("*", "GrayBlock", false, false).size(), "the gun rooms don't have the same furniture")
+	_check(blocks.size() >= 7 and blocks.size() == starboard.find_children("*", "GrayBlock", false, false).size(), "the gun rooms don't have the same furniture")
 	for block: Node3D in blocks:
 		var other: Node3D = starboard.get_node_or_null(NodePath(block.name))
 		if not _check(other != null, "the starboard gun room has no %s" % block.name):

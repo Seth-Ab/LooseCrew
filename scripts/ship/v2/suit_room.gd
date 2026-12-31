@@ -3,7 +3,8 @@ extends WornRoom
 ## crew suits up to go outside, and where whatever comes in from there lands. One long room with
 ## its corners cut off, across the ship: the round outer door fills the port end, in front of it
 ## is a marked place for what's brought in, six bays for suits stand along the wall across from
-## the way in, and by the outer door are a bench and the maintenance terminal. The door to the
+## the way in, by the outer door are a bench and the maintenance terminal, and at the other end is
+## the corner to get ready in. The door to the
 ## fore passage is the airlock's inner one. Compare it with v2_airlock.jpg in
 ## docs/design/jerry-rig-v2/img/ (tools/ship_shots.sh --world=jerry_rig_v2 --views=suit-door).
 ##
@@ -12,6 +13,7 @@ extends WornRoom
 
 const PAINT := {"main": "putty", "lower": "ash", "kick": "alloy", "header": "ash", "accent": "petrol"}
 const SLOPE_TINT := "putty"
+const SoftParts := preload("res://scripts/ship/v2/soft_parts.gd")
 const CEILING_TINTS: Array[String] = ["ash", "ash", "gun"]
 ## A suit's bay, and what each is painted in at the back.
 const BAY := 0.92
@@ -34,6 +36,8 @@ const COLLAR := 1.3
 const DEEP := 0.3
 const WHEEL := 0.52
 const PORTHOLE := 0.3
+## How far out the plates of the wall in the get-ready corner stand.
+const PLATED := 0.016
 
 var _area: Rect2
 var _top := 0.0
@@ -58,6 +62,7 @@ func _dress() -> void:
 	_cabinet(kit)
 	_terminal(kit)
 	_cargo(kit)
+	_ready_corner(kit)
 	_outer_door(kit)
 	add_child(kit.build("Dressing"))
 	_alarm_lenses()
@@ -85,7 +90,8 @@ func _walls(kit: WornKit) -> void:
 	V2Panels.bay(kit, flat_wall("aft", aft, SLOPE_END, _area.end.x, 0.0, _top), "blank", PAINT)
 	# The ends go up to the ceiling behind the slopes.
 	var closet := door_spans("starboard")[0]
-	V2Panels.bay(kit, flat_wall("starboard", starboard, _area.position.y, closet.x, 0.0, _top), "locker", PAINT, "")
+	# Thin here, behind what hangs on it.
+	flat_plates(kit, flat_wall("starboard", starboard, _area.position.y, closet.x, 0.0, _top), ["ash", "putty", "ash"], 1.05)
 	flat_plates(kit, flat_wall("starboard", starboard, closet.y, _area.end.y, 0.0, _top), ["ash"])
 	var whole := flat_wall("port", port, _area.position.y, _area.end.y, 0.0, _top)
 	backing(kit, whole)
@@ -158,10 +164,6 @@ func _deck(kit: WornKit) -> void:
 	for side: float in [-1.0, 1.0]:
 		kit.hazard(Vector2(land.size.x - DEEP, EDGE), ShipKit.at(land.get_center().x + DEEP / 2.0, 0.001, _axis + side * (LANDING_HALF - EDGE / 2.0), flat))
 	kit.hazard(Vector2(2.0 * (LANDING_HALF - EDGE), EDGE), ShipKit.at(LANDING_X - EDGE / 2.0, 0.001, _axis, Vector3(-PI / 2.0, PI / 2.0, 0)))
-	# To be read from the way in, looking to port.
-	var words := ShipKit.at(land.get_center().x + 0.1, 0.0, _axis, Vector3(-PI / 2.0, PI / 2.0, 0))
-	kit.stencil("CARGO IN", words * ShipKit.at(0, 0.12, 0), 0.24)
-	kit.stencil("KEEP CLEAR", words * ShipKit.at(0, -0.2, 0), 0.13)
 
 
 # --- What stands in it ---------------------------------------------------------------------------
@@ -258,6 +260,199 @@ func _cargo(kit: WornKit) -> void:
 		kit.stencil("DEPOT 4", block.transform * Transform3D(Basis(Vector3.UP, turn * PI / 2.0), Vector3.ZERO) * ShipKit.at(0, 0, size.x / 2.0 - 0.025), 0.1)
 
 
+# --- Getting ready ------------------------------------------------------------------------------
+
+## Along the starboard wall, fore of the radio room's door: a padded bench with boots under it and
+## helmets over it, a suit being mended on a stand, a mirror, the check board and two air hose
+## reels. The bench, the rack and the stand have GrayBlocks. Everything else is flat on the wall.
+## In `on`, X runs aft along the wall (the ship's z), Y is up and Z comes out from the wall.
+func _ready_corner(kit: WornKit) -> void:
+	var on := Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(wall_at("starboard"), 0, 0))
+	for title: String in ["ReadyBench", "HelmetRack", "SuitStand"]:
+		(get_node(title) as GrayBlock).drawn = false
+	var bench: GrayBlock = get_node("ReadyBench")
+	var stand: GrayBlock = get_node("SuitStand")
+	var door := door_spans("starboard")[0].x
+	var by_door := (stand.position.z + stand.size.z / 2.0 + door) / 2.0
+	_ready_bench(kit, on, bench.position.z, bench.size.z)
+	_helmet_rack(kit, on, bench.position.z, bench.size.z)
+	_mended_suit(kit, on * ShipKit.at(stand.position.z, 0, 0))
+	_hung_up(kit, on, bench.position.z)
+	_mirror(kit, on * ShipKit.at(by_door, 1.5, PLATED))
+	_check_board(kit, on * ShipKit.at(by_door, 0.78, PLATED))
+	for z: float in [stand.position.z, by_door]:
+		_hose_reel(kit, on * ShipKit.at(z, 2.42, PLATED))
+	kit.name_plate("AIR HOSE", on * ShipKit.at((stand.position.z + by_door) / 2.0, 2.8, 0.035), 0.72, "navy")
+
+
+## A coil of safety line and two pairs of gloves on pegs, between the back pads and the helmets.
+func _hung_up(kit: WornKit, on: Transform3D, middle: float) -> void:
+	for x: float in [-0.46, 0.08, 0.46]:
+		kit.tube("iron", 0.012, [Vector3(x, 1.34, PLATED), Vector3(x, 1.34, 0.085), Vector3(x, 1.375, 0.095)], on * ShipKit.at(middle, 0, 0), false, 0.42, 0.45, 8)
+	var hung := on * ShipKit.at(middle - 0.46, 1.21, 0.048)
+	for i in 4:
+		var coil := PackedVector3Array()
+		for k in 25:
+			var around := Vector2.from_angle(k * TAU / 24.0)
+			coil.append(Vector3(around.x * (0.085 + 0.007 * i), around.y * (0.125 - 0.004 * i), (i - 1.5) * 0.008))
+		kit.tube("sand", 0.009, coil, hung, false, 0.85, 0.0, 6)
+	for at: Array in [[0.08, "umber"], [0.46, "pad_dark"]]:
+		for side: float in [-1.0, 1.0]:
+			var glove := on * ShipKit.at(middle + at[0] + side * 0.043, 1.22, 0.05 + 0.006 * side, Vector3(0, 0, side * 0.12))
+			SoftParts.rounded_box(kit, at[1], Vector3(0.075, 0.15, 0.045), 0.02, glove, 0.75)
+			kit.block("sand", Vector3(0.082, 0.028, 0.052), glove * ShipKit.at(0, 0.072, 0))
+
+
+## Two seat cushions and a long back pad on a steel frame, and boots under it.
+func _ready_bench(kit: WornKit, on: Transform3D, middle: float, long: float) -> void:
+	for end: float in [-1.0, 0.0, 1.0]:
+		kit.block("gun", Vector3(0.05, 0.34, 0.36), on * ShipKit.at(middle + end * (long / 2.0 - 0.03), 0.17, 0.2))
+	kit.block("gun", Vector3(long - 0.004, 0.035, 0.43), on * ShipKit.at(middle, 0.352, 0.225))
+	for side: float in [-1.0, 1.0]:
+		SoftParts.cushion(kit, "vinyl", Vector3(long / 2.0 - 0.03, 0.1, 0.43), on * ShipKit.at(middle + side * long / 4.0, 0.421, 0.228), true, 0.01, 2)
+		SoftParts.rounded_box(kit, "vinyl", Vector3(long / 2.0 - 0.04, 0.34, 0.08), 0.035, on * ShipKit.at(middle + side * long / 4.0, 0.84, 0.048), 0.62)
+	# Two pairs, one of them kicked off.
+	var boots: Array = [[-0.53, "umber", 0.05], [-0.36, "umber", -0.04], [0.17, "pad_dark", 0.22], [0.42, "pad_dark", -0.3]]
+	for boot: Array in boots:
+		var at := on * ShipKit.at(middle + boot[0], 0, 0.265, Vector3(0, boot[2], 0))
+		var tint: String = boot[1]
+		kit.block("rubber", Vector3(0.14, 0.035, 0.29), at * ShipKit.at(0, 0.019, 0.04))
+		SoftParts.rounded_box(kit, tint, Vector3(0.132, 0.1, 0.27), 0.045, at * ShipKit.at(0, 0.086, 0.04), 0.7)
+		var up := at * ShipKit.at(0, 0.11, -0.025, Vector3(-PI / 2.0, 0, 0))
+		kit.turned(tint, [Vector2(0.06, 0.0), Vector2(0.064, 0.1), Vector2(0.072, 0.17), Vector2(0.055, 0.17), Vector2(0.05, 0.12)], up, 0.7, 0.0, 14, true)
+		kit.turned("sand", [Vector2(0.074, 0.14), Vector2(0.076, 0.158), Vector2(0.07, 0.166)], up, 0.6, 0.0, 14, true)
+
+
+## An open rack of two bars, with a helmet for each of three and a warm strip under it.
+func _helmet_rack(kit: WornKit, on: Transform3D, middle: float, long: float) -> void:
+	const AT := 1.63
+	for out: float in [0.07, 0.3]:
+		kit.tube("iron", 0.016, [Vector3(middle - long / 2.0 + 0.02, AT, out), Vector3(middle + long / 2.0 - 0.02, AT, out)], on, false, 0.42, 0.45, 10)
+	for end: float in [-1.0, 0.0, 1.0]:
+		var x := middle + end * (long / 2.0 - 0.02)
+		kit.block("gun", Vector3(0.028, 0.03, 0.31), on * ShipKit.at(x, AT - 0.028, 0.16))
+		kit.tube("gun", 0.013, [Vector3(x, AT - 0.24, 0.012), Vector3(x, AT - 0.04, 0.26)], on, false, 0.5, 0.3, 8)
+		kit.block("gun", Vector3(0.05, 0.34, 0.02), on * ShipKit.at(x, AT - 0.13, 0.012))
+	kit.lamp("amber", Vector3(long - 0.2, 0.012, 0.025), on * ShipKit.at(middle, AT - 0.05, 0.3), 0.35)
+	var tints: Array[String] = ["sand", "bone", "oxide"]
+	for i in 3:
+		var at := on * ShipKit.at(middle + (i - 1) * 0.45, AT + 0.016, 0.18, Vector3(0, [0.16, -0.05, -0.2][i], 0))
+		var up := at * ShipKit.at(0, 0, 0, Vector3(-PI / 2.0, 0, 0))
+		kit.turned("rubber", [Vector2(0.09, 0.0), Vector2(0.125, 0.012), Vector2(0.12, 0.04), Vector2(0.1, 0.045)], up, 0.7, 0.0, 24, true)
+		kit.turned(tints[i], [Vector2(0.1, 0.035), Vector2(0.145, 0.08), Vector2(0.162, 0.16), Vector2(0.148, 0.24), Vector2(0.11, 0.3),
+			Vector2(0.06, 0.33), Vector2(0.0, 0.338)], up, 0.45, 0.1, 24, true)
+		# The window in front, in its collar.
+		var face := at * ShipKit.at(0, 0.17, 0.136)
+		kit.turned("gun", [Vector2(0.108, 0.0), Vector2(0.108, 0.026), Vector2(0.092, 0.038), Vector2(0.086, 0.03)], face, 0.4, 0.4, 24)
+		kit.turned("navy", [Vector2(0.088, 0.024), Vector2(0.066, 0.04), Vector2(0.034, 0.047), Vector2(0.0, 0.049)], face, 0.12, 0.6, 24, true)
+		kit.block("iron", Vector3(0.05, 0.035, 0.05), at * ShipKit.at(0.0, 0.335, 0.05))
+		kit.lamp("cool", Vector3(0.028, 0.018, 0.006), at * ShipKit.at(0.0, 0.337, 0.078), 0.2)
+	kit.name_plate("HELMETS", on * ShipKit.at(middle, 2.33, 0.035), 0.7, "navy")
+
+
+## A suit on its stand with a patch half sewn on, its right glove off and the thread still in it.
+## `on` is the foot of the wall behind it.
+func _mended_suit(kit: WornKit, on: Transform3D) -> void:
+	const OUT := 0.2
+	for turn: float in [0.6, -0.6]:
+		kit.block("gun", Vector3(0.42, 0.035, 0.06), on * ShipKit.at(0, 0.02 + (0.004 if turn > 0.0 else 0.0), OUT, Vector3(0, turn, 0)))
+	kit.tube("iron", 0.022, [Vector3(0, 0.03, OUT - 0.1), Vector3(0, 1.45, OUT - 0.1), Vector3(0, 1.45, OUT)], on, false, 0.42, 0.45, 10)
+	kit.tube("iron", 0.018, [Vector3(-0.18, 1.43, OUT), Vector3(0.18, 1.43, OUT)], on, false, 0.42, 0.45, 8)
+	# Body, hips and collar.
+	SoftParts.rounded_box(kit, "olive", Vector3(0.36, 0.52, 0.2), 0.09, on * ShipKit.at(0, 1.2, OUT), 0.8, 0.0, 3, Vector3(0.012, 0.0, 0.016))
+	SoftParts.rounded_box(kit, "olive", Vector3(0.32, 0.2, 0.19), 0.08, on * ShipKit.at(0, 0.89, OUT), 0.8)
+	kit.tube("umber", 0.022, _ring(Vector3(0, 0.97, OUT), 0.165, 0.105), on, false, 0.7, 0.0, 8)
+	var neck := on * ShipKit.at(0, 1.45, OUT, Vector3(-PI / 2.0, 0, 0))
+	kit.turned("brass", [Vector2(0.115, 0.0), Vector2(0.12, 0.035), Vector2(0.1, 0.055), Vector2(0.082, 0.045), Vector2(0.082, 0.01)], neck, 0.45, 0.4, 24)
+	for side: float in [-1.0, 1.0]:
+		var arm: Array[Vector3] = [Vector3(side * 0.15, 1.36, OUT), Vector3(side * 0.205, 1.24, OUT), Vector3(side * 0.215, 1.02, OUT + 0.02), Vector3(side * 0.2, 0.82, OUT + 0.04)]
+		kit.tube("olive", 0.055, arm, on, false, 0.8, 0.0, 12)
+		kit.tube("cream", 0.061, [Vector3(side * 0.203, 0.875, OUT + 0.034), Vector3(side * 0.201, 0.845, OUT + 0.038)], on, false, 0.7, 0.0, 12)
+		kit.tube("olive", 0.072, [Vector3(side * 0.085, 0.86, OUT), Vector3(side * 0.095, 0.5, OUT), Vector3(side * 0.1, 0.12, OUT)], on, false, 0.8, 0.0, 12)
+		kit.tube("cream", 0.078, [Vector3(side * 0.1, 0.17, OUT), Vector3(side * 0.1, 0.13, OUT)], on, false, 0.7, 0.0, 12)
+		kit.tube("rubber", 0.016, [Vector3(side * 0.06, 1.3, OUT + 0.11), Vector3(side * 0.13, 1.16, OUT + 0.15), Vector3(side * 0.1, 1.0, OUT + 0.11)], on, false, 0.6, 0.0, 8)
+	# The left glove is on. The right one lies on the tray.
+	SoftParts.rounded_box(kit, "umber", Vector3(0.085, 0.14, 0.07), 0.03, on * ShipKit.at(-0.198, 0.755, OUT + 0.048), 0.7)
+	kit.block("soot", Vector3(0.07, 0.012, 0.07), on * ShipKit.at(0.2, 0.814, OUT + 0.042))
+	SoftParts.rounded_box(kit, "sand", Vector3(0.18, 0.16, 0.06), 0.022, on * ShipKit.at(-0.01, 1.22, OUT + 0.118), 0.6)
+	for i in 3:
+		kit.dial(0.022, on * ShipKit.at(-0.06 + i * 0.05, 1.235, OUT + 0.151), 0.2 + i * 0.3)
+	# The patch on a knee, with stitches down two of its sides.
+	var patch := on * ShipKit.at(-0.095, 0.52, OUT + 0.07)
+	kit.plate("oxide", Vector2(0.09, 0.11), patch, 0.012, 0.85)
+	for k in 5:
+		kit.block("paper", Vector3(0.016, 0.005, 0.003), patch * ShipKit.at(-0.038, -0.04 + k * 0.02, 0.0135))
+		if k < 3:
+			kit.block("paper", Vector3(0.005, 0.016, 0.003), patch * ShipKit.at(-0.022 + k * 0.022, -0.048, 0.0135))
+	# A tray on an arm from the pole, with the glove, a reel of thread and the needle.
+	kit.tube("iron", 0.012, [Vector3(0, 0.66, OUT - 0.1), Vector3(0.17, 0.66, OUT + 0.14)], on, false, 0.42, 0.45, 8)
+	kit.block("umber", Vector3(0.2, 0.018, 0.15), on * ShipKit.at(0.165, 0.68, OUT + 0.14))
+	SoftParts.rounded_box(kit, "umber", Vector3(0.14, 0.055, 0.08), 0.025, on * ShipKit.at(0.19, 0.718, OUT + 0.15, Vector3(0, 0.4, 0)), 0.7)
+	var reel := on * ShipKit.at(0.095, 0.69, OUT + 0.17, Vector3(-PI / 2.0, 0, 0))
+	kit.turned("paper", [Vector2(0.026, 0.0), Vector2(0.026, 0.008), Vector2(0.015, 0.012), Vector2(0.015, 0.038), Vector2(0.026, 0.042), Vector2(0.026, 0.05), Vector2(0.0, 0.05)], reel, 0.6, 0.0, 12)
+	kit.tube("paper", 0.003, [Vector3(0.095, 0.73, OUT + 0.17), Vector3(0.02, 0.6, OUT + 0.16), Vector3(-0.075, 0.475, OUT + 0.084)], on, false, 0.8, 0.0, 5)
+	kit.tube("steel", 0.0035, [Vector3(-0.095, 0.462, OUT + 0.086), Vector3(-0.055, 0.485, OUT + 0.084)], on, false, 0.3, 0.6, 5)
+
+
+func _ring(at: Vector3, wide: float, deep: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in 25:
+		var around := Vector2.from_angle(i * TAU / 24.0)
+		out.append(at + Vector3(around.x * wide, 0, around.y * deep))
+	return out
+
+
+## To see that the collar's shut, in a rounded frame. `on` is its middle on the wall.
+func _mirror(kit: WornKit, on: Transform3D) -> void:
+	SoftParts.rounded_box(kit, "gun", Vector3(0.38, 0.74, 0.04), 0.018, on * ShipKit.at(0, 0, 0.021), 0.5, 0.3)
+	var worn_by := kit.wear
+	kit.wear = 0.15
+	kit.plate("bare", Vector2(0.31, 0.66), on * ShipKit.at(0, 0, 0.042), 0.004, 0.24, 0.8)
+	# Two streaks of the lamps in it.
+	for streak: Array in [[-0.055, 0.1, 0.028], [0.005, 0.07, 0.012]]:
+		kit.block("letters", Vector3(streak[2], 0.3, 0.002), on * ShipKit.at(streak[0], streak[1], 0.05, Vector3(0, 0, -0.5)), 0.1, 0.3)
+	kit.wear = worn_by
+	for x: float in [-1.0, 1.0]:
+		for y: float in [-1.0, 1.0]:
+			kit.bolt(on * ShipKit.at(x * 0.172, y * 0.35, 0.042), 0.01, 0.008)
+
+
+## What to look at before going out, with three of the four ticked.
+func _check_board(kit: WornKit, on: Transform3D) -> void:
+	SoftParts.rounded_box(kit, "umber", Vector3(0.38, 0.52, 0.025), 0.012, on * ShipKit.at(0, 0, 0.0135), 0.7)
+	kit.plate("paper", Vector2(0.32, 0.46), on * ShipKit.at(0, -0.008, 0.027), 0.003, 0.9)
+	_words(kit, "SUIT CHECK", on * ShipKit.at(0, 0.165, 0.031), 0.05, "ink")
+	var lines: Array[String] = ["SEALS", "AIR", "LAMP", "LINE"]
+	for i in lines.size():
+		var y := 0.075 - i * 0.075
+		_words(kit, lines[i], on * ShipKit.at(0.035, y, 0.031), 0.042, "ink")
+		kit.block("ink", Vector3(0.034, 0.034, 0.003), on * ShipKit.at(-0.115, y, 0.0318))
+		if i < 3:
+			kit.block("working", Vector3(0.02, 0.02, 0.003), on * ShipKit.at(-0.115, y, 0.0355))
+	kit.block("iron", Vector3(0.12, 0.03, 0.016), on * ShipKit.at(0, 0.235, 0.034))
+
+
+## A reel with its hose wound on it and the end hung down to a coupling. `on` is its hub on the
+## wall, and nothing comes out further than 10 cm.
+func _hose_reel(kit: WornKit, on: Transform3D) -> void:
+	const RADIUS := 0.19
+	kit.turned("gun", [Vector2(RADIUS, 0.0), Vector2(RADIUS, 0.016), Vector2(0.06, 0.022), Vector2(0.06, 0.09), Vector2(0.0, 0.09)], on, 0.5, 0.3, 28)
+	for i in 6:
+		var coil := PackedVector3Array()
+		var wide := 0.155 - 0.033 * (i / 2)
+		for k in 33:
+			var around := Vector2.from_angle(k * TAU / 32.0) * wide
+			coil.append(Vector3(around.x, around.y, 0.038 + 0.034 * (i % 2)))
+		kit.tube("rubber", 0.0165, coil, on, false, 0.6, 0.0, 8)
+	for i in 3:
+		kit.block("oxide", Vector3(2.0 * RADIUS - 0.02, 0.028, 0.006), on * ShipKit.at(0, 0, 0.0905 + i * 0.0032, Vector3(0, 0, i * PI / 3.0 + 0.2)))
+	kit.turned("brass", [Vector2(0.045, 0.09), Vector2(0.04, 0.1), Vector2(0.0, 0.102)], on, 0.45, 0.4, 16)
+	kit.tube("rubber", 0.0165, [Vector3(-0.155, 0, 0.055), Vector3(-0.17, -0.14, 0.05), Vector3(-0.11, -0.27, 0.045), Vector3(-0.11, -0.36, 0.045)], on, false, 0.6, 0.0, 8)
+	var end := on * ShipKit.at(-0.11, -0.36, 0.045, Vector3(PI / 2.0, 0, 0))
+	kit.turned("brass", [Vector2(0.022, 0.0), Vector2(0.03, 0.008), Vector2(0.03, 0.04), Vector2(0.022, 0.046), Vector2(0.022, 0.07), Vector2(0.012, 0.072), Vector2(0.0, 0.072)], end, 0.45, 0.4, 16)
+	kit.block("gun", Vector3(0.075, 0.022, 0.07), on * ShipKit.at(-0.11, -0.385, 0.037))
+
+
 # --- The round outer door ------------------------------------------------------------------------
 
 ## Shut until going outside is decided (#13, #184). Its block is what's solid.
@@ -301,8 +496,8 @@ func _outer_door(kit: WornKit) -> void:
 		kit.dial(0.075, wall.at(wall.length / 2.0 + 1.55 + i * 0.22, 1.72, 0.03), [0.8, 0.05][i])
 
 
-func _words(kit: WornKit, text: String, place: Transform3D, height: float) -> void:
+func _words(kit: WornKit, text: String, place: Transform3D, height: float, tint := "letters") -> void:
 	var worn_by := kit.wear
 	kit.wear = 0.3
-	kit.stencil(text, place, height)
+	kit.stencil(text, place, height, tint)
 	kit.wear = worn_by

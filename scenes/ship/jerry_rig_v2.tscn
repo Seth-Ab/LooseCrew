@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ship/v2/ball_turret.gd" id="ball_turret"]
 [ext_resource type="PackedScene" path="res://scenes/ship/grip_rail.tscn" id="1_rail"]
 [ext_resource type="PackedScene" path="res://scenes/ship/gravity_switch.tscn" id="2_switch"]
 [ext_resource type="Script" path="res://scripts/ship/v2/v2_rails.gd" id="3_rails"]
@@ -21,7 +22,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/book_hook.tscn" id="sys_book_hook"]
 [ext_resource type="Script" path="res://scripts/ship/life_support.gd" id="sys_life"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/suit.tscn" id="room_suit"]
-[ext_resource type="PackedScene" path="res://scenes/ship/v2/breakers_bow.tscn" id="room_breakers_bow"]
+[ext_resource type="PackedScene" path="res://scenes/ship/v2/comms.tscn" id="room_comms"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/fore.tscn" id="room_fore"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/port.tscn" id="room_port"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/starboard.tscn" id="room_starboard"]
@@ -35,7 +36,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/gun_port.tscn" id="room_gun_port"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/gun_starboard.tscn" id="room_gun_starboard"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/breakers_port.tscn" id="room_breakers_port"]
-[ext_resource type="PackedScene" path="res://scenes/ship/v2/breakers_starboard.tscn" id="room_breakers_starboard"]
+[ext_resource type="PackedScene" path="res://scenes/ship/v2/computer.tscn" id="room_computer"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/air.tscn" id="room_air"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/filters.tscn" id="room_filters"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/gas.tscn" id="room_gas"]
@@ -56,7 +57,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/cabin_6.tscn" id="room_cabin_6"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/crew_aft.tscn" id="room_crew_aft"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/cables.tscn" id="room_cables"]
-[ext_resource type="PackedScene" path="res://scenes/ship/v2/breakers_crew.tscn" id="room_breakers_crew"]
+[ext_resource type="PackedScene" path="res://scenes/ship/v2/coolant.tscn" id="room_coolant"]
 [ext_resource type="PackedScene" path="res://scenes/ship/v2/observation.tscn" id="room_observation"]
 [ext_resource type="PackedScene" path="res://scenes/ship/jerry_rig_v2_exterior.tscn" id="exterior"]
 [ext_resource type="Script" path="res://scripts/systems/hull_paint.gd" id="sys_paint"]
@@ -71,7 +72,7 @@ environment = ExtResource("7_air")
 
 [node name="Suit" parent="Rooms" instance=ExtResource("room_suit")]
 
-[node name="BreakersBow" parent="Rooms" instance=ExtResource("room_breakers_bow")]
+[node name="Comms" parent="Rooms" instance=ExtResource("room_comms")]
 
 [node name="Fore" parent="Rooms" instance=ExtResource("room_fore")]
 
@@ -99,7 +100,7 @@ environment = ExtResource("7_air")
 
 [node name="BreakersPort" parent="Rooms" instance=ExtResource("room_breakers_port")]
 
-[node name="BreakersStarboard" parent="Rooms" instance=ExtResource("room_breakers_starboard")]
+[node name="Computer" parent="Rooms" instance=ExtResource("room_computer")]
 
 [node name="Air" parent="Rooms" instance=ExtResource("room_air")]
 
@@ -141,7 +142,7 @@ environment = ExtResource("7_air")
 
 [node name="Cables" parent="Rooms" instance=ExtResource("room_cables")]
 
-[node name="BreakersCrew" parent="Rooms" instance=ExtResource("room_breakers_crew")]
+[node name="Coolant" parent="Rooms" instance=ExtResource("room_coolant")]
 
 [node name="Observation" parent="Rooms" instance=ExtResource("room_observation")]
 
@@ -242,8 +243,8 @@ position = Vector3(1.9, 0.22, -2.6)
 rotation_degrees = Vector3(0, -90, 0)
 
 [node name="ContractTerminal" parent="." instance=ExtResource("sys_terminal")]
-position = Vector3(5.83, 3.5, -17.35)
-rotation_degrees = Vector3(0, -66.04, 0)
+position = Vector3(5.05, 3.5, -18.08)
+rotation_degrees = Vector3(0, -57.3, 0)
 
 [node name="CodeBookHook" parent="." instance=ExtResource("sys_book_hook")]
 position = Vector3(-5.012, 5, -19.241)
@@ -264,16 +265,21 @@ environment = NodePath("../WorldEnvironment")
 [node name="ItemSpawns" type="Node3D" parent="."]
 
 [node name="Tank1" type="Marker3D" parent="ItemSpawns"]
-position = Vector3(0.9, 1.2, -10.4)
+position = Vector3(-1.66, 1.24, -13.49)
+metadata/socket = "WorkshopTank"
 
 [node name="GrapplingHook1" type="Marker3D" parent="ItemSpawns"]
 position = Vector3(-0.9, 1.1, -10.4)
 
 [node name="Tank2" type="Marker3D" parent="ItemSpawns"]
-position = Vector3(-7.6, 0.3, 5.6)
+position = Vector3(-6.08, 0.58, 6.1)
+rotation = Vector3(0, -1.5707964, 0)
+metadata/socket = "AirStoreTank"
 
 [node name="Tank3" type="Marker3D" parent="ItemSpawns"]
-position = Vector3(2.4, 0.3, 4.4)
+position = Vector3(3.22, 0.58, 4.2)
+rotation = Vector3(0, -1.5707964, 0)
+metadata/socket = "HoldTank"
 
 [node name="AirTank1" type="Marker3D" parent="ItemSpawns"]
 position = Vector3(-3, 1.25, -13.5)
@@ -284,20 +290,24 @@ position = Vector3(-2.4, 1.25, -13.5)
 metadata/socket = "WorkshopAirTank2"
 
 [node name="AirTank3" type="Marker3D" parent="ItemSpawns"]
-position = Vector3(-8.7, 1.25, 3.5)
+position = Vector3(-8.69, 1.24, 3.5)
 rotation = Vector3(0, 1.5707964, 0)
+metadata/socket = "AirStoreAirTank1"
 
 [node name="AirTank4" type="Marker3D" parent="ItemSpawns"]
-position = Vector3(-8.7, 1.25, 4.3)
+position = Vector3(-8.69, 1.24, 4.3)
 rotation = Vector3(0, 1.5707964, 0)
+metadata/socket = "AirStoreAirTank2"
 
 [node name="AirTank5" type="Marker3D" parent="ItemSpawns"]
-position = Vector3(-8.7, 1.25, 5.1)
+position = Vector3(-8.69, 1.24, 5.1)
 rotation = Vector3(0, 1.5707964, 0)
+metadata/socket = "AirStoreAirTank3"
 
 [node name="AirTank6" type="Marker3D" parent="ItemSpawns"]
-position = Vector3(-8.7, 1.25, 5.9)
+position = Vector3(-8.69, 1.24, 5.9)
 rotation = Vector3(0, 1.5707964, 0)
+metadata/socket = "AirStoreAirTank4"
 
 [node name="Cartridge1" type="Marker3D" parent="ItemSpawns"]
 position = Vector3(5.6, 1.15, 17)
@@ -395,3 +405,11 @@ script = ExtResource("cargo_lift")
 
 [node name="ExteriorView" type="Marker3D" parent="."]
 transform = Transform3D(-0.76290, 0.11516, -0.63618, 0.00000, 0.98400, 0.17813, 0.64652, 0.13590, -0.75069, -25.50000, 9.80000, -32.00000)
+
+[node name="TurretPort" type="Node3D" parent="."]
+script = ExtResource("ball_turret")
+side = -1.0
+
+[node name="TurretStarboard" type="Node3D" parent="."]
+script = ExtResource("ball_turret")
+side = 1.0

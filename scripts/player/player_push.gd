@@ -59,7 +59,7 @@ static func drift(player: Player, velocity: Vector3, delta: float) -> Vector3:
 ## Players who stay put while the other moves away. Mantling returns before this runs.
 static func _exempt(player: Player) -> bool:
 	return player.is_gripping() or player.is_blacked_out() or player.using_terminal() != null \
-		or player.holding_control() or player.following != null
+		or player.holding_control() or player.following != null or BallTurret.of(player) != null
 
 
 ## Sum of unit-normalized overlap vectors away from every non-partner crewmate.
@@ -67,7 +67,7 @@ static func _raw_push(player: Player, flat: bool) -> Vector3:
 	var partner := player.grab.partner()
 	var total := Vector3.ZERO
 	for other: Player in player.get_tree().get_nodes_in_group("players"):
-		if other == player or other == partner:
+		if other == player or other == partner or BallTurret.of(other):
 			continue
 		var away := gap(player.global_position - other.global_position)
 		if absf(away.y) >= DISTANCE:

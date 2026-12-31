@@ -76,9 +76,8 @@ func _dress() -> void:
 	# Overhead hanging rope net of alien fruit suspended cleanly from the leaning hull wall!
 	var net_box: GrayBlock = get_node("FruitNetBox")
 	StoreParts.fruit_net(things, ShipKit.at(net_box.position.x, 5.98, net_box.position.z, Vector3(0, PI * 0.5, 0)), 0.80, 0.32, 0.30, 7, 0.82)
-	# Friendly pantry wall signs cleanly proud of V2Panels sheets (0.055 m off raw wall).
-	things.name_plate("PANTRY", ShipKit.at(-7.55, 5.76, -7.056, Vector3(0, PI, 0)), 0.86, "olive")
-	things.name_plate("DRY GOODS", ShipKit.at(-9.394, 5.76, -8.05, Vector3(0, PI * 0.5, 0)), 0.92, "oxide")
+	# What's on the port shelves, cleanly proud of V2Panels sheets (0.055 m off raw wall).
+	things.name_plate("DRY GOODS", ShipKit.at(-9.394, 5.70, -8.05, Vector3(0, PI * 0.5, 0)), 0.92, "oxide")
 	_add_still(things, "Furniture")
 	_alarm_lenses()
 

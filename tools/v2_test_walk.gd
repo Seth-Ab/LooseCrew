@@ -3,7 +3,7 @@ extends SceneTree
 ## tools/v2_test.sh, once per PART: "main" and "crew" go through every doorway
 ## of a deck and back, and so into every room, and "ways" goes round both loops both ways,
 ## up and down the three ladders, and across the lift's place. It opens each door with E on
-## the way in and closes it on the way out, and opens any other door on its way.
+## the way in and closes it on the way out, if it hasn't closed by itself, and opens any other door on its way.
 ##
 ## Where to walk is worked out from the ship itself: a grid of places where the player's
 ## shape fits over a floor. So a moved wall or table needs no change here, and one that
@@ -132,8 +132,10 @@ func _use_door(there: Node3D, open: bool) -> void:
 	if there == null or _failed:
 		return
 	var what := "%s %s" % ["open" if open else "close", there.name]
-	if there.open and open and there.closes_itself:
+	if there.open and open:
 		return  # Still open from the way here.
+	if not there.open and not open:
+		return  # Closed by itself already.
 	if there.open == open:
 		_fail("there was nothing to %s" % what)
 	var face := signf(there.to_local(_player.global_position).z) * 0.18  # This side of the frame.
@@ -174,7 +176,7 @@ func _pit_and_catwalks() -> void:
 		await _walk("crew", desk, "the pilots' pit")
 		if not _failed and absf(_player.global_position.y - _layout.data.nose.pit) > 0.05:
 			_fail("not down in the pit at %s" % _player.global_position)
-		await _walk("crew", Vector2(0, -19.0), "back up out of the pit")
+		await _walk("crew", Vector2(1.6, -19.0), "back up out of the pit")
 	_teleport_near("crew", Vector2(0, 14.2))
 	for stop: Vector2 in [Vector2(-2.5, 17.6), Vector2(-5.7, 16.5), Vector2(-5.7, 20.8), Vector2(-2.5, 17.6), Vector2(0, 20.1), Vector2(2.5, 17.6),
 			Vector2(5.7, 20.8), Vector2(5.7, 14.5), Vector2(2.5, 17.6), Vector2(0, 14.2)]:

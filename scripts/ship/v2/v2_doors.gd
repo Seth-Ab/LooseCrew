@@ -2,10 +2,8 @@ class_name V2Doors
 extends Node3D
 ## The doors of the Jerry-Rig v2 (docs/SHIP_V2.md, Doors): one V2Door in every framed doorway of
 ## the layout, built when the ship loads, in the layout's order. A tap of E opens or closes
-## it, also with something in hand, and walking past never does. Two kinds:
-##   - Those that close by themselves, once nobody is near. Whoever could reach one is near, so
-##     it waits for whoever opened it.
-##   - Those that stay as they were left.
+## it, also with something in hand, and walking past never does. Every door closes by itself once
+## nobody is near. Whoever could reach one is near, so it waits for whoever opened it.
 ##
 ## Authority: the host owns which doors are open, and sends all of them in one reliable RPC on
 ## every change, and to a peer when it connects. Nothing closes while a player, a loose item, a
@@ -101,7 +99,7 @@ func host_set(number: int, open: bool) -> bool:
 	return true
 
 
-## Host only. For tests: those that close by themselves do so again in a session.
+## Host only. For tests: in a session they close again by themselves.
 func host_set_all(open: bool) -> void:
 	for i in doors.size():
 		host_set(i, open)
@@ -116,7 +114,7 @@ func _host_tick(delta: float) -> void:
 			if not door.is_shut() and not door.is_clear(V2Door.HOST_CLEARANCE) \
 					or door.opens_itself and people.any(_is_near.bind(door)):
 				host_set(i, true)
-		elif door.closes_itself:
+		else:
 			_alone[i] = 0.0 if people.any(_is_near.bind(door)) else _alone[i] + delta
 			if _alone[i] > LINGER_S:
 				host_set(i, false)
