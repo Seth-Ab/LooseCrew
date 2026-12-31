@@ -56,6 +56,7 @@ const ITEM_SCENES := {
 	"Docket": preload("res://scenes/items/docket.tscn"),  # Printed, not placed by a marker.
 	"Crate": preload("res://scenes/items/crate.tscn"),  # Put aboard by a contract's script.
 	"CodeBook": preload("res://scenes/items/code_book.tscn"),
+	"FireExtinguisher": preload("res://scenes/items/fire_extinguisher.tscn"),
 }
 const WORLDS := {
 	"jerry_rig": "res://scenes/ship/jerry_rig.tscn",
