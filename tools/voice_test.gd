@@ -57,6 +57,25 @@ func _run() -> void:
 	if _failures == 0:
 		if _role == "units":
 			await _units()
+		elif _role == "quit":
+			# Throwaway: a crewmate's voice is playing, and the game quits at once or as Voice does it.
+			for i in 5:
+				var speaker: Node = load("res://scripts/player/voice_speaker.gd").new(_voice._bus_of(i))
+				root.get_node("Main").add_child(speaker)
+				_voice._speakers[100 + i] = speaker
+				var codec: Object = load("res://scripts/network/voice_codec.gd")
+				var encoder: Object = codec.Encoder.new(codec.RATE)
+				for n in 12:
+					encoder.feed(_tone(HOST_HZ, encoder.chunk))
+					var frames: Array[PackedByteArray] = [encoder.packet()]
+					speaker.hear({"number": n, "frames": frames, "last": false})
+			await _seconds(0.15)
+			if OS.get_environment("QUIT") == "now":
+				quit(0)
+				return
+			await _voice.hush()
+			quit(0)
+			return
 		elif _role == "ship":
 			await _ship()
 		else:

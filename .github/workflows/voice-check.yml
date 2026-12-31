@@ -7,14 +7,15 @@ permissions:
   contents: read
 jobs:
   check:
-    name: ${{ matrix.os }}
+    name: ${{ matrix.os }}-${{ matrix.what }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: windows-latest
-            file: Godot_v4.7.2-stable_win64.exe.zip
-            sha: 731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953
+          - {os: windows-latest, what: quit, file: Godot_v4.7.2-stable_win64.exe.zip, sha: 731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953}
+          - {os: windows-latest, what: suites, file: Godot_v4.7.2-stable_win64.exe.zip, sha: 731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953}
+          - {os: macos-15, what: suites, file: Godot_v4.7.2-stable_macos.universal.zip, sha: c58a24e31d720be9d62f60cb5627c4e695fb72f21b0cfe1bc9ccaa9a3b3ba63e}
+          - {os: macos-15-intel, what: suites, file: Godot_v4.7.2-stable_macos.universal.zip, sha: c58a24e31d720be9d62f60cb5627c4e695fb72f21b0cfe1bc9ccaa9a3b3ba63e}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     defaults:
@@ -41,6 +42,7 @@ jobs:
           code=0; "$GODOT" --headless --path . --import > import2.log 2>&1 || code=$?
           echo "second import exit $code"; [ $code -eq 0 ]
       - name: Quit many times
+        if: matrix.what == 'quit'
         run: |
           mkdir -p logs
           many() {  # many NAME COUNT ARGS...
@@ -55,9 +57,23 @@ jobs:
             for c in logs/$name*.code; do [ "$(cat $c)" = 0 ] || { echo "--- ${c%.code}"; tail -30 "${c%.code}.log"; }; done | head -80
           }
           export GO="$PWD/logs/none.json" PORT=1
-          ROLE=ship many ship 24 -s res://tools/voice_test.gd -- --world=jerry_rig_v2
-          ROLE=units many units 12 -s res://tools/voice_test.gd -- --world=test_room
-          many game 24 --quit-after 200 -- --world=jerry_rig_v2
-          many talking 24 --quit-after 400 -- --world=test_room --host --port=30999 --voice-tone=440
-          mv addons ../addons_off
-          many game_without_addon 24 --quit-after 200 -- --world=jerry_rig_v2
+          for round in 1 2; do
+            QUIT=now ROLE=quit many now$round- 60 -s res://tools/voice_test.gd -- --world=test_room
+            QUIT=hush ROLE=quit many hush$round- 60 -s res://tools/voice_test.gd -- --world=test_room
+          done
+          ROLE=ship many ship 48 -s res://tools/voice_test.gd -- --world=jerry_rig_v2
+      - name: Suites
+        if: matrix.what == 'suites'
+        run: |
+          # These machines are slow: only the time limits are longer.
+          sed -i.bak 's/^WATCHDOG_S=.*/WATCHDOG_S=400/' tools/voice_test.sh
+          sed -i.bak -E 's/^const TIMEOUT_S := .*/const TIMEOUT_S := 380.0/' tools/voice_test.gd
+          bad=0; port=30500
+          for run in "voice" "voice --latency=120" "voice" "voice --latency=120" "settings" "session" "smoke"; do
+            set -- $run; name=$1; shift; port=$((port + 10))
+            if PORT=$port tools/${name}_test.sh "$@" > out.log 2>&1; then echo "=== PASS $run"; else echo "=== FAIL $run"; bad=1; fi
+            tail -40 out.log
+            dir="$(sed -n 's/.*(logs in \(.*\)).*/\1/p' out.log | head -1)"
+            if [ -n "$dir" ]; then for f in "$dir"/*.log; do echo "--- $f"; tail -40 "$f"; done; fi
+          done
+          exit $bad
