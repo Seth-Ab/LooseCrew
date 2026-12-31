@@ -1,0 +1,70 @@
+# Throwaway: every suite on Windows, for the voice branch and for main. Not for main.
+name: All suites
+on:
+  push:
+    branches: [issue-160-platform-check]
+permissions:
+  contents: read
+jobs:
+  all:
+    name: ${{ matrix.which }}-${{ matrix.shard }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {which: branch, ref: 'c6a9f12bfa039c546cec404c8a27ec1abbf70706', shard: 1, suites: 'movement:test_room movement:jerry_rig movement:fitted movement:upgrades'}
+          - {which: branch, ref: 'c6a9f12bfa039c546cec404c8a27ec1abbf70706', shard: 2, suites: 'movement:v2 movement:v2_routes voice start'}
+          - {which: branch, ref: 'c6a9f12bfa039c546cec404c8a27ec1abbf70706', shard: 3, suites: 'first_contract travel'}
+          - {which: branch, ref: 'c6a9f12bfa039c546cec404c8a27ec1abbf70706', shard: 4, suites: 'contract save'}
+          - {which: branch, ref: 'c6a9f12bfa039c546cec404c8a27ec1abbf70706', shard: 5, suites: 'chart grab shop payout'}
+          - {which: branch, ref: 'c6a9f12bfa039c546cec404c8a27ec1abbf70706', shard: 6, suites: 'rinse item_looks rinse_v2 smoke session'}
+          - {which: branch, ref: 'c6a9f12bfa039c546cec404c8a27ec1abbf70706', shard: 7, suites: 'v2 v2_job'}
+          - {which: branch, ref: 'c6a9f12bfa039c546cec404c8a27ec1abbf70706', shard: 8, suites: 'doors lift turret extinguisher fill'}
+          - {which: branch, ref: 'c6a9f12bfa039c546cec404c8a27ec1abbf70706', shard: 9, suites: 'push six controls emergency emergency_v2 engine engine_v2'}
+          - {which: branch, ref: 'c6a9f12bfa039c546cec404c8a27ec1abbf70706', shard: 10, suites: 'gaps look mantle gravity upgrades settings rooms cosmetics worn items'}
+          - {which: main, ref: '292f1b83b073128299b348173e0c33193e8eb2da', shard: 1, suites: 'movement:test_room movement:jerry_rig movement:fitted movement:upgrades'}
+          - {which: main, ref: '292f1b83b073128299b348173e0c33193e8eb2da', shard: 2, suites: 'movement:v2 movement:v2_routes voice start'}
+          - {which: main, ref: '292f1b83b073128299b348173e0c33193e8eb2da', shard: 3, suites: 'first_contract travel'}
+          - {which: main, ref: '292f1b83b073128299b348173e0c33193e8eb2da', shard: 4, suites: 'contract save'}
+          - {which: main, ref: '292f1b83b073128299b348173e0c33193e8eb2da', shard: 5, suites: 'chart grab shop payout'}
+          - {which: main, ref: '292f1b83b073128299b348173e0c33193e8eb2da', shard: 6, suites: 'rinse item_looks rinse_v2 smoke session'}
+          - {which: main, ref: '292f1b83b073128299b348173e0c33193e8eb2da', shard: 7, suites: 'v2 v2_job'}
+          - {which: main, ref: '292f1b83b073128299b348173e0c33193e8eb2da', shard: 8, suites: 'doors lift turret extinguisher fill'}
+          - {which: main, ref: '292f1b83b073128299b348173e0c33193e8eb2da', shard: 9, suites: 'push six controls emergency emergency_v2 engine engine_v2'}
+          - {which: main, ref: '292f1b83b073128299b348173e0c33193e8eb2da', shard: 10, suites: 'gaps look mantle gravity upgrades settings rooms cosmetics worn items'}
+    runs-on: windows-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ matrix.ref }}
+      - name: Run
+        run: |
+          f=Godot_v4.7.2-stable_win64.exe.zip
+          mkdir ../engine
+          cd ../engine
+          curl -fsSLO "https://github.com/godotengine/godot/releases/download/4.7.2-stable/$f"
+          [ "$(sha256sum $f | cut -d' ' -f1)" = 731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953 ]
+          /c/Windows/System32/tar.exe -xf $f
+          export GODOT="$PWD/Godot_v4.7.2-stable_win64_console.exe"
+          cd - >/dev/null
+          "$GODOT" --headless --path . --import > import.log 2>&1 || true
+          "$GODOT" --headless --path . --import > import.log 2>&1
+          port=31000
+          for suite in ${{ matrix.suites }}; do
+            name=${suite%%:*}; part=""; [ "$name" = "$suite" ] || part=${suite#*:}
+            [ -f tools/${name}_test.sh ] || { echo "=== none $suite"; continue; }
+            for late in "" --latency=120; do
+              if [ -n "$late" ] && ! grep -qE "^suite $name .* latency" tools/run_tests.conf; then continue; fi
+              for try in 1 2; do
+                port=$((port + 20)); s=$SECONDS; code=0
+                PORT=$port timeout 900 tools/${name}_test.sh $part $late > out.log 2>&1 || code=$?
+                if [ $code = 0 ]; then echo "=== pass $suite $late (try $try, $((SECONDS - s)) s)"; break; fi
+                echo "=== FAIL $suite $late (try $try, $((SECONDS - s)) s): $(grep -m1 -E '^ *(FAIL|FAILED)' out.log | cut -c1-170)"
+              done
+            done
+          done
