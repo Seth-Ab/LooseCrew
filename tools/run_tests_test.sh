@@ -84,7 +84,7 @@ for file in project.godot scripts/main.gd scripts/network/crew_id.gd scripts/sys
 	same "$file" "$(picks "$file")" "$EVERYTHING"
 done
 same "the Jerry-Rig v2's rails" "$(picks scripts/ship/v2/v2_rails.gd)" "chart contract doors emergency_v2 engine_v2 first_contract grab gravity lift look movement:v2,v2_routes payout push rooms save shop six travel upgrades v2 v2_job"
-same "a room of the Jerry-Rig v2" "$(picks scenes/ship/v2/hold.tscn)" "chart contract doors emergency_v2 engine_v2 first_contract grab gravity lift look movement:v2,v2_routes payout push rooms save shop six travel upgrades v2 v2_job"
+same "a room of the Jerry-Rig v2" "$(picks scenes/ship/v2/hold.tscn)" "chart contract doors emergency_v2 engine_v2 first_contract grab gravity lift look movement:v2,v2_routes payout push rooms save shop six travel upgrades v2 v2_job voice"
 same "the Jerry-Rig v2's measurements" "$(picks assets/ship/jerry_rig_v2.json)" "chart contract doors emergency_v2 engine_v2 first_contract grab gravity lift look movement:v2,v2_routes payout push rooms save shop six travel upgrades v2 v2_job"
 same "several rows, and docs" "$(picks docs/PLAN.md assets/cosmetics/pilot_mug.tres scripts/ship/turn_key.gd)" "chart controls cosmetics first_contract rinse rinse_v2 rooms"
 same "parts of movement from two rows" "$(picks scripts/ship/artillery_room.gd scripts/ship/control_panel.gd)" "controls cosmetics $SHIP,test_room rooms smoke"
