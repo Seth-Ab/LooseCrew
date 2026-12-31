@@ -35,6 +35,7 @@ const COURSE: Array[String] = ["lantern", "depot"]
 const FAILS_AT := 5.0
 const SAVE := "user://saves/crew.save"
 
+var _loading: GDScript = load("res://tools/crate_loading.gd")
 var _role := OS.get_environment("ROLE")
 var _port := OS.get_environment("PORT").to_int()
 var _failures := 0
@@ -171,7 +172,7 @@ func _client() -> void:
 	await _aim(_at_desk(0.4), _clip)
 	await _tap()
 	await _until(func() -> bool: return _board.state.taken == "recycler" and _crates().size() == 1, "the job and its cargo")
-	var spot: Vector3 = get_first_node_in_group("cargo_spot").global_position
+	var spot: Vector3 = _loading.spot(self)
 	_check(_crates()[0].global_position.distance_to(spot) < 0.3, "the crate is at %s" % _crates()[0].global_position)
 
 	# The course, by the code book.
@@ -185,6 +186,9 @@ func _client() -> void:
 	book.request_release(_player.hand_transform(), Vector3.ZERO)
 
 	var lever := get_first_node_in_group("flight_lever") as Node3D
+	await _aim(_at_desk(-0.4), lever)
+	_check(_player.hud_state().hint == _loading.REASON, "the lever says: %s" % _player.hud_state().hint)
+	await _loading.load_it(self, _player, _crates()[0], "ride")
 	await _aim(_at_desk(-0.4), lever)
 	await _until(func() -> bool: return _player.hud_state().hint.begins_with("Hold E: leave for"), "a lever that leaves")
 	_e(true)
@@ -319,12 +323,43 @@ func _reach_all() -> void:
 	await _seconds(1.0)
 	for item: Node3D in get_nodes_in_group("items"):
 		_check(_place_for(item, true, rails) != Vector3.INF, "nobody reaches %s at %s" % [item.name, item.global_position.snappedf(0.01)])
+	var places := await _reach_in_bay(rails)
 	# Out of air, someone wakes at one of the six start points.
 	_air._host_black_out(_player)
 	await _until(func() -> bool: return not _player.is_blacked_out(), "to wake up")
 	var room: String = load("res://scripts/ship/v2/v2_layout.gd").room_of(_player.global_position)
 	_check(room == "mess" and _air.wake_place == "in the mess", "woke up in: %s" % room)
+	print("  the crate in reach at all %d places it fits in the loading bay" % places)
 	print("  %d controls and sockets in reach on foot and in zero-g, and %d items on foot" % [things.size(), get_nodes_in_group("items").size()])
+
+
+## The customer's crate can be picked up on foot from everywhere it fits in the loading bay:
+## on the floor, also behind the other crates, and on top of them. Returns how many places.
+func _reach_in_bay(rails: Array) -> int:
+	var made: Array[Node3D] = []
+	root.get_node("Main")._load_item("Crate", "BayCrate", Transform3D(Basis.IDENTITY, _loading.spot(self)), func(crate: Node3D) -> void: made.append(crate))
+	var crate := made[0]
+	var space := _player.get_world_3d().direct_space_state
+	var box := PhysicsShapeQueryParameters3D.new()
+	box.shape = BoxShape3D.new()
+	box.shape.size = Vector3(0.6, 0.38, 0.4)
+	box.collision_mask = 1
+	var places := 0
+	for x in 29:
+		for z in 29:
+			var over := Vector3(-5.6 + x * 0.4, -3.0, 1.8 + z * 0.4)
+			var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(over, over + Vector3.DOWN * 4.0, 1))
+			box.transform.origin = down.position + Vector3.UP * 0.21 if down else Vector3.INF
+			if down.is_empty() or not space.intersect_shape(box, 1).is_empty():
+				continue
+			crate.host_place(Transform3D(Basis.IDENTITY, box.transform.origin))
+			await physics_frame
+			await physics_frame
+			places += 1
+			_check(_place_for(crate, true, rails, 0.2) != Vector3.INF, "nobody reaches the crate at %s in the bay" % box.transform.origin.snappedf(0.01))
+	_check(places > 300, "it fits only %d places in the bay" % places)
+	crate.host_place(Transform3D(Basis.IDENTITY, _loading.spot(self)))
+	return places
 
 
 func _shape_of(body: Node3D) -> CollisionShape3D:
@@ -334,8 +369,9 @@ func _shape_of(body: Node3D) -> CollisionShape3D:
 	return null
 
 
-## Where someone's feet can be so that E works on it, or INF.
-func _place_for(thing: Node3D, on_foot: bool, rails: Array) -> Vector3:
+## Where someone's feet can be so that E works on it, or INF. The aim is at its middle, or
+## `nearer` than that by so much.
+func _place_for(thing: Node3D, on_foot: bool, rails: Array, nearer := 0.0) -> Vector3:
 	var layout: Script = load("res://scripts/ship/v2/v2_layout.gd")
 	var target: Vector3 = _shape_of(thing).global_position
 	var space := _player.get_world_3d().direct_space_state
@@ -351,6 +387,10 @@ func _place_for(thing: Node3D, on_foot: bool, rails: Array) -> Vector3:
 				feet.y = up + (layout.floor_at(room, Vector2(feet.x, feet.z)) if room == "bridge" else floor_y)
 				if in_bay:
 					feet.y = up - load("res://scripts/ship/v2/cargo_lift.gd").DEPTH
+					var lift: Dictionary = layout.data.lift
+					var pit := Rect2(lift.x0, lift.z0, lift.x1 - lift.x0, lift.z1 - lift.z0).grow(-RADIUS)
+					if pit.has_point(Vector2(feet.x, feet.z)):  # The lift is up.
+						feet.y -= load("res://scripts/ship/v2/loading_bay.gd").PIT
 				var eyes := feet + Vector3.UP * EYES
 				if eyes.distance_to(target) > REACH or not (in_bay or layout.holds(feet + Vector3.UP * 0.1)) or not _fits(space, feet):
 					continue
@@ -358,7 +398,8 @@ func _place_for(thing: Node3D, on_foot: bool, rails: Array) -> Vector3:
 					continue
 				_player.global_position = feet
 				_player.reset_look(0.0, 0.0)
-				var to: Vector3 = target - _player._camera.global_position
+				var aim := target + (feet - target).slide(Vector3.UP).limit_length(nearer)
+				var to: Vector3 = aim - _player._camera.global_position
 				_player.reset_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
 				if _player.interact_target() == thing:
 					return feet
@@ -466,9 +507,12 @@ func _turn_to(what: String, to: int) -> void:
 
 
 ## The pump is aimed at by its gauge, because what's in the cradle hides its foot.
-func _aim(from: Vector3, target: Node3D) -> void:
+## With `what`, `target` is a part of it.
+func _aim(from: Vector3, target: Node3D, what: Node3D = null) -> void:
+	if what == null:
+		what = target
 	_player._bot_look_from(from, _pump._needle if target == _pump else target)
-	await _until(func() -> bool: return _stands() and _player.interact_target() == target, "to aim at %s" % target.name)
+	await _until(func() -> bool: return _stands() and _player.interact_target() == what, "to aim at %s" % what.name)
 
 
 ## Aims at a socket or what's in it.

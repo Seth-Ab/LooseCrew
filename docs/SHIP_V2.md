@@ -274,7 +274,7 @@ Aboard since #220, in the looks they have on today's ship. Both ships use the sa
 | Rinse pump | The workshop's counter |
 | Filling station | On the air store's aft wall, starboard half: a cradle and a valve that fill an air tank (#282) |
 | Fire extinguisher | On its bracket at the landing's fire point, which fills it up (#278) |
-| Cargo | Beside the lane in the hold, at (1.9, −2.6) |
+| Cargo | A customer's crate waits in the loading bay, on its marked place at (−3.2, 8.5), and the crew fetches it (#275). Resuming with it aboard puts it beside the lane in the hold, at (1.9, −2.6) |
 
 Whoever blacks out wakes in the mess, where the start points are. Upgrades have no places aboard yet: the shop sells none but fuel cells and thrusters, and both of those show. The gravity stabilizer's room has a marked place for its later controls (#45).
 
@@ -616,7 +616,9 @@ A platform 3.2 × 3.2 m in the aft half of the hold, the layout's `lift`, that g
 - **It never crushes.** If someone or something is under it on the way down, or across its edge near the floor, it goes back. If that happens again on the way back, it stops, and a button sends it on the way it was going.
 - **Only parked or docked.** On the way, and before docking, the buttons say why not. The ship can't leave while the lift isn't up, or while a player, the docket or the customer's cargo is in the bay: the lever says which. Other things left there stay.
 - **The loading bay** (`scenes/ship/v2/loading_bay.tscn`) is a closed gray room 12 × 12 × 5 m that stands in for wherever the ship is. It isn't a room of the ship, and people breathe there. Whoever blacks out down there wakes in the mess.
-- **Not yet:** the customer's crate doesn't wait in the bay.
+- **The customer's crate** starts there when the job is taken (#275), on a marked place in plain sight of the platform. The ship doesn't leave until it's up. It can be carried or stood on the platform, or floated up the open shaft without gravity, by one player alone. Then it may stand anywhere aboard. Giving the job up takes it away wherever it is.
+- **Nobody gets stuck by it.** A button says when something is in the lift's way. If it's a loose thing down there and nobody is near enough to move it, because whoever left it has quit or blacked out, say, the next press sets it aside, beside the pit, and the lift goes. So does anything that got through the bay's walls. The crate can be reached from everywhere it fits. On the way, one that gets out of the ship comes back to the hold.
+- **Saves** keep whether the crate is in the bay or aboard, not the exact place: it comes back on its marked place in either. One from before it waited in the bay has it aboard.
 
 `tools/lift_test.sh` rides it with a host, a client and a late joiner.
 

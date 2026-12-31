@@ -13,6 +13,9 @@ extends Node3D
 ##
 ## It never crushes: while it moves, the host looks for a player or a loose item in its way
 ## (_blocker()), and sends it back, once. Something in the way again stops it where it is.
+## The buttons then say that something is in the way. A thing down there that nobody is near
+## enough to move is set aside at the next press, so that nothing can keep the crew from
+## the bay.
 
 ## The mode changed, on every peer.
 signal changed
@@ -32,8 +35,14 @@ const PLAYER_RADIUS := 0.35
 const PLAYER_HEIGHT := 1.8
 ## How much of a player or thing may reach over the edge and still ride.
 const SLACK := 0.07
-## Under this, someone or something is in the loading bay.
-const BELOW_Y := -1.0
+## Under this, someone or something is in the loading bay or the shaft.
+const BELOW_Y := -0.3
+## Whoever is on a level with a thing down there, to this many meters, can move it.
+const SAME_LEVEL := 2.5
+## Where things are set aside in the bay: rows of places fore of the pit, this far apart.
+const ASIDE := Vector3(-1.4, 0.3, -0.9)  # The first, from the middle of the pit's fore edge.
+const ASIDE_STEP := 0.7
+const ASIDE_ROW := 5
 ## How far down the belly doors are all the way open.
 const DOORS_OPEN_AT := 0.9
 const SHAFT_BOTTOM := -1.35  # The loading bay's ceiling.
@@ -48,8 +57,10 @@ class LiftButton extends PushButton:
 		var why := lift.problem()
 		if why != "":
 			return "Lift: %s" % why
+		if lift.is_blocked():
+			return "Lift: something is in its way"
 		match lift.mode:
-			Mode.TOP: return "E: send the lift down"
+			Mode.TOP: return "E: send the lift down to the loading bay"
 			Mode.BOTTOM: return "E: bring the lift up"
 			Mode.STOPPED: return "E: send the lift %s" % ("up" if lift.to < lift.from else "down")
 		return "The lift is %s" % MODE_NAMES[lift.mode]
@@ -146,15 +157,29 @@ func problem() -> String:
 	return ""
 
 
+## Whether a press would do nothing because of what's in the way. On every peer.
+func is_blocked() -> bool:
+	if is_moving():
+		return false
+	var down := _goal() > height()
+	return _player_in_way(height(), down) != "" or _items_in_way(height(), down).any(
+		func(item: Item) -> bool: return not _is_forsaken(item))
+
+
+## Whether a place is under the hold's floor, in the bay or the shaft.
+static func is_below(at: Vector3) -> bool:
+	return at.y < BELOW_Y
+
+
 ## Why the ship can't leave, or "".
 func leave_problem() -> String:
 	if mode != Mode.TOP:
 		return "the cargo lift isn't up"
 	for player: Player in get_tree().get_nodes_in_group("players"):
-		if player.sync_position.y < BELOW_Y:
+		if is_below(player.sync_position):
 			return "%s is still in the loading bay" % Player.crew_name(player.peer_id())
 	for item: Item in get_tree().get_nodes_in_group("items"):
-		if item.global_position.y < BELOW_Y and item.state() == Item.State.LOOSE:
+		if is_below(item.global_position) and item.state() == Item.State.LOOSE:
 			if item is Docket:
 				return "the docket is still in the loading bay"
 			if item is Crate or item is RecyclerCartridge and item.customers:
@@ -191,15 +216,27 @@ func host_press() -> void:
 	if problem() != "":
 		print("[lift] refused: %s" % problem())
 		return
-	var goal := DEPTH if mode == Mode.TOP else 0.0
-	if mode == Mode.STOPPED:
-		goal = 0.0 if to < from else DEPTH  # The way it was going.
+	var goal := _goal()
 	_returned = false
 	var down := goal > height()
+	for item in _items_in_way(height(), down):
+		if _is_forsaken(item):
+			_set_aside(item)
+	for item: Item in get_tree().get_nodes_in_group("items"):
+		var at := item.global_position
+		if item.state() == Item.State.LOOSE and is_below(at) and not LoadingBay.holds(at):
+			_set_aside(item)  # It got through a wall. Without gravity it'd stay there.
 	if _blocker(height(), down) != "":
 		print("[lift] something is in the way: %s" % _blocker(height(), down))
 		return
 	_send(Mode.DOWN if down else Mode.UP, height(), goal)
+
+
+## Where a press sends it.
+func _goal() -> float:
+	if mode == Mode.STOPPED:
+		return 0.0 if to < from else DEPTH  # The way it was going.
+	return DEPTH if mode == Mode.TOP else 0.0
 
 
 func _physics_process(_delta: float) -> void:
@@ -225,19 +262,52 @@ func _physics_process(_delta: float) -> void:
 ## Under it, going down, anything at all; and going either way, anyone or anything across the
 ## platform's edge near it, which would be caught by the rim or the barrier.
 func _blocker(h: float, down: bool) -> String:
-	var top := -h
+	var player := _player_in_way(h, down)
+	if player != "":
+		return player
+	var items := _items_in_way(h, down)
+	return str(items[0].name) if items else ""
+
+
+func _player_in_way(h: float, down: bool) -> String:
 	for player: Player in get_tree().get_nodes_in_group("players"):
 		var feet := player.sync_position  # The newest word, not where they are drawn.
-		if _is_in_way(Vector2(feet.x, feet.z), PLAYER_RADIUS, feet.y, feet.y + PLAYER_HEIGHT, top, down):
+		if _is_in_way(Vector2(feet.x, feet.z), PLAYER_RADIUS, feet.y, feet.y + PLAYER_HEIGHT, -h, down):
 			return str(player.name)
+	return ""
+
+
+func _items_in_way(h: float, down: bool) -> Array[Item]:
+	var found: Array[Item] = []
 	for item: Item in get_tree().get_nodes_in_group("items"):
 		if item.state() != Item.State.LOOSE:
 			continue
 		var half := extent(item)
 		var at := item.global_position
-		if _is_in_way(Vector2(at.x, at.z), half.x, at.y - half.y, at.y + half.y, top, down):
-			return str(item.name)
-	return ""
+		if _is_in_way(Vector2(at.x, at.z), half.x, at.y - half.y, at.y + half.y, -h, down):
+			found.append(item)
+	return found
+
+
+## Whether a thing in the way lies down there with nobody near enough to move it: whoever
+## left it has quit, say, or blacked out and woken up aboard.
+func _is_forsaken(item: Item) -> bool:
+	return is_below(item.global_position) and not get_tree().get_nodes_in_group("players").any(
+		func(player: Player) -> bool: return is_below(player.sync_position) \
+			and absf(player.sync_position.y - item.global_position.y) < SAME_LEVEL)
+
+
+## Host. Puts a loose thing beside the pit, in sight of whoever comes down.
+func _set_aside(item: Item) -> void:
+	var first := Vector3(_area.get_center().x, -DEPTH, _area.position.y) + ASIDE
+	var place := first
+	for i in 4 * ASIDE_ROW:
+		place = first + Vector3(i % ASIDE_ROW, 0, -floori(i / float(ASIDE_ROW))) * ASIDE_STEP
+		if not get_tree().get_nodes_in_group("items").any(func(other: Item) -> bool:
+				return other != item and other.global_position.distance_to(place) < ASIDE_STEP - 0.1):
+			break
+	print("[lift] %s is set aside" % item.name)
+	item.host_place(Transform3D(Basis.IDENTITY, place))
 
 
 func _is_in_way(at: Vector2, radius: float, low: float, high: float, top: float, down: bool) -> bool:

@@ -338,6 +338,11 @@ func host_place(at: Transform3D) -> void:
 	_host_change(State.LOOSE, 0, "", at.origin, at.basis.get_rotation_quaternion(), Vector3.ZERO, 0)
 
 
+## Host only. Where it comes back to if it gets out of the ship, instead of where it spawned.
+func host_set_start(at: Transform3D) -> void:
+	_start = at
+
+
 ## What a save (SaveGame) keeps of this item, besides its socket. Subclasses override it,
 ## and host_restore(), with the state that's theirs.
 func saved_state() -> Dictionary:

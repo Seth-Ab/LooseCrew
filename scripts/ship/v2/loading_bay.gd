@@ -77,6 +77,13 @@ func _dress(place: Rect2, opening: Rect2, floor_y: float, top: float) -> void:
 				[Vector2(place.size.y, 0.22), Vector2(way * (rim.size.x - 0.22) / 2.0, 0), PI / 2.0]]:
 			var on := Transform3D(Basis(Vector3.UP, bar[2]) * Basis(Vector3.RIGHT, -PI / 2.0), Vector3(middle.x + bar[1].x, floor_y + 0.02, middle.y + bar[1].y))
 			_kit.hazard(bar[0] - Vector2(0.02, 0.04), on)
+	# Where a customer's cargo waits, beside where the platform comes down.
+	var spot: Vector3 = $CargoSpot.position
+	var flat := Transform3D(Basis(Vector3.UP, PI / 2.0) * Basis(Vector3.RIGHT, -PI / 2.0), Vector3(spot.x, floor_y + 0.012, spot.z))
+	for way: float in [-1.0, 1.0]:
+		_kit.plate("bone", Vector2(1.2, 0.07), flat * ShipKit.at(0, way * 0.565, 0), 0.008)
+		_kit.plate("bone", Vector2(0.07, 1.06), flat * ShipKit.at(way * 0.565, 0, 0), 0.008)
+	_kit.stencil("CARGO", flat * ShipKit.at(0, -0.78, 0), 0.2)
 	var high := top - floor_y
 	# Upright ribs round the walls, and a band at hand height.
 	for k in 5:
