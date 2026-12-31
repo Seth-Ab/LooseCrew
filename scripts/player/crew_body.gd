@@ -141,6 +141,8 @@ var floats := true
 var looseness := LOOSENESS
 ## How hard the jetpack is thrusting, 0 to 1.
 var thrust := 0.0
+## How wide the mouth is open in talking, 0 to 1.
+var talk := 0.0
 var look: Dictionary
 ## The body of a species, or null for today's.
 var figure: SuitFigure
@@ -519,6 +521,7 @@ func tick(delta: float, pose_name: String) -> void:
 	else:
 		_neck.rotation = _head_turn + Vector3(0.015 * breath, 0.06 * sin(t * 0.5 + _phase), 0.0)
 	_head.set_eye_openness(blink)
+	_head.set_talk(talk)
 	var blast := thrust * (0.8 + 0.25 * sin(t * 40.0 + _phase))
 	for flame in _flames:
 		flame.visible = blast > 0.05

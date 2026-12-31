@@ -174,8 +174,8 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - [ ] Move the crew locker (built early, on the main menu and C) into the lobby, and keep each member's look in the save.
 - [ ] Starting the game locks the save to the crew in the lobby and gives each member a crew room.
 - [ ] Resuming a save checks that exactly the locked crew is present.
-- [x] Settings screen with tabs (user and graphics; audio comes with the first sound). Add options as features need them.
-- [ ] Proximity voice chat, positioned at each player's head. Test it under simulated latency.
+- [x] Settings screen with tabs (user, graphics and audio). Add options as features need them.
+- [ ] Proximity voice chat, positioned at each player's head. Test it under simulated latency. Built (#160), and `tools/voice_test.sh` passes with and without latency, on a Mac and on Windows. Still to do: two people on two computers, one with Windows, hearing each other.
 - [x] Save and resume aboard the ship, then pick the next job.
 
 **Decisions so far** (the owner let #42 start before the M2 playtest):
@@ -265,6 +265,10 @@ Scenes live in `scenes/ship/` (rooms, ship layout), `scenes/player/` and `scenes
 - **A save that can't be resumed is in the list, and says why** (#157): broken, from a newer version, or in use by another program. It's never overwritten, and any save can be deleted, after asking. `SaveGame` (`scripts/systems/save_game.gd`) does the files, and `tools/save_test.sh` and `tools/start_test.sh` cover them.
 - **The Captain is whoever made the crew** (#157), so always the host. The HUD's top right corner says who it is, and while the Captain is alone aboard, also the address on their network where the crew can join.
 - **Join a Crew asks for the Captain's address** (#157), and remembers the last one in the settings file. It gives up after 10 seconds without an answer. A join that fails or is refused stays on that page with the reason. The crew locker keeps a button on the start screen until the lobby has it (#158).
+- **Voice goes over the game's own connection** (#160), as Opus packets from the TwoVoIP add-on (v6.6.2, MIT, in `addons/twovoip/`), not over Steam voice. So it works the same on a home network, on the internet and later over Steam's relay, and in a test without a microphone. Only `scripts/network/voice_codec.gd` knows the add-on, so another one can take its place. It's 37 MB for Mac and Windows, kept in the repository so that a fresh checkout works. On Windows it passes the headless test on GitHub's machines, but nobody has listened to it or used a microphone with it there yet. Quitting while a voice plays could crash there, so `Voice` stops the voices first.
+- **The host decides who hears whom** (#160). Everyone sends their voice to the host, which passes it on to whoever is within 16 m (`Voice.RANGE_M`), and not at all from a player who's blacked out. Voices are full strength up to 3 m and fade from there.
+- **A wall, a shut door or a shut hatch muffles a voice, and doesn't silence it** (#160). Each peer checks a few lines from its own ears to the talker's head. So someone round a corner sounds muffled too, even with the door open. Sound doesn't find its way through doorways: that's more work, and the playtest should say if it's missed.
+- **The microphone is open by default, and push to talk (V) is a setting** (#160). The open one sends only what's clearly louder than the room. There's no echo or noise removal, so speakers without headphones can send crewmates' voices back. The microphone opens when a session starts, which is when a Mac asks for permission, and is closed while muted. Without one the game plays on, and the HUD says why nobody hears you.
 - **Settings belong to the computer, not the crew** (#80). The `Settings` autoload keeps them in `user://settings.json`, apart from the crew look, and nothing about them is sent to other players. Esc opens them in a session, where it used to only free the mouse.
 - **The field of view goes from 70 to 110 degrees** (#94), 80 by default. It stopped at 100 until the crew asked for more in the second playtest on 2026-12-27.
 - **UI scale grows with the window.** 100% covers the same share of any 16:9 window from 1280×720 up, so text no longer shrinks at higher resolutions. It never leaves the menus less room than 853×480, so the biggest scale does less in small windows.
@@ -559,7 +563,7 @@ Built on the new ship, so it starts after [V2](#v2-the-new-jerry-rig).
 
 - Which grips feel natural on a mouse?
 - How much information belongs on the bridge versus at the failing machine?
-- Which voice transport: Steam voice through GodotSteam, or Godot's own microphone capture with Opus over the game's connection? It has to work over LAN/ENet for testing.
+- Is 16 m the right range for a voice, and is a voice through a wall clear enough to know that someone is talking, and dull enough to want a call box?
 - What does the base bridge console show before the sensor upgrades? The M2 console shows the recycler alarm, the affected compartment, the fault and the cabin air with the time left. Some of that may move behind the oxygen reader upgrade, and per-crew air could be what the upgrade adds.
 - What happens to a locked save if a crew member stops playing? Is it stuck, or can the crew retire or replace them?
 - Does GodotSteam cover internet invites, relay connections and reconnection before wider playtests, or is another service needed?

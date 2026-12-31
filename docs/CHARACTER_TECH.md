@@ -185,11 +185,14 @@ A Moss is 75,000 triangles up close in 5 surfaces, and takes about 5 ms to build
 
 Today's body is well over the 8,000 triangles and 8 draw calls first aimed for. One crewmate ran at about 115 fps on the development Mac. Measure a full crew on the slowest machine. If it's too much, lower `SHELL_COLUMNS` and `SHELL_ROWS`, and the ball and tube detail, in `crew_mesh.gd` first.
 
+## The mouth and the voice
+
+The mouth opens with the crewmate's voice (#160), as loud as this peer hears it from the talker, so nothing is sent for it. `Voice.mouth_of()` gives 0 to 1, `CrewBody.talk` passes it on, and it stays shut on a limp body. Today's body swaps the look's mouth for one round open mouth (`CrewHead.set_talk()`). A species' head reads `SpeciesHead.talk` in `pose()` and draws it its own way: Moss gets a dark gap along the line of the mouth. A new species' head needs one too.
+
 ## Not built yet
 
 - **First-person gloves.** You still see no body of your own.
 - **The other five heads (6A), species in the locker (6B) and helmets (6C).**
-- **Mouth moving with voice**, which waits for proximity voice (M3).
 - **Secondary springs** on braids, the ponytail and the beanie bobble.
 - **The locker in the M3 lobby**, and looks kept in the crew's save.
 

@@ -80,7 +80,9 @@ func _values() -> void:
 			["invert_look", ["yes", 1, null]], ["field_of_view", [5, 69, 111, 170, []]],
 			["ui_scale", [0, 95, 1000, {}]], ["window_mode", ["huge", 2, null]],
 			["join_address", ["two words", "caf\u00e9", 5, null, "x".repeat(300)]], ["resolution", ["1x1", "99999x99999", "1280", "axb", " 1280x720", 1280, "-1280x720"]],
-			["vsync", [0, "on"]], ["fps_limit", [-1, 1, 61]], ["render_scale", [0, 5, 900]]]:
+			["vsync", [0, "on"]], ["fps_limit", [-1, 1, 61]], ["render_scale", [0, 5, 900]],
+			["microphone", ["", 3, null, "x".repeat(300)]], ["mic_level", [-10, 401, "loud"]], ["voice_volume", [-1, 201, null]],
+			["voice_mode", ["shout", 1, null]], ["mic_muted", [0, "yes"]]]:
 		for bad: Variant in pair[1]:
 			var read: Dictionary = _settings.sanitize({pair[0]: bad, "vsync" if pair[0] != "vsync" else "invert_look":
 				false if pair[0] != "vsync" else true})
@@ -92,7 +94,8 @@ func _values() -> void:
 	_check(_settings.read(_file).field_of_view == 80, "a field of view above 110 in the file becomes the default")
 
 	var new_values := {"mouse_sensitivity": 150, "invert_look": true, "field_of_view": 110,
-		"ui_scale": 125, "join_address": "192.168.1.20", "vsync": false, "fps_limit": 60, "render_scale": 75}
+		"ui_scale": 125, "join_address": "192.168.1.20", "vsync": false, "fps_limit": 60, "render_scale": 75,
+		"microphone": "Seth\u2019s Headset (104)", "mic_level": 150, "voice_volume": 50, "voice_mode": "push", "mic_muted": true}
 	_settings.change(new_values)
 	var window := {"window_mode": "fullscreen", "resolution": "1920x1080"}
 	_settings.change(window)
@@ -128,10 +131,16 @@ func _values() -> void:
 	_menu._on_reset()
 	_check(_menu._confirm.visible, "resetting the window asks too")
 	_menu._on_keep()
+	_menu.get_node("%Tabs").current_tab = 2
+	await process_frame
+	await process_frame
+	_check(root.get_node("Voice").is_metering, "the Audio tab shows the microphone")
+	_menu._on_reset()
 	_check(_settings.read(_file) == defaults.merged({"join_address": "192.168.1.20"}, true),
-		"resetting both tabs saves the defaults, and keeps where the player last joined")
+		"resetting every tab saves the defaults, and keeps where the player last joined")
 	await _press("ui_cancel")
 	_check(not _menu.visible and root.get_node("Main/MainMenu").visible, "Esc goes back to the main menu")
+	_check(not root.get_node("Voice").is_metering, "and the microphone's meter stops")
 
 	_check(root.content_scale_factor == 1.0 and Engine.max_fps == 0, "a headless run ignores display settings")
 	_check(is_equal_approx(_settings.ui_factor(Vector2(1920, 1080), 100), 1.5), "100% grows with the window")
@@ -164,6 +173,8 @@ func _layout(window: Vector2, percent: int) -> void:
 			layer._air.text = "NO AIR: HOLDING BREATH 15s\nYour tank is empty: swap it for a full one"
 			layer._place_air()
 			layer._captain.text = "You're the Captain\nCrewmates on your network join at 192.168.100.200"
+			var voice: Node = root.get_node("Voice")
+			layer.show_voice(voice.problem_text(voice.Mic.SILENT, true, "macOS"), true)
 		var pages: Array = layer.PAGES.keys() if menu == "main_menu" else []
 		for tab in layer.get_node("%Tabs").get_tab_count() if menu == "settings_menu" else maxi(pages.size(), 1):
 			if menu == "settings_menu":
@@ -178,6 +189,10 @@ func _layout(window: Vector2, percent: int) -> void:
 		if menu == "hud":
 			var status: Rect2 = _text_rect(layer._status)
 			_check(not status.intersects(_text_rect(layer._air)), "the HUD's air is clear of its status at %s, %d%%" % [window, percent])
+			var voice_box: Rect2 = layer._voice.get_global_rect()
+			for other: Label in [layer._captain, layer._hint, layer._air]:
+				_check(not voice_box.intersects(_text_rect(other) if other == layer._air else other.get_global_rect()),
+					"the HUD's voice line is clear of %s at %s, %d%%" % [other.name, window, percent])
 		if layer.has_method("open"):
 			layer.close()
 		layer.queue_free()
@@ -205,18 +220,38 @@ func _at_screen(window: Vector2, percent: int) -> void:
 	var screen := Rect2((Vector2(view.size) - size) / 2.0, size)
 	for air: String in ["AIR: CABIN 100%\nTank on back: 100%", "NO AIR: HOLDING BREATH 15s\nYour tank is empty: swap it for a full one"]:
 		hud._air.text = air
+		var voice: Node = root.get_node("Voice")
+		hud.show_voice(voice.problem_text(voice.Mic.MISSING, true, "macOS"), true)
 		hud.make_room(true)
 		hud._place_air()
 		for i in 3:
 			await process_frame
-		var shown: Array[Rect2] = [_text_rect(hud._status), _text_rect(hud._air), hud._charge.get_global_rect()]
+		var shown: Array[Rect2] = [_text_rect(hud._status), _text_rect(hud._air), hud._charge.get_global_rect(), hud._voice.get_global_rect()]
+		_check(hud._voice.visible and hud._voice.text == hud.SCREEN_PROBLEM, "a microphone problem still shows %s" % where)
+		_check(not shown[3].intersects(shown[1]), "the voice is clear of the air %s: %s" % [where, shown])
+		var names := ["the status", "the air", "the charge", "the voice"]
 		for i in shown.size():
-			_check(not shown[i].intersects(screen), "%s is clear of the screen %s: %s in %s" % [["the status", "the air", "the charge"][i], where, shown[i], screen])
-			_check(Rect2(Vector2.ZERO, view.size).grow(0.5).encloses(shown[i]), "%s is in the window %s: %s" % [["the status", "the air", "the charge"][i], where, shown[i]])
+			_check(not shown[i].intersects(screen), "%s is clear of the screen %s: %s in %s" % [names[i], where, shown[i], screen])
+			_check(Rect2(Vector2.ZERO, view.size).grow(0.5).encloses(shown[i]), "%s is in the window %s: %s" % [names[i], where, shown[i]])
 			_check(i == 0 or not shown[i].intersects(shown[0]), "the HUD's lines are clear of each other %s: %s" % [where, shown])
+		for text: String in ["Microphone muted", "Talking", "Hold V to talk"]:
+			hud.show_voice(text, false)
+			hud.make_room(true)
+			await process_frame
+			_check(hud._voice.text == text and not hud._voice.get_global_rect().intersects(screen), "'%s' is clear of the screen %s" % [text, where])
 	for node: Control in [hud._crosshair, hud._hint, hud._captain]:
 		_check(not node.visible, "%s is hidden %s" % [node.name, where])
-	hud.make_room(false)
+	var fresh: CanvasLayer = load("res://scenes/ui/hud.tscn").instantiate()
+	view.add_child(fresh)
+	fresh.set_process(false)
+	var long: String = root.get_node("Voice").problem_text(3, true, "macOS")
+	for each: CanvasLayer in [hud, fresh]:
+		each.show_voice(long, true)
+		each.make_room(false)
+	for i in 3:
+		await process_frame
+	_check(hud._voice.text == long and hud._voice.get_global_rect().is_equal_approx(fresh._voice.get_global_rect()),
+		"the voice line is back in its corner after the terminal %s" % where)
 	_check(hud._crosshair.visible and hud._captain.visible and hud._status.offset_bottom == -hud.EDGE, "the HUD is itself again after the terminal")
 	view.queue_free()
 	await process_frame

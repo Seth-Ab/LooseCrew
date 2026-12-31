@@ -46,6 +46,7 @@ var _eyes: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]
 var _shut := 0.0
 var _time := randf() * 10.0
 var _breather: MeshInstance3D
+var _talking: MeshInstance3D  # Dark between the lips while it talks.
 
 
 static func bone(part: int, side: float) -> int:
@@ -69,6 +70,8 @@ func _init() -> void:
 	_bones.add_child(body)
 	body.skin = _bones.create_skin_from_rest_transforms()
 	body.skeleton = NodePath("..")
+	_talking = _make_open_mouth()
+	add_child(_talking)
 	_breather = _make_breather()
 	_breather.visible = false
 	add_child(_breather)
@@ -81,6 +84,9 @@ func set_breather(on: bool) -> void:
 func pose(delta: float, look: Quaternion, speed: Vector3, open: float, limp: bool) -> void:
 	_time += delta
 	_shut = lerpf(_shut, 1.0 if limp else 0.0, 1.0 - exp(-6.0 * delta))
+	var open_mouth := clampf(talk, 0.0, 1.0)
+	_talking.visible = open_mouth > 0.06 and not limp
+	_talking.scale = Vector3(lerpf(0.8, 1.0, open_mouth), lerpf(0.15, 1.0, open_mouth), 1.0)
 	var way := look.get_axis() * wrapf(look.get_angle(), -PI, PI) if look.get_angle() > 0.0001 else Vector3.ZERO
 	# Moving forward drags the eyes back: a turn about X.
 	var drag := Vector3(-speed.z, 0, speed.x).limit_length(6.0) * DRAG
@@ -135,6 +141,32 @@ func gaze() -> Array[Vector3]:
 
 static func _turn(by: Vector3) -> Basis:
 	return Basis(by.normalized(), by.length()) if by.length() > 0.0001 else Basis.IDENTITY
+
+
+static func _make_open_mouth() -> MeshInstance3D:
+	var ball := SphereMesh.new()
+	ball.radius = 0.5
+	ball.height = 1.0
+	ball.radial_segments = 20
+	ball.rings = 10
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = MOUTH
+	dark.roughness = 0.9
+	var made := MeshInstance3D.new()
+	made.name = "Talking"
+	# As big as when it's wide open, on the long line of the mouth.
+	var shape := ArrayMesh.new()
+	var arrays := ball.get_mesh_arrays()
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for i in points.size():
+		points[i] *= Vector3(0.15, 0.05, 0.05)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	shape.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	shape.surface_set_material(0, dark)
+	made.mesh = shape
+	made.position = Vector3(0, -0.072, 0.193)
+	made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return made
 
 
 static func _make_breather() -> MeshInstance3D:

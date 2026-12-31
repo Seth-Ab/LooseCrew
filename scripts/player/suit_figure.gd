@@ -386,6 +386,7 @@ func _pose_head(body: CrewBody, now: Dictionary, delta: float, travel: Vector3, 
 	var nod := _turn(Vector3.UP.cross(_give) * CrewBump.ROCK * 0.6).get_rotation_quaternion()
 	_neck.quaternion = nod * _head_turn
 	_measure(delta, travel, at_once)
+	head.talk = body.talk
 	head.pose(delta, _neck.quaternion.inverse() * look, _neck.global_basis.inverse() * _speed, open, false)
 
 
@@ -704,6 +705,7 @@ func _go_limp(body: CrewBody, gravity: bool, delta: float, travel: Vector3, at_o
 		feet[id].spring.stop(to_global(feet[id].joints[2]))
 	_measure(delta, travel, at_once)
 	head.droop.assign(now.feelers)
+	head.talk = 0.0
 	head.pose(delta, Quaternion.IDENTITY, Vector3.ZERO, open, true)
 
 
