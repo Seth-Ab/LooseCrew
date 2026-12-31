@@ -83,7 +83,6 @@ func _dress(place: Rect2, opening: Rect2, floor_y: float, top: float) -> void:
 	for way: float in [-1.0, 1.0]:
 		_kit.plate("bone", Vector2(1.2, 0.07), flat * ShipKit.at(0, way * 0.565, 0), 0.008)
 		_kit.plate("bone", Vector2(0.07, 1.06), flat * ShipKit.at(way * 0.565, 0, 0), 0.008)
-	_kit.stencil("CARGO", flat * ShipKit.at(0, -0.78, 0), 0.2)
 	var high := top - floor_y
 	# Upright ribs round the walls, and a band at hand height.
 	for k in 5:
