@@ -140,6 +140,7 @@ func _switch_gravity(on: bool) -> void:
 # --- What each has --------------------------------------------------------------------
 
 ## A hash of everything solid and everything drawn, room by room, and where it all is.
+## Not what turns or drips by itself on each peer: that is only looks, and nobody else's clock.
 func _say_ship() -> void:
 	var parts: PackedStringArray = []
 	var world := root.get_node("Main/World")
@@ -148,7 +149,8 @@ func _say_ship() -> void:
 		parts.append("%s %s %s" % [shape.global_position.snappedf(0.001), shape.disabled, what])
 	var shapes := parts.size()
 	for mesh: MeshInstance3D in world.find_children("*", "MeshInstance3D", true, false):
-		if mesh.mesh:
+		var place := str(world.get_path_to(mesh))
+		if mesh.mesh and not "ShipHologram" in place and mesh.name != "WaterDrip":
 			parts.append("%s %s" % [mesh.global_position.snappedf(0.001), mesh.mesh.get_aabb()])
 	print("SHIP %d solid, %d drawn, %s" % [shapes, parts.size() - shapes, "\n".join(parts).sha256_text().left(16)])
 

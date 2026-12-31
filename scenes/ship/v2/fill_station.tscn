@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ship/v2/fill_cradle.gd" id="1_cradle"]
+[ext_resource type="Script" path="res://scripts/ship/v2/fill_valve.gd" id="2_valve"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_foot"]
+size = Vector3(0.35, 0.09, 0.34)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_back"]
+size = Vector3(0.34, 0.6, 0.03)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lamp"]
+size = Vector3(0.13, 0.036, 0.022)
+
+[node name="FillStation" type="Node3D"]
+
+[node name="FillValve" type="StaticBody3D" parent="."]
+position = Vector3(0.44, 0.38, -0.182)
+script = ExtResource("2_valve")
+title = "Filling valve"
+
+[node name="FillCradle" type="StaticBody3D" parent="."]
+collision_mask = 0
+script = ExtResource("1_cradle")
+accepted_type = &"air_tank"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FillCradle"]
+position = Vector3(0, 0.045, 0)
+shape = SubResource("BoxShape3D_foot")
+
+[node name="Back" type="CollisionShape3D" parent="FillCradle"]
+position = Vector3(0, 0.38, -0.165)
+shape = SubResource("BoxShape3D_back")
+
+[node name="Mount" type="Marker3D" parent="FillCradle"]
+position = Vector3(0, 0.34, 0)
+
+[node name="Lamp" type="MeshInstance3D" parent="FillCradle"]
+position = Vector3(0.44, 0.6, -0.16)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_lamp")
+
+[node name="Label" type="Label3D" parent="FillCradle"]
+visible = false

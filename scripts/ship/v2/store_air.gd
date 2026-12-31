@@ -6,11 +6,29 @@ extends "res://scripts/ship/v2/store_base.gd"
 
 const TANK_ZS: Array[float] = [3.5, 4.3, 5.1, 5.9]
 const SLOPE_CUT := 0.44
+## The filling station against the aft wall, and in its own directions (+X port, +Z into the
+## room) the middle of its board, the top of its ledge, and where the half that's shut starts.
+const FILL_SIZE := Vector3(2.12, 2.02, 0.48)
+const FILL_AT := Vector3(-7.39, 0, 6.26)
+const FILL_BOARD := -0.16
+const FILL_LEDGE := 0.965
+const FILL_SHUT := 0.1
 
 
 func _setup_solids() -> void:
-	# Solid block for the aft-wall air filling station & compressor.
-	_add_solid("FillStation", Vector3(2.12, 2.02, 0.48), Vector3(-7.39, 1.01, 6.26))
+	# The aft-wall air filling station & compressor: solid but for the
+	# niche with the working cradle and its valve (fill_station.tscn), which hands reach into.
+	var on := _fill_station()
+	var half := FILL_SIZE / 2.0
+	var back := FILL_BOARD + 0.062  # As far as the name plate.
+	for part: Array in [
+		["FillBase", Vector3(-half.x, 0, -half.z), Vector3(half.x, FILL_LEDGE, half.z)],
+		["FillShut", Vector3(FILL_SHUT, FILL_LEDGE, -half.z), Vector3(half.x, FILL_SIZE.y, half.z)],
+		["FillBack", Vector3(-half.x, FILL_LEDGE, -half.z), Vector3(FILL_SHUT, FILL_SIZE.y, back)],
+		["FillTop", Vector3(-half.x, FILL_SIZE.y - 0.08, back), Vector3(FILL_SHUT, FILL_SIZE.y, half.z)],
+		["FillEnd", Vector3(-half.x, FILL_LEDGE, back), Vector3(-half.x + 0.08, FILL_SIZE.y - 0.08, half.z)],
+	]:
+		_add_solid(part[0], part[2] - part[1], on * ((part[1] + part[2]) / 2.0))
 	# Solid 45-degree ceiling slopes flanking the aisle on fore and aft walls (store.jpg silhouette).
 	_add_slope_solid("SlopeFore", "fore", 2.90, -8.95, -5.80, 3.0, SLOPE_CUT)
 	_add_slope_solid("SlopeAft", "aft", 6.50, -8.95, -5.80, 3.0, SLOPE_CUT)
@@ -69,7 +87,7 @@ func _dress() -> void:
 	things.grime = 0.65
 	_dress_ready_shelf(things, get_node("OuterShelf"))
 	_dress_bottle_rack(things, get_node("SideShelf"))
-	_dress_fill_station(things, get_node("FillStation"))
+	_dress_fill_station(things)
 	_add_still(things, "Furniture")
 	_alarm_lenses()
 
@@ -148,12 +166,20 @@ func _dress_bottle_rack(kit: WornKit, block: GrayBlock) -> void:
 		StoreParts.retaining_bar(kit, cell, 0.31, "iron")
 
 
-## Aft-wall Air Compressor & Filling Station strictly inside FillStation GrayBlock.
-func _dress_fill_station(kit: WornKit, block: GrayBlock) -> void:
-	var on := block.transform * Transform3D(Basis(Vector3.UP, PI), Vector3.DOWN * block.size.y * 0.5)
-	var w := block.size.x
-	var h := block.size.y
-	var d := block.size.z
+## The filling station's own directions, from the middle of its foot.
+func _fill_station() -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, PI), FILL_AT)
+
+
+## Aft-wall air compressor & filling station, inside its solid blocks. The cradle, gauge, lamp
+## and valve that work are in fill_station.tscn, in the open niche on the starboard side. The
+## other cradle and gauges are only looks, so they're behind a locked guard, with no wheels on
+## their valves and no light in their lamps.
+func _dress_fill_station(kit: WornKit) -> void:
+	var on := _fill_station()
+	var w := FILL_SIZE.x
+	var h := FILL_SIZE.y
+	var d := FILL_SIZE.z
 	# Heavy lower frame & twin horizontal steel buffer tanks (side panels strictly between base & header!).
 	kit.block("gun", Vector3(w - 0.02, 0.07, d - 0.02), on * ShipKit.at(0, 0.035, 0))
 	for sx: float in [-1.0, 1.0]:
@@ -174,32 +200,24 @@ func _dress_fill_station(kit: WornKit, block: GrayBlock) -> void:
 	# Brushed steel filling counter ledge strictly behind oxide front lip (taller lip, zero coplanar faces!).
 	kit.block("steel", Vector3(w - 0.15, 0.042, d - 0.046), on * ShipKit.at(0, 0.94, -0.014), 0.38, 0.50)
 	kit.block("oxide", Vector3(w - 0.014, 0.058, 0.020), on * ShipKit.at(0, 0.936, d * 0.5 - 0.014))
-	for bx: float in [-0.52, 0.52]:
-		kit.turned("rubber", [Vector2(0.10, 0), Vector2(0.10, 0.02), Vector2(0.08, 0.02), Vector2(0.08, 0)],
-			on * ShipKit.at(bx, 0.962, 0.04, Vector3(-PI * 0.5, 0, 0)), 0.88, 0.0, 14)
-	# Upper recessed manifold board (y = 0.98..1.98) with 4 gauges, valves, hoses & name plate!
-	var board_z := -d * 0.5 + 0.08
-	var face_z := board_z + 0.036
-	kit.block("umber", Vector3(w - 0.14, 0.96, 0.06), on * ShipKit.at(0, 1.48, board_z))
+	# Upper recessed manifold board (y = 0.98..1.98), and a post where the shut half starts.
+	var face_z := FILL_BOARD + 0.036
+	kit.block("umber", Vector3(w - 0.14, 0.96, 0.06), on * ShipKit.at(0, 1.48, FILL_BOARD + 0.006))
 	kit.block("gun", Vector3(w - 0.02, 0.07, d - 0.04), on * ShipKit.at(0, h - 0.04, 0))
-	kit.name_plate("FILL", on * ShipKit.at(0, 1.84, face_z), 1.32, "petrol")
-	for i in 4:
-		var gx := lerpf(-0.66, 0.66, float(i) / 3.0)
-		kit.dial(0.072, on * ShipKit.at(gx, 1.56, face_z), 0.35 + 0.16 * i)
-		# Oxide regulator valve wheel beneath each gauge.
-		var v_tf := on * ShipKit.at(gx, 1.28, face_z)
-		kit.turned("brass", [Vector2(0.022, 0), Vector2(0.022, 0.055), Vector2(0, 0.055)], v_tf, 0.4, 0.5, 10)
-		kit.turned("oxide", [Vector2(0.055, 0.048), Vector2(0.055, 0.066), Vector2(0.035, 0.066), Vector2(0.035, 0.048)], v_tf, 0.5, 0.0, 12)
-		kit.lamp("working" if i != 2 else "amber", Vector3(0.024, 0.014, 0.010), on * ShipKit.at(gx, 1.41, face_z + 0.002), 0.28)
-	# Curved braided fill hoses hanging neatly from the manifold toward the cradles.
-	for sx: float in [-1.0, 1.0]:
-		var pts := PackedVector3Array([
-			Vector3(sx * 0.22, 1.18, face_z + 0.012),
-			Vector3(sx * 0.38, 1.04, 0.08),
-			Vector3(sx * 0.52, 1.14, face_z + 0.012),
-		])
-		kit.tube("rubber", 0.014, pts, on, true, 0.72, 0.0, 6)
-	kit.hazard(Vector2(w - 0.24, 0.05), on * ShipKit.at(0, 1.04, face_z))
+	kit.block("gun", Vector3(0.05, 0.984, d - 0.07), on * ShipKit.at(FILL_SHUT + 0.03, 1.453, 0.005))
+	# The working half: its name over the cradle.
+	kit.name_plate("FILL", on * ShipKit.at(-0.58, 1.81, face_z), 0.44, "petrol")
+	kit.hazard(Vector2(0.98, 0.04), on * ShipKit.at(-0.45, 1.012, face_z))
+	# The shut half: a capped cradle and three dead gauges over stems with no wheels.
+	kit.turned("rubber", [Vector2(0.10, 0), Vector2(0.10, 0.02), Vector2(0, 0.02)],
+		on * ShipKit.at(0.58, 0.962, 0.02, Vector3(-PI * 0.5, 0, 0)), 0.88, 0.0, 14)
+	for i in 3:
+		var gx := lerpf(0.32, 0.84, i / 2.0)
+		kit.dial(0.07, on * ShipKit.at(gx, 1.6, face_z), 0.0)
+		kit.turned("umber", [Vector2(0.022, 0), Vector2(0.022, 0.035), Vector2(0.03, 0.035), Vector2(0.03, 0.05), Vector2(0, 0.05)],
+			on * ShipKit.at(gx, 1.3, face_z), 0.55, 0.3, 10)
+		kit.block("soot", Vector3(0.024, 0.014, 0.010), on * ShipKit.at(gx, 1.44, face_z + 0.005))
+	StoreParts.wire_cage(kit, on * ShipKit.at(0.58, 1.455, d * 0.5 - 0.075), Vector2(0.84, 0.95), 0.12)
 	# Thick riser pipes rising close to the aft wall (<= 0.10 m off wall!) and curving into bolted wall collars.
 	var pipe_z := -d * 0.5 + 0.062
 	for px: float in [-0.35, 0.35]:
