@@ -55,10 +55,10 @@ func _cabinet() -> Node3D:
 		kit.block("soot", Vector3(0.028, 0.045, 0.006), ShipKit.at(0.25 + i * 0.05, high - 0.045, 0.494), 0.8)
 	# Crisp plate on the monitor header (no wall needed behind the desk).
 	kit.plate("navy", Vector2(0.56, 0.088), ShipKit.at(-0.34, high - 0.068, 0.494), 0.01)
-	kit._letters("CONTRACTS", WornKit.STENCIL_FONT, 0.048, 0.48, ShipKit.at(-0.34, high - 0.068, 0.506), "letters")
+	kit._letters("CONTRACTS", WornKit.STENCIL_FONT, 0.048, 0.48, ShipKit.at(-0.34, high - 0.068, 0.508), "letters")
 	# Teal & brushed-alloy crew desk top with sloped switch/lamp panel, docket slot & lever base.
 	kit.block("gun", Vector3(1.48, 0.05, 0.68), ShipKit.at(0, 0.885, 0.36))
-	kit.block("petrol", Vector3(1.5, 0.055, 0.7), ShipKit.at(0, 0.935, 0.36))
+	kit.block("petrol", Vector3(1.492, 0.055, 0.692), ShipKit.at(0, 0.935, 0.36))
 	kit.block("alloy", Vector3(1.5, 0.022, 0.7), ShipKit.at(0, 0.969, 0.36))
 	var top := ShipKit.at(0, 0.98, 0.6)
 	# Sloped bank of worn switches and lit crew buttons on the left half of the desk.

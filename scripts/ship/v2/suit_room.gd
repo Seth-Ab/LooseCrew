@@ -307,7 +307,7 @@ func _hung_up(kit: WornKit, on: Transform3D, middle: float) -> void:
 func _ready_bench(kit: WornKit, on: Transform3D, middle: float, long: float) -> void:
 	for end: float in [-1.0, 0.0, 1.0]:
 		kit.block("gun", Vector3(0.05, 0.34, 0.36), on * ShipKit.at(middle + end * (long / 2.0 - 0.03), 0.17, 0.2))
-	kit.block("gun", Vector3(long - 0.01, 0.035, 0.43), on * ShipKit.at(middle, 0.352, 0.225))
+	kit.block("gun", Vector3(long - 0.004, 0.035, 0.43), on * ShipKit.at(middle, 0.352, 0.225))
 	for side: float in [-1.0, 1.0]:
 		SoftParts.cushion(kit, "vinyl", Vector3(long / 2.0 - 0.03, 0.1, 0.43), on * ShipKit.at(middle + side * long / 4.0, 0.421, 0.228), true, 0.01, 2)
 		SoftParts.rounded_box(kit, "vinyl", Vector3(long / 2.0 - 0.04, 0.34, 0.08), 0.035, on * ShipKit.at(middle + side * long / 4.0, 0.84, 0.048), 0.62)
@@ -332,7 +332,7 @@ func _helmet_rack(kit: WornKit, on: Transform3D, middle: float, long: float) -> 
 		var x := middle + end * (long / 2.0 - 0.02)
 		kit.block("gun", Vector3(0.028, 0.03, 0.31), on * ShipKit.at(x, AT - 0.028, 0.16))
 		kit.tube("gun", 0.013, [Vector3(x, AT - 0.24, 0.012), Vector3(x, AT - 0.04, 0.26)], on, false, 0.5, 0.3, 8)
-		kit.block("gun", Vector3(0.05, 0.34, 0.012), on * ShipKit.at(x, AT - 0.13, 0.008))
+		kit.block("gun", Vector3(0.05, 0.34, 0.02), on * ShipKit.at(x, AT - 0.13, 0.012))
 	kit.lamp("amber", Vector3(long - 0.2, 0.012, 0.025), on * ShipKit.at(middle, AT - 0.05, 0.3), 0.35)
 	var tints: Array[String] = ["sand", "bone", "oxide"]
 	for i in 3:
@@ -445,7 +445,7 @@ func _hose_reel(kit: WornKit, on: Transform3D) -> void:
 			coil.append(Vector3(around.x, around.y, 0.038 + 0.034 * (i % 2)))
 		kit.tube("rubber", 0.0165, coil, on, false, 0.6, 0.0, 8)
 	for i in 3:
-		kit.block("oxide", Vector3(2.0 * RADIUS - 0.02, 0.028, 0.006), on * ShipKit.at(0, 0, 0.088 + i * 0.0032, Vector3(0, 0, i * PI / 3.0 + 0.2)))
+		kit.block("oxide", Vector3(2.0 * RADIUS - 0.02, 0.028, 0.006), on * ShipKit.at(0, 0, 0.0905 + i * 0.0032, Vector3(0, 0, i * PI / 3.0 + 0.2)))
 	kit.turned("brass", [Vector2(0.045, 0.09), Vector2(0.04, 0.1), Vector2(0.0, 0.102)], on, 0.45, 0.4, 16)
 	kit.tube("rubber", 0.0165, [Vector3(-0.155, 0, 0.055), Vector3(-0.17, -0.14, 0.05), Vector3(-0.11, -0.27, 0.045), Vector3(-0.11, -0.36, 0.045)], on, false, 0.6, 0.0, 8)
 	var end := on * ShipKit.at(-0.11, -0.36, 0.045, Vector3(PI / 2.0, 0, 0))

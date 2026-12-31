@@ -769,8 +769,8 @@ func _contract_wings(kit: WornKit) -> void:
 		var on := block.transform * ShipKit.at(0, -sz.y / 2.0, 0)
 		kit.block("gun", Vector3(sz.x - 0.02, 0.09, sz.z - 0.18), on * ShipKit.at(0, 0.045, -0.06))
 		kit.block("petrol", Vector3(sz.x - 0.01, 0.77, sz.z - 0.22), on * ShipKit.at(0, 0.475, -0.07))
-		kit.block("gun", Vector3(sz.x - 0.01, 0.05, sz.z - 0.02), on * ShipKit.at(0, 0.885, 0.0))
-		kit.block("petrol", Vector3(sz.x, 0.055, sz.z), on * ShipKit.at(0, 0.935, 0.0))
+		kit.block("gun", Vector3(sz.x - 0.016, 0.05, sz.z - 0.02), on * ShipKit.at(0, 0.885, 0.0))
+		kit.block("petrol", Vector3(sz.x - 0.008, 0.055, sz.z - 0.008), on * ShipKit.at(0, 0.935, 0.0))
 		kit.block("alloy", Vector3(sz.x, 0.022, sz.z), on * ShipKit.at(0, 0.969, 0.0))
 		var front_z := sz.z / 2.0 - 0.18
 		if is_main:
@@ -805,11 +805,11 @@ func _crew_desk(kit: WornKit, desk: GrayBlock, screens: GrayBlock, style: String
 	const SURFACE := 0.90
 	var seed_val: int = {"systems": 57, "nav": 83, "maintenance": 109}.get(style, 57)
 	# Teal metal body with dark kick plinth, recessed knee well, side cheek ribs & dressed back.
-	kit.block("gun", Vector3(size.x - 0.04, 0.09, size.z - 0.14), on * ShipKit.at(0, 0.045, -0.05))
+	kit.block("gun", Vector3(size.x - 0.04, 0.09, size.z - 0.15), on * ShipKit.at(0, 0.045, -0.05))
 	kit.block("petrol", Vector3(size.x - 0.03, SURFACE - 0.14, size.z - 0.12), on * ShipKit.at(0, 0.09 + (SURFACE - 0.14) / 2.0, -0.05))
 	for side: float in [-1.0, 1.0]:
 		kit.block("petrol", Vector3(0.08, SURFACE - 0.04, size.z - 0.04), on * ShipKit.at(side * (size.x / 2.0 - 0.045), (SURFACE - 0.04) / 2.0, 0.0))
-		kit.block("gun", Vector3(0.03, SURFACE - 0.08, 0.04), on * ShipKit.at(side * (size.x / 2.0 - 0.02), SURFACE / 2.0, size.z / 2.0 - 0.03))
+		kit.block("gun", Vector3(0.03, SURFACE - 0.08, 0.04), on * ShipKit.at(side * (size.x / 2.0 - 0.024), SURFACE / 2.0, size.z / 2.0 - 0.03))
 	kit.block("alloy", Vector3(size.x, 0.045, size.z), on * ShipKit.at(0, SURFACE - 0.012, 0))
 	var front := on * ShipKit.at(0, 0.43, size.z / 2.0 - 0.11)
 	kit.hatch("petrol", "umber", Vector2(size.x * 0.36, 0.48), front * ShipKit.at(-size.x * 0.21, 0, 0))
@@ -1027,11 +1027,11 @@ func _chart_rack(kit: WornKit) -> void:
 	block.drawn = false
 	var sz := block.size
 	var base := block.transform * ShipKit.at(0, -sz.y / 2.0, 0, Vector3(0, PI, 0))
-	kit.block("gun", Vector3(sz.x, 0.08, sz.z - 0.02), base * ShipKit.at(0, 0.04, 0))
-	kit.block("umber", Vector3(sz.x, sz.y - 0.12, 0.04), base * ShipKit.at(0, sz.y / 2.0, -sz.z / 2.0 + 0.02))
+	kit.block("gun", Vector3(sz.x - 0.014, 0.08, sz.z - 0.03), base * ShipKit.at(0, 0.04, 0))
+	kit.block("umber", Vector3(sz.x - 0.022, sz.y - 0.12, 0.04), base * ShipKit.at(0, sz.y / 2.0, -sz.z / 2.0 + 0.02))
 	for side: float in [-1.0, 1.0]:
-		kit.block("alloy", Vector3(0.035, sz.y - 0.08, sz.z - 0.02), base * ShipKit.at(side * (sz.x / 2.0 - 0.018), sz.y / 2.0 + 0.02, 0))
-	kit.block("alloy", Vector3(sz.x, 0.035, sz.z - 0.02), base * ShipKit.at(0, sz.y - 0.018, 0))
+		kit.block("alloy", Vector3(0.035, sz.y - 0.08, sz.z - 0.02), base * ShipKit.at(side * (sz.x / 2.0 - 0.0205), sz.y / 2.0 + 0.02, 0))
+	kit.block("alloy", Vector3(sz.x, 0.035, sz.z - 0.012), base * ShipKit.at(0, sz.y - 0.018, 0))
 	# Three shelves dividing rolled chart tubes.
 	for row in range(1, 3):
 		kit.block("gun", Vector3(sz.x - 0.07, 0.022, sz.z - 0.06), base * ShipKit.at(0, 0.08 + row * (sz.y - 0.12) / 3.0, -0.01))

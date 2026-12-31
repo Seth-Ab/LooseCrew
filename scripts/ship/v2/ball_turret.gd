@@ -786,7 +786,7 @@ func _build_seat(gun: Material, iron: Material, pad: Material, vinyl: Material, 
 		_sphere_at(back, pad, 0.05, low)
 		_sphere_at(back, pad, 0.05, high)
 		# Behind: an air bottle each side of the spine, strapped on.
-		_rod(back, iron, 0.065, Vector3(way * 0.12, -0.24, 0.12), Vector3(way * 0.12, 0.2, 0.12), 12)
+		_rod(back, iron, 0.068, Vector3(way * 0.12, -0.24, 0.12), Vector3(way * 0.12, 0.2, 0.12), 12)
 		_sphere_at(back, iron, 0.065, Vector3(way * 0.12, -0.24, 0.12))
 		_sphere_at(back, iron, 0.065, Vector3(way * 0.12, 0.2, 0.12))
 		_rod(back, gun, 0.022, Vector3(way * 0.12, 0.25, 0.12), Vector3(way * 0.12, 0.31, 0.12), 8)

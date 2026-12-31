@@ -135,7 +135,7 @@ func _dress_port_wall(kit: WornKit, port_x: float, fore_z: float, aft_z: float, 
 			flat_plates(kit, flat_wall("port", port_x, beside.x, beside.y, low + 1.3, top), ["ash"], 0.8)
 	for cz: float in [fore_z + 0.024, aft_z - 0.024]:
 		kit.block("gun", Vector3(0.048, top - low, 0.048), ShipKit.at(port_x + 0.024, (low + top) * 0.5, cz))
-		backing(kit, flat_wall("port", port_x, maxf(fore_z, cz - 0.04), minf(aft_z, cz + 0.04), low, top))
+		backing(kit, flat_wall("port", port_x, cz - 0.024, cz + 0.024, low, top))
 
 
 func _dress_starboard_wall(kit: WornKit, star_x: float, fore_z: float, aft_z: float, low: float, wall_top: float, top: float) -> void:
@@ -154,7 +154,7 @@ func _dress_fore_wall(kit: WornKit, fore_z: float, port_x: float, star_x: float,
 	V2Panels.slope(kit, sw, "plain", "gun")
 	var cap := flat_wall("fore", fore_z, star_x - SLOPE_CUT, star_x, wall_top, top)
 	kit.plate("gun", Vector2(cap.length, cap.height), cap.at(cap.length * 0.5, cap.height * 0.5), 0.024)
-	kit.tube("gun", 0.026, [Vector3(port_x + 0.04, wall_top, fore_z + 0.02), Vector3(star_x - SLOPE_CUT, wall_top, fore_z + 0.02)], Transform3D.IDENTITY, false, 0.55, 0.0, 8)
+	kit.tube("gun", 0.026, [Vector3(port_x + 0.04, wall_top, fore_z + 0.02), Vector3(star_x - SLOPE_CUT + 0.005, wall_top, fore_z + 0.02)], Transform3D.IDENTITY, false, 0.55, 0.0, 8)
 
 	# --- RepairSpot: recessed 0.62 x 0.62 m coolant filter/bleed service hatch at (6.72, 1.20, 10.70) ---
 	_repair_hatch(kit, ShipKit.at(6.72, 1.20, fore_z + 0.036))
@@ -171,7 +171,7 @@ func _dress_aft_wall(kit: WornKit, aft_z: float, port_x: float, star_x: float, l
 	V2Panels.slope(kit, sw, "plain", "petrol")
 	var cap := flat_wall("aft", aft_z, star_x - SLOPE_CUT, star_x, wall_top, top)
 	kit.plate("gun", Vector2(cap.length, cap.height), cap.at(cap.length * 0.5, cap.height * 0.5), 0.024)
-	kit.tube("gun", 0.026, [Vector3(port_x + 0.04, wall_top, aft_z - 0.02), Vector3(star_x - SLOPE_CUT, wall_top, aft_z - 0.02)], Transform3D.IDENTITY, false, 0.55, 0.0, 8)
+	kit.tube("gun", 0.026, [Vector3(port_x + 0.04, wall_top, aft_z - 0.02), Vector3(star_x - SLOPE_CUT + 0.005, wall_top, aft_z - 0.02)], Transform3D.IDENTITY, false, 0.55, 0.0, 8)
 	for cz: float in [10.724, aft_z - 0.024]:
 		kit.block("gun", Vector3(0.048, wall_top - low, 0.048), ShipKit.at(star_x - 0.024, (low + wall_top) * 0.5, cz))
 
@@ -234,7 +234,7 @@ func _dress_ceiling_and_floor(kit: WornKit, b: Rect2, low: float, top: float) ->
 		kit.block("gun", Vector3(0.14, 0.08, ceil_rect.size.y), ShipKit.at(rx, top - 0.040, ceil_rect.get_center().y))
 	# Overhead insulated pipe hugging the ceiling (center y = 2.950, radius = 0.046 => lowest y = 2.886, 0.114 m < 0.12 m!)
 	_lagged_pipe(kit, Vector3(6.95, 2.950, 11.52), Vector3(8.56, 2.950, 11.52), 0.046, "bone")
-	kit.block("gun", Vector3(0.18, 0.096, 0.16), ShipKit.at(6.95, 2.952, 11.52))
+	kit.block("gun", Vector3(0.18, 0.104, 0.16), ShipKit.at(6.95, 2.952, 11.52))
 	# Frosted collar directly above the drain grate at x = 7.45, z = 11.52 (0.046 + 0.018 = 0.064 -> y = 2.886).
 	_frost_collar(kit, ShipKit.at(7.45, 2.950, 11.52, Vector3(0, PI / 2.0, 0)), 0.046)
 	# Dim cool-teal caged ceiling tube lamp.
@@ -244,17 +244,17 @@ func _dress_ceiling_and_floor(kit: WornKit, b: Rect2, low: float, top: float) ->
 
 func _floor_drain_grate(kit: WornKit, area: Rect2, y: float) -> void:
 	var mid := area.get_center()
-	# Dark wet condensation ring around the grate rim.
-	kit.plate("umber", area.size + Vector2.ONE * 0.18, ShipKit.at(mid.x, y + 0.001, mid.y, Vector3(-PI / 2.0, 0, 0)), 0.002, 0.16, 0.25)
+	# Dark wet condensation ring around the grate rim. All of it is over the deck's treads.
+	kit.plate("umber", area.size + Vector2.ONE * 0.18, ShipKit.at(mid.x, y + 0.001, mid.y, Vector3(-PI / 2.0, 0, 0)), 0.011, 0.16, 0.25)
 	# Beveled iron coaming frame + dark sump floor + parallel steel grate bars.
-	kit.plate("gun", area.size + Vector2.ONE * 0.06, ShipKit.at(mid.x, y + 0.003, mid.y, Vector3(-PI / 2.0, 0, 0)), 0.006, 0.45, 0.35)
-	kit.plate("soot", area.size - Vector2.ONE * 0.04, ShipKit.at(mid.x, y + 0.009, mid.y, Vector3(-PI / 2.0, 0, 0)), 0.002, 0.85)
+	kit.plate("gun", area.size + Vector2.ONE * 0.06, ShipKit.at(mid.x, y + 0.003, mid.y, Vector3(-PI / 2.0, 0, 0)), 0.013, 0.45, 0.35)
+	kit.plate("soot", area.size - Vector2.ONE * 0.04, ShipKit.at(mid.x, y + 0.009, mid.y, Vector3(-PI / 2.0, 0, 0)), 0.0095, 0.85)
 	var bars := 13
 	for i in bars:
 		var bx := lerpf(area.position.x + 0.04, area.end.x - 0.04, float(i) / (bars - 1))
-		kit.block("iron", Vector3(0.022, 0.005, area.size.y - 0.04), ShipKit.at(bx, y + 0.012, mid.y), 0.36, 0.5)
+		kit.block("iron", Vector3(0.022, 0.005, area.size.y - 0.04), ShipKit.at(bx, y + 0.022, mid.y), 0.36, 0.5)
 	for cz: float in [mid.y - 0.14, mid.y + 0.14]:
-		kit.block("iron", Vector3(area.size.x - 0.04, 0.004, 0.018), ShipKit.at(mid.x, y + 0.011, cz), 0.36, 0.5)
+		kit.block("iron", Vector3(area.size.x - 0.04, 0.004, 0.018), ShipKit.at(mid.x, y + 0.0195, cz), 0.36, 0.5)
 
 
 func _repair_hatch(kit: WornKit, at: Transform3D) -> void:
@@ -409,7 +409,7 @@ func _dress_coolant_pump(kit: WornKit, block: GrayBlock) -> void:
 	var dp2 := (foot * ShipKit.at(-0.18, 0.92, -0.22)).origin
 	_lagged_pipe(kit, dp0, dp1, 0.055, "bone")
 	_lagged_pipe(kit, dp1, dp2, 0.044, "bone")
-	var sp0 := (foot * ShipKit.at(0.28, 0.56, -0.04)).origin
+	var sp0 := (foot * ShipKit.at(0.28, 0.565, -0.04)).origin
 	var sp1 := (foot * ShipKit.at(0.28, 0.92, -0.04)).origin
 	var sp2 := (foot * ShipKit.at(0.28, 0.92, -0.22)).origin
 	_lagged_pipe(kit, sp0, sp1, 0.052, "petrol")

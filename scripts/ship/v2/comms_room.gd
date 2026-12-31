@@ -217,9 +217,9 @@ func _dress_operator_ledge(kit: WornKit, block: GrayBlock) -> void:
 		var bx := (i - 1) * (sz.x * 0.38)
 		kit.block("iron", Vector3(0.045, 0.064, sz.z - 0.06), on * ShipKit.at(bx, -0.056, -0.02), 0.42, 0.45)
 	# Small logbook & pencil resting flat on the front-right of the ledge (in front of RadioRack!).
-	kit.plate("paper", Vector2(0.20, 0.11), on * ShipKit.at(0.46, 0.024, 0.060, Vector3(-PI / 2.0, 0.10, 0)), 0.008, 0.85)
-	kit.plate("navy", Vector2(0.21, 0.12), on * ShipKit.at(0.46, 0.020, 0.060, Vector3(-PI / 2.0, 0.10, 0)), 0.004, 0.7)
-	kit.tube("brass", 0.004, [Vector3(0.32, 0.025, 0.07), Vector3(0.40, 0.025, 0.04)], on, false, 0.45, 0.35, 6)
+	kit.plate("paper", Vector2(0.20, 0.11), on * ShipKit.at(0.46, 0.027, 0.060, Vector3(-PI / 2.0, 0.10, 0)), 0.008, 0.85)
+	kit.plate("navy", Vector2(0.21, 0.12), on * ShipKit.at(0.46, 0.023, 0.060, Vector3(-PI / 2.0, 0.10, 0)), 0.004, 0.7)
+	kit.tube("brass", 0.004, [Vector3(0.32, 0.027, 0.07), Vector3(0.40, 0.027, 0.04)], on, false, 0.45, 0.35, 6)
 	# Hand microphone on a low desktop cradle on the front-left of the ledge + coiled cord!
 	_hand_microphone(kit, on * ShipKit.at(-0.56, 0.020, 0.062))
 
@@ -227,7 +227,7 @@ func _dress_operator_ledge(kit: WornKit, block: GrayBlock) -> void:
 func _hand_microphone(kit: WornKit, at: Transform3D) -> void:
 	# Low steel cradle + chunky retro CB handset resting angled on the ledge (strictly within local y <= +0.074).
 	kit.block("gun", Vector3(0.10, 0.014, 0.095), at * ShipKit.at(0, 0.007, 0))
-	for sx: float in [-0.042, 0.042]:
+	for sx: float in [-0.04, 0.04]:
 		kit.block("iron", Vector3(0.012, 0.032, 0.032), at * ShipKit.at(sx, 0.022, 0.006), 0.42, 0.45)
 	var mic := at * ShipKit.at(0, 0.040, 0.006, Vector3(-0.72, 0.18, 0))
 	SoftParts.rounded_box(kit, "rubber", Vector3(0.076, 0.102, 0.044), 0.015, mic, 0.78, 0.0, 2)
@@ -261,6 +261,8 @@ func _dress_radio_rack(kit: WornKit, block: GrayBlock) -> void:
 		var fw := c.y
 		# Vertical chrome/alloy rack mounting rails with screws.
 		for sx: float in [-fw * 0.5 - 0.014, fw * 0.5 + 0.014]:
+			if sx * fx < 0.0:
+				continue  # The middle bay's own are there.
 			kit.plate("alloy", Vector2(0.022, sz.y - 0.08), on * ShipKit.at(fx + sx, 0, face_z), 0.010, 0.42, 0.45)
 
 	# --- Left bay: dual stacked HF/VHF receiver units with dark-bezel analog frequency scales & guarded tuning knobs ---
@@ -529,7 +531,7 @@ func _dress_floor_and_ceiling(kit: WornKit, corners: PackedVector2Array, top: fl
 	var wedge := PackedVector2Array([Vector2(b.rect_x1, b.fore_z), b.aft_star, Vector2(b.rect_x1, b.aft_z)])
 	kit.prism("deck_dark", _floor_poly(wedge), 0.03, ShipKit.at(0, -0.015, 0, Vector3(-PI / 2.0, 0, 0)), PackedVector2Array(), 0.5)
 	# Rubber anti-fatigue floor mat in front of the angled operator's ledge.
-	kit.plate("rubber", Vector2(1.15, 0.44), ShipKit.at(4.65, 0.004, -17.12, Vector3(-PI / 2.0, -1.14417, 0)), 0.006, 0.88)
+	kit.plate("rubber", Vector2(1.15, 0.44), ShipKit.at(4.65, 0.008, -17.12, Vector3(-PI / 2.0, -1.14417, 0)), 0.006, 0.88)
 
 	# Ceiling backing + calm sheets + gun-gray cross rib + warm amber cage tube lamp.
 	kit.prism("soot", _ceiling_poly(corners), 0.02, ShipKit.at(0, top + 0.05, 0, Vector3(PI / 2.0, 0, 0)), PackedVector2Array(), 0.8)

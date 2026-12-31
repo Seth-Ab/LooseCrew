@@ -35,7 +35,7 @@ static func valve_wheel(kit: WornKit, tint: String, radius: float, place: Transf
 		var a := i * TAU / 16.0
 		rim.append(Vector3(cos(a) * radius, sin(a) * radius, 0))
 	kit.tube(tint, radius * 0.13, rim, place, false, 0.5, 0.15, 6)
-	for i in 4:
+	for i in 2:  # Each goes right across.
 		var a := i * PI / 2.0 + 0.3
 		kit.tube("iron", radius * 0.085, [Vector3(-cos(a) * radius * 0.92, -sin(a) * radius * 0.92, 0),
 			Vector3(cos(a) * radius * 0.92, sin(a) * radius * 0.92, 0)], place, false, 0.45, 0.35, 6)
@@ -250,7 +250,7 @@ static func scrubber_wall(kit: WornKit, on: ShipKit.Wall, with_label := true) ->
 	for i in rib_count:
 		var x := 0.13 + (i + 0.5) * (on.length - 0.26) / rib_count
 		var rib_h := body.size.y - 0.58
-		kit.plate("gun" if i % 2 == 0 else "alloy", Vector2(0.075, rib_h), on.at(x, body.position.y + 0.26 + rib_h / 2.0, 0.036), 0.056)
+		kit.plate("gun" if i % 2 == 0 else "alloy", Vector2(0.075, rib_h), on.at(x, body.position.y + 0.26 + rib_h / 2.0, 0.036), 0.06)
 	# Horizontal upper & lower air-manifold collector headers with bolts and flanged ducts.
 	for hy: float in [body.position.y + 0.13, body.end.y - 0.16]:
 		kit.plate("petrol", Vector2(on.length - 0.08, 0.18), on.at(on.length / 2.0, hy, 0.036), 0.064)

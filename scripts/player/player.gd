@@ -3294,10 +3294,10 @@ func _bot_at_desk(right: float, off := 0.85) -> Vector3:
 ## In front of the contract terminal. Two closer than PlayerPush.DISTANCE push each other
 ## away, and in zero-g they drift on, so a second player there stands `right` of the first.
 func _bot_at_terminal(right := 0.0) -> Vector3:
-	# Aboard the Jerry-Rig v2 the bridge's aft wall is right of it: that spot is round the
-	# other side instead, past the one left of the first.
+	# Aboard the Jerry-Rig v2 a wall is right of it: that spot is round the other side
+	# instead, past the one left of the first and nearer to the desk.
 	if right > 0.0 and CargoLift.find(get_tree()):
-		return _bot_in_front(ContractTerminal.find(get_tree()), 1.25, -1.6)
+		return _bot_in_front(ContractTerminal.find(get_tree()), 0.9, -1.45)
 	return _bot_in_front(ContractTerminal.find(get_tree()), 1.65, right)
 
 

@@ -139,7 +139,7 @@ func _dress_port_wall(kit: WornKit, port_x: float, fore_z: float, aft_z: float, 
 	# Corner posts sealing vertical seams cleanly.
 	for cz: float in [fore_z + 0.024, aft_z - 0.024]:
 		kit.block("gun", Vector3(0.048, top - low, 0.048), ShipKit.at(port_x + 0.024, (low + top) * 0.5, cz))
-		var strip := flat_wall("port", port_x, maxf(fore_z, cz - 0.04), minf(aft_z, cz + 0.04), low, top)
+		var strip := flat_wall("port", port_x, cz - 0.024, cz + 0.024, low, top)
 		backing(kit, strip)
 
 
@@ -167,7 +167,7 @@ func _dress_fore_wall(kit: WornKit, fore_z: float, port_x: float, star_x: float,
 	# Triangular/flat cap filling the fore-starboard corner above wall_top.
 	var cap := flat_wall("fore", fore_z, star_x - SLOPE_CUT, star_x, wall_top, top)
 	kit.plate("gun", Vector2(cap.length, cap.height), cap.at(cap.length * 0.5, cap.height * 0.5), 0.024)
-	kit.tube("gun", 0.026, [Vector3(port_x + 0.04, wall_top, fore_z + 0.02), Vector3(star_x - SLOPE_CUT, wall_top, fore_z + 0.02)], Transform3D.IDENTITY, false, 0.55, 0.0, 8)
+	kit.tube("gun", 0.026, [Vector3(port_x + 0.04, wall_top, fore_z + 0.02), Vector3(star_x - SLOPE_CUT + 0.005, wall_top, fore_z + 0.02)], Transform3D.IDENTITY, false, 0.55, 0.0, 8)
 
 	kit.plate("soot", Vector2(0.78, wall_top - low - 0.05), ShipKit.at(star_x - 0.4, (low + wall_top) / 2.0, fore_z + 0.036), 0.006)  # Behind the cabinets.
 
@@ -201,7 +201,7 @@ func _dress_aft_wall(kit: WornKit, aft_z: float, port_x: float, star_x: float, l
 	V2Panels.slope(kit, sw, "plain", "ash")
 	var cap := flat_wall("aft", aft_z, star_x - SLOPE_CUT, star_x, wall_top, top)
 	kit.plate("gun", Vector2(cap.length, cap.height), cap.at(cap.length * 0.5, cap.height * 0.5), 0.024)
-	kit.tube("gun", 0.026, [Vector3(port_x + 0.04, wall_top, aft_z - 0.02), Vector3(star_x - SLOPE_CUT, wall_top, aft_z - 0.02)], Transform3D.IDENTITY, false, 0.55, 0.0, 8)
+	kit.tube("gun", 0.026, [Vector3(port_x + 0.04, wall_top, aft_z - 0.02), Vector3(star_x - SLOPE_CUT + 0.005, wall_top, aft_z - 0.02)], Transform3D.IDENTITY, false, 0.55, 0.0, 8)
 	# Corner posts on starboard corners.
 	for cz: float in [0.224, aft_z - 0.024]:
 		kit.block("gun", Vector3(0.048, wall_top - low, 0.048), ShipKit.at(star_x - 0.024, (low + wall_top) * 0.5, cz))
@@ -236,15 +236,15 @@ func _dress_ceiling_and_floor(kit: WornKit, b: Rect2, low: float, top: float) ->
 
 
 func _cooling_slot_channel(kit: WornKit, area: Rect2, y: float, along_z: bool) -> void:
-	# Flush-mounted slotted brushed-steel floor plenum grille (9 mm proud of deck, crisp dark recess).
+	# Flush-mounted slotted brushed-steel floor plenum grille (15 mm proud of the deck, over its treads, crisp dark recess).
 	var mid := area.get_center()
-	kit.plate("gun", area.size, ShipKit.at(mid.x, y + 0.001, mid.y, Vector3(-PI / 2.0, 0, 0)), 0.006, 0.45)
-	kit.plate("soot", area.size - Vector2.ONE * 0.05, ShipKit.at(mid.x, y + 0.007, mid.y, Vector3(-PI / 2.0, 0, 0)), 0.003, 0.9)
+	kit.plate("gun", area.size, ShipKit.at(mid.x, y + 0.001, mid.y, Vector3(-PI / 2.0, 0, 0)), 0.011, 0.45)
+	kit.plate("soot", area.size - Vector2.ONE * 0.05, ShipKit.at(mid.x, y + 0.012, mid.y, Vector3(-PI / 2.0, 0, 0)), 0.003, 0.9)
 	var span := area.size.y - 0.07 if along_z else area.size.x - 0.07
 	var count := maxi(4, roundi(span / 0.052))
 	for i in count:
 		var t := lerpf(-0.5, 0.5, (i + 0.5) / count) * span
-		var pos := Vector3(mid.x, y + 0.011, mid.y + t) if along_z else Vector3(mid.x + t, y + 0.011, mid.y)
+		var pos := Vector3(mid.x, y + 0.016, mid.y + t) if along_z else Vector3(mid.x + t, y + 0.016, mid.y)
 		var bar := Vector3(area.size.x - 0.05, 0.005, 0.015) if along_z else Vector3(0.015, 0.005, area.size.y - 0.05)
 		kit.block("steel", bar, ShipKit.at(pos.x, pos.y, pos.z), 0.30, 0.6)
 
@@ -286,7 +286,7 @@ func _dress_tape_cabinets(kit: WornKit, block: GrayBlock) -> void:
 			_tape_drive_cabinet(kit, foot * ShipKit.at(bx, 0.0, 0.0), bay_w, height, depth, front_z, "TAPE 01" if bi == 2 else "TAPE 02")
 	# Vertical navy separator pilasters between the three cabinets.
 	for sx: float in [-total_w * 0.5 + 0.015, -0.38, 0.38, total_w * 0.5 - 0.015]:
-		kit.block("navy", Vector3(0.032, height - 0.04, depth - 0.03), foot * ShipKit.at(sx, height * 0.5, -0.015))
+		kit.block("navy", Vector3(0.032, height - 0.04, depth - 0.021), foot * ShipKit.at(sx, height * 0.5, -0.0105))
 
 
 func _tape_drive_cabinet(kit: WornKit, foot: Transform3D, w: float, h: float, d: float, front_z: float, label: String) -> void:
@@ -354,7 +354,7 @@ func _open_maintenance_bay(kit: WornKit, foot: Transform3D, w: float, h: float, 
 	var bay_mid := foot * ShipKit.at(0, bay_y, front_z - recess_d)
 	kit.plate("soot", Vector2(w - 0.06, bay_h - 0.04), bay_mid, 0.010, 0.85)
 	for sy: float in [-bay_h * 0.5 + 0.015, bay_h * 0.5 - 0.015]:
-		kit.block("alloy", Vector3(w - 0.04, 0.028, recess_d), foot * ShipKit.at(0, bay_y + sy, front_z - recess_d * 0.5), 0.38, 0.5)
+		kit.block("alloy", Vector3(w - 0.04, 0.028, recess_d - 0.005), foot * ShipKit.at(0, bay_y + sy, front_z - recess_d * 0.5 - 0.0025), 0.38, 0.5)
 	for sx: float in [-w * 0.5 + 0.018, w * 0.5 - 0.018]:
 		kit.block("gun", Vector3(0.036, bay_h, recess_d), foot * ShipKit.at(sx, bay_y, front_z - recess_d * 0.5))
 	# Backplane card-edge bus bars in brass & oxide.
@@ -372,10 +372,10 @@ func _open_maintenance_bay(kit: WornKit, foot: Transform3D, w: float, h: float, 
 		# Fiberglass PCB card + brass edge handle + IC chips on its face.
 		kit.block(board_tints[i], Vector3(0.010, 0.54, board_d), b_at, 0.45, 0.0)
 		kit.block("alloy", Vector3(0.016, 0.56, 0.014), bay_mid * ShipKit.at(bx, 0.0, bz + board_d * 0.5), 0.36, 0.5)
-		kit.block("brass", Vector3(0.014, 0.08, 0.020), bay_mid * ShipKit.at(bx, 0.0, bz + board_d * 0.5 + 0.014), 0.35, 0.55)
+		kit.block("brass", Vector3(0.022, 0.08, 0.020), bay_mid * ShipKit.at(bx, 0.0, bz + board_d * 0.5 + 0.014), 0.35, 0.55)
 		for chip in 4:
 			var cy := -0.18 + chip * 0.12
-			kit.block("rubber", Vector3(0.018, 0.055, 0.038), b_at * ShipKit.at(0.004, cy, -0.04 + (chip % 2) * 0.08), 0.75, 0.0)
+			kit.block("rubber", Vector3(0.018, 0.055, 0.038), b_at * ShipKit.at(0.0065, cy, -0.04 + (chip % 2) * 0.08), 0.75, 0.0)
 		# Ribbon cable looping from the backplane to the pulled-out boards.
 		if pull > 0.08:
 			kit.tube("wire_red" if i == 3 else "sand", 0.007, [
@@ -491,7 +491,7 @@ func _dress_console(kit: WornKit, desk: GrayBlock, screen: GrayBlock, stool: Gra
 	var body := sc_on * ShipKit.at(0, 0.04, 0.02, Vector3(-0.08, 0, 0))
 	kit.prism("cream", WornKit.octagon(Vector2(0.56, 0.42), 0.05), 0.22, body * ShipKit.at(0, 0, -0.03))
 	kit.block("shell", Vector3(0.40, 0.32, 0.10), body * ShipKit.at(0, 0, -0.165))
-	kit.prism("cream", WornKit.octagon(Vector2(0.56, 0.42), 0.05), 0.042, body * ShipKit.at(0, 0, 0.10), WornKit.octagon(Vector2(0.44, 0.31), 0.035))
+	kit.prism("cream", WornKit.octagon(Vector2(0.567, 0.427), 0.05), 0.042, body * ShipKit.at(0, 0, 0.10), WornKit.octagon(Vector2(0.44, 0.31), 0.035))
 	# Glowing calm tube display with terminal text bars (no interactive look).
 	var glass := body * ShipKit.at(0, 0, 0.082)
 	kit.lamp("cool", Vector3(0.42, 0.29, 0.004), glass, 0.06)

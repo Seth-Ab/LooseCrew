@@ -33,6 +33,8 @@ const DESK_RAIL_LENGTH := 1.44
 ## From the middle of a turret's hatch to the upright on each side of it, and how high that goes.
 const BESIDE_HATCH := 2.0
 const HATCH_UPRIGHT := Vector2(1.05, 1.9)
+## How far to the side the uprights in the engine room's fore corners are.
+const CORNER_X := 4.5
 ## The rail along the front of the air store's shelf: off its face, and under its top.
 const SHELF_RAIL := Vector2(0.07, 0.06)
 ## From the code book's hook to the upright beside it, along its wall.
@@ -110,6 +112,7 @@ func _ready() -> void:
 	_gas_column()
 	_desk()
 	_nose()
+	_engine_corners()
 	_hatches()
 	_air_shelf()
 	_code_book()
@@ -388,6 +391,15 @@ func _desk() -> void:
 func _nose() -> void:
 	var at := V2Room.nose_at(0, 2, 1.0) + Vector3(0, -OVERHEAD.y, -OVERHEAD.z)
 	_rail("BridgeOverhead", Vector3(-OVERHEAD.x, at.y, at.z), Vector3(OVERHEAD.x, at.y, at.z))
+
+
+## In the engine room's fore corners, beside its outer doors: whoever drifts in there past the
+## machinery has nothing else to hold.
+func _engine_corners() -> void:
+	var z: float = _rooms.engine.inner().position.y + OFF_WALL
+	for side: float in [-1.0, 1.0]:
+		var x := side * CORNER_X
+		_rail("EngineFore%s" % ("Port" if side < 0.0 else "Starboard"), Vector3(x, UPRIGHT.x, z), Vector3(x, UPRIGHT.y, z))
 
 
 ## An upright on each side of a turret's hatch, for whoever opens it without gravity.

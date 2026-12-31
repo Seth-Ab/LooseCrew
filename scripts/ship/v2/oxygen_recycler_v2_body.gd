@@ -31,7 +31,7 @@ func _ready() -> void:
 	kit.plate("soot", Vector2(0.64, 0.98), ShipKit.at(0, 1.15, 0.37), 0.04, 0.8)
 	for way: float in [-1.0, 1.0]:
 		kit.plate("cream", Vector2(0.065, 1.12), ShipKit.at(way * 0.352, 1.15, 0.37), 0.078)
-		kit.plate("cream", Vector2(0.66, 0.065), ShipKit.at(0, 1.15 + way * 0.525, 0.37), 0.078)
+		kit.plate("cream", Vector2(0.6385, 0.065), ShipKit.at(0, 1.15 + way * 0.525, 0.37), 0.078)
 		kit.lamp("working", Vector3(0.018, 0.42, 0.01), ShipKit.at(way * 0.352, 1.15, 0.451), 0.32)
 	kit.sticker(Vector2(0.42, 0.08), ShipKit.at(0, 1.8, 0.371), "paper", "CARTRIDGE")
 	kit.vent("gun", Vector2(0.66, 0.3), ShipKit.at(0, 0.39, 0.37))

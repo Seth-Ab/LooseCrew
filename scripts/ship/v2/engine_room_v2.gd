@@ -543,8 +543,8 @@ func _deck(kit: WornKit) -> void:
 	for side: float in [-1.0, 1.0]:
 		grated(kit, Rect2(4.5 if side > 0.0 else -5.5, 12.9, 1.0, 1.2), 0.0)
 	# Fore pit shoulders outside the fore ramp.
-	kit.deck(Rect2(-4.5, 14.1, 3.45, PIT.position.y - 14.1), 0.0, 1.2)
-	kit.deck(Rect2(1.05, 14.1, 3.45, PIT.position.y - 14.1), 0.0, 1.2)
+	kit.deck(Rect2(-3.3, 14.1, 2.25, PIT.position.y - 14.1), 0.0, 1.2)
+	kit.deck(Rect2(1.05, 14.1, 2.25, PIT.position.y - 14.1), 0.0, 1.2)
 	# Outer side strips outside PIT_HOLE (x = -5.5..-3.3 and +3.3..+5.5, z = 14.1..20.35).
 	for side: float in [-1.0, 1.0]:
 		var x0 := 3.30 if side > 0.0 else -4.60
@@ -564,7 +564,7 @@ func _deck(kit: WornKit) -> void:
 	for side: float in [-1.0, 1.0]:
 		grated(kit, Rect2(4.5 if side > 0.0 else -5.45, 20.35, 0.95, STERN_Z - 20.35), 0.0)
 	# Wet dark oil-slick floor sheen patches on the walkways (slightly proud by 4 mm, low roughness).
-	for slick: Array in [[-3.7, 16.6, 0.9, 1.4], [3.95, 16.8, 1.1, 1.8], [-1.7, 21.1, 1.5, 0.9], [1.9, 21.0, 1.3, 1.0]]:
+	for slick: Array in [[-3.82, 16.6, 0.9, 1.4], [3.95, 16.8, 1.1, 1.8], [-1.7, 21.1, 1.5, 0.9], [1.9, 21.0, 1.3, 1.0]]:
 		kit.plate("deck_dark", Vector2(slick[2], slick[3]),
 			ShipKit.at(slick[0], 0.002, slick[1], Vector3(-PI / 2.0, 0, 0)), 0.004, 0.22, 0.35)
 	# Two chunky beveled step-over pipe crossings linking machinery beds across the walkways,
@@ -630,7 +630,7 @@ func _pit_and_bilge(kit: WornKit) -> void:
 	for sx: float in [-2.55, -1.25, 1.25, 2.55]:
 		var inside := 1.0 if sx in [-2.55, 1.25] else -1.0
 		# On the inside the pit itself goes on beside the ramp for a bit.
-		_pit_wall_x(kit, 19.70 if absf(sx) > 2.0 else PIT.end.y, PIT_HOLE.end.y, sx, inside)
+		_pit_wall_x(kit, 19.70 if absf(sx) > 2.0 else PIT.end.y, PIT_HOLE.end.y, sx, inside, 0.006)
 	for sx: float in [-2.6, 2.6]:  # What's left between the ramps and the pit's side walls.
 		kit.block("gun", Vector3(0.14, 0.34, 0.016), ShipKit.at(sx, PIT_Y / 2.0 - 0.012, 19.694))
 	for sx: float in [-1.0, 1.0]:  # The sides of the solid spine under the gratings.
@@ -656,7 +656,7 @@ func _open_grate(kit: WornKit, area: Rect2, y: float) -> void:
 	for sz: float in [area.position.y + 0.025, area.end.y - 0.025]:
 		kit.block("gun", Vector3(area.size.x, 0.054, 0.05), ShipKit.at(cx, y - 0.029, sz))
 	for sx: float in [area.position.x + 0.025, area.end.x - 0.025]:
-		kit.block("gun", Vector3(0.05, 0.054, area.size.y), ShipKit.at(sx, y - 0.029, cz))
+		kit.block("gun", Vector3(0.05, 0.054, area.size.y), ShipKit.at(sx, y - 0.032, cz))
 	# Transverse support bars underneath.
 	var across := maxi(1, roundi(area.size.y / 0.65))
 	for j in across:
@@ -666,32 +666,33 @@ func _open_grate(kit: WornKit, area: Rect2, y: float) -> void:
 	var count := maxi(2, roundi((area.size.x - 0.1) / STEP))
 	for i in count:
 		var x := area.position.x + 0.05 + (i + 0.5) * (area.size.x - 0.1) / count
-		kit.block("iron", Vector3(BAR_W, BAR_H, area.size.y - 0.08), ShipKit.at(x, y - 0.021, cz), 0.48, 0.35)
+		kit.block("iron", Vector3(BAR_W, BAR_H, area.size.y - 0.1), ShipKit.at(x, y - 0.021, cz), 0.48, 0.35)
 
 
 func _pit_wall_z(kit: WornKit, x0: float, x1: float, z: float, face_z: float) -> void:
 	var w := x1 - x0
 	if w < 0.04:
 		return
-	var h := -BILGE_Y + 0.04
+	var h := -BILGE_Y
 	var turn := 0.0 if face_z > 0.0 else PI
 	var at := ShipKit.at((x0 + x1) / 2.0, BILGE_Y + h / 2.0 - 0.02, z, Vector3(0, turn, 0))
-	kit.plate("gun", Vector2(w + 0.08, h), at, 0.028)
+	kit.plate("gun", Vector2(w + 0.05, h), at, 0.028)
 	# Wide solid steel curb cap overlapping both the pit wall and the y = 0.0 outer deck seam (zero slits!).
-	kit.block("alloy", Vector3(w + 0.08, 0.044, 0.14), ShipKit.at((x0 + x1) / 2.0, -0.014, z - face_z * 0.032), 0.44, 0.32)
+	kit.block("alloy", Vector3(w + 0.07, 0.044, 0.14), ShipKit.at((x0 + x1) / 2.0, -0.014, z - face_z * 0.032), 0.44, 0.32)
 	if w > 0.45:
 		kit.hazard(Vector2(w - 0.12, 0.065), ShipKit.at((x0 + x1) / 2.0, -0.14, z + face_z * 0.03, Vector3(0, turn, 0)))
 
 
-func _pit_wall_x(kit: WornKit, z0: float, z1: float, x: float, face_x: float) -> void:
+## The caps on these are 3 mm lower than on the ones across, and `up` tells two in a row apart.
+func _pit_wall_x(kit: WornKit, z0: float, z1: float, x: float, face_x: float, up := 0.0) -> void:
 	var w := z1 - z0
 	if w < 0.04:
 		return
-	var h := -BILGE_Y + 0.04
+	var h := -BILGE_Y
 	var turn := PI / 2.0 if face_x > 0.0 else -PI / 2.0
 	var at := ShipKit.at(x, BILGE_Y + h / 2.0 - 0.02, (z0 + z1) / 2.0, Vector3(0, turn, 0))
-	kit.plate("gun", Vector2(w + 0.08, h), at, 0.028)
-	kit.block("alloy", Vector3(0.14, 0.044, w + 0.08), ShipKit.at(x - face_x * 0.032, -0.014, (z0 + z1) / 2.0), 0.44, 0.32)
+	kit.plate("gun", Vector2(w + 0.05, h), at, 0.028)
+	kit.block("alloy", Vector3(0.14, 0.044, w + 0.07), ShipKit.at(x - face_x * 0.032, -0.017 + up, (z0 + z1) / 2.0), 0.44, 0.32)
 	if w > 0.45:
 		kit.hazard(Vector2(w - 0.12, 0.065), ShipKit.at(x + face_x * 0.03, -0.14, (z0 + z1) / 2.0, Vector3(0, turn, 0)))
 
@@ -715,10 +716,10 @@ func _steps_z(kit: WornKit, x0: float, x1: float, z0: float, z1: float, y0: floa
 		var zb := za + run
 		var cz := (za + zb) / 2.0
 		var body_h := maxf(0.06, top - low_y + 0.30)
-		kit.block("gun", Vector3(wide + 0.005, body_h, run + 0.03), ShipKit.at(cx, top - body_h / 2.0 - 0.004, cz))  # Out to the cheeks on both sides.
+		kit.block("gun", Vector3(wide + 0.005 + i * 0.006, body_h, run + 0.04), ShipKit.at(cx, top - body_h / 2.0 - 0.004, cz))  # Out to the cheeks on both sides.
 		kit.block("deck", Vector3(wide - 0.01, 0.038, run + 0.025), ShipKit.at(cx, top - 0.019, cz))
 		var edge_z := zb if y0 > y1 else za
-		kit.hazard(Vector2(wide - 0.1, 0.042), ShipKit.at(cx, top - 0.022, edge_z + (0.014 if y0 > y1 else -0.014), Vector3(0, face_turn, 0)))
+		kit.hazard(Vector2(wide - 0.1, 0.042), ShipKit.at(cx, top - 0.022, edge_z + (0.022 if y0 > y1 else -0.022), Vector3(0, face_turn, 0)))
 
 
 ## Visual steel treads along an X-ramp with solid steel vertical risers closing every edge (zero slits).
@@ -739,10 +740,10 @@ func _steps_x(kit: WornKit, z0: float, z1: float, x0: float, x1: float, y0: floa
 		var xb := xa + run
 		var cx := (xa + xb) / 2.0
 		var body_h := maxf(0.06, top - low_y + 0.30)
-		kit.block("gun", Vector3(run + 0.03, body_h, wide + 0.005), ShipKit.at(cx, top - body_h / 2.0 - 0.004, cz))
+		kit.block("gun", Vector3(run + 0.04, body_h, wide + 0.005 + i * 0.006), ShipKit.at(cx, top - body_h / 2.0 - 0.004, cz))
 		kit.block("deck", Vector3(run + 0.025, 0.038, wide - 0.01), ShipKit.at(cx, top - 0.019, cz))
 		var edge_x := xb if y0 > y1 else xa
-		kit.hazard(Vector2(wide - 0.1, 0.042), ShipKit.at(edge_x + (0.014 if y0 > y1 else -0.014), top - 0.022, cz, Vector3(0, face_turn, 0)))
+		kit.hazard(Vector2(wide - 0.1, 0.042), ShipKit.at(edge_x + (0.022 if y0 > y1 else -0.022), top - 0.022, cz, Vector3(0, face_turn, 0)))
 
 
 ## The multi-level stern drive zone: central bridge at +0.24 m with an inset grated pipe channel
@@ -778,8 +779,8 @@ func _stern_platform(kit: WornKit) -> void:
 		# Solid steel vertical risers closing the front (z = STERN_Z) and inboard (x = ±2.25) edges!
 		var fw: float = b[1] - b[0]
 		var fcx: float = (b[0] + b[1]) / 2.0
-		kit.block("gun", Vector3(fw + 0.04, 0.36, 0.06), ShipKit.at(fcx, 0.16, STERN_Z + 0.02))
-		kit.block("alloy", Vector3(fw + 0.04, 0.04, 0.09), ShipKit.at(fcx, 0.325, STERN_Z + 0.02), 0.44, 0.32)
+		kit.block("gun", Vector3(fw + 0.04, 0.34, 0.06), ShipKit.at(fcx, 0.15, STERN_Z + 0.02))
+		kit.block("alloy", Vector3(fw + 0.048, 0.04, 0.09), ShipKit.at(fcx, 0.325, STERN_Z + 0.02), 0.44, 0.32)
 		kit.hazard(Vector2(fw - 0.14, 0.075), ShipKit.at(fcx, 0.25, STERN_Z - 0.014, Vector3(0, PI, 0)))
 		# Inboard 0.10 m curb riser from +0.24 central deck up to +0.34 drive bed.
 		var ix: float = -2.25 if b[4] > 0 else 2.25
@@ -788,8 +789,8 @@ func _stern_platform(kit: WornKit) -> void:
 	# 3) Wide smooth-ramped steel steps in the center (-2.45..+2.45, z = STERN_RAMP..STERN_Z),
 	# with solid steel vertical riser & nosing bar sealing the landing seam completely.
 	_steps_z(kit, -2.45, 2.45, STERN_RAMP, STERN_Z, 0.0, STERN_Y, 2)
-	kit.block("gun", Vector3(4.94, STERN_Y + 0.04, 0.08), ShipKit.at(0, STERN_Y / 2.0 - 0.02, STERN_Z + 0.02))
-	kit.block("alloy", Vector3(4.94, 0.045, 0.14), ShipKit.at(0, STERN_Y - 0.022, STERN_Z + 0.03), 0.44, 0.32)
+	kit.block("gun", Vector3(4.952, STERN_Y + 0.03, 0.08), ShipKit.at(0, STERN_Y / 2.0 - 0.025, STERN_Z + 0.02))
+	kit.block("alloy", Vector3(4.96, 0.045, 0.14), ShipKit.at(0, STERN_Y - 0.0185, STERN_Z + 0.03), 0.44, 0.32)
 	kit.hazard(Vector2(4.76, 0.055), ShipKit.at(0, STERN_Y - 0.03, STERN_Z - 0.024, Vector3(0, PI, 0)))
 
 
@@ -800,7 +801,7 @@ func _pipes(kit: WornKit) -> void:
 		var into := Vector3(wall_faces(wall).x, 0, wall_faces(wall).y)
 		for run: Array in [[0.2, "oxide"], [0.42, "petrol"]]:
 			kit.duct([_on(wall, 0.01, run[0]) + into * 0.045, _on(wall, 0.99, run[0]) + into * 0.045], 0.038, run[1])
-		kit.duct([_on(wall, 0.01, 5.03) + into * 0.06, _on(wall, 0.99, 5.03) + into * 0.06], 0.045, "sand")
+		kit.duct([_on(wall, 0.013, 5.03) + into * 0.064, _on(wall, 0.986, 5.03) + into * 0.064], 0.045, "sand")
 	for side: float in [-1.0, 1.0]:
 		kit.duct([Vector3(side * 0.42, 7.74, 18.1), Vector3(side * 0.42, 7.74, 23.28)], 0.045, "sand")
 		kit.duct([Vector3(side * 0.56, 7.74, 18.0), Vector3(side * 0.56, 7.74, 23.4)], 0.035, "oxide")
@@ -955,7 +956,7 @@ func _pipe_bridges(kit: WornKit) -> void:
 				kit.tube("gun", rad + 0.018, [Vector3(fx - 0.03, oy, oz), Vector3(fx + 0.03, oy, oz)], on, false, 0.52, 0.2, 12)
 		for hx: float in [lerpf(x0, x1, 0.28), lerpf(x0, x1, 0.72)]:
 			kit.block("gun", Vector3(0.06, 0.28, s.z - 0.08), on * ShipKit.at(hx, base_y + 0.02, 0))
-		kit.loom(on * Vector3(lerpf(x0, x1, 0.12), base_y - 0.04, 0.12), on * Vector3(lerpf(x0, x1, 0.88), base_y - 0.04, 0.12), 4, 0.02, 0.09)
+		kit.loom(on * Vector3(lerpf(x0, x1, 0.12), base_y - 0.04, 0.12), on * Vector3(lerpf(x0, x1, 0.88), base_y - 0.04, 0.12), 4, 0.04, 0.12)
 		if has_chains:
 			for cx: float in [-1.15, 0.55]:
 				var c0 := on * Vector3(cx - 0.14, base_y - 0.04, -0.10)
@@ -971,10 +972,10 @@ func _ceiling_strings() -> void:
 	kit.tidy()
 	var top := V2Layout.top_y(room)
 	# Heavy catenary cable looms drooping between the ceiling beams and column cap.
-	kit.loom(Vector3(-2.3, top - 0.05, 15.5), Vector3(-0.6, top - 0.08, 17.6), 5, 0.026, 0.34)
-	kit.loom(Vector3(2.3, top - 0.05, 15.5), Vector3(0.6, top - 0.08, 17.6), 5, 0.026, 0.31)
-	kit.loom(Vector3(-2.3, top - 0.05, 18.0), Vector3(-1.4, top - 0.05, 22.8), 6, 0.028, 0.37)
-	kit.loom(Vector3(2.3, top - 0.05, 18.0), Vector3(1.4, top - 0.05, 22.8), 6, 0.028, 0.34)
+	kit.loom(Vector3(-2.3, top - 0.05, 15.5), Vector3(-0.6, top - 0.08, 17.6), 5, 0.034, 0.34)
+	kit.loom(Vector3(2.3, top - 0.05, 15.5), Vector3(0.6, top - 0.08, 17.6), 5, 0.034, 0.31)
+	kit.loom(Vector3(-2.3, top - 0.05, 18.0), Vector3(-1.4, top - 0.05, 22.8), 6, 0.05, 0.37)
+	kit.loom(Vector3(2.3, top - 0.05, 18.0), Vector3(1.4, top - 0.05, 22.8), 6, 0.036, 0.34)
 	# Short dangling iron hoist chain loops hanging under the high beams.
 	for at: Vector3 in [Vector3(-1.6, top - 0.06, 15.5), Vector3(1.9, top - 0.06, 18.0), Vector3(-0.9, top - 0.06, 21.8)]:
 		var p0 := at + Vector3(-0.18, 0, 0)
@@ -1001,7 +1002,7 @@ func _animated_parts() -> void:
 		Vector2(0.24, 0.055), Vector2(0.24, -0.055)], Transform3D.IDENTITY, 0.45, 0.4, 24)
 	for i in 6:
 		var a := i * TAU / 6.0
-		fw_kit.block("iron", Vector3(0.05, 0.28, 0.045), ShipKit.at(cos(a) * 0.14, sin(a) * 0.14, 0, Vector3(0, 0, a - PI / 2.0)), 0.42, 0.45)
+		fw_kit.block("iron", Vector3(0.05, 0.22, 0.045), ShipKit.at(cos(a) * 0.17, sin(a) * 0.17, 0, Vector3(0, 0, a - PI / 2.0)), 0.42, 0.45)
 	_flywheel = fw_kit.build("GeneratorFlywheel")
 	(_flywheel as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_flywheel.transform = gen_top * ShipKit.at(0.04, 0.58, -0.54)
@@ -1016,7 +1017,7 @@ func _animated_parts() -> void:
 	for py: float in [0.22, 0.54]:
 		pk.turned("brass" if py < 0.4 else "oxide", [Vector2(0.18, py - 0.03), Vector2(0.21, py - 0.025), Vector2(0.21, py + 0.025), Vector2(0.18, py + 0.03)],
 			ShipKit.at(0, 0, 0, up), 0.44, 0.42, 18)
-		for k in 4:
+		for k in 2:  # Each goes right across.
 			var a := k * PI / 2.0
 			pk.block("iron", Vector3(0.36, 0.028, 0.034), ShipKit.at(0, py, 0, Vector3(0, a, 0)), 0.42, 0.45)
 	_pump_rotor = pk.build("PumpRotor")
@@ -1074,10 +1075,10 @@ func _bench(kit: WornKit, block: GrayBlock) -> void:
 	kit.plate("umber", Vector2(0.84, 0.7), board, 0.02)
 	kit.bolts(board * ShipKit.at(0, 0, 0.02), Vector2(0.84, 0.7), 0.04)
 	for i in 4:
-		var x := -0.28 + i * 0.13
+		var x := -0.277 + i * 0.13
 		var long := 0.34 - i * 0.045
 		kit.block("bare", Vector3(0.028, long, 0.012), board * ShipKit.at(x, 0.2 - long / 2.0, 0.036), 0.35, 0.6)
-		kit.prism("bare", WornKit.octagon(Vector2(0.07, 0.07), 0.022), 0.019, board * ShipKit.at(x, 0.2 - long, 0.036))
+		kit.prism("bare", WornKit.octagon(Vector2(0.07, 0.07), 0.022), 0.026, board * ShipKit.at(x, 0.2 - long, 0.036))
 		kit.bolt(board * ShipKit.at(x, 0.23, 0.02), 0.012, 0.03)
 	kit.block("vinyl", Vector3(0.05, 0.16, 0.03), board * ShipKit.at(0.25, -0.02, 0.04))
 	kit.block("iron", Vector3(0.14, 0.06, 0.035), board * ShipKit.at(0.25, 0.09, 0.042), 0.42, 0.45)

@@ -81,7 +81,7 @@ func _mount(kit: WornKit) -> void:
 		Vector2(0.2, 0.61), Vector2(0.0, 0.61)], _up(0), 0.4, 0.5, 16)
 	# Top mount: a disk on the ceiling and a neck down to the rings.
 	kit.turned("gun", [Vector2(0.0, 2.36), Vector2(0.2, 2.36), Vector2(0.2, 2.41), Vector2(0.14, 2.45), Vector2(0.14, 2.72),
-		Vector2(0.3, 2.78), Vector2(0.56, 2.84), Vector2(0.56, 2.97), Vector2(0.0, 2.97)], turn * _up(0), 0.5, 0.35, 8)
+		Vector2(0.3, 2.78), Vector2(0.564, 2.84), Vector2(0.564, 2.97), Vector2(0.0, 2.97)], turn * _up(0), 0.5, 0.35, 8)
 	for i in 4:
 		var out := Basis(Vector3.UP, PI / 4.0 + i * PI / 2.0)
 		kit.duct([out.z * 0.2 + Vector3.UP * 2.45, out.z * 0.42 + Vector3.UP * 2.6, out.z * 0.42 + Vector3.UP * 2.86], 0.035,
