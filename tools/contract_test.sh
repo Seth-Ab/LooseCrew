@@ -65,9 +65,19 @@
 # Checks: what the host does comes in that order, and the client and every late joiner
 # see each docket, where it goes and the taken contract exactly as the host does.
 #
+# Then a fourth session about the user's view (tools/contract_test_view.gd plays all three):
+#   client  steps up from in front, from both sides and from the edge of reach. The whole
+#           glass must be in view, in the middle and upright, at 70, 80 and 110 degrees and
+#           in four window shapes, with nothing in front of it. The mouse does nothing there,
+#           what's in hand is hidden and the hook doesn't fire. Leaving, also partway and
+#           tilted in zero-g, an alarm, a blackout, being moved away and the end of the
+#           session bring the view back, and the hook fired on the way back goes from the eyes.
+#   host    sees the client stand and look as before it stepped up, and is refused.
+#   late    joins with the client at the shop, and sees the same.
+#
 # Pass --world=jerry_rig to run it all aboard today's ship (default jerry_rig_v2) and
-# --latency=MS to run the three sessions with simulated delay. They run on PORT, PORT + 500
-# and PORT + 1000, side by side aboard today's ship and one at a time aboard the v2.
+# --latency=MS to run the four sessions with simulated delay. They run on PORT, PORT + 500
+# PORT + 1000 and PORT + 1, side by side aboard today's ship and one at a time aboard the v2.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-godot}"
@@ -130,7 +140,7 @@ stop() {  # stop MESSAGE: end this session, saying why
 gave_up() {
 	local name
 	for name in "${NAMES[@]}"; do
-		sed -n "s/^\[bot\] \(.* gave up at step .*\)/$name: \1/p" "$LOG_DIR/$name.log"
+		sed -n -e "s/^\[bot\] \(.* gave up at step .*\)/$name: \1/p" -e "s/^FAIL: \(.* waited too long .*\)/$name: \1/p" "$LOG_DIR/$name.log"
 	done
 }
 wait_for() {  # wait_for LOG COUNT PATTERN WHAT: until COUNT lines of a log match
@@ -182,6 +192,22 @@ docket_session() {
 	run clip3 --join=127.0.0.1 --bot-docket-watch --quit-on-end
 	finish
 }
+view() {  # view ROLE: one of contract_test_view.gd's players
+	: >"$LOG_DIR/$1.log"
+	ROLE="${1%4}" PORT="$SESSION_PORT" "$GODOT" --headless --path . -s res://tools/contract_test_view.gd -- --world="$WORLD" \
+		"$OFFER" ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} >"$LOG_DIR/$1.log" 2>&1 &
+	PIDS+=($!)
+	NAMES+=("$1")
+	LOGS+=("$LOG_DIR/$1.log")
+}
+view_session() {
+	view host4
+	wait_for host4 1 "^\[net\] hosting" "hosting"
+	view client4
+	wait_for host4 1 "^CHECK start the late joiner" "the client at the screen, for the late joiner to find"
+	view late4
+	finish
+}
 SESSIONS=()
 session() {  # session PORT FUNCTION: run one in the background
 	( PIDS=(); NAMES=(); LOGS=(); SESSION_PORT="$1"; "$2" ) &
@@ -191,6 +217,7 @@ session() {  # session PORT FUNCTION: run one in the background
 session "$PORT" offers_session
 session "$((PORT + 500))" terminal_session
 session "$((PORT + 1000))" docket_session
+session "$((PORT + 1))" view_session
 for pid in "${SESSIONS[@]}"; do wait "$pid" || true; done
 [ ! -e "$LOG_DIR/stopped" ] || fail "$(cat "$LOG_DIR/stopped")"
 if grep -E "SCRIPT ERROR|ERROR:" "$LOG_DIR"/*.log; then
@@ -393,9 +420,22 @@ diff <(where "$H" | from_line "Docket2 for goats secured in DocketClip") <(where
 diff <(takes "$H" | from_line "taken goats") <(takes "$L") || fail "the late joiner's taken contracts aren't the host's (<)"
 grep -q "^\[bot\] sees Docket4 .*secured in DocketClip, Beacon 12, no reply" "$L" || fail "the late joiner's docket doesn't say what it's for"
 
+# --- The user's view ---
+if grep -HE "^  FAILED" "$LOG_DIR"/{host4,client4,late4}.log; then
+	fail "the view at the terminal isn't right"
+fi
+for name in host4 client4 late4; do
+	grep -q "^PASS" "$LOG_DIR/$name.log" || fail "$name didn't finish"
+done
+stands() { sed -n "s/^$1 //p" "$LOG_DIR/$2.log"; }
+[ "$(stands STANDS client4 | wc -l)" -eq 2 ] || fail "the client didn't say twice how it stands"
+diff <(stands STANDS client4) <(stands SEES host4) || fail "the host doesn't see the client stand and look as it did (<)"
+diff <(stands STANDS client4 | sed -n 1p) <(stands SEES late4) || fail "the late joiner doesn't see the client stand and look as it did (<)"
+
 echo "PASS: contracts match on every peer:"
 echo "      stepped through the offers, twice at once and round both ends; took goats, gave it up, took inspector; refused one not on offer, a second one and a client's own"
 echo "      shutting the thruster off left no thrust on every peer; the late joiner got: $LATE_GOT"
 echo "      the terminal: one user at a time, freed by stepping away, moving off, an alarm, a blackout and leaving; the same screen on every peer; no drifting in zero-g"
 echo "      the docket: printed, handed over, clipped and taken off, with gravity on and off; refused 5 ways; a new one replaces one in the slot, in a hand or loose; 3 late joiners see it in the slot, a hand and on the clip"
+echo "      the view: the whole screen from everywhere E works, in 3 fields of view and 4 windows, and back again after leaving, an alarm, a blackout, being moved and the end, partway and tilted too"
 rm -rf "$LOG_DIR"
