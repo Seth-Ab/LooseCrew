@@ -90,9 +90,11 @@ extends CharacterBody3D
 ##                Clip that to the pilot's desk to take the job, and take it
 ##                off to give the job up (Docket). Once the ship has docked,
 ##                take it off and press E with it at the terminal to get paid.
-##                The mouse still looks around. You stay where you are
-##                meanwhile, with gravity off too. The host decides who uses it
-##                (ContractTerminal), and an alarm or a blackout ends it.
+##                Meanwhile the view is in front of the screen (TerminalView)
+##                and the mouse does nothing. Only the view goes there: you stay
+##                where you are, looking where you looked, with gravity off too,
+##                and stepping away brings the view back. The host decides who
+##                uses it (ContractTerminal), and an alarm or a blackout ends it.
 ##   Leaving:     hold E on the lever at the port end of the pilot's desk to
 ##                leave for the taken job's place (FlightLever), or calls a tow
 ##                once the ship can't go on by itself. The docket is
@@ -126,6 +128,8 @@ extends CharacterBody3D
 ## (TickSmoother). Each physics tick starts by putting the head back, so
 ## movement and rays work from the real eyes. The mouse, rolling and the ease
 ## upright turn the view every frame, with no smoothing to lag behind.
+## _camera is always at the eyes, and is what everything aims with. At the contract
+## terminal another camera draws the view (_terminal_view), so don't take the viewport's.
 ##
 ## Running out of air (see LifeSupport) blacks the player out: the owning peer
 ## fades the screen, moves the player to the bridge and fades back in.
@@ -385,6 +389,8 @@ var _roll_right_blocked := false
 var _bot_roll := 0.0
 # When E went down at the contract terminal, or -1.
 var _terminal_press_ms := -1
+# Owning peer: draws the view while it's away from the eyes, at the contract terminal.
+var _terminal_view: TerminalView
 # What E is being held on, and since when (hold_interact()).
 var _hold_target: Node
 # The ball turret this player is in, on their own peer, and where they got in.
@@ -461,6 +467,12 @@ func _ready() -> void:
 	_camera.current = is_local
 	if is_local:
 		add_to_group("local_player")
+		_terminal_view = TerminalView.new()
+		add_child(_terminal_view)
+		# Sound is heard at the head, also while the view is somewhere else.
+		var ears := AudioListener3D.new()
+		_camera.add_child(ears)
+		ears.make_current()
 		_use_field_of_view()
 		Settings.changed.connect(_use_field_of_view)
 		_write_sync()
@@ -695,7 +707,7 @@ func _mouse_moved(pixels: Vector2) -> void:
 		BallTurret.of(self).turn(pixels * Settings.values.mouse_sensitivity / 100.0)
 	elif turning():
 		turning().turn(pixels * Settings.values.mouse_sensitivity / 100.0)
-	else:
+	elif using_terminal() == null:
 		_turn(Settings.mouse_look(pixels) * MOUSE_SENSITIVITY)
 
 
@@ -713,6 +725,12 @@ func holding_control() -> bool:
 func using_terminal() -> ContractTerminal:
 	var terminal := ContractTerminal.find(get_tree())
 	return terminal if terminal and terminal.user == peer_id() else null
+
+
+## Owning peer: whether the view is in front of the contract terminal's screen, or on the
+## way there or back.
+func view_is_away() -> bool:
+	return _terminal_view != null and _terminal_view.away > 0.0
 
 
 ## Turns a key into a request at the terminal. False if the key does nothing there.
@@ -970,11 +988,13 @@ func _turn(d: Vector2) -> void:
 		_head.rotation.x = clampf(_head.rotation.x - d.y, -MAX_PITCH, MAX_PITCH)
 
 
-## Free orientation while jetpacking (gravity off, not gripping or using the contract
-## terminal). Leaving it starts the ease back upright, and entering it stops that
-## ease where it is.
+## Free orientation while jetpacking (gravity off and not gripping). Leaving it starts the
+## ease back upright, and entering it stops that ease where it is. Using the contract
+## terminal changes nothing, so the view comes back as it was.
 func _update_orientation() -> void:
-	var free := has_jetpack and not GameState.gravity_on and not _gripping and using_terminal() == null
+	var free := has_jetpack and not GameState.gravity_on and not _gripping
+	if using_terminal() and not GameState.gravity_on:
+		free = _free
 	if free and not _free:
 		_upright_t = -1.0
 	elif _free and not free:
@@ -986,7 +1006,7 @@ func _update_orientation() -> void:
 ## upright. Called every drawn frame, so it's as smooth as the mouse.
 func _turn_view(delta: float) -> void:
 	if _free:
-		var roll := _roll_input()
+		var roll := 0.0 if using_terminal() else _roll_input()
 		if roll != 0.0:
 			# Positive rolls left: about the view axis, toward the camera.
 			_head.basis = (_head.basis * Basis(Vector3.BACK, roll * ROLL_SPEED * delta)).orthonormalized()
@@ -1598,6 +1618,8 @@ func update_view(delta: float) -> void:
 		if not is_blacked_out():
 			_turn_view(delta)
 		_smooth_view()
+		if _terminal_view:  # A crewmate's has none, and can come here as a session ends.
+			_terminal_view.follow(_camera, using_terminal(), delta)
 	else:
 		var blend := 1.0 - exp(-REMOTE_SMOOTHING * delta)
 		_place_remote(delta, blend)
@@ -1891,6 +1913,8 @@ func hud_state() -> Dictionary:
 		hint = ""
 		status.append("Contract terminal · A/D browse · W/S map, list, shop · E step away")
 		status.append(using_terminal().lever_hint())
+	elif view_is_away():
+		hint = ""
 	elif _gripping:
 		status.append("Gripping %s%s" % ["rail · WASD pull" if _grip_rail else "surface",
 			"" if GameState.gravity_on else " · hold Space to push"])
@@ -1934,6 +1958,8 @@ func hud_state() -> Dictionary:
 	if worn:
 		status.append("Wearing %s (%s)%s" % [worn.display_name, worn.detail(),
 			"" if item or _free else " · E with empty hands to take it off"])
+	if view_is_away():
+		status = status.slice(0, 2) if using_terminal() else PackedStringArray()  # There's only room for those.
 	var charge := -1.0
 	if _terminal_press_ms >= 0:
 		charge = clampf(float(Time.get_ticks_msec() - _terminal_press_ms) / TAP_MS, 0.0, 1.0)
@@ -1943,7 +1969,7 @@ func hud_state() -> Dictionary:
 		charge = clampf(_push_charge / CHARGE_TIME_S, 0.0, 1.0)
 	elif _throw_charge >= 0.0:
 		charge = clampf(_throw_charge / CHARGE_TIME_S, 0.0, 1.0)
-	return {"hint": hint, "status": "\n".join(status), "charge": charge,
+	return {"hint": hint, "status": "\n".join(status), "charge": charge, "at_screen": view_is_away(),
 		"blackout": blackout_alpha()}
 
 

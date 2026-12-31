@@ -1,5 +1,6 @@
 extends CanvasLayer
-## Debug readout, toggled with F3. F4 toggles simulated latency on packets this
+## Debug readout, toggled with F3. It makes way for the contract terminal's screen while the
+## view is there. F4 toggles simulated latency on packets this
 ## instance receives. F6 (handled in scripts/main.gd) fails the oxygen recycler
 ## on the host.
 
@@ -16,6 +17,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(_delta: float) -> void:
 	if not visible:
 		return
+	var player := get_tree().get_first_node_in_group("local_player") as Player
+	_label.visible = player == null or not player.view_is_away()
 	var lines := PackedStringArray()
 	lines.append("FPS %d" % Engine.get_frames_per_second())
 	lines.append("Role: %s" % _role())

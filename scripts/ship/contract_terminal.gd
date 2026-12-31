@@ -3,7 +3,7 @@ extends StaticBody3D
 ## The contract terminal on the bridge: a cabinet whose screen shows the offers on
 ## the ContractBoard, one on a map or all in a list. E steps up to it. Then A/D show
 ## the previous or next offer, W/S go through the pages, and a tap of E steps away
-## (Player reads those keys). One player uses it at a time, and everyone sees the
+## (Player reads those keys), with their view in front of the glass (TerminalView). One player uses it at a time, and everyone sees the
 ## same offer and page. The third page is the Shop: A/D go through what's for sale where
 ## the ship is, and the lever buys it.
 ##
@@ -32,6 +32,9 @@ const EYE_HEIGHT := 1.6
 ## The glass, in meters. Its middle bulges out this much.
 const GLASS := Vector2(1.32, 0.86)
 const BULGE := 0.045
+## How much finer the picture is drawn for whoever has it right in front of them. From
+## further off that many pixels would only shimmer.
+const SHARP := 2
 ## How far the lever tips toward the user, when it prints and when it won't.
 const PULL := 0.9
 const STUCK := 0.12
@@ -43,6 +46,12 @@ var user := 0
 var page := PAGES[0]
 ## Replicated too: the id of the ShopItem picked last. See goods_showing().
 var picked := ""
+## Whether this computer's view is at the screen (TerminalView sets it).
+var sharp := false:
+	set(on):
+		if on != sharp:
+			sharp = on
+			_size_view()
 
 var _shown := {}
 # The last payout, and when this peer heard of it.
@@ -59,7 +68,9 @@ var _lever_tween: Tween
 
 func _ready() -> void:
 	add_to_group("contract_terminal")
-	_view.size = Vector2i(ContractScreen.SIZE)
+	_view.size_2d_override = Vector2i(ContractScreen.SIZE)
+	_view.size_2d_override_stretch = true
+	_size_view()
 	glass.mesh = TubeScreen.make_glass(GLASS, BULGE)
 	(glass.material_override as ShaderMaterial).set_shader_parameter("screen", _view.get_texture())
 	add_child(_cabinet())
@@ -72,6 +83,11 @@ func _ready() -> void:
 	var money := CrewFunds.find(get_tree())
 	if money:
 		money.paid.connect(_on_paid)
+
+
+func _size_view() -> void:
+	_view.size = Vector2i(ContractScreen.SIZE) * (SHARP if sharp else 1)
+	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 static func find(tree: SceneTree) -> ContractTerminal:

@@ -612,7 +612,10 @@ func _update_visuals() -> void:
 	_label.global_position = _vis_position + Vector3.UP * 0.5
 	# Your own body isn't drawn, so what's on your back would float behind you.
 	# This hides the label and the shadow too.
-	visible = not (state() == State.WORN and holder() == local_id)
+	# What's in your hand would hang in front of the contract terminal's screen.
+	visible = not (holder() == local_id and (state() == State.WORN \
+		or (state() == State.HELD and Player.find(get_tree(), local_id) != null \
+			and Player.find(get_tree(), local_id).view_is_away())))
 	# Don't float a label in the holder's own face.
 	_label.visible = not ((state() == State.HELD or state() == State.WORN) \
 		and holder() == local_id)

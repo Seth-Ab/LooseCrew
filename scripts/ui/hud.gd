@@ -9,10 +9,15 @@ const DANGER_COLOR := Color(1.0, 0.3, 0.25)
 ## The air text's distance from the bottom and right of the screen.
 const EDGE := 16.0
 const EDGE_RIGHT := 20.0
+## How close to the edge everything goes at the contract terminal, whose screen fills most
+## of the view.
+const SCREEN_EDGE := 5.0
 
 # This computer's address, for the Captain to pass on.
 var _address := ""
+var _at_screen := false
 
+@onready var _crosshair: Label = $Crosshair
 @onready var _captain: Label = %Captain
 @onready var _hint: Label = %Hint
 @onready var _status: Label = %Status
@@ -41,7 +46,26 @@ func _process(_delta: float) -> void:
 	_fade_text.visible = state.blackout > 0.5
 	_captain.text = captain_text(player.peer_id(), get_tree().get_node_count_in_group("players"), _address)
 	_show_air(player)
+	make_room(state.at_screen)
 	_place_air()
+
+
+## Leaves the contract terminal's screen clear while the view is there: what the keys do goes
+## to the very bottom with the charge under it, the air to the top, and the rest is hidden.
+func make_room(at_screen: bool) -> void:
+	_crosshair.visible = not at_screen
+	_hint.visible = not at_screen
+	_captain.visible = not at_screen
+	if at_screen:
+		_air.text = _air.text.replace("\n", " · ")
+	if at_screen == _at_screen:
+		return
+	_at_screen = at_screen
+	_status.offset_bottom = -SCREEN_EDGE if at_screen else -EDGE
+	_charge.anchor_top = 1.0 if at_screen else 0.5
+	_charge.anchor_bottom = _charge.anchor_top
+	_charge.offset_top = 1.0 - SCREEN_EDGE if at_screen else 52.0
+	_charge.offset_bottom = -1.0 if at_screen else 60.0
 
 
 ## Who the Captain is. Alone aboard, they're also told where the crew can join.
@@ -90,6 +114,10 @@ func _show_air(player: Player) -> void:
 func _place_air() -> void:
 	var status := _status.get_minimum_size() if _status.text != "" else Vector2.ZERO
 	var air := _air.get_minimum_size()
+	if _at_screen:
+		_air.offset_top = SCREEN_EDGE - get_viewport().get_visible_rect().size.y
+		_air.offset_bottom = _air.offset_top + air.y
+		return
 	var room := (get_viewport().get_visible_rect().size.x - status.x) / 2.0
 	var bottom := -EDGE
 	if air.x + EDGE_RIGHT + EDGE > room:
