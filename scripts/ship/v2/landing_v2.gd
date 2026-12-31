@@ -52,11 +52,11 @@ func _ready() -> void:
 	bench.drawn = false
 	add_child(bench)
 
-	# Solid fire point cabinet/extinguisher volume (left of terminal).
+	# The fire point's plate (left of the terminal). FireBracket stands out from it.
 	var fire := GrayBlock.new()
 	fire.name = "FirePoint"
-	fire.size = Vector3(0.42, 0.88, 0.24)
-	fire.position = Vector3(-0.84, 3.5 + 1.24, -9.10 + 0.12)
+	fire.size = Vector3(0.42, 0.88, 0.06)
+	fire.position = Vector3(-0.84, 3.5 + 1.24, -9.10 + 0.03)
 	fire.drawn = false
 	add_child(fire)
 	super()
@@ -380,30 +380,14 @@ func _bench(kit: WornKit) -> void:
 	SoftParts.cushion(kit, "pad", Vector3(0.88, 0.30, 0.065), ShipKit.at(block.position.x, _low + 0.74, _fore + 0.072), false, 0.0, 3, "rug_dark", 0.2)
 
 
-## Industrial red fire point: extinguisher in wall brackets, break-glass alarm box, fire blanket.
+## Industrial red fire point: its plate and a break-glass alarm box. The extinguisher is an item
+## (FireExtinguisher) in a socket of its own (FireBracket).
 func _fire_point(kit: WornKit) -> void:
 	var block: GrayBlock = get_node("FirePoint")
 	var at := ShipKit.at(block.position.x, block.position.y, _fore + V2Panels.DEPTH + 0.004)
 	kit.plate("oxide", Vector2(0.56, 1.06), at, 0.018)
 	kit.hazard(Vector2(0.52, 0.055), at * ShipKit.at(0, -0.47, 0.020))
 	kit.name_plate("FIRE", at * ShipKit.at(0, 0.64, 0.0), 0.64, "oxide")
-	var ext_at := ShipKit.at(block.position.x - 0.06, block.position.y - 0.34, _fore + 0.13, Vector3(-PI / 2.0, 0, 0))
-	kit.turned("warning", [
-		Vector2(0.0, 0.0), Vector2(0.082, 0.0), Vector2(0.084, 0.03),
-		Vector2(0.084, 0.46), Vector2(0.072, 0.51), Vector2(0.032, 0.54), Vector2(0.0, 0.54),
-	], ext_at, 0.42, 0.1, 18)
-	kit.turned("brass", [Vector2(0.028, 0.54), Vector2(0.028, 0.61), Vector2(0.016, 0.62), Vector2(0.0, 0.62)], ext_at, 0.38, 0.45, 12)
-	kit.block("iron", Vector3(0.016, 0.018, 0.11), ShipKit.at(block.position.x - 0.06, block.position.y + 0.29, _fore + 0.16, Vector3(0.25, 0, 0)), 0.42, 0.45)
-	kit.tube("rubber", 0.012, [
-		Vector3(block.position.x - 0.06, block.position.y + 0.24, _fore + 0.15),
-		Vector3(block.position.x + 0.06, block.position.y + 0.12, _fore + 0.17),
-		Vector3(block.position.x + 0.06, block.position.y - 0.18, _fore + 0.16),
-	], Transform3D.IDENTITY, true, 0.7, 0.0, 6)
-	kit.turned("rubber", [Vector2(0.014, 0.0), Vector2(0.030, 0.11), Vector2(0.026, 0.11), Vector2(0.012, 0.0)],
-		ShipKit.at(block.position.x + 0.06, block.position.y - 0.18, _fore + 0.16, Vector3(PI / 2.0, 0, 0)), 0.75, 0.0, 10)
-	for sy: float in [-0.20, 0.06]:
-		kit.block("iron", Vector3(0.22, 0.032, 0.045), ShipKit.at(block.position.x - 0.06, block.position.y + sy, _fore + 0.055), 0.42, 0.45)
-	kit.sticker(Vector2(0.11, 0.14), ShipKit.at(block.position.x - 0.06, block.position.y - 0.06, _fore + 0.218), "paper", "CO2")
 	var call_at := at * ShipKit.at(0.17, 0.24, 0.020)
 	kit.block("warning", Vector3(0.11, 0.13, 0.048), call_at * ShipKit.at(0, 0, 0.024))
 	kit.plate("letters", Vector2(0.072, 0.072), call_at * ShipKit.at(0, -0.008, 0.048), 0.004)

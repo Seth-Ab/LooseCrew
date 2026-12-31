@@ -272,6 +272,7 @@ Aboard since #220, in the looks they have on today's ship. Both ships use the sa
 | Oxygen recycler | Engine room, starboard wall, z 17 |
 | Spares and air tanks | A spare cartridge on the workshop's starboard shelf, two tanks on the port one, and four more in the air store, so there's one for each of six |
 | Rinse pump | The workshop's counter |
+| Fire extinguisher | On its bracket at the landing's fire point, which fills it up (#278) |
 | Cargo | Beside the lane in the hold, at (1.9, −2.6) |
 
 Whoever blacks out wakes in the mess, where the start points are. Upgrades have no places aboard yet: the shop sells none but fuel cells and thrusters, and both of those show. The gravity stabilizer's room has a marked place for its later controls (#45).
@@ -340,16 +341,17 @@ The typeface is called Haul and was drawn for this game, after stock fonts looke
 
 ## The items
 
-What players carry is built with the same kit, in the item's own script (`dress()` in [`item.gd`](../scripts/systems/item.gd)). Run `godot --path . scenes/items/item_preview.tscn` to see every item loose, secured, in a hand and on a back. So far the two tanks ([`tank_looks.gd`](../scripts/systems/tank_looks.gd)), the recycler cartridge ([`cartridge_looks.gd`](../scripts/systems/cartridge_looks.gd)) and the customer's crate ([`crate_looks.gd`](../scripts/systems/crate_looks.gd)) are done, after [`cast.jpg`](./design/jerry-rig-v2/img/cast.jpg) and [`store.jpg`](./design/jerry-rig-v2/img/store.jpg):
+What players carry is built with the same kit, in the item's own script (`dress()` in [`item.gd`](../scripts/systems/item.gd)). Run `godot --path . scenes/items/item_preview.tscn` to see every item loose, secured, in a hand and on a back. So far the two tanks ([`tank_looks.gd`](../scripts/systems/tank_looks.gd)), the recycler cartridge ([`cartridge_looks.gd`](../scripts/systems/cartridge_looks.gd)), the customer's crate ([`crate_looks.gd`](../scripts/systems/crate_looks.gd)) and the fire extinguisher ([`extinguisher_looks.gd`](../scripts/systems/extinguisher_looks.gd)) are done, after [`cast.jpg`](./design/jerry-rig-v2/img/cast.jpg) and [`store.jpg`](./design/jerry-rig-v2/img/store.jpg):
 
 - **Air tank:** a blue bottle with a domed shoulder, two rubber straps, a brass valve and `O2` on three sides. A gauge on its front follows its air. The blue is `air` in `WornKit.COLORS` and means a tank to breathe from. The bottles that are only scenery are petrol and navy, and have no band.
 - **Plain tank:** olive and blunt, with rolled ribs instead of straps, a guard round its valve, and `TANK` on it. No gauge.
 - **Recycler cartridge:** two worn eight-sided caps, a brass handle and a filter behind bars. A fresh filter glows green, so it also shows in red light. A spent one is black, and each good stroke of the pump cleans one of its ten rows, from the top down. Clean rows are green but don't glow: only a fresh cartridge does. The green is `filter` in `WornKit.COLORS`. The filter is over the band, so that it's in sight in your own hand too.
 - **The customer's cartridge** has pale, nearly new caps and bars with `DEPOT` on them. The ship's are old, with dark bars and `FILTER`. Once the crew has paid for it, it looks like theirs.
 - **Customer's crate:** worn boards in a dark frame, two woven straps, `HALFWAY DEPOT`, and `IF USED: HALF PAY` in red. Paper tape with a red seal goes over the lid. Opened, the lid hangs folded behind it, the straps are loose, and the tape is torn with half a seal on it. The inside is padded, and bare when it's empty.
+- **Fire extinguisher:** a slim red bottle with a brass neck, two levers, `FIRE` on it and a gauge that follows its charge. Its hose and black horn are clipped to its side, and in a hand the horn points ahead. It sprays a white cloud that thins out after 4 m and stops at walls.
 - **The band** shows the item's state, as [on the first ship](./SHIP.md#colors). It glows, so it's also what tells a tank from scenery in red light. It sits between two dark rims, like a lamp let into the item, at the same height on both tanks.
 - **The front** faces whoever holds it, and on a back it faces away, so a crewmate can read the gauge. In the air store the tanks face the room.
-- **Only looks:** they stay within 3 cm of what collides, but for valves, handles and ports. The round foot of an air tank sinks into the rubber of its rack.
+- **Only looks:** they stay within 3 cm of what collides, but for valves, handles, ports and the horn. The round foot of an air tank sinks into the rubber of its rack.
 
 ## The port passage
 
@@ -590,7 +592,7 @@ The main deck's two cross-passages (`cross_passage.gd`), 11 m wide and 1.9 m dee
 The crew-deck landing (`landing_v2.gd`), where the fore ladder comes up between the mess and the hold, open to the hold along its aft railing.
 
 - **Lookout shape:** a solid 0.90 m upper slope (`ForeSlope`) along the fore wall with four heavy frames running up the wall, across the slope and over the ceiling to the hold's edge beam, matching `crew_aft` and the galleries. Both `MESS AND REC HALL` door signs sit on the fore slope; `WASHROOM` sits over the starboard door.
-- **The lookout wall:** centered on the maintenance terminal under a brass-bezel `SHIP TIME` bulkhead clock. To port stands a red `FIRE POINT` (solid `FirePoint` block) with a CO2 extinguisher, brass valve, rubber hose and break-glass call box. To starboard sits a tufted vinyl lookout bench (solid `Bench` block) with a padded wall bolster under a framed `DECK PLAN` cutaway map with a glowing `you are here` indicator.
+- **The lookout wall:** centered on the maintenance terminal under a brass-bezel `SHIP TIME` bulkhead clock. To port stands a red `FIRE POINT` (solid `FirePoint` block) with a break-glass call box and a bracket (`fire_bracket.tscn`) that holds the ship's one [fire extinguisher](#the-items) and fills it up. The lamp on the bracket is green when it's full, amber while it fills and red when the bracket is empty. The call box is only looks. To starboard sits a tufted vinyl lookout bench (solid `Bench` block) with a padded wall bolster under a framed `DECK PLAN` cutaway map with a glowing `you are here` indicator.
 - **Fore ladder opening:** the deck is grated across the hold overlook and cut cleanly around the fore ladder hole, trimmed with a steel coaming, hazard stripes, flat wall plates behind the uprights and an enamel `FORE LADDER` plaque centered above it.
 - **Light:** two warm ceiling trays (one dead tray in the middle), a warm fill light from the hold side, and a red alarm light.
 

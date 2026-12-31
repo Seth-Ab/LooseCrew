@@ -105,7 +105,7 @@ Four words say how real something is:
 | [Shell lockers and hoists](./systems/guns-tools-and-living.md#shell-lockers-and-hoists) | Fore of each gun room | Looks only; planned for M5 | Carry it like soup | [#227](https://github.com/Seth-Ab/LooseCrew/issues/227) |
 | [Grappling hook](./systems/guns-tools-and-living.md#grappling-hook) | Workshop's bench, and a place on the shelf | Built; faults are ideas | Figure of eight | [#11](https://github.com/Seth-Ab/LooseCrew/issues/11), [#270](https://github.com/Seth-Ab/LooseCrew/issues/270) |
 | [Jetpack](./systems/guns-tools-and-living.md#jetpack) | On your back | Built, but not for sale | Trim it | [#12](https://github.com/Seth-Ab/LooseCrew/issues/12), PLAN M4 |
-| [Fire extinguisher](./systems/guns-tools-and-living.md#fire-extinguisher) | Landing, the FIRE point | Planned; looks only today | Brace and sweep | [#278](https://github.com/Seth-Ab/LooseCrew/issues/278), [#279](https://github.com/Seth-Ab/LooseCrew/issues/279) |
+| [Fire extinguisher](./systems/guns-tools-and-living.md#fire-extinguisher) | Landing, the FIRE point | Built; fires are planned, faults are ideas | Brace and sweep | [#278](https://github.com/Seth-Ab/LooseCrew/issues/278), [#279](https://github.com/Seth-Ab/LooseCrew/issues/279) |
 | [Mess and galley](./systems/guns-tools-and-living.md#mess-and-galley) | Mess hall | Looks only | Flip night | [#226](https://github.com/Seth-Ab/LooseCrew/issues/226) |
 | [Pantry](./systems/guns-tools-and-living.md#pantry) | Behind the galley | Looks only | What's in the tin | [#229](https://github.com/Seth-Ab/LooseCrew/issues/229) |
 | [Washroom](./systems/guns-tools-and-living.md#washroom) | Crew deck, off the landing | Looks only | Not too hot | [#225](https://github.com/Seth-Ab/LooseCrew/issues/225) |
@@ -268,7 +268,7 @@ Stage 5 needs a kind of fault that works for two and for three ([5A](./PLAN.md#v
 
 **Next in line:** the [patch panel](./systems/information.md#patch-panel), because it's the funniest thing here, but it needs a few systems to be wrong about first. **Last:** the [server room](./systems/new-systems.md#server-room). It makes other systems smarter, so there have to be some.
 
-**Good evenings' work for one person,** without waiting for any of it: [the extinguisher](./systems/guns-tools-and-living.md#fire-extinguisher) ([#278](https://github.com/Seth-Ab/LooseCrew/issues/278), ready to start), [slow breathing](./systems/air.md#air-tanks), and [thumping the jukebox](./systems/guns-tools-and-living.md#couches-arcade-jukebox-and-seats).
+**Good evenings' work for one person,** without waiting for any of it: [slow breathing](./systems/air.md#air-tanks) and [thumping the jukebox](./systems/guns-tools-and-living.md#couches-arcade-jukebox-and-seats).
 
 ## Where the docs disagree
 

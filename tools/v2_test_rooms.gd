@@ -7,7 +7,7 @@ extends SceneTree
 
 const ROOMS_DIR := "res://scenes/ship/v2/"
 ## Scenes beside the rooms that are parts of them, or under the ship.
-const NOT_ROOMS: Array[String] = ["loading_bay", "spares_socket"]
+const NOT_ROOMS: Array[String] = ["loading_bay", "spares_socket", "fire_bracket"]
 const SHIP := "res://scenes/ship/jerry_rig_v2.tscn"
 const LAYOUT_COPIES: Array[String] = ["res://assets/ship/jerry_rig_v2.json", "res://docs/design/jerry-rig-v2/layout.json"]
 ## Colors with a meaning, which plain blocks must not have. Brass and brick look orange here.
@@ -833,7 +833,7 @@ func _check_items() -> void:
 		room.transform.origin = marker.global_position
 		room.collision_mask = 1
 		_check(_space.intersect_shape(room, 1).is_empty(), "%s starts inside something" % marker.name)
-	_check(kinds == {"Tank": 3, "GrapplingHook": 1, "AirTank": 6, "Cartridge": 2, "FuelHose": 4, "CodeBook": 1}, "the wrong items: %s" % kinds)
+	_check(kinds == {"Tank": 3, "GrapplingHook": 1, "AirTank": 6, "Cartridge": 2, "FuelHose": 4, "CodeBook": 1, "FireExtinguisher": 1}, "the wrong items: %s" % kinds)
 
 
 ## Looks in every direction from all over the ship, close to each corner too. A ray may never
