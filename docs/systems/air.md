@@ -12,7 +12,7 @@ What the crew breathes. This is the part of the ship where trouble already works
 
 **1. What it's for.** It keeps the cabin's air fresh. When it fails, the whole ship has two minutes of air, and after that whatever is on people's backs.
 
-**2. Where it is, and what it needs and feeds.** On the engine room's starboard wall at z 17. It needs a fresh cartridge, and in stage 5 [power from the port closet](gravity-and-power.md#breaker-rooms). It feeds [the cabin's air](#cabin-air-and-blackouts). Spares are in [the workshop](guns-tools-and-living.md#workshop-bench-and-spares-shelf) and clean ones wait in [the filter store](guns-tools-and-living.md#the-seven-stores).
+**2. Where it is, and what it needs and feeds.** On the engine room's starboard wall at z 17. It needs a fresh cartridge, and in stage 5 [power from the port bank](gravity-and-power.md#breaker-rooms). It feeds [the cabin's air](#cabin-air-and-blackouts). Spares are in [the workshop](guns-tools-and-living.md#workshop-bench-and-spares-shelf) and clean ones wait in [the filter store](guns-tools-and-living.md#the-seven-stores).
 
 **3. Today.** Built: [`oxygen_recycler.gd`](../../scripts/ship/oxygen_recycler.gd) works while a fresh cartridge is in its socket. Its only two faults are "cartridge spent" and "no cartridge", and it only fails in the first contract's script or when the host presses F6. A spent cartridge can be [rinsed](#rinse-pump). Taking a good one out stops it too.
 
@@ -27,7 +27,7 @@ What the crew breathes. This is the part of the ship where trouble already works
 | Cartridge spent (built), in the socket | Its rows are black, and the lamp says so | None needed: the swap is the quick fix | Fresh cartridge (Filters, or the spares shelf), no tool |
 | Intake choked with lint, at the grille underneath | It works but wheezes, and a sock-sized gray beard hangs from the grille | Pull the beard off by hand | New mesh (Filters), driver (Tools) |
 | Fan belt off, behind the side plate | The motor hums, nothing blows, and the cartridge is still green | A mess hall apron string, tied tight, lasts one trip | New belt (Parts), driver (Tools) |
-| No power, at the port closet | The lamp is dark, not red, and the port passage is dark too | A cord from another line: see [the patch panel](information.md#patch-panel) | Reset or change the breaker (Cables), driver (Tools) |
+| No power, at the breakers | The lamp is dark, not red, and the port passage is dark too | A cord from another line: see [the line frame](information.md#line-frame) | Reset or change the breaker (Cables), driver (Tools) |
 | Cracked drip tray, under the drum | A puddle, a gurgle, and the air smells of feet | Put a mug under it, and empty the mug | New tray (Parts), wrench (Tools) |
 
 **9. The game: Feel for the pins.** A cartridge that goes in crooked works, but badly. Behind the socket are three spring pins you can't see. Hold E and turn the cartridge slowly with the mouse. Each pin gives a small click and a nudge when it drops, and going past it pops it out again. **Hard because** you work by feel and sound, and the air is going. **Done well,** all three hold and the cartridge lasts a third longer\*. **Done badly,** nothing stops: a plain swap still works, exactly as today, and just wears faster.
@@ -108,7 +108,7 @@ What the crew breathes. This is the part of the ship where trouble already works
 
 **1. What it's for.** Ninety seconds of air on your back. Without them a failed recycler is a race against 120 seconds and one held breath.
 
-**2. Where it is, and what it needs and feeds.** Four on the air store's shelf and two on the workshop's port shelf, so one for each of six. They need [the filling station](#filling-station), and they're what [the suits](cargo-and-hull.md#suit-room-suits-and-airlock) will breathe outside.
+**2. Where it is, and what it needs and feeds.** Four in [the air store](guns-tools-and-living.md#the-seven-stores) and two in the workshop, so one for each of six, each in a rack with a lamp. **Four racks are empty,** where a crew might want a tank near: two in the suit room, one in the hold and one in the engine room. They need [the filling station](#filling-station), and they're what [the suits](cargo-and-hull.md#suit-room-suits-and-airlock) will breathe outside.
 
 **3. Today.** Built: [`air_tank.gd`](../../scripts/systems/air_tank.gd) holds 90 s. E with one in hand puts it on. You only draw on it once the cabin is empty, and its gauge shows what's left. [The filling station](#filling-station) fills one up again, and a save keeps each one's level.
 
@@ -140,7 +140,7 @@ What the crew breathes. This is the part of the ship where trouble already works
 
 **1. What it's for.** It fills empty air tanks. Without it the ship's air tanks would be used up once and never again.
 
-**2. Where it is, and what it needs and feeds.** On [the air store's](guns-tools-and-living.md#the-seven-stores) aft wall, opposite the bottles. It needs [the recycler](#oxygen-recycler-and-cartridges) to work (built). **Idea:** it also needs power from the port closet, and filling takes from the cabin's air. It feeds [the tanks](#air-tanks).
+**2. Where it is, and what it needs and feeds.** On [the air store's](guns-tools-and-living.md#the-seven-stores) aft wall, opposite the bottles. It needs [the recycler](#oxygen-recycler-and-cartridges) to work (built). **Idea:** it also needs power from the port bank, and filling takes from the cabin's air. It feeds [the tanks](#air-tanks).
 
 **3. Today.** Built, in its plain version ([#282](https://github.com/Seth-Ab/LooseCrew/issues/282)): [a cradle](../../scripts/ship/v2/fill_cradle.gd) for one air tank, with a gauge and a lamp, and [a valve](../../scripts/ship/v2/fill_valve.gd). It's free. The second cradle and three more gauges are looks behind a locked guard ([`store_air.gd`](../../scripts/ship/v2/store_air.gd)), and so are the compressor and the full bottles behind bars.
 
