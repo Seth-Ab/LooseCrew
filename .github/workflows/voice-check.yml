@@ -1,0 +1,55 @@
+# Throwaway: runs the voice test on Windows and an Intel Mac for #160. Not for main.
+name: Voice check
+on:
+  push:
+    branches: [issue-160-platform-check]
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            file: Godot_v4.7.2-stable_win64.exe.zip
+            sha: 731980f9608d61333e5baf54a2ef17210acc7a538446c0cb9969f002aca1e953
+          - os: macos-15-intel
+            file: Godot_v4.7.2-stable_macos.universal.zip
+            sha: c58a24e31d720be9d62f60cb5627c4e695fb72f21b0cfe1bc9ccaa9a3b3ba63e
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Get Godot
+        run: |
+          mkdir ../engine && cd ../engine
+          curl -fsSLO "https://github.com/godotengine/godot/releases/download/4.7.2-stable/${{ matrix.file }}"
+          got="$( (sha256sum "${{ matrix.file }}" 2>/dev/null || shasum -a 256 "${{ matrix.file }}") | cut -d' ' -f1)"
+          [ "$got" = "${{ matrix.sha }}" ] || { echo "wrong checksum $got"; exit 1; }
+          unzip -q "${{ matrix.file }}"
+          if [ "$RUNNER_OS" = Windows ]; then g="$PWD/Godot_v4.7.2-stable_win64_console.exe"; else g="$PWD/Godot.app/Contents/MacOS/Godot"; fi
+          echo "GODOT=$g" >> "$GITHUB_ENV"
+          "$g" --version; uname -a
+      - name: First import
+        run: |
+          code=0; "$GODOT" --headless --path . --import > import.log 2>&1 || code=$?
+          echo "first import exit $code"; grep -E "ERROR|voip|CrashHandler" import.log | head -20 || true
+          code=0; "$GODOT" --headless --path . --import > import2.log 2>&1 || code=$?
+          echo "second import exit $code"; [ $code -eq 0 ]
+      - name: Suites
+        run: |
+          bad=0; port=30500
+          for run in "voice" "voice --latency=120" "settings" "session" "smoke" "start"; do
+            set -- $run; name=$1; shift; port=$((port + 10))
+            if PORT=$port tools/${name}_test.sh "$@" > out.log 2>&1; then echo "=== PASS $run"; else echo "=== FAIL $run"; bad=1; fi
+            tail -40 out.log
+            dir="$(sed -n 's/.*(logs in \(.*\)).*/\1/p' out.log | head -1)"
+            if [ -n "$dir" ]; then for f in "$dir"/*.log; do echo "--- $f"; tail -40 "$f"; done; fi
+          done
+          exit $bad
