@@ -1,6 +1,6 @@
 extends "res://scripts/ship/v2/store_base.gd"
 ## Cable store (main deck, port aft, off the aft passage): drums and spools of cable in many sizes on
-## a 4-tier aft rack, giant floor drums beneath an eye-level wired patch panel on the outer
+## a 4-tier aft rack, giant floor drums beneath the eye-level line frame on the outer
 ## back wall, multi-colored cable looms hanging from heavy iron J-hooks along the fore wall
 ## above a slim spool-and-tester ledge, and thick vertical cable ladders climbing the leaning
 ## outer wall into ceiling cable trays.
@@ -52,13 +52,13 @@ func _dress() -> void:
 	_dress_sills(kit)
 	_add_still(kit, "Dressing")
 
-	# Furniture: OuterShelf (giant drums + eye-level wired patch panel!), SideShelf (multi-size drums), ForeLedge!
+	# Furniture: OuterShelf (giant drums + eye-level line frame!), SideShelf (multi-size drums), ForeLedge!
 	var things := WornKit.new(362)
 	things.handles = false
 	things.wear = 0.62
 	things.rust = 0.28
 	things.grime = 0.65
-	_dress_patch_and_drums(things, get_node("OuterShelf"))
+	_dress_frame_and_drums(things, get_node("OuterShelf"))
 	_dress_drum_rack(things, get_node("SideShelf"))
 	_dress_fore_ledge(things, get_node("ForeLedge"))
 	_add_still(things, "Furniture")
@@ -110,8 +110,8 @@ func _hanging_looms_wall(kit: WornKit, on: ShipKit.Wall) -> void:
 		StoreParts.hanging_loom(kit, hook, drop, belly, tints, i % 2 == 0)
 
 
-## OuterShelf (facing doorway): giant floor cable drums below + eye-level wired patch panel above!
-func _dress_patch_and_drums(kit: WornKit, block: GrayBlock) -> void:
+## OuterShelf (facing doorway): giant floor cable drums below + eye-level line frame above!
+func _dress_frame_and_drums(kit: WornKit, block: GrayBlock) -> void:
 	block.drawn = false
 	var cells := StoreParts.open_rack(kit, block, PI * 0.5, [0.07, 0.72, 1.88], "umber", "alloy", 1, false, true)
 	# Bottom cell: 3 big flanged cable drums standing upright on rim (diameter <= 0.44 m inside 0.50 m shelf!).
@@ -119,15 +119,17 @@ func _dress_patch_and_drums(kit: WornKit, block: GrayBlock) -> void:
 	StoreParts.cable_drum(kit, bot.place * ShipKit.at(-0.56, 0, -0.01, Vector3(0, 0.08, 0)), 0.21, 0.30, "wire_blue", "umber", true)
 	StoreParts.cable_drum(kit, bot.place * ShipKit.at(0.0, 0, -0.01, Vector3(0, -0.04, 0)), 0.22, 0.34, "wire_red", "gun", true)
 	StoreParts.cable_drum(kit, bot.place * ShipKit.at(0.56, 0, -0.01, Vector3(0, -0.10, 0)), 0.20, 0.28, "rubber", "umber", true)
-	# Upper cell (eye level y = 4.22..5.38!): recessed Industrial Patch Panel!
+	# Upper cell (eye level y = 4.22..5.38!): the line frame. SideShelf hides its aft end
+	# and this rack's top lip hides its top from the door, so what there is to read keeps clear of both.
 	var mid := cells[1]
 	var panel_wall := ShipKit.Wall.new()
 	panel_wall.frame = mid.place * ShipKit.at(-mid.width * 0.5, 0.04, -mid.depth * 0.5 + 0.06)
 	panel_wall.length = mid.width
-	panel_wall.height = mid.height - 0.14
-	StoreParts.patch_panel(kit, panel_wall, Rect2(0.02, 0.02, panel_wall.length - 0.04, panel_wall.height - 0.04))
-	kit.name_plate("PATCH BAY", mid.place * ShipKit.at(0, mid.height - 0.04, -mid.depth * 0.5 + 0.09), 0.88, "petrol")
-	# Bench ledge in front of patch panel with a coiled test lead & glowing cool inspection lantern!
+	panel_wall.height = mid.height - 0.29
+	var middle := panel_wall.length * 0.5
+	StoreParts.line_frame(kit, panel_wall, Rect2(0.02, 0.02, panel_wall.length - 0.04, panel_wall.height - 0.04), middle - 0.48, middle + 0.77)
+	kit.name_plate("LINE FRAME", mid.place * ShipKit.at(0.145, mid.height - 0.155, -mid.depth * 0.5 + 0.09), 0.88, "petrol")
+	# Bench ledge in front of the line frame with a coiled test lead & glowing cool inspection lantern!
 	StoreParts.lantern(kit, mid.place * ShipKit.at(-0.62, 0, 0.06, Vector3(0, 0.2, 0)), 0.24, "cool")
 	StoreParts.hose_coil(kit, mid.place * ShipKit.at(0.56, 0, 0.05), 0.10, 3, 0.014, ["wire_red", "wire_blue", "wire_brown"])
 

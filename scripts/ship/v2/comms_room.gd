@@ -1,7 +1,7 @@
 extends WornRoom
 ## The ship's radio room (comms), off the suit room: narrow amber-lit booth with
 ## receiver racks, tuning dials, analog meters, a big round green-trace oscilloscope,
-## a patch board with plugged cords, a headset on a hook, a hand microphone, a heavy
+## a patch panel that's a map of the ship, a headset on a hook, a hand microphone, a heavy
 ## antenna coaxial feed piercing the ceiling, and a slim operator's ledge to lean on.
 ## Everything mounts on the walls so two players can turn round.
 
@@ -11,6 +11,17 @@ const SCOPE_SHADER := preload("res://scripts/ship/v2/comms_scope.gdshader")
 const MIX := {"umber": 3, "putty": 3, "ash": 2, "gun": 2}
 const LAMP_LONG := 0.88
 const UPPER_SLOPE := 0.25
+## What's on the patch panel, from the top: the rooms where they are on the ship, with the bow on
+## top, and then what isn't a room. `top` is each part's height over the panel's middle.
+const PATCH_DECKS: Array[Dictionary] = [
+	{"title": "CREW DECK", "top": 0.596, "rows": [["BRIDGE"], ["MESS"], ["CABINS P", "LANDING", "CABINS S"], ["LOOKOUT"]]},
+	{"title": "MAIN DECK", "top": 0.148, "rows": [["SUITS"], ["WORKSHOP"], ["GUN P", "HOLD", "GUN S"], ["ENGINE"]]},
+	{"top": -0.300, "rows": [["RADIO", "CH. A", "ALL", "MUSIC"]]},
+]
+const PATCH_WIDE := 0.572
+const PATCH_COLUMN := 0.188
+const PATCH_ROW := 0.108
+const PATCH_CORDS: Array[String] = ["wire_red", "wire_blue", "sand"]
 
 var _scope_mat: ShaderMaterial
 var _phase := 0.0
@@ -42,7 +53,7 @@ func _dress() -> void:
 	rack.drawn = false
 	stool.drawn = false
 
-	# Walls: fore (patch board + flat rail clearance), angled starboard (receiver rack, scope,
+	# Walls: fore (patch panel + flat rail clearance), angled starboard (receiver rack, scope,
 	# antenna feed), aft (RepairSpot service hatch + headset on hook), port (doorway + CommsDoor rail).
 	var star_span: ShipKit.Wall
 	for wall in wall_count():
@@ -82,7 +93,7 @@ func _dress_fore_wall(kit: WornKit, wall: int, a: Vector2, b: Vector2, span: Shi
 	# Keep port end (x = 3.65..4.02, along = 0.0..0.37) flat for CommsDoor grab rail.
 	var rail_end := 0.37
 	flat_plates(kit, _wall_between(wall, a, b, 0.0, top, 0.0, rail_end), ["putty", "ash"], 0.65, false)
-	# Rest of fore wall: calm steel behind the patch board, plus mitered trapezoid meeting the starboard slope.
+	# Rest of fore wall: calm steel behind the patch panel, plus mitered trapezoid meeting the starboard slope.
 	V2Panels.calm(kit, _wall_between(wall, a, b, 0.0, top - UPPER_SLOPE, rail_end, span.length), "steel", "umber")
 	var slope_top_x := b.x - UPPER_SLOPE / 0.91037
 	piece(kit, "ash", [
@@ -92,24 +103,9 @@ func _dress_fore_wall(kit: WornKit, wall: int, a: Vector2, b: Vector2, span: Shi
 		Vector3(a.x + rail_end, top, a.y),
 	], Vector3.BACK, 0.028)
 	kit.tube("gun", 0.022, [Vector3(b.x, top - UPPER_SLOPE, b.y + 0.02), Vector3(slope_top_x, top, b.y + 0.02)], Transform3D.IDENTITY, false, 0.55, 0.0, 8)
-	# Patch board (along = 0.43..0.99 => x = 4.08..4.64, y = 0.96..2.06, <= 0.105 m off wall).
-	_patch_board(kit, span.at(0.71, 1.50, 0.038))
-	kit.name_plate("PATCH BAY", span.at(0.71, 2.22, 0.042), 0.56, "navy")
-	# Spare patch cords hanging neatly on a wall peg bar below the board.
-	var bar_at := span.at(0.71, 0.78, 0.040)
-	kit.block("iron", Vector3(0.42, 0.032, 0.028), bar_at, 0.42, 0.45)
-	var spares: Array[String] = ["wire_red", "wire_blue", "wire_brown", "rubber", "sand"]
-	for i in 5:
-		var sx := -0.15 + i * 0.075
-		var drop := 0.36 + (i % 3) * 0.06
-		kit.tube("brass", 0.007, [Vector3(sx, 0.0, 0.012), Vector3(sx, 0.0, 0.042)], bar_at, false, 0.38, 0.5, 6)
-		kit.tube(spares[i], 0.0075, [
-			Vector3(sx - 0.008, 0.0, 0.034),
-			Vector3(sx - 0.014, -drop * 0.55, 0.042),
-			Vector3(sx, -drop, 0.036),
-			Vector3(sx + 0.014, -drop * 0.55, 0.042),
-			Vector3(sx + 0.008, 0.0, 0.034),
-		], bar_at, true, 0.65, 0.0, 5)
+	# Patch panel (along = 0.39..1.01, y = 0.84..2.08, <= 0.105 m off wall), clear of the flat port end.
+	_patch_panel(kit, span.at(0.70, 1.46, 0.038))
+	kit.name_plate("PATCH PANEL", span.at(0.70, 2.22, 0.042), 0.62, "navy")
 
 
 func _dress_starboard_wall(kit: WornKit, wall: int, a: Vector2, b: Vector2, span: ShipKit.Wall, top: float) -> void:
@@ -368,7 +364,7 @@ func _build_scope_trace(rack: GrayBlock) -> void:
 	add_child(screen)
 
 
-# --- Antenna feed through ceiling, patch board, headset, RepairSpot hatch --------------------
+# --- Antenna feed through ceiling, patch panel, headset, RepairSpot hatch --------------------
 
 func _dress_antenna_feed(kit: WornKit, star_span: ShipKit.Wall, top: float) -> void:
 	# Rises cleanly from RadioRack (y = 2.22), hugs up the face of the ceiling slope with a
@@ -396,42 +392,67 @@ func _dress_antenna_feed(kit: WornKit, star_span: ShipKit.Wall, top: float) -> v
 	kit.name_plate("ANTENNA FEED", star_span.at(along - 0.44, 2.48, 0.044), 0.62, "oxide")
 
 
-func _patch_board(kit: WornKit, at: Transform3D) -> void:
-	# 0.54 x 1.06 m recessed jackfield frame (total depth <= 0.065 m from panel face => <= 0.105 m off wall).
-	var sz := Vector2(0.54, 1.06)
-	kit.plate("gun", sz, at, 0.024)
-	kit.plate("soot", sz - Vector2(0.06, 0.08), at * ShipKit.at(0, 0, 0.024), 0.006, 0.85)
-	kit.bolts(at * ShipKit.at(0, 0, 0.024), sz, 0.022, 0.008)
-	# 5 columns x 8 rows of brass phone-jack bushings.
-	var jacks: Array[Vector2] = []
-	for row in 8:
-		var jy := 0.39 - row * 0.11
-		kit.plate("alloy", Vector2(sz.x - 0.09, 0.014), at * ShipKit.at(0, jy + 0.036, 0.030), 0.004, 0.42, 0.45)
-		for col in 5:
-			var jx := -0.17 + col * 0.085
-			jacks.append(Vector2(jx, jy))
-			kit.turned("brass", [Vector2(0.012, 0), Vector2(0.012, 0.010), Vector2(0.007, 0.010), Vector2(0.007, 0.003), Vector2(0, 0.003)],
-				at * ShipKit.at(jx, jy, 0.030), 0.36, 0.55, 8)
-	# 11 plugged patch cords linking jack pairs with soft draping loops.
-	var pairs: Array[Array] = [
-		[0, 12, "wire_red"], [2, 19, "wire_blue"], [4, 21, "wire_brown"],
-		[6, 28, "sand"], [9, 17, "rubber"], [11, 33, "wire_red"],
-		[14, 26, "wire_blue"], [16, 37, "wire_brown"], [22, 30, "rubber"],
-		[24, 39, "wire_red"], [29, 36, "sand"],
-	]
-	for p in pairs:
-		var a := jacks[p[0]]
-		var b := jacks[p[1]]
-		var tint: String = p[2]
-		for pt: Vector2 in [a, b]:
-			kit.turned("rubber", [Vector2(0.009, 0.006), Vector2(0.009, 0.032), Vector2(0, 0.032)], at * ShipKit.at(pt.x, pt.y, 0.030), 0.78, 0.0, 8)
-		var mid := (a + b) * 0.5
-		var sag := 0.06 + a.distance_to(b) * 0.22
-		kit.tube(tint, 0.0065, [
-			Vector3(a.x, a.y, 0.056),
-			Vector3(mid.x, mid.y - sag, 0.066),
-			Vector3(b.x, b.y, 0.056),
-		], at, true, 0.65, 0.0, 5)
+## The patch panel: a map of the ship to join rooms by (docs/systems/information.md). Not in use
+## yet, so it's only looks: every lamp is dark, every socket has its cover on and the three cords
+## are parked on their reels.
+func _patch_panel(kit: WornKit, at: Transform3D) -> void:
+	# 0.62 x 1.24 m (total depth <= 0.065 m from its back => <= 0.105 m off wall).
+	var sz := Vector2(0.62, 1.24)
+	kit.plate("gun", sz, at, 0.018)
+	kit.bolts(at * ShipKit.at(0, 0, 0.018), sz, 0.014, 0.007)
+	# People have to read it, so it's kept cleaner than the walls.
+	var worn_by := kit.wear
+	var rusty_by := kit.rust
+	kit.wear = 0.06
+	kit.rust = 0.02
+	var face := at * ShipKit.at(0, 0, 0.018)
+	for deck: Dictionary in PATCH_DECKS:
+		var top: float = deck.top
+		kit.plate("soot", Vector2(PATCH_WIDE, PATCH_ROW * deck.rows.size() + 0.008), face * ShipKit.at(0, top - PATCH_ROW * deck.rows.size() * 0.5, 0), 0.006, 0.85)
+		var on := face * ShipKit.at(0, 0, 0.006)
+		if deck.has("title"):
+			kit.stencil(deck.title, on * ShipKit.at(-PATCH_COLUMN, top - PATCH_ROW * 0.5, 0), 0.024)
+		for row in deck.rows.size():
+			var names: Array = deck.rows[row]
+			var apart := PATCH_COLUMN if names.size() < 4 else PATCH_WIDE / 4.0
+			for i in names.size():
+				_patch_place(kit, on * ShipKit.at((i - (names.size() - 1) * 0.5) * apart, top - PATCH_ROW * (row + 0.5), 0), names[i], apart - 0.014)
+	# The cords' reels in the panel's foot.
+	kit.plate("soot", Vector2(PATCH_WIDE, 0.144), face * ShipKit.at(0, -0.523, 0), 0.006, 0.85)
+	for i in 3:
+		_patch_cord(kit, face * ShipKit.at((i - 1) * PATCH_COLUMN, -0.523, 0.006), i + 1, PATCH_CORDS[i])
+	kit.wear = worn_by
+	kit.rust = rusty_by
+
+
+## One place on the patch panel: its name, a dark lamp over it and a covered socket under it.
+func _patch_place(kit: WornKit, at: Transform3D, title: String, wide: float) -> void:
+	kit.plate("navy", Vector2(wide, 0.040), at * ShipKit.at(0, 0.004, 0), 0.004, 0.6)
+	# Light letters on dark: the lamp right over the panel shines on the top names and pales dark ones.
+	kit.stencil(title, at * ShipKit.at(0, 0.004, 0.004), 0.029)
+	kit.turned("gun", [Vector2(0.009, 0), Vector2(0.009, 0.004), Vector2(0.006, 0.008), Vector2(0, 0.009)], at * ShipKit.at(0, 0.036, 0), 0.3, 0.0, 10)
+	kit.turned("alloy", [Vector2(0.015, 0), Vector2(0.015, 0.007), Vector2(0.012, 0.010), Vector2(0, 0.010)], at * ShipKit.at(0, -0.034, 0), 0.42, 0.45, 14)
+
+
+## A cord parked in the patch panel's foot: its two plugs side by side, pulled straight down onto
+## the reel under them. Both plugs have as many pale rings as the cord's number.
+func _patch_cord(kit: WornKit, at: Transform3D, number: int, tint: String) -> void:
+	var side := Vector3(0, PI / 2.0, 0)
+	# The reel, half sunk in the panel, with the cord wound on it.
+	kit.turned(tint, [Vector2(0.017, -0.040), Vector2(0.017, 0.040)], at * ShipKit.at(0, -0.042, 0.016, side), 0.65, 0.0, 14)
+	for end: float in [-1.0, 1.0]:
+		kit.turned("iron", [Vector2(0, -0.003), Vector2(0.025, -0.003), Vector2(0.025, 0.003), Vector2(0, 0.003)], at * ShipKit.at(end * 0.043, -0.042, 0.016, side), 0.42, 0.45, 16)
+		var x := end * 0.024
+		kit.tube(tint, 0.0055, [Vector3(x, -0.034, 0.030), Vector3(x, 0.004, 0.022)], at, false, 0.65, 0.0, 6)
+		# The plug stands in a clip, its tip up.
+		var plug := at * ShipKit.at(x, 0.002, 0.022, Vector3(-PI / 2.0, 0, 0))
+		kit.block("gun", Vector3(0.026, 0.008, 0.016), at * ShipKit.at(x, 0.047, 0.008))
+		kit.turned(tint, [Vector2(0, 0), Vector2(0.011, 0), Vector2(0.011, 0.040), Vector2(0.006, 0.043)], plug, 0.6, 0.0, 12)
+		kit.turned("brass", [Vector2(0.005, 0.043), Vector2(0.005, 0.060), Vector2(0, 0.064)], plug, 0.36, 0.55, 8)
+		for ring in number:
+			var y := 0.009 + ring * 0.011
+			kit.turned("cream", [Vector2(0.0128, y - 0.003), Vector2(0.0128, y + 0.003)], plug, 0.6, 0.0, 12)
+	kit.stencil(str(number), at * ShipKit.at(-0.066, 0.026, 0), 0.026)
 
 
 func _headset_on_hook(kit: WornKit, at: Transform3D) -> void:
