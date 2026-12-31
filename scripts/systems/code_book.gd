@@ -27,13 +27,8 @@ var _loose_s := 0.0  # Host only.
 var _lines: Array[Label3D] = []
 
 
-func _ready() -> void:
-	var kit := ShipKit.new()
-	var middle := ABOVE - SIZE.y / 2.0
-	kit.block("brick", Vector3(SIZE.x, SIZE.y, THICK * 0.6), ShipKit.at(0, middle, -THICK * 0.2), 0.006)
-	kit.block("pale", Vector3(SIZE.x - 0.012, SIZE.y - 0.012, THICK * 0.5), ShipKit.at(0, middle, THICK * 0.25), 0.003)
-	add_child(kit.build("Book"))
-	super()
+func dress() -> void:
+	CodeBookLooks.book(self)
 
 
 func pickup_hint() -> String:
@@ -103,6 +98,7 @@ func open_at(place: String) -> void:
 func _write(text_: String, y: float, high: float, weight: int, right := false) -> float:
 	var label := ShipKit.lettering(text_, ShipKit.at((SIZE.x / 2.0 - EDGE) * (1.0 if right else -1.0), y, THICK / 2.0 + 0.001),
 		Vector2(SIZE.x - EDGE * 2.0, high), "ink", weight)
+	label.modulate = WornKit.color("ink")
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
 	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	add_child(label)

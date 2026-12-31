@@ -51,7 +51,8 @@ const COLORS := {
 	"rug": Color("#6a2c1d"), "rug_dark": Color("#33201a"), "wool": Color("#a08a62"), "wool_blue": Color("#33505a"), "leaf": Color("#5c7a3c"), "leaf_dark": Color("#40592f"),
 	"rubber": Color("#141415"), "wire_red": Color("#5a1f16"), "wire_blue": Color("#23384c"),
 	"wire_brown": Color("#5f4a22"),
-	"letters": Color("#cfc4a4"), "paper": Color("#b9a47a"), "ink": Color("#161616"),
+	"letters": Color("#cfc4a4"), "sheet": Color("#efe8d4"),  # A page with print on it to read.
+	"paper": Color("#b9a47a"), "ink": Color("#161616"),
 	"warning": Color("#8a2a1c"), "hazard": Color("#a8822f"),
 	# These carry meaning. Never use them as decoration.
 	"door": Color("#b5611f"),  # A way through.

@@ -390,7 +390,7 @@ What to look at, then and next time:
 
 - [x] The air tank and the plain tank, which set the pattern, with a preview of every item in each state (#268). Still to be watched in play: is the band bright enough, or too bright, and does anyone reach for a bottle that's only scenery?
 - [x] The recycler cartridge and the customer's crate, whose looks now say what state they're in (#269). Still to be watched in play: does everyone see which cartridge is spent without the label, in red light too, and is a cartridge's green band ever taken for a fresh filter?
-- [ ] The grappling hook, fuel hose, docket and code book (#270).
+- [x] The grappling hook, whose claw goes out with its line, the fuel hose, the docket and the code book (#270). No concept picture shows them, so their looks are a first proposal. Still to be watched in play: does the thinner line show well enough across the hold, in red light too, and are the docket and the code book as easy to read as before?
 
 **Beside those, on 2026-12-30:** a tool of its own that the owner asked for, and a gap closed:
 
