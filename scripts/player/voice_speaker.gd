@@ -12,6 +12,10 @@ const NEAR_M := 3.0
 const MUFFLED_DB := 9.0
 const MUFFLED_HZ := 700.0
 const CLEAR_HZ := 20000.0
+## The filter's pitch stays under this share of the sound output's rate. At half of it and up
+## the filter breaks, and the voice goes silent. A wireless headset with its microphone in use
+## often plays at 16000 or 24000 Hz.
+const MOST_OF_RATE := 0.4
 const MUFFLE_SPEED := 9.0
 ## The lines that have to be free, side by side from ear to mouth: with only the middle one,
 ## a rail or a table's edge would muffle a voice. Up to CLEAR_LINES of them may be blocked.
@@ -164,7 +168,12 @@ func _process(delta: float) -> void:
 	if AudioServer.get_bus_effect_count(index) > 0:
 		var filter := AudioServer.get_bus_effect(index, 0) as AudioEffectLowPassFilter
 		AudioServer.set_bus_effect_enabled(index, 0, muffled > 0.02)
-		filter.cutoff_hz = CLEAR_HZ * pow(MUFFLED_HZ / CLEAR_HZ, muffled)
+		filter.cutoff_hz = filter_hz(muffled, AudioServer.get_mix_rate())
+
+
+## Nothing much above this pitch is heard, muffled this much, with the sound output at `rate`.
+static func filter_hz(how_muffled: float, rate: float) -> float:
+	return minf(CLEAR_HZ * pow(MUFFLED_HZ / CLEAR_HZ, how_muffled), rate * MOST_OF_RATE)
 
 
 func _physics_process(_delta: float) -> void:

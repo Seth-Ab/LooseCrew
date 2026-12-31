@@ -442,6 +442,13 @@ func _units() -> void:
 	_check(_steadiness(out, HOST_HZ) >= 0.99, "and are filled in with what was said: %.2f" % _steadiness(out, HOST_HZ))
 	_check(decoder.dry_s() == 0.0, "an ending isn't a gap")
 
+	# Headsets with an open microphone play at a low rate, where a filter set too high breaks.
+	var voice_speaker: GDScript = load("res://scripts/player/voice_speaker.gd")
+	for rate: float in [8000.0, 16000.0, 24000.0, 44100.0, 48000.0]:
+		for i in 21:
+			var hz: float = voice_speaker.filter_hz(i / 20.0, rate)
+			_check(hz < rate / 2.0 - 500.0 and hz >= voice_speaker.MUFFLED_HZ - 0.1, "the filter works at %d Hz: %.0f" % [rate, hz])
+
 	var settings: Node = root.get_node("Settings")
 	var here := PackedStringArray(["Default", "Seth\u2019s Headset (104)", "Built-in (92)"])
 	_check(settings.microphone_here("Seth\u2019s Headset (71)", here) == here[1], "a microphone with a new number is the same one")
