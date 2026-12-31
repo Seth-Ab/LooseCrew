@@ -1,5 +1,5 @@
 extends SceneTree
-## The players of tools/save_test.sh: PLAY is "voyage", "used", "raced", "paint", "old" or
+## The players of tools/save_test.sh: PLAY is "voyage", "used", "raced", "paint", "bay", "old" or
 ## "files", SESSION counts the times its host has started, and ROLE is "host", "client" or "late". The game
 ## hosts by itself, from its flags, because only that opens a save. What other tests cover is
 ## done by the host's code, without keys.
@@ -81,6 +81,8 @@ func _guest() -> void:
 	await _seconds(0.7)
 	if _play == "paint":
 		_check_hull("paint_olive")
+	if _play == "bay":
+		_check(_in_bay(_crate()) and _in_bay(_customers()), "the cargo is at %s and %s" % [_crate().global_position, _customers().global_position])
 	_say("SEES")
 	_tell("looked")
 	await _until(func() -> bool: return not root.get_node("Network").is_in_session(), "the host to quit")
@@ -268,6 +270,56 @@ func _raced_2() -> void:
 	_docket().host_secure(_terminal.slot)
 	_check(_funds.funds == 400 and _crate() == null, "the pay: %s" % _state())
 	_check(_events.running == null, "its script still runs")
+
+
+# --- The crate in the loading bay, aboard the Jerry-Rig v2 -----------------------------------
+
+func _bay_1() -> void:
+	_terminal.printing.emit("recycler", _terminal.slot)
+	_docket().host_secure(_socket("DocketClip"))
+	_check(_chart.host_add("depot"), "no course")
+	_check(_in_bay(_crate()), "the crate starts at %s" % _crate().global_position)
+	_crate().host_place(Transform3D(Basis.IDENTITY, Vector3(4.0, -6.1, 6.0)))
+	await _seconds(0.3)
+	_say("SAVED")
+
+
+## Still in the bay, for a client too, and the ship waits for it. Then it's brought aboard.
+func _bay_2() -> void:
+	_say("RESUMED")
+	_check(_on_file().events.get("in_bay") == true, "saved %s" % [_on_file().events])
+	_check(_in_bay(_crate()) and _crate().global_position.distance_to(get_first_node_in_group("cargo_bay_spot").global_position) < 0.5, "resumed at %s" % _crate().global_position)
+	_check(_customers().net_socket == "CrateSocket" and _crate().sealed, "the cargo: %s, %s" % [_crate().describe(), _customers().describe()])
+	_check("cargo" in _ship.leave_problem(), "the ship leaves without it: %s" % _ship.leave_problem())
+	await _guests_look()
+	_crate().host_place(Transform3D(Basis.IDENTITY, Vector3(-2.8, 0.4, 4.2)))
+	await _seconds(0.3)
+	_say("SAVED")
+
+
+## Aboard, so nothing keeps the ship. Then somebody opens it and throws it back down, empty.
+func _bay_3() -> void:
+	_say("RESUMED")
+	_check(not _on_file().events.has("in_bay"), "saved %s" % [_on_file().events])
+	_check(_crate().global_position.distance_to(_main().get_node("World/CargoSpot").global_position) < 0.6, "resumed at %s" % _crate().global_position)
+	_check(_ship.leave_problem() == "", "the ship doesn't leave: %s" % _ship.leave_problem())
+	_crate()._apply_open.rpc(1)
+	_customers().host_place(_out_of_the_way())
+	_crate().host_place(Transform3D(Basis.IDENTITY, Vector3(4.0, -6.1, 6.0)))
+	await _seconds(0.3)
+
+
+## What was loose is back in its crate, down there. It can be given up and taken again.
+func _bay_4() -> void:
+	_check(_in_bay(_crate()) and _crate().detail() == "open" and _customers().net_socket == "CrateSocket", "the cargo: %s, %s" % [_crate().describe(), _customers().describe()])
+	_docket().host_drop()
+	_check(_crate() == null and _customers() == null and _ship.leave_problem() == "no docket on the clip", "given up: %s" % _ship.leave_problem())
+	_docket().host_secure(_socket("DocketClip"))
+	_check(_in_bay(_crate()) and _crate().sealed, "taken again: %s" % _crate().describe())
+
+
+func _in_bay(item: Node) -> bool:
+	return item.global_position.y < -5.5 and item.global_position.y > -6.4
 
 
 func _fly_to_failure() -> void:
@@ -653,6 +705,10 @@ func _fly(job: String, places: Array, arrive := true) -> void:
 	for place: String in places:
 		_check(_chart.host_add(place), "no leg to %s" % place)
 	_player._bot_teleport(_at_lever())
+	if _crate() and _in_bay(_crate()):  # tools/first_contract_test.sh loads it by hand.
+		_ship.request_leave()
+		_check(not _ship.is_travelling(), "the ship left without its cargo")
+		_crate().host_place(root.get_node("Main/World/CargoSpot").global_transform)
 	_ship.request_leave()
 	_check(_ship.is_travelling(), "couldn't leave for %s: %s" % [job, _ship.leave_problem()])
 	if arrive:

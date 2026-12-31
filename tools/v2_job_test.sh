@@ -3,13 +3,14 @@
 # (--world=jerry_rig_v2), with tools/v2_job_test.gd. Its parts run at the same time:
 #   job    a host, a client and a late joiner fly the scripted first contract by Lantern Stop.
 #          The client prints and clips the docket, plots the course with the code book and the
-#          wheels, leaves, rinses the spare and fits it when the recycler fails, and hands the
+#          wheels, gets the crate up from the loading bay with the cargo lift, which the lever
+#          asks for, leaves, rinses the spare and fits it when the recycler fails, and hands the
 #          docket in once the ship has docked. The late joiner comes on the way and must see
 #          the same trip, funds, course, items and air, takes the spent cartridge out and
 #          holds the pump's hose. All three end with the same, and full pay.
 #   reach  every control, socket and lever, with all thrusters fitted, can be used on foot,
 #          and in zero-g from where there's a rail to hold. Every item can be picked up from
-#          where it starts.
+#          where it starts, and the customer's crate from everywhere it fits in the bay.
 #   save   hosting as with a display, in a user folder of its own: the save made aboard this
 #          ship is gone on from aboard the first one, and then aboard this one again.
 #

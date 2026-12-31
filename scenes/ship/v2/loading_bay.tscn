@@ -40,3 +40,7 @@ light_color = Color(1, 0.1, 0.05, 1)
 shadow_enabled = true
 omni_range = 9.0
 script = ExtResource("2_alarm")
+
+[node name="CargoSpot" type="Marker3D" parent="." groups=["cargo_bay_spot"]]
+position = Vector3(-3.2, -6.13, 8.5)
+rotation_degrees = Vector3(0, 90, 0)
