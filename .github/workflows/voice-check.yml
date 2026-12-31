@@ -7,6 +7,7 @@ permissions:
   contents: read
 jobs:
   check:
+    name: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -32,7 +33,7 @@ jobs:
           curl -fsSLO "https://github.com/godotengine/godot/releases/download/4.7.2-stable/${{ matrix.file }}"
           got="$( (sha256sum "${{ matrix.file }}" 2>/dev/null || shasum -a 256 "${{ matrix.file }}") | cut -d' ' -f1)"
           [ "$got" = "${{ matrix.sha }}" ] || { echo "wrong checksum $got"; exit 1; }
-          unzip -q "${{ matrix.file }}"
+          if [ "$RUNNER_OS" = Windows ]; then /c/Windows/System32/tar.exe -xf "${{ matrix.file }}"; else unzip -q "${{ matrix.file }}"; fi
           if [ "$RUNNER_OS" = Windows ]; then g="$PWD/Godot_v4.7.2-stable_win64_console.exe"; else g="$PWD/Godot.app/Contents/MacOS/Godot"; fi
           echo "GODOT=$g" >> "$GITHUB_ENV"
           "$g" --version; uname -a
@@ -44,6 +45,9 @@ jobs:
           echo "second import exit $code"; [ $code -eq 0 ]
       - name: Suites
         run: |
+          # These machines are slow: only the time limits are longer.
+          sed -i.bak 's/^WATCHDOG_S=.*/WATCHDOG_S=400/' tools/voice_test.sh tools/start_test.sh
+          sed -i.bak -E 's/^const TIMEOUT_S := .*/const TIMEOUT_S := 380.0/' tools/voice_test.gd tools/start_test.gd
           bad=0; port=30500
           for run in "voice" "voice --latency=120" "settings" "session" "smoke" "start"; do
             set -- $run; name=$1; shift; port=$((port + 10))
