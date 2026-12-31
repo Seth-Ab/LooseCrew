@@ -272,6 +272,7 @@ Aboard since #220, in the looks they have on today's ship. Both ships use the sa
 | Oxygen recycler | Engine room, starboard wall, z 17 |
 | Spares and air tanks | A spare cartridge on the workshop's starboard shelf, two tanks on the port one, and four more in the air store, so there's one for each of six |
 | Rinse pump | The workshop's counter |
+| Filling station | On the air store's aft wall, starboard half: a cradle and a valve that fill an air tank (#282) |
 | Fire extinguisher | On its bracket at the landing's fire point, which fills it up (#278) |
 | Cargo | Beside the lane in the hold, at (1.9, −2.6) |
 
@@ -548,7 +549,7 @@ Seven store rooms — six on the main deck (`parts`, `tools`, `air`, `filters`, 
 
 - **Parts** (`store_parts_room.gd`): bins, tins and coils along the hull, and a spare fan in a bolted ring.
 - **Tools** (`store_tools.gd`): a bench with a vise and a grinder, a tool board, a drill press and a rack of prybars.
-- **Air** (`store_air.gd`): the four working air tanks on their shelf (top y 0.9), under plates `AIR 01` to `04`. Reserve bottles behind bars, and a filling station with four gauges.
+- **Air** (`store_air.gd`): the four working air tanks on their shelf (top y 0.9), under plates `AIR 01` to `04`. Reserve bottles behind bars. On the aft wall the filling station (`fill_station.tscn`): under the plate `FILL` is an open niche with a cradle for one air tank and, beside it, a red valve wheel. Over the wheel are a lamp and a gauge that follows the tank. The lamp is amber while it fills, green when the tank is full, red while the oxygen recycler is down and dark otherwise. The hose is on the tank while there's one in the cradle. The other half is only looks, and shut: a capped cradle and three dead gauges behind a padlocked guard, with no wheels on their stems. That half is solid, and the niche is open so that hands and tanks get in.
 - **Filters** (`store_filters.gd`): clean cartridges on the outer wall, glowing softly, and a crooked pile of spent ones: `SPENT - DO NOT BREATHE`, `RINSE ME :(`.
 - **Gas hoses** (`store_gas.gd`): three spare fuel cells in a locked cage, hose drums and a windlass. It gave the aft half of its length to [the stabilizer room](#the-stabilizer-room).
 - **Pantry** (`store_pantry.gd`): sacks, jars and ration boxes, nets of odd fruit and a cold box. Warmer and cleaner than the others.

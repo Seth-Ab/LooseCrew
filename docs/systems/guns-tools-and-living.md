@@ -293,13 +293,13 @@ What the crew shoots with, carries, eats and sleeps in, and where the parts for 
 
 ## The seven stores
 
-**State:** looks only, but for the air tanks; planned in stage 5D · **Where:** Six on the main deck, the pantry above · **Ticket or plan:** [#229](https://github.com/Seth-Ab/LooseCrew/issues/229), PLAN 5D
+**State:** looks only, but for the air tanks and the filling station; planned in stage 5D · **Where:** Six on the main deck, the pantry above · **Ticket or plan:** [#229](https://github.com/Seth-Ab/LooseCrew/issues/229), PLAN 5D
 
 **1. What it's for.** Where the parts are. Each store holds one kind of thing, so "it's a belt" means a place, and a repair is also a walk. Without them everything would come from one shelf and nobody would leave the workshop.
 
 **2. Where it is, and what it needs and feeds.** Parts and Tools at the bow, Air and Filters to port, Gas to starboard, Cables aft, the Pantry upstairs. They need nothing but a tidy crew. **They feed every repair on these pages.** [The table on the first page](../SYSTEMS.md#what-is-in-which-store) says with what.
 
-**3. Today.** Looks only, with one exception: the four air tanks on the air store's shelf are real ([`store_air.gd`](../../scripts/ship/v2/store_air.gd)). Everything else is scenery behind bars, so that nobody grabs it by mistake. Many shelf plates already fit this idea: O-RINGS, VALVES, COUPLINGS, CRIMPS.
+**3. Today.** Looks only, with two exceptions in the air store: the four air tanks on its shelf are real ([`store_air.gd`](../../scripts/ship/v2/store_air.gd)), and one cradle of [the filling station](air.md#filling-station) works. Everything else is scenery behind bars, so that nobody grabs it by mistake. Many shelf plates already fit this idea: O-RINGS, VALVES, COUPLINGS, CRIMPS.
 
 **4. Using it.** **Idea:** the shelf fronts open. E on a bin gives you **one** part, and the bin shows how many are left. Tools hang on painted shadows in the tool store, and there's one of each: whoever has the wrench has the wrench. Parts are bought by the bin when parked, 10 to 40 cr\*.
 

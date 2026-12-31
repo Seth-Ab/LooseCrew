@@ -108,9 +108,9 @@ What the crew breathes. This is the part of the ship where trouble already works
 
 **1. What it's for.** Ninety seconds of air on your back. Without them a failed recycler is a race against 120 seconds and one held breath.
 
-**2. Where it is, and what it needs and feeds.** Four on the air store's shelf and two on the workshop's port shelf, so one for each of six. They need [the filling station](#filling-station), which doesn't work yet, and they're what [the suits](cargo-and-hull.md#suit-room-suits-and-airlock) will breathe outside.
+**2. Where it is, and what it needs and feeds.** Four on the air store's shelf and two on the workshop's port shelf, so one for each of six. They need [the filling station](#filling-station), and they're what [the suits](cargo-and-hull.md#suit-room-suits-and-airlock) will breathe outside.
 
-**3. Today.** Built: [`air_tank.gd`](../../scripts/systems/air_tank.gd) holds 90 s. E with one in hand puts it on. You only draw on it once the cabin is empty, and its gauge shows what's left. **Nothing aboard fills one up again,** and a save keeps each one's level, so a crew that uses them runs out for good. That's a gap worth closing first.
+**3. Today.** Built: [`air_tank.gd`](../../scripts/systems/air_tank.gd) holds 90 s. E with one in hand puts it on. You only draw on it once the cabin is empty, and its gauge shows what's left. [The filling station](#filling-station) fills one up again, and a save keeps each one's level.
 
 **4. Using it.** E to pick it up, E again to wear it, E with empty hands to take it off. Hand it to a crewmate with E. All built.
 
@@ -136,15 +136,15 @@ What the crew breathes. This is the part of the ship where trouble already works
 
 ## Filling station
 
-**State:** looks only · **Where:** Air store, aft wall · **Ticket or plan:** [#229](https://github.com/Seth-Ab/LooseCrew/issues/229)
+**State:** built, one cradle; the game, faults and upgrades are ideas · **Where:** Air store, aft wall · **Ticket or plan:** [#282](https://github.com/Seth-Ab/LooseCrew/issues/282)
 
-**1. What it's for.** It fills empty air tanks. Without it the ship's air tanks are used up once and never again, which is how things are today.
+**1. What it's for.** It fills empty air tanks. Without it the ship's air tanks would be used up once and never again.
 
-**2. Where it is, and what it needs and feeds.** On [the air store's](guns-tools-and-living.md#the-seven-stores) aft wall, opposite the bottles. It needs power from the port closet, and clean air from [the recycler](#oxygen-recycler-and-cartridges): filling takes from the cabin. It feeds [the tanks](#air-tanks).
+**2. Where it is, and what it needs and feeds.** On [the air store's](guns-tools-and-living.md#the-seven-stores) aft wall, opposite the bottles. It needs [the recycler](#oxygen-recycler-and-cartridges) to work (built). **Idea:** it also needs power from the port closet, and filling takes from the cabin's air. It feeds [the tanks](#air-tanks).
 
-**3. Today.** Looks only. [`store_air.gd`](../../scripts/ship/v2/store_air.gd) builds a compressor and four brass gauges under a FILL plate. The full bottles behind bars are scenery.
+**3. Today.** Built, in its plain version ([#282](https://github.com/Seth-Ab/LooseCrew/issues/282)): [a cradle](../../scripts/ship/v2/fill_cradle.gd) for one air tank, with a gauge and a lamp, and [a valve](../../scripts/ship/v2/fill_valve.gd). It's free. The second cradle and three more gauges are looks behind a locked guard ([`store_air.gd`](../../scripts/ship/v2/store_air.gd)), and so are the compressor and the full bottles behind bars.
 
-**4. Using it.** **Idea:** put a tank in the cradle, clip the hose on, open the valve, watch the gauge, close it, unclip. A tank takes about 25 s\* and a tenth of the cabin's air\*, so filling six in a row with the recycler down is a bad plan.
+**4. Using it.** Built: E puts a tank in the cradle, and a tap of E opens the valve. An empty tank takes 25 s\*, and the valve shuts by itself when it's full. A tap shuts it sooner, and so does taking the tank out. **Idea:** clip the hose on and off by hand, and a tank takes a tenth of the cabin's air\*.
 
 **5. Upkeep.** The compressor needs oil and a clean intake\*. The small job is to drain the water trap at its foot, with the tap that spits.
 
@@ -162,6 +162,6 @@ What the crew breathes. This is the part of the ship where trouble already works
 
 **10. Alone and with two.** Alone, one tank after the other. With two, one runs the valve while the other brings, clips and carries, and four tanks take half the time.
 
-**11. Without gravity, and in an alarm.** Without gravity the tank must be strapped in its cradle, or the filling hose dances with it. In an alarm the compressor only runs if the recycler does, so topping up is a job for calm minutes.
+**11. Without gravity, and in an alarm.** Without gravity the tank must be strapped in its cradle, or the filling hose dances with it. While the recycler is down it doesn't fill, and stops if it was filling (built), so topping up is a job for calm minutes.
 
 **12. Upgrades.** **Two clips** (idea): 300 cr\* at the depot, fills two at once. **Cooling jacket** (idea): from [the cooling loop](new-systems.md#cooling), the needle tells the truth. **Station cylinder** (idea): a big bottle bought full at a depot for 60 cr\*, for three tanks without touching the cabin's air.
