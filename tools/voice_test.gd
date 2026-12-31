@@ -62,7 +62,20 @@ func _run() -> void:
 		else:
 			await _session()
 	print("PASS: %s" % _role if _failures == 0 else "FAIL: %d checks (%s)" % [_failures, _role])
-	quit(1 if _failures else 0)
+	if _failures or _role in ["units", "ship"]:
+		await _voice.hush()
+		quit(1 if _failures else 0)
+		return
+	# As when the player closes the window.
+	_check(not auto_accept_quit, "with voices heard the game quits by itself")
+	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	_check(_voice.speaker_of(1 if _role != "host" else _voice.received.keys()[0]) == null, "voices stop before it quits")
+	if _failures:
+		print("FAIL: %d checks (%s)" % [_failures, _role])
+		quit(1)
+	await _seconds(3.0)
+	print("FAIL: closing the window didn't quit")
+	quit(1)
 
 
 func _check(ok: bool, what: String) -> void:
@@ -385,6 +398,7 @@ func _ship() -> void:
 			"a gunner outside is muffled for the gun room: %s" % turret.describe())
 	_check(hatches.size() == 2, "both ball turrets are there")
 	print("CHECK ship: %d windows, %d hatches" % [windows, hatches.size()])
+	speaker.queue_free()
 
 
 func _layout() -> GDScript:
@@ -441,6 +455,7 @@ func _units() -> void:
 	out = out.slice(0, int(0.19 * AudioServer.get_mix_rate()))
 	_check(_steadiness(out, HOST_HZ) >= 0.99, "and are filled in with what was said: %.2f" % _steadiness(out, HOST_HZ))
 	_check(decoder.dry_s() == 0.0, "an ending isn't a gap")
+	player.queue_free()
 
 	# Headsets with an open microphone play at a low rate, where a filter set too high breaks.
 	var voice_speaker: GDScript = load("res://scripts/player/voice_speaker.gd")

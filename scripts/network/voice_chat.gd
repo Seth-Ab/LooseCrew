@@ -46,6 +46,10 @@ const TELL_S := 20.0
 const TONE_LEVEL := 0.3
 const SHORT_PROBLEM := "Crewmates can't hear you: see Settings, Audio"
 const BUS := &"Voice"
+## How long the game waits before it quits, once crewmates' voices have stopped. The sound's
+## mixer lets go of them meanwhile. If it still has one when the engine puts the add-on away,
+## Windows says that the game crashed.
+const QUIET_S := 0.2
 
 var mic := Mic.OFF
 ## How loud the microphone is now, 0 to 1, for the settings' meter, and whether that's enough
@@ -80,6 +84,7 @@ var _frames: Array[PackedByteArray] = []
 var _tone_start_us := 0
 var _tone_frames := 0
 var _speakers := {}
+var _is_quitting := false
 # Host only: how many more packets each player may send now, and when that was worked out.
 var _allowance := {}
 
@@ -102,6 +107,23 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_close()
+
+
+func _notification(what: int) -> void:
+	# Without a voice heard so far, the window closes by itself (auto_accept_quit).
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and not get_tree().auto_accept_quit and not _is_quitting:
+		await hush()
+		get_tree().quit()
+
+
+## Before quitting: stops every crewmate's voice for good, and waits until that's done.
+func hush() -> void:
+	_is_quitting = true
+	for speaker: Variant in _speakers.values():
+		if is_instance_valid(speaker):
+			speaker.queue_free()
+	_speakers.clear()
+	await get_tree().create_timer(QUIET_S, true, false, true).timeout
 
 
 # --- What the rest of the game asks ------------------------------------------------
@@ -387,11 +409,12 @@ func _hear(from: int, data: PackedByteArray) -> void:
 func _play(from: int, data: PackedByteArray) -> void:
 	var packet := unpack(data)
 	var talker := Player.find(get_tree(), from)
-	if packet.is_empty() or not _works or talker == null or talker.is_multiplayer_authority():
+	if packet.is_empty() or not _works or _is_quitting or talker == null or talker.is_multiplayer_authority():
 		return
 	received[from] = received.get(from, 0) + 1
 	var speaker := speaker_of(from)
 	if speaker == null:
+		get_tree().auto_accept_quit = false  # See _notification().
 		speaker = VoiceSpeaker.new(_free_bus())
 		_speakers[from] = speaker
 		talker.add_voice(speaker)
