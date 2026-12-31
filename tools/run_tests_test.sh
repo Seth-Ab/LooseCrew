@@ -69,7 +69,7 @@ same "the console's screen" "$(picks scripts/ship/console_screen.gd)" "chart con
 same "the chart's projection" "$(picks scripts/ship/chart_projection.gdshader)" "chart contract emergency emergency_v2 rooms travel v2_job"
 same "the engines" "$(picks scripts/ship/engine_view.gd)" "cosmetics doors emergency emergency_v2 engine engine_v2 movement:v2,v2_routes,${SHIP#movement:} rooms save shop travel upgrades v2 v2_job"
 same "the stabilizer" "$(picks scenes/ship/gravity_stabilizer.tscn)" "emergency emergency_v2 gravity $SHIP rooms save travel upgrades"
-same "the air" "$(picks scripts/ship/life_support.gd)" "chart contract controls emergency emergency_v2 extinguisher first_contract grab movement payout rinse rinse_v2 rooms save travel v2_job"
+same "the air" "$(picks scripts/ship/life_support.gd)" "chart contract controls emergency emergency_v2 extinguisher fill first_contract grab movement payout rinse rinse_v2 rooms save travel v2_job"
 same "a hand control" "$(picks scripts/ship/turn_key.gd)" "chart controls first_contract rinse rinse_v2 rooms"
 same "the rinse pump's hose" "$(picks scripts/ship/rinse_hose.gd)" "contract doors emergency emergency_v2 first_contract movement:v2,v2_routes,${SHIP#movement:} rinse rinse_v2 rooms save travel v2 v2_job"
 same "the settings menu" "$(picks scripts/ui/settings_menu.gd)" "rooms settings"

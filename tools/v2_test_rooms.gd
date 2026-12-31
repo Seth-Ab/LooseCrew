@@ -7,7 +7,7 @@ extends SceneTree
 
 const ROOMS_DIR := "res://scenes/ship/v2/"
 ## Scenes beside the rooms that are parts of them, or under the ship.
-const NOT_ROOMS: Array[String] = ["loading_bay", "spares_socket", "fire_bracket"]
+const NOT_ROOMS: Array[String] = ["loading_bay", "spares_socket", "fire_bracket", "fill_station"]
 const SHIP := "res://scenes/ship/jerry_rig_v2.tscn"
 const LAYOUT_COPIES: Array[String] = ["res://assets/ship/jerry_rig_v2.json", "res://docs/design/jerry-rig-v2/layout.json"]
 ## Colors with a meaning, which plain blocks must not have. Brass and brick look orange here.

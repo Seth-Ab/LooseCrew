@@ -47,7 +47,7 @@ Four words say how real something is:
 | [Rinse pump](./systems/air.md#rinse-pump) | Workshop, aft port corner | Built; faults are ideas | Hit the green | [#182](https://github.com/Seth-Ab/LooseCrew/issues/182), [#224](https://github.com/Seth-Ab/LooseCrew/issues/224) |
 | [Cabin air and blackouts](./systems/air.md#cabin-air-and-blackouts) | The whole ship | Built; leaks are planned | Follow the feather | [#183](https://github.com/Seth-Ab/LooseCrew/issues/183), [#279](https://github.com/Seth-Ab/LooseCrew/issues/279) |
 | [Air tanks](./systems/air.md#air-tanks) | Air store and workshop | Built; faults are ideas | Slow breathing | [#268](https://github.com/Seth-Ab/LooseCrew/issues/268) |
-| [Filling station](./systems/air.md#filling-station) | Air store, aft wall | Looks only | Stop on the line | [#229](https://github.com/Seth-Ab/LooseCrew/issues/229) |
+| [Filling station](./systems/air.md#filling-station) | Air store, aft wall | Built, one cradle; the game and faults are ideas | Stop on the line | [#282](https://github.com/Seth-Ab/LooseCrew/issues/282) |
 
 ### [Gravity and power](./systems/gravity-and-power.md)
 
@@ -110,7 +110,7 @@ Four words say how real something is:
 | [Pantry](./systems/guns-tools-and-living.md#pantry) | Behind the galley | Looks only | What's in the tin | [#229](https://github.com/Seth-Ab/LooseCrew/issues/229) |
 | [Washroom](./systems/guns-tools-and-living.md#washroom) | Crew deck, off the landing | Looks only | Not too hot | [#225](https://github.com/Seth-Ab/LooseCrew/issues/225) |
 | [Cabins](./systems/guns-tools-and-living.md#cabins) | Six, off the galleries | Looks only; decorating and locking are planned | What's that noise | [#14](https://github.com/Seth-Ab/LooseCrew/issues/14), [#16](https://github.com/Seth-Ab/LooseCrew/issues/16), [#225](https://github.com/Seth-Ab/LooseCrew/issues/225) |
-| [The seven stores](./systems/guns-tools-and-living.md#the-seven-stores) | Six on the main deck, the pantry above | Looks only, but for the air tanks; planned in stage 5D | Back on its shadow | [#229](https://github.com/Seth-Ab/LooseCrew/issues/229), PLAN 5D |
+| [The seven stores](./systems/guns-tools-and-living.md#the-seven-stores) | Six on the main deck, the pantry above | Looks only, but for the air tanks and the filling station; planned in stage 5D | Back on its shadow | [#229](https://github.com/Seth-Ab/LooseCrew/issues/229), PLAN 5D |
 | [Workshop: bench and spares shelf](./systems/guns-tools-and-living.md#workshop-bench-and-spares-shelf) | Workshop, middle of the main deck | Spares shelf is built; bench is looks only | File it to fit | [#224](https://github.com/Seth-Ab/LooseCrew/issues/224) |
 | [Engine station and the bridge's second desk](./systems/guns-tools-and-living.md#engine-station-and-the-bridges-second-desk) | Catwalk, starboard platform; bridge, starboard | Looks only | Keep them in a row | [#221](https://github.com/Seth-Ab/LooseCrew/issues/221), [#223](https://github.com/Seth-Ab/LooseCrew/issues/223) |
 | [Couches, arcade, jukebox and seats](./systems/guns-tools-and-living.md#couches-arcade-jukebox-and-seats) | Mess hall, starboard | Looks only; sitting is planned | Thump it | [#179](https://github.com/Seth-Ab/LooseCrew/issues/179), [#226](https://github.com/Seth-Ab/LooseCrew/issues/226) |
@@ -238,7 +238,7 @@ A good evening isn't five faults. It's one, that leads somewhere. Each chain has
 
 ## What is in which store
 
-This is what makes a repair a walk through the ship. Today only the air tanks on the air store's shelf are real, and the rest is [looks](./systems/guns-tools-and-living.md#the-seven-stores).
+This is what makes a repair a walk through the ship. Today only the air tanks on the air store's shelf and one cradle of its filling station are real, and the rest is [looks](./systems/guns-tools-and-living.md#the-seven-stores).
 
 | Store | What kind of thing | Parts | Repairs that send you there |
 | --- | --- | --- | --- |
@@ -262,7 +262,7 @@ Stage 5 needs a kind of fault that works for two and for three ([5A](./PLAN.md#v
 | --- | --- | --- |
 | 1 | **[Breaker closets](./systems/gravity-and-power.md#breaker-rooms),** with one bank, one dial and the "bring back the bank" game | It's 5B. One small game makes four finished rooms matter at once, and it answers whether two people like doing it better than one. Leave the copper bars for the second round |
 | 2 | **[Terminals](./systems/information.md#maintenance-terminals),** with only NOW and NEEDS | It's 5C, and the cheapest: they stand there already, and `TubeScreen` draws screens. The console names the room, the terminal the cause. Then the recycler with two causes in place of one (spent cartridge, or no power) is a real diagnosis, which is 5E |
-| 3 | **[Filling station](./systems/air.md#filling-station)** | It closes a hole that's in the game today: air tanks never fill up again. It's one room, one item, one valve, and the first copy of the rinse pump's timing |
+| 3 | **[Filling station](./systems/air.md#filling-station)** | The plain version is built ([#282](https://github.com/Seth-Ab/LooseCrew/issues/282)), so air tanks fill up again. What's left is the game, the first copy of the rinse pump's timing |
 | 4 | **[Stabilizer upkeep and failure](./systems/gravity-and-power.md#gravity-stabilizer)** | [#44](https://github.com/Seth-Ab/LooseCrew/issues/44) and [#45](https://github.com/Seth-Ab/LooseCrew/issues/45) are written, the room is finished, and everybody notices when gravity goes. Its three gauges teach "every sign points to a cause" better than any text |
 | 5 | **[Torn panels](./systems/cargo-and-hull.md#hull-rocks-and-torn-panels),** first the patch, then hold and screw | [#183](https://github.com/Seth-Ab/LooseCrew/issues/183). QUESTS.md says to test this repair before all others, because everything two-handed depends on it. It's fifth only because it needs new carrying |
 
