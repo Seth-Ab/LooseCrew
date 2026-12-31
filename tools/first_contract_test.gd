@@ -389,6 +389,7 @@ func _bay_host() -> void:
 		_check_aside("at %s" % at)
 	# Other things too: many at once each get a place.
 	lift._apply_state.rpc(0, 0.0, 0.0, 0.0)
+	_player._bot_unrack()  # Every tank starts in a rack.
 	var tanks := get_nodes_in_group("items").filter(func(item: Node) -> bool: return "Tank" in item.name and item.net_state == LOOSE)
 	for i in tanks.size():
 		tanks[i].host_place(Transform3D(Basis.IDENTITY, Vector3(-1.2 + 0.4 * i, -5.0, 7.4)))
