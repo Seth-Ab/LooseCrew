@@ -240,7 +240,7 @@ func _client() -> void:
 
 ## Joins with the ship on its way and the recycler down.
 func _late() -> void:
-	await _until(func() -> bool: return get_nodes_in_group("items").size() == 20 and _docket() != null, "every item, the cargo and the docket")
+	await _until(func() -> bool: return get_nodes_in_group("items").size() == 21 and _docket() != null, "every item, the cargo and the docket")
 	_check(_ship.phase == TRAVELLING and _ship.contract_id == "recycler" and ",".join(_ship.route).ends_with("lantern,depot"), "the trip: %s" % _ship.describe())
 	_check(absf(_ship.covered_now() - FAILS_AT) < 1.0, "it's %.2f parsecs along" % _ship.covered_now())
 	_check(_board.state.taken == "recycler" and _docket().net_socket == "DocketClip", "the job: %s, the docket %s" % [_board.describe(), _docket().describe()])

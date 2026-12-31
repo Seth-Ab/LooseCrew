@@ -78,6 +78,10 @@ extends CharacterBody3D
 ##                holds you in place: the reel pulls only while you drift.
 ##                Use does nothing with gravity on. Dropping, throwing or
 ##                handing over the hook detaches it.
+##   Extinguisher: with the fire extinguisher in hand, hold Use (RMB) to spray
+##                where you look, until it's empty. With gravity off and nothing
+##                to hold on to, that pushes you the other way, up to 3 m/s, and
+##                a crewmate who holds you with you. Its bracket fills it up.
 ##   Contracts:   E at the contract terminal on the bridge steps up to it, if
 ##                nobody else is using it. Then A/D show the previous or next
 ##                offer, W/S the map, the list or the shop, and a tap of E
@@ -498,6 +502,11 @@ func back_transform() -> Transform3D:
 	return _back.global_transform
 
 
+## Where the eyes are and which way they look.
+func eyes() -> Transform3D:
+	return _head.global_transform
+
+
 func held_item() -> Item:
 	return _item_in(Item.State.HELD)
 
@@ -801,7 +810,9 @@ func _physics_process(delta: float) -> void:
 		_release_grip()
 	elif grip_held and not _gripping and _mantle == null and _grab_item == null and _regrip_timer <= 0.0:
 		_try_catch()
-	var reel_hook := _update_hook(_bot_use if bot else _pressed("use_item"))
+	var use_held := _bot_use if bot else _pressed("use_item")
+	var spray_pushes := _update_spray(use_held)
+	var reel_hook := _update_hook(use_held)
 	_update_orientation()
 
 	if _gripping and _mantle == null and GameState.gravity_on and _move_input().y < -0.5:
@@ -818,7 +829,7 @@ func _physics_process(delta: float) -> void:
 		_walk(delta)
 	elif at_terminal:
 		_hold_still(delta)
-	elif _must_follow(reel_hook != null):
+	elif _must_follow(reel_hook != null or spray_pushes):
 		_push_charge = -1.0
 		velocity = grab.follow(following, velocity, delta)
 	elif reel_hook:
@@ -827,6 +838,8 @@ func _physics_process(delta: float) -> void:
 		_fly(delta)
 	else:
 		_drift(delta)
+	if spray_pushes and not _gripping and following == null:
+		velocity = FireExtinguisher.push(velocity, -_camera.global_basis.z, delta)
 
 	if not GameState.gravity_on:
 		velocity = PlayerPush.drift(self, velocity, delta)
@@ -984,10 +997,10 @@ func _hold_still(delta: float) -> void:
 ## Whether a crewmate this player is linked with leads (CrewGrab), so this player only
 ## follows. Doing something that moves the pair takes the lead, unless the crewmate holds
 ## on to the ship.
-func _must_follow(reeling: bool) -> bool:
+func _must_follow(pulled: bool) -> bool:
 	following = grab.leader()
 	if following:
-		var moves := reeling or (_jet_input().length() > 0.01 if _can_fly() else _pulse_wanted())
+		var moves := pulled or (_jet_input().length() > 0.01 if _can_fly() else _pulse_wanted())
 		if moves and grab.take_lead():
 			following = null
 	return following != null
@@ -1077,6 +1090,20 @@ func _grip_move(delta: float) -> void:
 			_release_grip()
 			velocity = -cam.basis.z * speed
 			_regrip_timer = REGRIP_COOLDOWN_S
+
+
+## Starts and stops the fire extinguisher in hand from the Use input. Returns whether its
+## spray should push the player in this frame. Comes before _update_hook(), which notes the
+## input for the next frame.
+func _update_spray(use_held: bool) -> bool:
+	var bottle := held_item() as FireExtinguisher
+	if bottle == null:
+		return false
+	if not use_held:
+		bottle.request_spray(false)
+	elif not _use_was_held:
+		bottle.request_spray(true)
+	return bottle.is_spraying() and not GameState.gravity_on
 
 
 ## Fires, holds and detaches the grappling hook in hand from the Use input.
@@ -1791,6 +1818,13 @@ func hud_state() -> Dictionary:
 			status.append("Hook missed (range %.0f m)" % GrapplingHook.RANGE)
 		else:
 			status.append("Grappling hook ready · RMB to fire (%.0f m)" % GrapplingHook.RANGE)
+	var bottle := item as FireExtinguisher
+	if bottle:
+		if bottle.is_empty():
+			status.append("Fire extinguisher is empty · its bracket fills it up")
+		else:
+			status.append("Fire extinguisher %d%% · hold RMB to spray%s" % [ceili(bottle.charge * 100.0),
+				"" if GameState.gravity_on or _gripping else ", which pushes you back"])
 	if item and item == _grab_item:
 		status.append("Grabbing %s · let go of LMB to release · E to keep holding" % item.display_name)
 	elif grab.held():
