@@ -399,6 +399,6 @@ func _wayfinding(kit: WornKit) -> void:
 	kit.name_plate("FORE LADDER", ladder_wall.at(ladder_wall.length * 0.5, 2.34, 0.020), 0.76, "olive")
 	# For whoever comes forward along a gallery.
 	var y := _low + 1.66
-	var z := _fore + V2Panels.DEPTH + 0.005
+	var z := _fore + V2Panels.DEPTH + 0.013  # Clear of the panels' faces and handles.
 	direction_board(kit, ShipKit.at(-4.65, y, z), [["mess", true], ["wash", true]])
 	direction_board(kit, ShipKit.at(4.65, y, z), [["mess", false], ["Fore ladder", false]])
