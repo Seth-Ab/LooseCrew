@@ -294,8 +294,9 @@ const WORLDS := {
 		"settle_y": Vector2(3.4, 5.1),
 		"open_space": [Vector3(-0.8, 2.4, 3.5), 0.0],  # the hold, facing the bow over the crates
 		"rail_slide": [Vector3(-4.65, 0.05, -5.5), -PI / 2.0, "PortWall2"],
-		"hook_reel": [Vector3(1.0, 0.5, 21.6), PI / 2.0],  # the engine room, aft of the gas column
+		"hook_reel": [Vector3(-4.8, 0.5, 4.0), PI],  # down the port passage to its aft end
 		"hook_miss": [Vector3(-4.8, 0.05, 9.0), 0.0],  # down the port passage to the bow
+		"even": [Vector3(-4.8, 0.05, 9.0), 0.0],  # the engine room has machinery in the way
 		"stabilizer": {
 			"view": "World/Rooms/Stabilizer/GravityStabilizer",
 			"stand": Vector3(6.2, 0.05, 8.25),
@@ -1740,7 +1741,7 @@ func _phase_even_frames(_delta: float) -> bool:
 		return false
 	_d.hook = hook
 	_set_gravity(_d.move == "walk")
-	var start: Array = W.rail_slide if _d.move == "rail" else W.hook_reel
+	var start: Array = W.rail_slide if _d.move == "rail" else W.get("even", W.hook_reel)
 	_teleport(Vector3(start[0].x, 0.05, start[0].z), start[1], 0.0)
 	_d.teleported = true
 	match _d.move:
@@ -2146,12 +2147,14 @@ func _from_layout(world: Dictionary) -> Dictionary:
 ## Ways from the bridge to the engine room, as places for the eyes. At each there must be a
 ## rail in reach. {"over": place} between two is where to aim the push, when the way isn't straight.
 func _v2_routes() -> Dictionary:
-	var start: Array = [Vector3(0, 5.3, -22.0), Vector3(0, CREW_EYES, -16.9), Vector3(0, CREW_EYES, -15.2), Vector3(0, CREW_EYES, -10.3)]
+	# By the pilots, to one side: the hologram's stand is in the middle.
+	var start: Array = [Vector3(-2.4, 5.7, -21.0), Vector3(0, CREW_EYES, -16.9), Vector3(0, CREW_EYES, -15.2), Vector3(0, CREW_EYES, -10.3)]
 	var to_crew: Array = start + [Vector3(-2.7, CREW_EYES, -10.1), Vector3(-2.9, CREW_EYES, -7.5)]
 	var crew := to_crew + [Vector3(-4.65, CREW_EYES, -6.1), Vector3(-4.65, CREW_EYES, 10.1), Vector3(-3.9, CREW_EYES, 11.8),
 		Vector3(-3.8, CREW_EYES, 14.2), {"over": Vector3(-3.0, 6.7, _aft_edge("observation"))}, Vector3(-2.3, 5.6, 18.0)]
 	var to_main := to_crew + [Vector3(-4.9, CREW_EYES, -7.3), Vector3(-4.7, 5.7, -8.5), Vector3(-4.7, MAIN_EYES, -8.5)]
-	var engine_port: Array = [Vector3(-4.7, MAIN_EYES, 10.1), Vector3(-3.6, MAIN_EYES, 11.8), Vector3(-2.5, 1.7, 16.8)]
+	var engine_port: Array = [Vector3(-4.7, MAIN_EYES, 10.1), Vector3(-3.6, MAIN_EYES, 11.8), Vector3(-0.8, MAIN_EYES, 12.0),
+		Vector3(0, MAIN_EYES, 13.7)]  # Straight in at the doorway: past it is the gas column.
 	# In the workshop there's no rail at the hold's door: that one is opened while drifting.
 	# The stop at the hold's aft end is by the upright beside the door, near the straight way through
 	# it: further to port, whoever comes back a few centimeters off drifts past every rail.
@@ -3091,6 +3094,8 @@ func _stand_by(at: Vector3) -> Variant:
 	for out: float in [0.6, 0.8, 1.0, 1.2, 1.4, 1.6]:
 		for turn in 16:
 			var feet := Vector3(at.x, 0.05, at.z) + Vector3.FORWARD.rotated(Vector3.UP, TAU * turn / 16.0) * out
+			if _layout:  # The floor aboard the v2 has several levels.
+				feet.y += _layout.floor_at("engine", Vector2(feet.x, feet.z))
 			body.transform.origin = feet + Vector3.UP * 0.92
 			var eyes := feet + Vector3.UP * (_camera.global_position.y - _player.global_position.y)
 			if eyes.distance_to(at) > P.REACH - 0.1 or not space.intersect_shape(body, 1).is_empty():

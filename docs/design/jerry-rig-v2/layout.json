@@ -44,9 +44,9 @@
     ]
    ]
   },
-  "breakers_bow": {
+  "comms": {
    "deck": "main",
-   "title": "Bow breakers",
+   "title": "Comms",
    "outline": [
     [
      3.5,
@@ -332,7 +332,7 @@
   },
   "breakers_port": {
    "deck": "main",
-   "title": "Port breakers",
+   "title": "Breakers",
    "outline": [
     [
      -9.1,
@@ -352,9 +352,9 @@
     ]
    ]
   },
-  "breakers_starboard": {
+  "computer": {
    "deck": "main",
-   "title": "Stbd breakers",
+   "title": "Computer",
    "outline": [
     [
      5.65,
@@ -870,9 +870,9 @@
     ]
    ]
   },
-  "breakers_crew": {
+  "coolant": {
    "deck": "main",
-   "title": "Crew breakers",
+   "title": "Coolant",
    "outline": [
     [
      5.65,
@@ -927,12 +927,12 @@
   },
   {
    "from": "suit",
-   "to": "breakers_bow",
+   "to": "comms",
    "x": 3.5,
    "z": -17.1,
    "width": 1.0,
    "height": 2.2,
-   "closes": "hand"
+   "closes": "itself"
   },
   {
    "from": "fore",
@@ -1040,7 +1040,7 @@
    "z": -11.25,
    "width": 1.1,
    "height": 2.2,
-   "closes": "hand"
+   "closes": "itself"
   },
   {
    "from": "starboard",
@@ -1049,7 +1049,7 @@
    "z": -11.25,
    "width": 1.1,
    "height": 2.2,
-   "closes": "hand"
+   "closes": "itself"
   },
   {
    "from": "port",
@@ -1076,7 +1076,7 @@
    "z": -8.25,
    "width": 1.1,
    "height": 2.2,
-   "closes": "hand"
+   "closes": "itself"
   },
   {
    "from": "gun_starboard",
@@ -1085,7 +1085,7 @@
    "z": -8.25,
    "width": 1.1,
    "height": 2.2,
-   "closes": "hand"
+   "closes": "itself"
   },
   {
    "from": "port",
@@ -1094,16 +1094,16 @@
    "z": 1.4,
    "width": 1.0,
    "height": 2.2,
-   "closes": "hand"
+   "closes": "itself"
   },
   {
    "from": "starboard",
-   "to": "breakers_starboard",
+   "to": "computer",
    "x": 5.65,
    "z": 1.4,
    "width": 1.0,
    "height": 2.2,
-   "closes": "hand"
+   "closes": "itself"
   },
   {
    "from": "port",
@@ -1112,7 +1112,7 @@
    "z": 4.7,
    "width": 1.1,
    "height": 2.2,
-   "closes": "hand"
+   "closes": "itself"
   },
   {
    "from": "port",
@@ -1121,7 +1121,7 @@
    "z": 8.6,
    "width": 1.1,
    "height": 2.2,
-   "closes": "hand"
+   "closes": "itself"
   },
   {
    "from": "starboard",
@@ -1130,7 +1130,7 @@
    "z": 4.9,
    "width": 1.4,
    "height": 2.2,
-   "closes": "hand"
+   "closes": "itself"
   },
   {
    "from": "starboard",
@@ -1139,7 +1139,7 @@
    "z": 8.9,
    "width": 1.4,
    "height": 2.2,
-   "closes": "hand"
+   "closes": "itself"
   },
   {
    "from": "aft",
@@ -1202,7 +1202,7 @@
    "z": -9.25,
    "width": 1.0,
    "height": 2.2,
-   "closes": "hand"
+   "closes": "itself"
   },
   {
    "from": "landing",
@@ -1211,7 +1211,7 @@
    "z": -8.05,
    "width": 1.0,
    "height": 2.2,
-   "closes": "hand"
+   "closes": "itself"
   },
   {
    "from": "landing",
@@ -1238,7 +1238,7 @@
    "z": -1.665,
    "width": 1.15,
    "height": 2.2,
-   "closes": "hand"
+   "closes": "itself"
   },
   {
    "from": "gallery_port",
@@ -1247,7 +1247,7 @@
    "z": 1.025,
    "width": 1.15,
    "height": 2.2,
-   "closes": "hand"
+   "closes": "itself"
   },
   {
    "from": "crew_aft",
@@ -1256,7 +1256,7 @@
    "z": 11.4,
    "width": 1.15,
    "height": 2.2,
-   "closes": "hand"
+   "closes": "itself"
   },
   {
    "from": "gallery_starboard",
@@ -1265,7 +1265,7 @@
    "z": -1.665,
    "width": 1.15,
    "height": 2.2,
-   "closes": "hand"
+   "closes": "itself"
   },
   {
    "from": "gallery_starboard",
@@ -1274,7 +1274,7 @@
    "z": 1.025,
    "width": 1.15,
    "height": 2.2,
-   "closes": "hand"
+   "closes": "itself"
   },
   {
    "from": "crew_aft",
@@ -1283,7 +1283,7 @@
    "z": 11.4,
    "width": 1.15,
    "height": 2.2,
-   "closes": "hand"
+   "closes": "itself"
   },
   {
    "from": "crew_aft",
@@ -1310,16 +1310,16 @@
    "z": 11.65,
    "width": 1.0,
    "height": 2.2,
-   "closes": "hand"
+   "closes": "itself"
   },
   {
    "from": "aft",
-   "to": "breakers_crew",
+   "to": "coolant",
    "x": 5.65,
    "z": 11.65,
    "width": 1.0,
    "height": 2.2,
-   "closes": "hand"
+   "closes": "itself"
   },
   {
    "from": "crew_aft",
@@ -2264,8 +2264,8 @@
   },
   {
    "room": "bridge",
-   "x": 3.0,
-   "z": -16.45
+   "x": -5.05,
+   "z": -17.55
   },
   {
    "room": "landing",

@@ -36,6 +36,11 @@ func mount_transform() -> Transform3D:
 	return _mount.global_transform
 
 
+## From how near a loose item snaps in.
+func capture_radius() -> float:
+	return CAPTURE_RADIUS
+
+
 func accepts(item: Item) -> bool:
 	return item.item_type == accepted_type
 
@@ -82,7 +87,7 @@ func _physics_process(_delta: float) -> void:
 	var mount := _mount.global_position
 	for item: Item in get_tree().get_nodes_in_group("items"):
 		if item.net_state == Item.State.LOOSE and accepts(item) \
-				and item.global_position.distance_to(mount) <= CAPTURE_RADIUS \
+				and item.global_position.distance_to(mount) <= capture_radius() \
 				and item.linear_velocity.length() <= CAPTURE_MAX_SPEED:
 			item.host_secure(self)
 			return

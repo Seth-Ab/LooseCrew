@@ -179,13 +179,15 @@ func _place_for(target: Node3D, wanted: Array, on_foot: bool) -> Vector3:
 	for dist: float in [1.0, 0.8, 1.25, 1.45]:
 		for side: float in [0.0, 0.25, -0.25, 0.5, -0.5]:
 			for up: float in heights:
-				var feet := Vector3(anchor.x, up, anchor.z) + fwd * dist + right * side
+				var feet := Vector3(anchor.x, 0.0, anchor.z) + fwd * dist + right * side
+				var deck: float = _player._bot_floor(feet + Vector3.UP * 0.9)  # The v2's stern deck is raised.
+				feet.y = deck + up
 				var eyes := feet + Vector3.UP * EYES
 				if eyes.distance_to(anchor) > REACH or not _fits(space, feet):
 					continue
 				if on_foot:
 					var hit: Dictionary = _player._ray(feet + Vector3.UP * 0.2, feet + Vector3.DOWN * 0.3, 1)
-					if hit.is_empty() or absf(hit.position.y) > 0.15:
+					if hit.is_empty() or absf(hit.position.y - deck) > 0.15:
 						continue
 				_player.global_position = feet
 				_player.reset_look(0.0, 0.0)

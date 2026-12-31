@@ -61,6 +61,10 @@ const POSES := {
 	"out": {"lift": 0.42, "turn": Vector3(0.3, -0.2, 0.16), "head": Vector3(0.42, 0.1, 0.22),
 		"hand_r": Vector3(-0.38, 1.0, 0.42), "hand_l": Vector3(0.42, 0.95, 0.4),
 		"foot_r": Vector3(-0.16, 0.16, -0.12), "foot_l": Vector3(0.18, 0.12, -0.02)},
+	# In a ball turret's seat. The hands and feet go where BallTurret says.
+	"sit": {"lift": 0.27, "seat": true, "turn": Vector3.ZERO, "head": Vector3.ZERO,
+		"hand_r": Vector3(-0.3, 0.87, 0.48), "hand_l": Vector3(0.3, 0.87, 0.48),
+		"foot_r": Vector3(-0.16, 0.45, 0.43), "foot_l": Vector3(0.16, 0.45, 0.43)},
 	# Blacked out with gravity on: flat on the floor.
 	"collapsed": {"lift": -0.72, "turn": Vector3(-1.5, 0, 0.1), "head": Vector3(-0.1, 0.3, 0.2),
 		"hand_r": Vector3(-0.55, 0.95, -0.12), "hand_l": Vector3(0.5, 1.25, -0.12),
@@ -473,7 +477,7 @@ func tick(delta: float, pose_name: String) -> void:
 	_time += delta
 	var t := _time
 	var ease := 1.0 - exp(-7.0 * delta) if _settled else 1.0
-	var lift: float = pose.lift if floats or pose.lift < 0.0 else 0.0
+	var lift: float = pose.lift if floats or pose.lift < 0.0 or pose.get("seat", false) else 0.0
 	_lift = lerpf(_lift, lift, ease)
 	_turn = _turn.lerp(pose.turn, ease)
 	if figure and limp:

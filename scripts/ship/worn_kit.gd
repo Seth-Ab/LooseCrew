@@ -904,9 +904,8 @@ const SIGN_LETTERS := 0.1
 ## The same in the yard's script over it, smaller and dimmer.
 const SIGN_YARD := 0.052
 const SIGN_GLOW := 0.22
-## A name plate is this high, and a floor plate this deep.
+## A name plate is this high.
 const NAME_PLATE_HIGH := 0.2
-const FLOOR_PLATE := 0.34
 
 
 ## A lit sign over a doorway, like an old ship's or cinema's exit sign: a dark steel box with
@@ -997,27 +996,6 @@ func name_plate(text: String, place: Transform3D, width := 0.9, tint := "navy") 
 	_letters(text, Haul.YARD, high * 0.19, width - 0.17, place * ShipKit.at(0, 0.042, face + LIFT), "letters")
 	wear = worn_by
 	rust = rusty_by
-
-
-## A name on the floor, for a doorway with no door: a plate let into the deck, with a border of
-## bare steel and a bolt at each end of it, too flat to trip on. `place` is on the floor and
-## faces up, and the letters' tops point along its Y.
-func floor_plate(text: String, place: Transform3D, width := 1.4) -> void:
-	const BORDER := 0.03
-	const THICK := 0.006
-	const CUT := 0.03
-	var size := Vector2(width, FLOOR_PLATE)
-	var inner := octagon(size - Vector2.ONE * 2.0 * BORDER, CUT - BORDER * (2.0 - sqrt(2.0)))
-	prism("steel", octagon(size, CUT), THICK, place * ShipKit.at(0, 0, THICK / 2.0), inner, 0.45)
-	prism("gun", inner, THICK - 0.002, place * ShipKit.at(0, 0, (THICK - 0.002) / 2.0), PackedVector2Array(), 0.8)
-	for x: float in [-1.0, 1.0]:
-		for y: float in [-1.0, 1.0]:
-			bolt(place * ShipKit.at(x * (width / 2.0 - 0.07), y * (size.y / 2.0 - BORDER / 2.0), THICK, Vector3(0, 0, _random.randf() * PI)), 0.009, 0.002)
-	var worn_by := wear
-	wear = minf(wear, 0.5)
-	_letters(text.to_upper(), STENCIL_FONT, minf(0.13, size.y * 0.4), width - 0.16, place * ShipKit.at(0, -0.035, THICK - 0.002 + LIFT), "letters")
-	_letters(text, Haul.YARD, 0.045, width - 0.16, place * ShipKit.at(0, 0.09, THICK - 0.002 + LIFT), "letters")
-	wear = worn_by
 
 
 ## Letters in `font`, centered, `height` high but no wider than `width`. On LAMP they shine,

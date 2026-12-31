@@ -85,6 +85,15 @@ static func tall_at(at: Vector2) -> String:
 	return ""
 
 
+## The sunken grated walkway around the engine room's gas column, and the raised drive deck.
+const ENGINE_PIT := Rect2(-2.65, 14.75, 5.30, 5.20)
+const ENGINE_PIT_Y := -0.32
+const ENGINE_BILGE_Y := -0.60
+const ENGINE_STERN_Z := 22.40
+const ENGINE_STERN_RAMP := 21.85
+const ENGINE_STERN_Y := 0.24
+
+
 ## The room that a place is in, or "" outside the ship. Between the decks, in a ladder's opening,
 ## the upper half belongs to the crew deck.
 static func room_of(at: Vector3) -> String:
@@ -92,7 +101,8 @@ static func room_of(at: Vector3) -> String:
 	if at.y > data.nose.pit - 0.25 and in_pit(flat):
 		return data.nose.room
 	if at.y < data.floors.crew - 0.25:
-		return room_at("main", flat) if at.y > -0.25 else ""
+		var low := ENGINE_BILGE_Y - 0.1 if in_engine_pit(flat) else -0.25
+		return room_at("main", flat) if at.y > low else ""
 	var up := room_at("crew", flat)
 	if up == "":
 		up = tall_at(flat)
@@ -149,14 +159,44 @@ static func on_catwalk(at: Vector2) -> bool:
 		return Geometry2D.offset_polygon(flat, HALF_WALL).any(func(whole: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(at, whole)))
 
 
-## The height of a room's floor at a place in it. Only the bridge's isn't level.
+## Whether a place on the main deck's plan is in the engine room's sunken pit (or its ramps).
+static func in_engine_pit(at: Vector2) -> bool:
+	return ENGINE_PIT.grow(0.68).has_point(at) and Geometry2D.is_point_in_polygon(at, outline("engine"))
+
+
+## The height of a room's floor at a place in it.
 static func floor_at(room: String, at: Vector2) -> float:
+	if room == "engine":
+		return _engine_floor_at(at)
 	if room != data.nose.room or at.y >= data.nose.z:
 		return floor_y(room)
 	var steps: Dictionary = data.nose.steps
 	if at.x > steps.x0 and at.x < steps.x1 and at.y > steps.z:
 		return lerpf(data.nose.pit, floor_y(room), inverse_lerp(steps.z, data.nose.z, at.y))
 	return data.nose.pit
+
+
+static func _engine_floor_at(at: Vector2) -> float:
+	# Aft-flank ramps from the sunken pit (z 19.70, y -0.32) up to the hose deck (z 20.35, y 0.0).
+	if absf(at.x) >= 1.25 and absf(at.x) <= 2.55 and at.y >= 19.70 and at.y <= 20.35:
+		return lerpf(ENGINE_PIT_Y, 0.0, inverse_lerp(19.70, 20.35, at.y))
+	# Sunken grated walkway around the gas column.
+	if ENGINE_PIT.has_point(at):
+		return ENGINE_PIT_Y
+	# Fore, port and starboard smooth ramps joining y = 0.0 to the sunken pit (y = -0.32).
+	if absf(at.x) <= 1.05 and at.y >= 14.10 and at.y < ENGINE_PIT.position.y:
+		return lerpf(0.0, ENGINE_PIT_Y, inverse_lerp(14.10, ENGINE_PIT.position.y, at.y))
+	if at.x >= -3.30 and at.x < ENGINE_PIT.position.x and at.y >= 16.90 and at.y <= 18.10:
+		return lerpf(0.0, ENGINE_PIT_Y, inverse_lerp(-3.30, ENGINE_PIT.position.x, at.x))
+	if at.x > ENGINE_PIT.end.x and at.x <= 3.30 and at.y >= 16.40 and at.y <= 17.60:
+		return lerpf(0.0, ENGINE_PIT_Y, inverse_lerp(3.30, ENGINE_PIT.end.x, at.x))
+	# Raised stern drive deck: center bridge at +0.24 m (with open pipe trench grate),
+	# flanking Bay 1 & Bay 2 drive beds stepped up to +0.34 m.
+	if at.y >= ENGINE_STERN_Z:
+		return 0.34 if absf(at.x) > 2.25 else ENGINE_STERN_Y
+	if absf(at.x) <= 2.45 and at.y >= ENGINE_STERN_RAMP and at.y < ENGINE_STERN_Z:
+		return lerpf(0.0, ENGINE_STERN_Y, inverse_lerp(ENGINE_STERN_RAMP, ENGINE_STERN_Z, at.y))
+	return 0.0
 
 
 ## The height from which a room's outer walls lean in.
@@ -178,7 +218,8 @@ static func lean(room: String, y: float) -> float:
 ## between two, and not below any floor.
 static func holds(feet: Vector3) -> bool:
 	var at := Vector2(feet.x, feet.z)
-	if feet.y < -0.05:
+	var min_y := ENGINE_PIT_Y - 0.06 if in_engine_pit(at) else -0.05
+	if feet.y < min_y:
 		return false
 	var tall := tall_at(at)
 	if tall != "":

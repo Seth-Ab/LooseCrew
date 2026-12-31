@@ -5,10 +5,10 @@
 #            over 1000 places all over the ship, everything in sight is drawn, and every lamp
 #            is on that shines on it. Shut doors leave no gap, and have a sign on both sides.
 #   session  tools/doors_test_session.gd, once with gravity on and once off: going past each door
-#            that closes by itself leaves it closed, and E opens it, from both sides, also with
+#            on the way through the ship leaves it closed, and E opens it, from both sides, also with
 #            a tank in hand, while holding a rail and while towing a crewmate. It waits for
 #            whoever opened it from as far away as E reaches, and closes behind them, on every
-#            peer. The other doors stay as they were left. No door closes on a player, a tank, a
+#            peer. With nobody near, every door closes by itself. No door closes on a player, a tank, a
 #            hose or the hook's line in it, and closed ones stop a player and a thrown tank. A
 #            hand on a door that opens doesn't stay in the air. A late joiner has the same doors
 #            open from the start.

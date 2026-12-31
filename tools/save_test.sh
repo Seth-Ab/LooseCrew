@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Headless check of saving the ship and resuming aboard it (scripts/systems/save_game.gd).
 # tools/save_test.gd plays every part. Each session is a new start of the game with the same
-# save file, and six plays run at the same time, on PORT to PORT + 5:
+# save file, and seven plays run at the same time, on PORT to PORT + 6:
 #   voyage  1 flies to the depot, gets paid, moves things about, buys a fuel cell and quits on
 #             the way to the next job.
 #           2 finds the ship as it was at the depot, with a client and a late joiner who see
@@ -14,6 +14,10 @@
 #           ship docks, and the crew gets air and its full pay.
 #   paint   always aboard the Jerry-Rig v2: 1 buys paints and switches, 2 resumes them with a
 #           client who sees the same hull.
+#   bay     only aboard the Jerry-Rig v2: 1 takes the first contract and quits with the crate
+#           in the loading bay, 2 finds it there, with a client who sees it too, and brings it
+#           aboard, 3 finds it aboard and leaves it below, open and empty, and 4 finds it there
+#           with its cartridge, gives the job up and takes it again.
 #   old     every save in tools/saves/, made with the first Jerry-Rig (docked, with a job
 #           taken, a docket printed, every upgrade, spent and rinsed cartridges), is loaded
 #           for the host, a client and a late joiner. Everything in it must be aboard, and
@@ -134,6 +138,16 @@ paint() {
 	session 2 1
 	same 2
 }
+bay() {
+	[ "$WORLD" = jerry_rig_v2 ] || return 0
+	start bay 6
+	session 1 0
+	session 2 1
+	same 2
+	session 3 0
+	same 3
+	session 4 0
+}
 old() {
 	start old 5
 	local save name
@@ -182,7 +196,7 @@ files() {
 	grep -q "^PASS" "$LOG_DIR/files-1-host.log" || fail "files: didn't finish"
 }
 PLAYS=()
-for play in voyage used raced paint old files; do
+for play in voyage used raced paint bay old files; do
 	"$play" &
 	PLAYS+=($!)
 done
@@ -199,6 +213,7 @@ echo "PASS: after a trip, a payout and an upgrade the same ship came back, for t
 echo "      quitting on the way went back to the last stop, and a job was kept while docked, printed or taken"
 echo "      the first contract went on after quitting docked and after dying on arrival, and paid what it should"
 echo "      the paints bought aboard the Jerry-Rig v2 came back, with the one on the hull, for the host and a client"
+[ "$WORLD" != jerry_rig_v2 ] || echo "      the customer's crate came back in the loading bay or aboard, wherever it was left"
 echo "      five saves of the first Jerry-Rig loaded for everyone, and a player with the other ship was refused"
 echo "      cut-off, changed and newer files were refused and kept, and $(sed -n 's/^CHECK \([0-9]* broken saves\).*/\1/p' "$LOG_DIR/files-1-host.log" | tr -d '\r') did no harm"
 rm -rf "$LOG_DIR"

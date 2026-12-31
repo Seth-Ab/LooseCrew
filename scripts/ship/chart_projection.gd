@@ -1,18 +1,11 @@
 class_name ChartProjection
 extends Node3D
-## The star chart's map, a see-through projection that floats over the glass on the port
-## wing. It decides nothing: StarChart calls show_state() when something changes, on each
-## peer, and it draws that. It has no collision and casts no shadow.
-##
-## The map is a plane, tilted towards whoever stands at the wing. This node's origin is its
-## middle, X goes right, Z towards its near edge and Y out of it. Every place floats on a
-## stalk over the spot on the plane where it really is. The heights are only looks: a
-## heading is measured on the plane, so the line the wheels swing lies there, and it meets
-## a place at the foot of its stalk.
-##
-## The names are laid out for EYE, so that from there none is over another or over a place.
-## tools/chart_test.gd checks that, and tools/rooms_test.gd that the projection hides
-## nothing the pilots need.
+## The star chart's map, a see-through holographic projection of additive light that floats
+## over the projector or the port wing. Planets appear as glowing see-through 3D globes with
+## bright Fresnel rims and fine scan lines, orbits and lanes as thin cyan lines of light, the
+## ship as a miniature 3D hologram of the real Jerry-Rig hull, and the plotted course in warm
+## glowing yellow. No dark plate sits behind it. It decides nothing: StarChart calls
+## show_state() when something changes, on each peer. No collision, casts no shadow.
 
 ## Where the middle of the map is on the wing, and how far the plane tilts.
 const MIDDLE := Vector3(0, 1.88, -0.68)
@@ -40,6 +33,29 @@ const FONT_SIZE := 40
 const NEARER := 0.93
 const PRISM_SIDES := 4
 
+## Holographic light palette (hologram-1.png & hologram-2.png): pale cyan Fresnel globes/hull,
+## thin cyan orbits & lanes, warm yellow plotted course, crisp readable outlined names.
+const HOLO := {
+	"rim": Color(0.44, 0.96, 1.0, 0.82),
+	"orbit": Color(0.28, 0.90, 1.0, 0.58),
+	"lane": Color(0.22, 0.78, 0.96, 0.38),
+	"stalk": Color(0.28, 0.86, 0.98, 0.44),
+	"globe": Color(0.56, 0.96, 1.0, 0.92),
+	"globe_band": Color(0.32, 0.78, 0.92, 0.72),
+	"sun": Color(0.92, 0.98, 0.76, 0.94),
+	"rock": Color(0.48, 0.88, 0.96, 0.72),
+	"hull": Color(0.68, 0.98, 1.0, 0.95),
+	"hull_accent": Color(1.0, 0.90, 0.50, 0.95),
+	"course": Color(1.0, 0.84, 0.28, 1.0),
+	"course_done": Color(1.0, 0.74, 0.24, 0.55),
+	"node": Color(1.0, 0.90, 0.45, 0.95),
+	"heading": Color(1.0, 0.88, 0.36, 0.95),
+	"halo": Color(0.35, 0.94, 1.0, 0.32),
+	"spark": Color(0.68, 0.98, 1.0, 0.75),
+	"label": Color(0.86, 1.0, 0.98, 1.0),
+	"outline": Color(0.01, 0.08, 0.11, 0.88),
+}
+
 ## Others that show the same map somewhere else: StarChart tells every one in this group.
 const COPIES := &"chart_projections"
 
@@ -54,8 +70,9 @@ var _state := {}
 var _drawn := []  # What the map, but for the course, was last drawn for.
 var _scale := 1.0
 var _focus := TubeScreen.SUN
-var _solid := [PackedVector3Array(), PackedColorArray()]
-var _clear := [PackedVector3Array(), PackedColorArray()]
+# [verts, normals, uvs, colors]
+var _solid := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedColorArray()]
+var _glow := [PackedVector3Array(), PackedColorArray()]
 var _labels := {}
 
 # The view from EYE, in this node's coordinates.
@@ -65,15 +82,20 @@ var _right: Vector3
 var _up: Vector3
 var _far: float
 
-# Shapes one unit in size, which _add() puts in place.
+# Unit shapes with smooth normals.
 var _prism := PackedVector3Array()
+var _prism_norms := PackedVector3Array()
 var _ball := PackedVector3Array()
+var _ball_norms := PackedVector3Array()
 var _ball_colors := {}
+var _hull_verts := PackedVector3Array()
+var _hull_norms := PackedVector3Array()
+var _hull_colors := PackedColorArray()
 
 var _map := MeshInstance3D.new()
 var _course := MeshInstance3D.new()
 var _solid_look := ShaderMaterial.new()
-var _clear_look := StandardMaterial3D.new()
+var _glow_look := StandardMaterial3D.new()
 
 
 func _ready() -> void:
@@ -84,12 +106,14 @@ func _ready() -> void:
 	_right = _ahead.cross(Vector3.UP).normalized()
 	_up = _right.cross(_ahead)
 	_solid_look.shader = preload("res://scripts/ship/chart_projection.gdshader")
-	_clear_look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_clear_look.vertex_color_use_as_albedo = true
-	_clear_look.vertex_color_is_srgb = true
-	_clear_look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_clear_look.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_clear_look.render_priority = -1  # Behind the names.
+	_glow_look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_glow_look.vertex_color_use_as_albedo = true
+	_glow_look.vertex_color_is_srgb = true
+	_glow_look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_glow_look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_glow_look.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	_glow_look.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_glow_look.render_priority = -1
 	_make_shapes()
 	_map.name = "Map"
 	_course.name = "Course"
@@ -102,8 +126,10 @@ func _ready() -> void:
 		label.text = ShipState.MAP.place_name(id)
 		label.font = TubeScreen.FONT
 		label.font_size = FONT_SIZE
-		label.outline_size = 0
-		label.modulate = palette.bright
+		label.outline_size = 11
+		label.outline_modulate = HOLO.outline
+		label.modulate = HOLO.label
+		label.render_priority = 2
 		label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(label)
 		_labels[id] = label
@@ -215,13 +241,18 @@ static func _over_plane(a: Vector3, b: Vector3) -> Vector2:
 func _draw_map() -> void:
 	_start()
 	_draw_plane()
+	_draw_ambient_stars()
 	var sun := _on_plane(TubeScreen.SUN)
 	if _is_on(sun):
-		_add(_solid, _ball, Transform3D(Basis.from_scale(Vector3.ONE * 0.05 * sqrt(_scale)), _off_plane(sun, SUN_HEIGHT)), _ball_colors.sun)
+		var sun_at := _off_plane(sun, SUN_HEIGHT)
+		var sun_r := 0.048 * sqrt(_scale)
+		_add_3d(_ball, _ball_norms, Transform3D(Basis.from_scale(Vector3.ONE * sun_r), sun_at), _ball_colors.sun)
+		_glow_disc(sun_at, sun_r * 2.0, Color(0.85, 0.98, 0.80, 0.28))
+		_ring(_off_plane(sun), Vector3.RIGHT, Vector3.BACK, sun_r * 1.45, 0.003, HOLO.orbit)
 	for lane in ShipState.MAP.lanes:
 		var from := _place(lane.between[0])
 		var to := _place(lane.between[1])
-		_dashes(from, to, 0.0022, palette.dim.lerp(palette.mid, 0.55), 0.022)
+		_dashes(from, to, 0.0018, HOLO.lane, 0.024)
 		if lane.rocks:
 			_draw_rocks(from, to)
 	for id: String in _labels:
@@ -232,35 +263,58 @@ func _draw_map() -> void:
 	_finish(_map)
 
 
-## Dark glass, so the lines read in front of the bridge's pale walls, and the orbits on it.
+## Thin glowing cyan orbit rings and outer ellipse boundary in open air (no dark plate).
 func _draw_plane() -> void:
-	const SIDES := 64
+	const SIDES := 72
 	var rim: Array[Vector2] = []
 	for i in SIDES + 1:
 		rim.append(Vector2.from_angle(TAU * i / SIDES) * HALF)
 	for i in SIDES:
-		for at: Vector2 in [Vector2.ZERO, rim[i], rim[i + 1]]:
-			_clear[0].append(_off_plane(at, -0.004))
-			_clear[1].append(Color(palette.back, 0.94))
-		_ribbon(rim[i], rim[i + 1], 0.006, palette.mid)
+		_ribbon(rim[i], rim[i + 1], 0.0048, HOLO.rim)
+		_ribbon(rim[i] * 0.976, rim[i + 1] * 0.976, 0.0020, HOLO.orbit)
+	for k in 12:
+		var dir := Vector2.from_angle(TAU * k / 12.0)
+		var outer := dir * HALF
+		var inner := dir * HALF * (0.945 if k % 3 == 0 else 0.968)
+		_ribbon(inner, outer, 0.0032, HOLO.rim)
 	for ring in TubeScreen.RINGS.size():
 		var last := _on_plane(TubeScreen._spot(ring, 0.0))
 		for i in SIDES:
 			var next := _on_plane(TubeScreen._spot(ring, 360.0 * (i + 1) / SIDES))
 			if _is_on(last) and _is_on(next):
-				_ribbon(last, next, 0.004, palette.dim)
+				_ribbon(last, next, 0.0032, HOLO.orbit)
 			last = next
 
 
+## Small bright cyan specks/stars scattered lightly inside the hologram volume.
+func _draw_ambient_stars() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 407
+	for i in 22:
+		var angle := rng.randf() * TAU
+		var dist := sqrt(rng.randf()) * 0.92
+		var p := Vector2(cos(angle), sin(angle)) * HALF * dist
+		if not _is_on(p):
+			continue
+		var h := rng.randf_range(0.015, 0.19)
+		var at := _off_plane(p, h)
+		var r := rng.randf_range(0.004, 0.009)
+		_glow_disc(at, r * 2.4, Color(0.45, 0.98, 1.0, rng.randf_range(0.18, 0.34)))
+		_glow_disc(at, r, HOLO.spark)
+
+
+## Each place is a glowing see-through 3D globe with Fresnel rim glow and scan lines.
 func _draw_place(id: String) -> void:
 	var at := _place(id)
 	var radius := _radius(id)
-	_line(_off_plane(foot_of(id)), at, 0.0018, palette.dim.lerp(palette.mid, 0.4))
-	_ring(_off_plane(foot_of(id)), Vector3.RIGHT, Vector3.BACK, 0.012, 0.004, palette.mid)
+	_line(_off_plane(foot_of(id)), at, 0.0015, HOLO.stalk)
+	_ring(_off_plane(foot_of(id)), Vector3.RIGHT, Vector3.BACK, 0.013, 0.003, HOLO.rim)
 	var kind: String = TubeScreen.SPOTS[id][3]
-	_add(_solid, _ball, Transform3D(Basis.from_scale(Vector3.ONE * radius), at), _ball_colors["band" if kind == "band" else "place"])
+	_add_3d(_ball, _ball_norms, Transform3D(Basis.from_scale(Vector3.ONE * radius), at), _ball_colors["band" if kind == "band" else "place"])
+	_glow_disc(at, radius * 1.65, HOLO.halo)
 	if kind == "ring":
-		_ring(at, _right, (_up * 0.3 - _ahead).normalized(), radius * 1.75, radius * 0.3, palette.mid)
+		_ring(at, _right, (_up * 0.3 - _ahead).normalized(), radius * 1.80, radius * 0.22, HOLO.rim)
+		_ring(at, _right, (_up * 0.3 - _ahead).normalized(), radius * 1.48, radius * 0.09, HOLO.orbit)
 
 
 func _draw_rocks(from: Vector3, to: Vector3) -> void:
@@ -269,8 +323,8 @@ func _draw_rocks(from: Vector3, to: Vector3) -> void:
 		var off: float = [0.022, -0.024, 0.006][i % 3] * sqrt(_scale)
 		var at: Vector3 = from.lerp(to, 0.26 + i * 0.08) + side * off + Vector3.UP * [0.0, 0.012, -0.012, 0.006][i % 4]
 		if _is_on(Vector2(at.x, at.z)):
-			var turned := Basis.from_euler(Vector3(i, i * 2.0, 0)).scaled(Vector3(1.0, 0.75, 0.9) * (0.009 + i % 3 * 0.002))
-			_add(_solid, _ball, Transform3D(turned, at), _ball_colors.rock)
+			var turned := Basis.from_euler(Vector3(i, i * 2.0, 0)).scaled(Vector3(1.0, 0.75, 0.9) * (0.008 + i % 3 * 0.002))
+			_add_3d(_ball, _ball_norms, Transform3D(turned, at), _ball_colors.rock)
 
 
 # --- The names -----------------------------------------------------------------------
@@ -289,11 +343,11 @@ func _looks(id: String) -> float:
 ## A name beside every place on the plane: wherever there's most room.
 func _draw_names() -> void:
 	const DROP := 0.04
-	const GAP := 0.012
-	const RINGS := 0.042  # Room for what _draw_heading() and the job draw round a place.
-	var taken: Array[Rect2] = [Rect2(_seen(_off_plane(_on_plane(TubeScreen.SUN), SUN_HEIGHT)), Vector2.ZERO).grow(0.045 * sqrt(_scale))]
+	const GAP := 0.015
+	const RINGS := 0.042
+	var taken: Array[Rect2] = [Rect2(_seen(_off_plane(_on_plane(TubeScreen.SUN), SUN_HEIGHT)), Vector2.ZERO).grow(0.05 * sqrt(_scale))]
 	if not _state.travelling:
-		taken.append(Rect2(_seen(_above(_state.route[0])), Vector2.ZERO).grow(0.055))
+		taken.append(Rect2(_seen(_above(_state.route[0])), Vector2.ZERO).grow(0.06))
 	var lines: Array[PackedVector2Array] = []
 	for id: String in names():
 		var high := _radius(id) * _looks(id)
@@ -338,17 +392,13 @@ static func _crosses(box: Rect2, way: PackedVector2Array) -> bool:
 		or Geometry2D.segment_intersects_segment(way[0], way[1], ends[2], ends[3]) != null
 
 
-## A name, and its drop of fuel, in this box as seen from EYE.
+## A name, and its drop of fuel, floating cleanly in open air with no dark plate behind it.
 func _put_name(id: String, box: Rect2, drop: float) -> void:
 	var depth := (_place(id) - _eye).dot(_ahead) * NEARER
 	var k := depth / _far
 	var facing := Basis(_right, _up, -_ahead)
 	var spot := func(at: Vector2, nearer := 0.0) -> Vector3:
 		return _eye + (_ahead * _far + _right * at.x + _up * at.y) * (k - nearer)
-	var corners: Array[Vector3] = []
-	for corner: Vector2 in [Vector2.ZERO, Vector2(1, 0), Vector2.ONE, Vector2.ZERO, Vector2.ONE, Vector2(0, 1)]:
-		_clear[0].append(spot.call(box.position + box.size * corner))
-		_clear[1].append(Color(palette.back, 0.94))
 	var label: Label3D = _labels[id]
 	label.pixel_size = NAME / FONT_SIZE * k
 	label.transform = Transform3D(facing, spot.call(box.get_center() + Vector2(drop / 2.0, 0), 0.002))
@@ -357,7 +407,7 @@ func _put_name(id: String, box: Rect2, drop: float) -> void:
 		_draw_drop(Transform3D(facing.scaled(Vector3.ONE * k), spot.call(middle, 0.002)))
 
 
-## A drop, beside the name of a place that fills the tank.
+## A glowing gold drop beside the name of a place that fills the tank.
 func _draw_drop(at: Transform3D) -> void:
 	var rim: Array[Vector3] = [Vector3(0, 0.02, 0)]
 	for i in 9:
@@ -365,12 +415,12 @@ func _draw_drop(at: Transform3D) -> void:
 		rim.append(Vector3(cos(angle), sin(angle), 0) * 0.0115 - Vector3(0, 0.005, 0))
 	for i in range(1, rim.size() - 1):
 		for corner: Vector3 in [rim[0], rim[i], rim[i + 1]]:
-			_solid[0].append(at * corner)
-			_solid[1].append(palette.bright)
+			_append_line_vert(at * corner, HOLO.course)
 
 
-# --- The course ------------------------------------------------------------------------
+# --- The course & 3D ship hull hologram ------------------------------------------------
 
+## Plotted course in warm glowing yellow as a line with bright Fresnel waypoint globes/rings.
 func _draw_course(ship: Vector2) -> void:
 	_start()
 	var gone: float = _state.covered
@@ -381,10 +431,17 @@ func _draw_course(ship: Vector2) -> void:
 		var part := _over_plane(from, to)
 		var here := clampf(behind, part.x, part.y)
 		if here > part.x:
-			_line(from.lerp(to, part.x), from.lerp(to, here), 0.003, palette.mid)
+			_line(from.lerp(to, part.x), from.lerp(to, here), 0.0032, HOLO.course_done)
 		if here < part.y:
-			_line(from.lerp(to, here), from.lerp(to, part.y), 0.0065, palette.bright)
+			_line(from.lerp(to, here), from.lerp(to, part.y), 0.0068, HOLO.course)
 		gone -= _parsecs(i)
+	if _state.route.size() > 1:
+		for stop_id: String in _state.route:
+			if _is_on(foot_of(stop_id)):
+				var at := _place(stop_id)
+				var r := _radius(stop_id) * 1.18
+				_ring(at, _right, _up, r + 0.008, 0.005, HOLO.course)
+				_glow_disc(at, r * 2.2, Color(1.0, 0.84, 0.30, 0.45))
 	line = PackedVector2Array([Vector2.ZERO, Vector2.ZERO])
 	if _state.travelling:
 		var leg := _leg_now()
@@ -392,83 +449,118 @@ func _draw_course(ship: Vector2) -> void:
 		var to := _place(_state.route[leg + 1])
 		var whole := foot_of(_state.route[leg]).distance_to(foot_of(_state.route[leg + 1]))
 		var at := from.lerp(to, foot_of(_state.route[leg]).distance_to(_on_plane(ship)) / whole)
-		_draw_ship(at + Vector3.UP * 0.03, to - from)
+		_draw_ship(at + Vector3.UP * 0.036, to - from)
 	else:
 		_draw_heading()
 		_draw_ship(_above(_state.route[0]), Vector3.FORWARD)
 	if _state.job != "" and _is_on(foot_of(_state.job)):
-		_ring(_place(_state.job), _right, _up, _radius(_state.job) + 0.026, 0.007, palette.bright)
+		_ring(_place(_state.job), _right, _up, _radius(_state.job) + 0.028, 0.007, HOLO.course)
+		_glow_disc(_place(_state.job), _radius(_state.job) * 2.4, Color(1.0, 0.84, 0.30, 0.38))
 	_finish(_course)
 
 
 ## Where the ship floats while it's at a place.
 func _above(id: String) -> Vector3:
-	return _place(id) + Vector3.UP * (_radius(id) + 0.06)
+	return _place(id) + Vector3.UP * (_radius(id) + 0.065)
 
 
-## The line the wheels swing. It's solid and stops at the place it meets.
+## The line the wheels swing. Warm yellow, solid to the place it meets.
 func _draw_heading() -> void:
 	var last: String = _state.route[-1]
 	var from := foot_of(last)
-	# Over the place's own thin stalk (_draw_place()), so thick enough not to flicker with it.
-	_line(_off_plane(from), _place(last), 0.0049, palette.bright)
+	_line(_off_plane(from), _place(last), 0.0049, HOLO.heading)
+	if _is_on(from):
+		_glow_disc(_place(last), 0.026, Color(1.0, 0.86, 0.36, 0.42))
 	if _state.meets != "":
 		line = PackedVector2Array([from, foot_of(_state.meets)])
 		var part := _over_plane(_off_plane(line[0]), _off_plane(line[1]))
-		_line(_off_plane(line[0].lerp(line[1], part.x)), _off_plane(line[0].lerp(line[1], part.y)), 0.0045, palette.bright)
+		_line(_off_plane(line[0].lerp(line[1], part.x)), _off_plane(line[0].lerp(line[1], part.y)), 0.0048, HOLO.heading)
 		if _is_on(line[1]):
-			_line(_off_plane(line[1]), _place(_state.meets), 0.0049, palette.bright)
-			_ring(_place(_state.meets), _right, _up, _radius(_state.meets) + 0.014, 0.005, palette.bright)
+			_line(_off_plane(line[1]), _place(_state.meets), 0.0049, HOLO.heading)
+			_ring(_place(_state.meets), _right, _up, _radius(_state.meets) + 0.015, 0.0055, HOLO.heading)
 		return
 	var out := Vector2.UP.rotated(deg_to_rad(_state.heading))
 	var way := _off_plane(out * HALF.x * 3.0)
 	line = PackedVector2Array([from, from + out * HALF.x * 3.0 * _over_plane(_off_plane(from), _off_plane(from) + way).y])
-	_dashes(_off_plane(line[0]), _off_plane(line[1]), 0.0035, palette.bright, 0.035)
+	_dashes(_off_plane(line[0]), _off_plane(line[1]), 0.0036, HOLO.heading, 0.035)
 
 
+## Miniature 3D hologram of the real Jerry-Rig v2 hull (bow, blisters, four rear drive bells).
 func _draw_ship(at: Vector3, way: Vector3) -> void:
-	const SIZE := 0.05
+	const SCALE := 0.122
 	ship_at = at
-	if not _is_on(Vector2(at.x, at.z) * 0.98):
+	if not _is_on(Vector2(at.x, at.z) * 0.96):
 		return
-	var turned := Basis.looking_at(way, -_ahead)  # Its top to the eye, so that it reads as an arrow.
-	var nose := Vector3(0, 0, -1.2)
-	var top := Vector3(0, 0.45, 0.35)
-	var tail := Vector3(0, 0, 0.4)
-	for side: float in [-1.0, 1.0]:
-		var wing := Vector3(side * 0.85, 0, 0.85)
-		for face: Array in [[nose, wing, top, "bright"], [top, wing, tail, "mid"], [nose, tail, wing, "mid"]]:
-			for i in 3:
-				_solid[0].append(at + turned * (face[i] as Vector3) * SIZE)
-				_solid[1].append(palette[face[3]])
+	var dir := way.normalized() if way.length_squared() > 0.0001 else Vector3.FORWARD
+	var up_hint := -_ahead if absf(dir.dot(-_ahead)) < 0.95 else Vector3.UP
+	var turned := Basis.looking_at(dir, up_hint)
+	var place := Transform3D(turned.scaled(Vector3.ONE * SCALE), at)
+	_add_3d(_hull_verts, _hull_norms, place, _hull_colors)
+	_glow_disc(at, 0.048, Color(0.55, 0.98, 1.0, 0.34))
 
 
 # --- Shapes ------------------------------------------------------------------------------
 
 func _start() -> void:
-	for part: Array in [_solid, _clear]:
-		part[0] = PackedVector3Array()
-		part[1] = PackedColorArray()
+	for i in 4:
+		_solid[i] = PackedVector3Array() if i < 2 else (PackedVector2Array() if i == 2 else PackedColorArray())
+	_glow[0] = PackedVector3Array()
+	_glow[1] = PackedColorArray()
 
 
 func _finish(on: MeshInstance3D) -> void:
 	var mesh := ArrayMesh.new()
-	for part: Array in [_solid, _clear]:
-		if part[0].is_empty():
-			continue
+	if not _solid[0].is_empty():
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = part[0]
-		arrays[Mesh.ARRAY_COLOR] = part[1]
+		arrays[Mesh.ARRAY_VERTEX] = _solid[0]
+		arrays[Mesh.ARRAY_NORMAL] = _solid[1]
+		arrays[Mesh.ARRAY_TEX_UV] = _solid[2]
+		arrays[Mesh.ARRAY_COLOR] = _solid[3]
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, _solid_look if is_same(part, _solid) else _clear_look)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, _solid_look)
+	if not _glow[0].is_empty():
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = _glow[0]
+		arrays[Mesh.ARRAY_COLOR] = _glow[1]
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, _glow_look)
 	on.mesh = mesh
 
 
-## Puts a ready shape in place. The engine moves the points, so this is quick.
-func _add(to: Array, shape: PackedVector3Array, place: Transform3D, colors: PackedColorArray) -> void:
-	to[0].append_array(place * shape)
-	to[1].append_array(colors)
+func _append_line_vert(v: Vector3, tint: Color) -> void:
+	_solid[0].append(v)
+	_solid[1].append(Vector3.UP)
+	_solid[2].append(Vector2(0.0, 0.0))
+	_solid[3].append(tint)
+
+
+## Adds a 3D holographic shape (Fresnel rim + scan lines: UV.x = 1.0) with rotated normals.
+func _add_3d(shape: PackedVector3Array, norms: PackedVector3Array, place: Transform3D, colors: PackedColorArray) -> void:
+	var n_basis := place.basis.orthonormalized()
+	var count := shape.size()
+	var uvs := PackedVector2Array()
+	uvs.resize(count)
+	uvs.fill(Vector2(1.0, 0.0))
+	_solid[0].append_array(place * shape)
+	for n in norms:
+		_solid[1].append(n_basis * n)
+	_solid[2].append_array(uvs)
+	_solid[3].append_array(colors)
+
+
+## Soft additive halo disc facing EYE, fading smoothly to zero at its rim.
+func _glow_disc(at: Vector3, radius: float, tint: Color) -> void:
+	const SIDES := 12
+	var edge := Color(tint.r, tint.g, tint.b, 0.0)
+	for i in SIDES:
+		var a0 := TAU * i / SIDES
+		var a1 := TAU * (i + 1) / SIDES
+		var p0 := at + (_right * cos(a0) + _up * sin(a0)) * radius
+		var p1 := at + (_right * cos(a1) + _up * sin(a1)) * radius
+		_glow[0].append_array([at, p0, p1])
+		_glow[1].append_array([tint, edge, edge])
 
 
 func _line(from: Vector3, to: Vector3, radius: float, tint: Color) -> void:
@@ -476,10 +568,18 @@ func _line(from: Vector3, to: Vector3, radius: float, tint: Color) -> void:
 	if way.length() < 0.0005:
 		return
 	var side := way.cross(Vector3.UP if absf(way.normalized().y) < 0.9 else Vector3.RIGHT).normalized() * radius
+	var place := Transform3D(Basis(side, way, side.cross(way.normalized())), from)
+	var count := _prism.size()
+	var uvs := PackedVector2Array()
+	uvs.resize(count)
+	uvs.fill(Vector2(0.0, 0.0))
 	var colors := PackedColorArray()
-	colors.resize(_prism.size())
+	colors.resize(count)
 	colors.fill(tint)
-	_add(_solid, _prism, Transform3D(Basis(side, way, side.cross(way.normalized())), from), colors)
+	_solid[0].append_array(place * _prism)
+	_solid[1].append_array(_prism_norms)
+	_solid[2].append_array(uvs)
+	_solid[3].append_array(colors)
 
 
 ## A dashed line, as far as it's over the plane.
@@ -496,8 +596,7 @@ func _dashes(from: Vector3, to: Vector3, radius: float, tint: Color, dash: float
 func _ribbon(from: Vector2, to: Vector2, width: float, tint: Color) -> void:
 	var side := (to - from).normalized().orthogonal() * width / 2.0
 	for at: Vector2 in [from - side, from + side, to + side, from - side, to + side, to - side]:
-		_solid[0].append(_off_plane(at))
-		_solid[1].append(tint)
+		_append_line_vert(_off_plane(at), tint)
 
 
 ## A flat ring round a point, in the plane of x and y.
@@ -509,33 +608,103 @@ func _ring(at: Vector3, x: Vector3, y: Vector3, radius: float, width: float, tin
 		var inner := radius - width / 2.0
 		var outer := radius + width / 2.0
 		for corner: Vector3 in [a * inner, a * outer, b * outer, a * inner, b * outer, b * inner]:
-			_solid[0].append(at + corner)
-			_solid[1].append(tint)
+			_append_line_vert(at + corner, tint)
 
 
 func _make_shapes() -> void:
-	const ROWS := 10
-	const SIDES := 18
+	const ROWS := 12
+	const SIDES := 22
 	for i in PRISM_SIDES:
 		var a := Vector2.from_angle(TAU * i / PRISM_SIDES)
 		var b := Vector2.from_angle(TAU * (i + 1) / PRISM_SIDES)
-		for corner: Vector3 in [Vector3(a.x, 0, a.y), Vector3(a.x, 1, a.y), Vector3(b.x, 1, b.y),
-				Vector3(a.x, 0, a.y), Vector3(b.x, 1, b.y), Vector3(b.x, 0, b.y)]:
-			_prism.append(corner)
+		var na := Vector3(a.x, 0, a.y)
+		var nb := Vector3(b.x, 0, b.y)
+		_prism.append_array([Vector3(a.x, 0, a.y), Vector3(a.x, 1, a.y), Vector3(b.x, 1, b.y),
+				Vector3(a.x, 0, a.y), Vector3(b.x, 1, b.y), Vector3(b.x, 0, b.y)])
+		_prism_norms.append_array([na, na, nb, na, nb, nb])
 	for j in ROWS:
 		for i in SIDES:
 			for step: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
 				var down := PI * (j + step.y) / ROWS
 				var round_ := TAU * (i + step.x) / SIDES
-				_ball.append(Vector3(sin(down) * cos(round_), cos(down), sin(down) * sin(round_)))
-	# Lit from the upper left, as TubeScreen's planets are.
-	var away := (_right * 0.6 - _up * 0.65 + _ahead * 0.45).normalized()
-	for kind: Array in [["place", "bright", "shade"], ["band", "bright", "shade"], ["sun", "mid", "dim"], ["rock", "mid", "dim"]]:
+				var pt := Vector3(sin(down) * cos(round_), cos(down), sin(down) * sin(round_))
+				_ball.append(pt)
+				_ball_norms.append(pt)
+	for kind: String in ["place", "band", "sun", "rock"]:
 		var colors := PackedColorArray()
 		for i in _ball.size():
-			var tint: Color = palette[kind[1]].lerp(palette[kind[2]], clampf(_ball[i].dot(away) * 0.55 + 0.35, 0.0, 1.0))
+			var base: Color = HOLO.sun if kind == "sun" else (HOLO.rock if kind == "rock" else HOLO.globe)
 			var row := floori(i / 6.0 / SIDES)
-			if kind[0] == "band" and row in [3, 6]:
-				tint = tint.lerp(palette.back, 0.45)
-			colors.append(tint)
-		_ball_colors[kind[0]] = colors
+			if kind == "band" and row in [4, 7]:
+				base = HOLO.globe_band
+			colors.append(base)
+		_ball_colors[kind] = colors
+	_make_ship_hull()
+
+
+## Builds a miniature 3D model of the real Jerry-Rig v2 hull (normalized to ~1.0 unit long,
+## bow along -Z, +Y up): lofted superellipse fuselage, twin gun blisters, and 4 stern thrusters.
+func _make_ship_hull() -> void:
+	# [z, half_w, low_y, high_y] derived directly from layout.py HULL_SHAPE, normalized ~1 unit long.
+	var stations: Array = [
+		[-0.56, 0.03, -0.02, 0.04],
+		[-0.52, 0.10, -0.06, 0.09],
+		[-0.44, 0.17, -0.10, 0.14],
+		[-0.32, 0.23, -0.13, 0.18],
+		[-0.14, 0.27, -0.15, 0.20],
+		[0.18, 0.27, -0.15, 0.20],
+		[0.34, 0.24, -0.13, 0.19],
+		[0.48, 0.19, -0.10, 0.16],
+		[0.54, 0.15, -0.08, 0.13],
+	]
+	const RING := 14
+	var rings: Array = []
+	for s: Array in stations:
+		var z: float = s[0]
+		var hw: float = s[1]
+		var mid_y: float = (s[2] + s[3]) * 0.5
+		var hy: float = (s[3] - s[2]) * 0.5
+		var pts := PackedVector3Array()
+		for i in RING:
+			var a := TAU * i / RING
+			var ca := cos(a)
+			var sa := sin(a)
+			# Rounded box-like superellipse section (n ≈ 3).
+			var sx := signf(ca) * pow(absf(ca), 0.72) * hw
+			var sy := mid_y + signf(sa) * pow(absf(sa), 0.72) * hy
+			pts.append(Vector3(sx, sy, z))
+		rings.append(pts)
+	var add_tri := func(a: Vector3, b: Vector3, c: Vector3, tint: Color) -> void:
+		var n := (b - a).cross(c - a)
+		if n.length_squared() < 1e-10:
+			return
+		n = n.normalized()
+		_hull_verts.append_array([a, b, c])
+		_hull_norms.append_array([n, n, n])
+		_hull_colors.append_array([tint, tint, tint])
+	# Loft body between consecutive stations.
+	for k in rings.size() - 1:
+		var r0: PackedVector3Array = rings[k]
+		var r1: PackedVector3Array = rings[k + 1]
+		for i in RING:
+			var j := (i + 1) % RING
+			add_tri.call(r0[i], r1[i], r1[j], HOLO.hull)
+			add_tri.call(r0[i], r1[j], r0[j], HOLO.hull)
+	# Cap bow and stern.
+	var bow_mid := Vector3(0, 0.01, -0.58)
+	var stern_mid := Vector3(0, 0.025, 0.54)
+	for i in RING:
+		var j := (i + 1) % RING
+		add_tri.call(bow_mid, rings[0][i], rings[0][j], HOLO.hull)
+		add_tri.call(stern_mid, rings[-1][j], rings[-1][i], HOLO.hull)
+	# Twin side gun blisters mid-hull + 4 stern drive bells (2x2 cluster).
+	var add_pod := func(pos: Vector3, rad: Vector3, tint: Color) -> void:
+		var tf := Transform3D(Basis.from_scale(rad), pos)
+		for idx in _ball.size():
+			_hull_verts.append(tf * _ball[idx])
+			_hull_norms.append(_ball_norms[idx])
+			_hull_colors.append(tint)
+	for sx: float in [-1.0, 1.0]:
+		add_pod.call(Vector3(sx * 0.28, -0.02, -0.06), Vector3(0.065, 0.065, 0.085), HOLO.hull)
+		for sy: float in [-0.045, 0.075]:
+			add_pod.call(Vector3(sx * 0.09, sy, 0.55), Vector3(0.048, 0.048, 0.075), HOLO.hull_accent)

@@ -19,6 +19,8 @@ const DOCKED := 3
 const LOOSE := 0
 const HELD := 1
 const SECURED := 2
+## How the crate gets up from the loading bay, aboard the ship that has one.
+const LOADS := {"raced": "carry", "repaired": "ride", "used": "drift"}
 ## The route, how far along it the recycler fails, and what the job then pays.
 const PLAYS := {
 	"raced": [["depot"], 3.0, 400],
@@ -26,6 +28,7 @@ const PLAYS := {
 	"used": [["lantern", "depot"], 5.0, 200],
 }
 
+var _loading: GDScript = load("res://tools/crate_loading.gd")
 var _role := OS.get_environment("ROLE")
 var _ending := OS.get_environment("ENDING")
 var _port := OS.get_environment("PORT").to_int()
@@ -67,6 +70,10 @@ func _run() -> void:
 		root.get_node("Network").join("127.0.0.1", _port)
 	await _until(func() -> bool: return get_first_node_in_group("local_player") != null, "its player")
 	_player = get_first_node_in_group("local_player")
+	if _ending == "bay":
+		await call("_bay_%s" % _role)
+		_finish()
+		return
 	match _role:
 		"host":
 			await _host()
@@ -131,6 +138,7 @@ func _host() -> void:
 	for place: String in PLAYS[_ending][0]:
 		_check(get_first_node_in_group("star_chart").host_add(place), "a leg to %s" % place)
 	_tell("plotted")
+	await _told("loaded")
 	await _until(_recycler.is_failed, "the recycler to fail")
 	_state.travel_scale = SLOW
 	_check(absf(_ship.covered_now() - PLAYS[_ending][1]) < 0.15, "it failed after %.2f parsecs" % _ship.covered_now())
@@ -186,6 +194,10 @@ func _client() -> void:
 	await _check_cargo()
 	_tell("clipped")
 	await _told("plotted")
+	if _loading.has_bay(self):
+		await _refused()
+		await _loading.load_it(self, _player, _crates()[0], LOADS[_ending])
+	_tell("loaded")
 	await _leave()
 	await _until(_recycler.is_failed, "the recycler to fail")
 	await _until(func() -> bool: return _named("Cartridge2").spent, "the spare to be used")
@@ -308,13 +320,162 @@ func _late() -> void:
 	await _session_over()
 
 
+# --- The crate in the bay, whatever the crew does with it ------------------------------------
+
+func _bay_host() -> void:
+	var lift: Node3D = get_first_node_in_group("cargo_lift")
+	var button: Node3D = lift.find_child("LiftButtonHold", true, false)
+	var beside := Vector3(2.7, 0.05, 7.4)
+	_terminal.printing.emit("recycler", _terminal.slot)
+	_docket().host_secure(_clip)
+	_check(get_first_node_in_group("star_chart").host_add("depot"), "a leg to depot")
+	await _check_cargo()
+	print("CHECK in the bay")
+	await _until(func() -> bool: return _player._bot_all_told("sees", 2), "both to see it in the bay")
+
+	# Given up and taken again, it's a new one in the same place, wherever the last one was.
+	var before: String = _crates()[0].name
+	_crates()[0].host_place(Transform3D(Basis.IDENTITY, Vector3(4.0, -6.1, 6.0)))
+	_docket().host_drop()
+	_check(_crates().is_empty() and _customers() == null, "the cargo stays after giving up")
+	_docket().host_secure(_clip)
+	_check(_crates()[0].name != before, "it's the same crate again")
+	await _check_cargo()
+	_tell("again")
+
+	# The client stands under the lift with it. Nothing moves while someone's there.
+	await _told("in the pit")
+	await _aim(beside, button)
+	_check(_player.hud_state().hint == "Lift: something is in its way", "with someone under it, the lift says: %s" % _player.hud_state().hint)
+	_check(_ship.leave_problem().contains("loading bay"), "the ship leaves without the client: %s" % _ship.leave_problem())
+	await _tap()
+	await _seconds(0.3)
+	_check(lift.mode == 0, "the lift came down on the client: %s" % lift.describe())
+	# They let go of it and step aside: it's theirs to move.
+	_tell("let go")
+	await _told("aside")
+	await _until(func() -> bool: return lift.is_blocked(), "the crate to be in the way")
+	await _tap()
+	await _seconds(0.3)
+	_check(lift.mode == 0 and _under(_crates()[0]), "the crate was moved with someone there: %s" % _crates()[0].global_position)
+	# They pick it up again and quit. Now the lift takes the host down to it.
+	_tell("quit")
+	await _until(func() -> bool: return get_nodes_in_group("players").size() == 1, "the others to leave")
+	await _until(func() -> bool: return _crates()[0].net_state == LOOSE, "the crate to fall when they leave")
+	await _seconds(1.0)
+	_check(_under(_crates()[0]), "the crate fell at %s" % _crates()[0].global_position)
+	_check(_ship.leave_problem() in _loading.REASON, "the ship leaves without the crate: %s" % _ship.leave_problem())
+	await _aim(beside, button)
+	_check(_player.hud_state().hint.begins_with("E: send the lift down"), "with a crate under it and nobody there, the lift says: %s" % _player.hud_state().hint)
+	await _tap()
+	await _until(func() -> bool: return lift.mode != 0, "the lift to move")
+	await _until(func() -> bool: return not lift.is_moving(), "the lift to stop")
+	_check(lift.mode == 1, "the lift didn't get down: %s" % lift.describe())
+	_check_aside("left under the lift")
+
+	# Across the platform's edge, with everybody upstairs.
+	_crates()[0].host_place(Transform3D(Basis.IDENTITY, Vector3(1.6, -6.13, 6.6)))
+	await _seconds(0.5)
+	await _press_moves(lift, "left across its edge")
+	_check_aside("left across its edge")
+	# Without gravity: afloat in the shaft, where it's not aboard yet, and through a wall.
+	root.get_node("GameState").request_gravity(false)
+	for at: Vector3 in [Vector3(0.2, -0.55, 7.4), Vector3(-9.0, -4.0, 7.4)]:
+		lift._apply_state.rpc(0, 0.0, 0.0, 0.0)
+		_crates()[0].host_place(Transform3D(Basis.IDENTITY, at))
+		await _seconds(0.3)
+		_check(_ship.leave_problem() in _loading.REASON, "with the crate at %s: %s" % [at, _ship.leave_problem()])
+		await _press_moves(lift, "at %s" % at)
+		_check_aside("at %s" % at)
+	# Other things too: many at once each get a place.
+	lift._apply_state.rpc(0, 0.0, 0.0, 0.0)
+	var tanks := get_nodes_in_group("items").filter(func(item: Node) -> bool: return "Tank" in item.name and item.net_state == LOOSE)
+	for i in tanks.size():
+		tanks[i].host_place(Transform3D(Basis.IDENTITY, Vector3(-1.2 + 0.4 * i, -5.0, 7.4)))
+	await _seconds(0.3)
+	_check(tanks.size() >= 5, "only %d tanks" % tanks.size())
+	await _press_moves(lift, "over %d tanks" % tanks.size())
+	for tank: Node3D in tanks:
+		_check(not _under(tank) and tank.linear_velocity.length() < 0.1, "%s is at %s" % [tank.name, tank.global_position])
+
+	# Aboard, the ship leaves, and what gets out of it on the way comes back aboard.
+	root.get_node("GameState").request_gravity(true)
+	lift._apply_state.rpc(0, 0.0, 0.0, 0.0)
+	var aboard: Vector3 = root.get_node("Main/World/CargoSpot").global_position
+	_crates()[0].host_place(Transform3D(Basis.IDENTITY, Vector3(-2.8, 0.4, 4.2)))
+	_state.travel_scale = 1.0
+	await _leave()
+	_crates()[0]._apply_open.rpc(1)
+	for item: Node3D in [_customers(), _crates()[0]]:
+		item.host_place(Transform3D(Basis.IDENTITY, Vector3(0, 200, 0)))
+		await _until(func() -> bool: return item.global_position.distance_to(aboard) < 0.7, "%s back at its spot aboard, not %s" % [item.name, item.global_position])
+
+
+func _bay_client() -> void:
+	await _bay_look()
+	await _told("again")
+	await _until(func() -> bool: return _crates().size() == 1 and _customers() != null, "the new cargo")
+	await _check_cargo()
+	var crate: Node = _crates()[0]
+	await _loading.pick_up(self, _player, crate, Vector3(crate.global_position.x + 1.1, -6.3, crate.global_position.z))
+	_player._bot_teleport(Vector3(0.3, -6.5, 7.4))
+	await _until(_stands, "to stand in the pit")
+	_tell("in the pit")
+	await _told("let go")
+	crate.request_release(_player.hand_transform(), Vector3.ZERO)
+	await _until(func() -> bool: return crate.net_state == LOOSE, "the crate on the floor")
+	_player._bot_teleport(Vector3(3.2, -6.3, 9.8))
+	await _until(_stands, "to stand aside")
+	_tell("aside")
+	await _told("quit")
+	_player._bot_teleport(Vector3(0.3, -6.5, 7.4))
+	await _until(_stands, "to stand in the pit")
+	crate.request_pickup()
+	await _until(func() -> bool: return crate.net_holder == _player.peer_id(), "the crate in hand again")
+	await _seconds(0.5)
+
+
+func _bay_late() -> void:
+	await _until(func() -> bool: return _crates().size() == 1 and _customers() != null and _docket() != null, "the cargo")
+	await _bay_look()
+	await _told("quit")
+
+
+## What a client sees of it.
+func _bay_look() -> void:
+	await _until(func() -> bool: return _board.state.taken == "recycler" and _crates().size() == 1 and _customers() != null, "the job")
+	await _check_cargo()
+	await _refused()
+	_tell("sees")
+
+
+## A press by the host sends the lift to its other end and nothing turns it back. It's hurried.
+func _press_moves(lift: Node, what: String) -> void:
+	var from: int = lift.mode
+	_check(not lift.is_blocked(), "the lift says it's blocked with something %s" % what)
+	lift.host_press()
+	_check(lift.is_moving(), "the lift doesn't move with something %s: %s" % [what, lift.describe()])
+	await _seconds(1.0)
+	_check(lift.mode == (2 if from == 0 else 3), "the lift turned back with something %s: %s" % [what, lift.describe()])
+
+
+func _under(item: Node3D) -> bool:
+	return item.global_position.y < -0.3 and absf(item.global_position.x) < 1.7 and absf(item.global_position.z - 7.4) < 1.7
+
+
+## The crate stands in the bay, off the pit, in sight of whoever comes down.
+func _check_aside(what: String) -> void:
+	var at: Vector3 = _crates()[0].global_position
+	_check(not _under(_crates()[0]) and at.y < -5.5 and at.y > -6.4 and absf(at.x) < 2.0 and at.z > 2.0 and at.z < 5.5, "%s, the crate is at %s" % [what, at])
+
+
 # --- Checks on every peer ------------------------------------------------------------------
 
-## The crate is aboard, sealed, with the customer's cartridge in it.
+## The crate is where it should be, sealed, with the customer's cartridge in it.
 func _check_cargo() -> void:
 	_check(_crates().size() == 1 and _customers() != null, "the cargo isn't aboard")
 	var crate: Node = _crates()[0]
-	_check(crate.sealed and crate.global_position.distance_to(root.get_node("Main/World/CargoSpot").global_position) < 0.6, "the crate: %s at %s" % [crate.describe(), crate.global_position])
+	_check(crate.sealed and crate.global_position.distance_to(_loading.spot(self)) < 0.6, "the crate: %s at %s" % [crate.describe(), crate.global_position])
 	await _until(func() -> bool: return not _customers().visible, "the crate to hide what's in it")
 	_check(_customers().net_socket == "CrateSocket" and not _customers().spent, "in it: %s" % _customers().describe())
 
@@ -411,9 +572,12 @@ func _holds() -> void:
 	await _until(func() -> bool: return _docket() != null and _docket().net_holder == _player.peer_id(), "the docket in hand")
 
 
-func _aim(from: Vector3, target: Node3D) -> void:
+## Aims at something, or at a part of `what`.
+func _aim(from: Vector3, target: Node3D, what: Node3D = null) -> void:
+	if what == null:
+		what = target
 	_player._bot_look_from(from, target)
-	await _until(func() -> bool: return _stands() and _player.interact_target() == target, "to aim at %s" % target.name)
+	await _until(func() -> bool: return _stands() and _player.interact_target() == what, "to aim at %s" % what.name)
 
 
 ## Aims at a socket or what's in it.
@@ -425,6 +589,16 @@ func _aim_in(from: Vector3, socket: Node3D, item_name: String) -> void:
 func _aim_docket(from: Vector3) -> void:
 	_player._bot_look_from(from, _docket().get_node("Band"))
 	await _until(func() -> bool: return _stands() and _player._bot_aims_at_docket(), "to aim at the docket")
+
+
+## The lever says why the ship won't go with its cargo in the bay, and it doesn't.
+func _refused() -> void:
+	await _aim(_at_lever(), get_first_node_in_group("flight_lever"))
+	await _until(func() -> bool: return _player.hud_state().hint == _loading.REASON, "the lever's reason, not: %s" % _player.hud_state().hint)
+	_e(true)
+	await _seconds(1.2)
+	_e(false)
+	_check(not _ship.is_travelling(), "the ship left without its cargo")
 
 
 ## Holds E on the flight lever until the ship leaves.
@@ -485,6 +659,9 @@ func _until(true_when: Callable, what: String) -> void:
 	while not true_when.call():
 		if Time.get_ticks_msec() > deadline:
 			_check(false, "waited %.0f s for %s" % [LIMIT_S, what])
+			if is_instance_valid(_player):
+				var aimed: Node = _player.interact_target()
+				print("  at %s, where the host has it: %s, aiming at %s: %s" % [_player.global_position.snappedf(0.01), _player._bot_arrived(), aimed.name if aimed else &"nothing", _player.hud_state().hint])
 			_finish()
 			await create_timer(60.0).timeout  # quit() comes first.
 		await process_frame

@@ -353,7 +353,6 @@ func _alcove() -> void:
 		var x := (i - 1) * 0.89
 		_worn.plate(_look.accent if i == 1 else "umber", size, front * ShipKit.at(x, 2.43, 0), 0.016)
 		_worn.bolts(front * ShipKit.at(x, 2.43, 0.016), size, 0.04, 0.011)
-	_worn.name_plate("CABIN %s" % _look.number, front * ShipKit.at(0, 2.43, 0.016), 0.6, "ink")
 	for x: float in [-0.89, 0.89]:
 		_worn.plate("soot", Vector2(0.4, 0.09), front * ShipKit.at(x, 2.43, 0.016), 0.004, 0.8)
 		for i in 4:
@@ -405,7 +404,6 @@ func _locker() -> void:
 		_worn.block("iron", Vector3(0.025, 0.15, 0.022), front * ShipKit.at(x * 0.25, 1.05, 0.031), 0.42, 0.45)
 		for h: float in [0.35, 1.0, 1.7]:
 			_worn.block("iron", Vector3(0.025, 0.09, 0.012), front * ShipKit.at(x * 1.9, h, 0.02), 0.42, 0.45)
-	_worn.name_plate("No. %s" % _look.number, front * ShipKit.at(0, 1.4, 0.02), 0.4, "ink")
 	_worn.sticker(Vector2(0.16, 0.12), front * ShipKit.at(-0.14, 0.75, 0.022), "paper")
 	_worn.sticker(Vector2(0.12, 0.09), front * ShipKit.at(0.15, 0.88, 0.022), "sand")
 

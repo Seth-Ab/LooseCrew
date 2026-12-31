@@ -85,7 +85,8 @@ func _client() -> void:
 	await _aim(Vector3(-3.4, 0.05, 20.8), root.get_node("Main/World/EngineSystem/Lever1"))
 	await _tap_e()
 	await _until(func() -> bool: return not _thruster_on(), "the thruster to stop")
-	await _aim(Vector3(0.9, 0.05, -9.15), _item("Tank1"))
+	# It starts in its rack on the port shelf, and lies on the bench once it has been put down.
+	await _aim(Vector3(-1.66, 0.05, -12.3) if _item("Tank1").net_socket == "WorkshopTank" else Vector3(0.9, 0.05, -9.15), _item("Tank1"))
 	await _tap_e()
 	await _until(func() -> bool: return _item("Tank1").net_holder == _player.peer_id(), "the host to give it the tank")
 	await _switch_gravity(false)
@@ -139,6 +140,7 @@ func _switch_gravity(on: bool) -> void:
 # --- What each has --------------------------------------------------------------------
 
 ## A hash of everything solid and everything drawn, room by room, and where it all is.
+## Not what turns or drips by itself on each peer: that is only looks, and nobody else's clock.
 func _say_ship() -> void:
 	var parts: PackedStringArray = []
 	var world := root.get_node("Main/World")
@@ -147,7 +149,8 @@ func _say_ship() -> void:
 		parts.append("%s %s %s" % [shape.global_position.snappedf(0.001), shape.disabled, what])
 	var shapes := parts.size()
 	for mesh: MeshInstance3D in world.find_children("*", "MeshInstance3D", true, false):
-		if mesh.mesh:
+		var place := str(world.get_path_to(mesh))
+		if mesh.mesh and not "ShipHologram" in place and mesh.name != "WaterDrip":
 			parts.append("%s %s" % [mesh.global_position.snappedf(0.001), mesh.mesh.get_aabb()])
 	print("SHIP %d solid, %d drawn, %s" % [shapes, parts.size() - shapes, "\n".join(parts).sha256_text().left(16)])
 

@@ -169,7 +169,7 @@ func _outer_wall(kit: WornKit) -> void:
 		var wall := flat_wall(_outer_side, _outer_z, free.x, free.y, SLOPE + 0.03, _top - SLOPE)
 		if _aft and ((free.x > -2.30 and free.y < -1.10) or (free.x > 1.10 and free.y < 1.60) or free.y < -4.90 or free.x > 4.90):
 			V2Panels.calm(kit, wall, "steel")
-		elif not _aft and free.x > 1.30 and free.y < 2.90:
+		elif not _aft and (free.x > 1.30 and free.y < 2.90 or absf(free.x + free.y) > 7.8):  # Also behind the boards.
 			V2Panels.calm(kit, wall, "steel")
 		else:
 			kit.plates(wall, 0.35, _mix())
@@ -439,7 +439,7 @@ func _ceiling_and_lamps(kit: WornKit) -> void:
 func _deck(kit: WornKit) -> void:
 	var z0 := minf(_outer_z, _open_z)
 	var z1 := maxf(_outer_z, _open_z)
-	# Flat bolted steel plates at both open turns (for PORT/STARBOARD PASSAGE floor plates).
+	# Flat bolted steel plates at both open turns.
 	for x_span: Vector2 in [Vector2(_port, -TURN_X), Vector2(TURN_X, _starboard)]:
 		flat_deck(kit, Rect2(x_span.x, z0, x_span.y - x_span.x, z1 - z0), 0.0, 2)
 	# Center passage deck: distinct crossing plate in fore, heavy grating in aft.
@@ -495,28 +495,32 @@ func _terminal(kit: WornKit) -> void:
 	kit.sticker(Vector2(0.24, 0.08), place * ShipKit.at(-0.16, 1.68, 0.020), "paper", "log, engine" if _aft else "log, lock")
 
 
-## Steel-framed direction boards so crew rounding the loop see where each way leads: on both end
-## walls of the fore passage, and on the hold's wall in the aft one, whose ends have doors.
+## Where the passages meet, a board on the wall that faces whoever arrives. In the fore passage
+## that's both end walls, for whoever comes along it, and both ends of the fore wall, for whoever
+## comes up a side passage. The aft passage's ends have doors and its aft wall the engine
+## room's, so its two are on the hold's wall, for whoever comes out of the engine room.
 func _direction_boards(kit: WornKit) -> void:
-	for side: String in ["port", "starboard"]:
-		var x := _port if side == "port" else _starboard
-		var wall := flat_wall(side, x, minf(_outer_z, _open_z), maxf(_outer_z, _open_z), 0.0, _top)
-		var at := wall.at(wall.length * 0.5, 1.66, V2Panels.DEPTH + 0.005)
-		if _aft:
-			var at_x := -3.12 if side == "port" else 3.12
-			at = flat_wall("fore", _fore, at_x - 0.5, at_x + 0.5, 0.0, _top).at(0.5, 1.66, V2Panels.DEPTH + 0.012)
-		kit.plate("gun", Vector2(1.06, 0.72), at, 0.022)
-		kit.plate("umber", Vector2(0.98, 0.64), at * ShipKit.at(0, 0, 0.022), 0.008)
-		kit.bolts(at * ShipKit.at(0, 0, 0.030), Vector2(0.98, 0.64), 0.035, 0.01)
-		var header := "AFT" if _aft else "FORE"
-		kit.name_plate(header, at * ShipKit.at(0, 0.22, 0.032), 0.86, "oxide" if _aft else "navy")
-		var rows: Array[String]
-		if _aft:
-			rows = ["HOLD ->" if side == "port" else "<- HOLD", "ENGINE ROOM ->" if side == "port" else "<- ENGINE ROOM"]
-		else:
-			rows = ["SUIT ROOM ->" if side == "port" else "<- SUIT ROOM", "WORKSHOP ->" if side == "port" else "<- WORKSHOP"]
-		for k in rows.size():
-			kit.name_plate(rows[k], at * ShipKit.at(0, -0.02 - k * 0.20, 0.032), 0.86, "petrol" if k == 0 else "olive")
+	if _aft:
+		for side: float in [-1.0, 1.0]:
+			var on := flat_wall("fore", _fore, side * 3.12 - 0.5, side * 3.12 + 0.5, 0.0, _top)
+			var at := on.at(0.5, 1.66, V2Panels.DEPTH + 0.012)
+			if side < 0.0:
+				direction_board(kit, at, [["filters", false], ["gun_port", false], ["suit", false]])
+			else:
+				direction_board(kit, at, [["stabilizer", true], ["gun_starboard", true], ["suit", true]])
+		return
+	for side: float in [-1.0, 1.0]:
+		var name := "port" if side < 0.0 else "starboard"
+		var right := side > 0.0
+		var gun := "gun_port" if side < 0.0 else "gun_starboard"
+		var store := "air" if side < 0.0 else "gas"
+		var end := flat_wall(name, _port if side < 0.0 else _starboard, _outer_z, _open_z, 0.0, _top)
+		direction_board(kit, end.at(end.length / 2.0, 1.66, V2Panels.DEPTH + 0.005),
+			[[gun, right], [store, right], ["engine", right]])
+		var front := flat_wall("fore", _fore, side * 4.65 - 0.55, side * 4.65 + 0.55, 0.0, _top)
+		var other := "gun_starboard" if side < 0.0 else "gun_port"
+		direction_board(kit, front.at(0.55, 1.66, V2Panels.DEPTH + 0.005),
+			[["suit", not right], ["workshop", not right], [other, not right]])
 
 
 ## Fore passage: ship main-deck loop schematic board on the starboard-side fore wall.

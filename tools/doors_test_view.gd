@@ -24,6 +24,9 @@ var _ship: Node3D
 var _view: Node
 var _doors: Node3D
 var _space: PhysicsDirectSpaceState3D
+## The turrets turn these on and off themselves, for a gunner, a move and a shot.
+const OWN_LIGHTS: Array[String] = ["CockpitLight", "BeaconLight", "FlashLight"]
+
 var _lamps: Array[Node] = []
 
 
@@ -39,7 +42,7 @@ func _run() -> void:
 	_view.set_process(false)  # This says where the eyes are.
 	_doors = _ship.get_node("Doors")
 	# The loading bay's and the lift's own lamps aren't V2View's: CargoLift has them on when they show.
-	_lamps = _ship.find_children("*", "Light3D", true, false).filter(func(lamp: Node) -> bool: return not _ship.get_node("CargoLift").is_ancestor_of(lamp))
+	_lamps = _ship.find_children("*", "Light3D", true, false).filter(func(lamp: Node) -> bool: return not _ship.get_node("CargoLift").is_ancestor_of(lamp) and String(lamp.name) not in OWN_LIGHTS)
 	seed(_state.hash())
 	for i in _doors.doors.size():
 		_doors.doors[i].jump(_state == "open" or _state != "shut" and randf() < 0.5)
@@ -89,7 +92,10 @@ func _look_round() -> void:
 				_look(eye, turn * ways[i], room, i % LIT_EVERY == 0)
 			var here: String = _layout.room_of(eye)
 			if _state == "shut" and _is_closed_room(here):
-				_check(_rooms_drawn() == 1, "%d rooms are drawn from inside %s with its doors shut" % [_rooms_drawn(), here])
+				# Out through its own window, there may be another room behind one of the ship's.
+				var others := _ship.get_node("Rooms").get_children().filter(func(one: Node3D) -> bool: return one.visible and one.room != here)
+				_check(others.all(func(one: Node3D) -> bool: return _has_window(here) and _has_window(one.room)),
+					"%d rooms are drawn from inside %s with its doors shut" % [_rooms_drawn(), here])
 	_check(places > 300, "only %d places looked from" % places)
 	print("  from %d places: %.1f of %d rooms drawn on average, at most %d, and %.1f of %d lamps on" % [
 		places, float(drawn) / places, _layout.rooms().size(), most, float(lit) / places, _lamps.size()])
@@ -98,6 +104,11 @@ func _look_round() -> void:
 ## Whether doors are the only way to look out of a room.
 func _is_closed_room(room: String) -> bool:
 	return room not in ["", "engine", "observation", "hold"] and _layout.doorways(room).all(func(door: Dictionary) -> bool: return not door.open)
+
+
+func _has_window(room: String) -> bool:
+	return room == _layout.data.nose.room or room in _layout.data.blister.rooms \
+		or _ship.get_node("Rooms").get_children().any(func(one: Node3D) -> bool: return one.room == room and not one.windows.is_empty())
 
 
 func _rooms_drawn() -> int:
@@ -157,12 +168,25 @@ func _ray(from: Vector3, to: Vector3) -> Dictionary:
 	return _space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1))
 
 
-## From outside the ship, or switched off, everything is drawn.
+## From outside the ship its hull is drawn, and every room with a window that faces whoever looks.
+## Switched off, everything is.
 func _check_whole() -> void:
 	var rooms: int = _layout.rooms().size()
-	for outside: Vector3 in [Vector3(0, 30, 0), Vector3(0, -5, -12), Vector3(0, -12, 7), Vector3(20, 2, 0)]:
+	var frames: Script = load("res://scripts/ship/v2/v2_window_frames.gd")
+	var faced := {}
+	for outside: Vector3 in [Vector3(0, 30, 0), Vector3(0, -5, -12), Vector3(0, -12, 7), Vector3(20, 2, 0), Vector3(-20, 2, 0), Vector3(-14, 6, -30), Vector3(0, 5, -36), Vector3(18, 9, 16)]:
 		_view.update(outside)
-		_check(_rooms_drawn() == rooms, "only %d rooms are drawn from outside, at %s" % [_rooms_drawn(), outside])
+		_check(_view.seen.has(_view.OUT), "the hull isn't drawn from outside, at %s" % outside)
+		_check(_rooms_drawn() < rooms, "every room is drawn from outside, at %s" % outside)
+		for room: Node3D in _ship.get_node("Rooms").get_children():
+			for window: Dictionary in room.windows:
+				var spot: Dictionary = frames.place(room.room, window)
+				if (outside - (spot.middle as Vector3)).dot(spot.into) < -0.5:
+					faced[room.room] = true
+					_check(room.visible, "%s isn't drawn behind its window, from outside at %s" % [room.room, outside])
+	_check(faced.size() >= 5, "only %d rooms with a window were looked into" % faced.size())
+	_view.update(Vector3(0, 5, -36))
+	_check(_ship.get_node("Rooms/Bridge").visible, "the bridge isn't drawn behind its window")
 	# In the loading bay, on the lift and beside it.
 	for below: Vector3 in [Vector3(0, -5, 7), Vector3(1.2, -0.6, 8.5), Vector3(-5, -5, 3)]:
 		_view.update(below)

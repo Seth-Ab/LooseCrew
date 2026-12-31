@@ -89,7 +89,7 @@ func _cable_ladder(kit: WornKit, area: Rect2, top: float) -> void:
 func _hanging_looms_wall(kit: WornKit, on: ShipKit.Wall) -> void:
 	var bar_y := 1.98
 	kit.plate("gun", Vector2(2.35, 0.08), on.at(1.38, bar_y, 0.036), 0.016)
-	kit.name_plate("LOOMS", on.at(1.38, 2.32, 0.055), 1.05, "petrol")
+	kit.name_plate("LOOMS", on.at(1.38, 2.2, 0.055), 1.05, "petrol")
 	var hook_xs: Array[float] = [0.62, 0.96, 1.30, 1.64, 1.98, 2.32]
 	var loom_colors := [
 		["wire_red", "rubber", "wire_brown", "wire_red"],
