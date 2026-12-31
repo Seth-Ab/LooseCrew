@@ -271,7 +271,7 @@ Stage 5 needs a kind of fault that works for two and for three ([5A](./PLAN.md#v
 | 4 | **[Stabilizer upkeep and failure](./systems/gravity-and-power.md#gravity-stabilizer)** | [#44](https://github.com/Seth-Ab/LooseCrew/issues/44) and [#45](https://github.com/Seth-Ab/LooseCrew/issues/45) are written, the room is finished, and everybody notices when gravity goes. Its three gauges teach "every sign points to a cause" better than any text |
 | 5 | **[Torn panels](./systems/cargo-and-hull.md#hull-rocks-and-torn-panels),** first the patch, then hold and screw | [#183](https://github.com/Seth-Ab/LooseCrew/issues/183). QUESTS.md says to test this repair before all others, because everything two-handed depends on it. It's fifth only because it needs new carrying |
 
-**Beside all of that:** the [patch panel](./systems/information.md#patch-panel). **Drawing it again so that it can be read** needs nothing, and can be done now. The first call from the bridge to a room needs voice chat in the game ([#160](https://github.com/Seth-Ab/LooseCrew/issues/160)), and is planned for M4. After that it grows a level at a time.
+**Beside all of that:** the [patch panel](./systems/information.md#patch-panel). **It's drawn so that it can be read,** as a map of the ship, and nothing on it works yet. The first call from the bridge to a room needs voice chat in the game ([#160](https://github.com/Seth-Ab/LooseCrew/issues/160)), and is planned for M4. After that it grows a level at a time.
 
 **Next in line:** the [line frame](./systems/information.md#line-frame), because it's the funniest thing here, but it needs a few systems to be wrong about first. **Last:** the [server room](./systems/new-systems.md#server-room). It makes other systems smarter, so there have to be some.
 
@@ -294,7 +294,6 @@ Nothing was changed in them. Somebody should decide:
 | What's built of the jobs | QUESTS.md's status: only the terminal and its docket | Trips, pay, the shop, the first contract and the rinse pump are built too |
 | Room names | IDEA.md, QUESTS.md, SHIP.md and [PLOT.md](./PLOT.md) speak of the utility room, the cargo room and an electrical room | Aboard now they're the workshop, the hold and one breaker room |
 | The cargo lift | [CLAUDE.md](../CLAUDE.md): its place is a flat floor until [#233](https://github.com/Seth-Ab/LooseCrew/issues/233) | The lift is built, and SHIP_V2.md describes it |
-| Two boards called PATCH BAY | In [the comms room](./SHIP_V2.md#the-system-rooms), with a sign | In the cable store, with the same sign. Here the first is the patch panel, for voices, and the second the line frame, for machines |
 | When calls come | [PLAN.md](./PLAN.md): call boxes in M4 | PLAN.md too: the comms room gets its repair in stage 5B, before M4. What would break there by then is only the radio, if that exists |
 | Going outside | QUESTS.md: the crew can't leave the ship | Nearly. The cargo lift goes down to a gray loading bay (built), but not outside. The ball turrets do go outside, with the gunner behind glass |
 

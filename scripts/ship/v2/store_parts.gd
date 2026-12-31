@@ -749,40 +749,47 @@ static func tool_pegboard(kit: WornKit, on: ShipKit.Wall, area: Rect2) -> void:
 					kit.tube("steel", 0.006, [Vector3(0.02, -0.06, 0.022), Vector3(0.02, -0.24, 0.022)], hung, false, 0.38, 0.5, 6)
 
 
-## Industrial patch panel with jack rows, looping colored patch cords, status LEDs, and voltage dial.
-static func patch_panel(kit: WornKit, on: ShipKit.Wall, area: Rect2) -> void:
+## The line frame: numbered sources on the left, numbered places on the right and a few straight
+## cords between them that never cross (docs/systems/information.md). Only looks. The frame fills
+## `area`, and what's on it keeps to the part from `from` to `to` along it, where people can see it.
+static func line_frame(kit: WornKit, on: ShipKit.Wall, area: Rect2, from: float, to: float) -> void:
+	const ROWS := 8
+	const CORDS: Array[Array] = [[0, 0, "wire_red"], [2, 1, "sand"], [4, 4, "wire_blue"], [5, 7, "petrol"]]
 	V2Panels.sheet(kit, on, area, "gun", 0.024)
-	var inner := area.grow(-0.06)
-	V2Panels.sheet(kit, on, inner, "umber", 0.032)
-	# Horizontal jack-strip rails.
-	var rows := clampi(floori(inner.size.y / 0.20), 2, 4)
-	var cols := clampi(floori(inner.size.x / 0.11), 4, 12)
-	var jacks: Array[Vector3] = []
-	for r in rows:
-		var y := lerpf(inner.position.y + 0.12, inner.end.y - 0.14, float(r) / maxf(1, rows - 1))
-		kit.plate("alloy", Vector2(inner.size.x - 0.06, 0.068), on.at(inner.get_center().x, y, 0.032), 0.010)
-		for c in cols:
-			var x := lerpf(inner.position.x + 0.08, inner.end.x - 0.08, float(c) / maxf(1, cols - 1))
-			var at := on.at(x, y, 0.042)
-			kit.turned("brass", [Vector2(0.015, 0), Vector2(0.015, 0.012), Vector2(0.008, 0.012), Vector2(0.008, 0)], at, 0.4, 0.5, 8)
-			jacks.append(Vector3(x, y, 0.052))
-			if (r * cols + c) % 4 == 1:
-				var led := "working" if (r + c) % 3 != 0 else "amber"
-				kit.lamp(led, Vector3(0.014, 0.010, 0.008), on.at(x, y + 0.045, 0.038), 0.25)
-	# Looping colored patch cords between jack pairs (draping cleanly, depth <= 0.095 m!).
-	var wire_tints: Array[String] = ["wire_red", "wire_blue", "sand", "oxide", "petrol", "wire_brown"]
-	var pairs := mini(11, jacks.size() / 2)
-	for i in pairs:
-		var a := jacks[(i * 3) % jacks.size()]
-		var b := jacks[(i * 5 + cols + 2) % jacks.size()]
-		if a.distance_to(b) < 0.08:
-			continue
-		var mid := (a + b) * 0.5 + Vector3(0, -0.06 - 0.03 * (i % 3), 0.032 + 0.006 * (i % 3))
-		kit.tube(wire_tints[i % wire_tints.size()], 0.011, [on.at(a.x, a.y, a.z).origin, on.at(mid.x, mid.y, mid.z).origin, on.at(b.x, b.y, b.z).origin],
-			Transform3D.IDENTITY, true, 0.65, 0.0, 6)
-	# Corner status dial & glowing power status strip.
-	kit.dial(0.058, on.at(inner.end.x - 0.11, inner.end.y - 0.07, 0.035), 0.62)
-	kit.lamp("amber", Vector3(0.11, 0.020, 0.008), on.at(inner.position.x + 0.12, inner.end.y - 0.06, 0.038), 0.34)
+	var worn_by := kit.wear
+	var rusty_by := kit.rust
+	V2Panels.sheet(kit, on, area.grow(-0.05), "umber", 0.032)
+	kit.wear = 0.06
+	kit.rust = 0.02
+	var top := area.end.y - 0.17
+	var pitch := (top - area.position.y - 0.08) / ROWS
+	var used := {}
+	for cord in CORDS:
+		used[Vector2i(0, cord[0])] = true
+		used[Vector2i(1, cord[1])] = true
+	for side in 2:
+		var out := -1.0 if side == 0 else 1.0  # From the sockets to their numbers.
+		var x := from + 0.13 if side == 0 else to - 0.13
+		kit.plate("soot", Vector2(0.24, top - area.position.y - 0.07), on.at(x, (top + area.position.y + 0.07) * 0.5, 0.032), 0.006, 0.85)
+		kit.stencil("SOURCES" if side == 0 else "PLACES", on.at(x, top + 0.05, 0.032), 0.042)
+		for row in ROWS:
+			var y := top - pitch * (row + 0.5)
+			kit.plate("cream", Vector2(0.10, pitch - 0.012), on.at(x + out * 0.06, y, 0.038), 0.004, 0.6)
+			kit.stencil(str(row + 1), on.at(x + out * 0.06, y, 0.042), 0.050, "ink")
+			kit.turned("brass", [Vector2(0.016, 0), Vector2(0.016, 0.010), Vector2(0.009, 0.010), Vector2(0.009, 0.002), Vector2(0, 0.002)],
+				on.at(x - out * 0.075, y, 0.038), 0.4, 0.5, 12)
+			if used.has(Vector2i(side, row)):
+				kit.lamp("working", Vector3(0.012, 0.012, 0.006), on.at(x - out * 0.025, y, 0.040), 0.25)
+			else:
+				kit.block("gun", Vector3(0.012, 0.012, 0.006), on.at(x - out * 0.025, y, 0.040))
+	for cord in CORDS:
+		var a := on.at(from + 0.205, top - pitch * (cord[0] + 0.5), 0.064)
+		var b := on.at(to - 0.205, top - pitch * (cord[1] + 0.5), 0.064)
+		for end: Transform3D in [a, b]:
+			kit.turned("rubber", [Vector2(0.013, -0.018), Vector2(0.013, 0.010), Vector2(0.009, 0.014), Vector2(0, 0.014)], end, 0.78, 0.0, 12)
+		kit.tube(cord[2], 0.009, [a.origin, b.origin], Transform3D.IDENTITY, false, 0.65, 0.0, 8)
+	kit.wear = worn_by
+	kit.rust = rusty_by
 
 
 ## Twin floor-mounted hose windlass drums with hand cranks and thick coiled fuel hoses.
